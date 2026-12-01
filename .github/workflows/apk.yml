@@ -14,8 +14,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: |
-          mkdir -p www
-          rsync -av --exclude='.git' --exclude='.github' --exclude='www' --exclude='android' --exclude='node_modules' --exclude='package*.json' --exclude='capacitor.config.json' ./ www/
+          mkdir -p www/modules
+          cp index.html www/
+          cp lesen.html schreiben.html hoeren.html grammatik.html www/modules/
       - run: echo '{"name":"deutsch-trainer","version":"1.0.0","dependencies":{"@capacitor/core":"^6.0.0","@capacitor/android":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.0.0"}}' > package.json
       - run: echo '{"appId":"com.deutsch.trainer","appName":"Deutsch Trainer","webDir":"www"}' > capacitor.config.json
       - run: npm install
@@ -33,6 +34,3 @@ jobs:
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
-
-
