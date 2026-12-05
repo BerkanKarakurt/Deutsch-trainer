@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
+function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
+function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
+apply();
+window.addEventListener("message",function(e){var d=e&&e.data;if(d&&d.type==="dt-theme"&&(e.source===window.parent||window.parent===window))apply()});
+if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",apply)}catch(e){}}
+window.__dtApplyTheme=apply;})();</script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Deutsch Hör- &amp; Aussprachetrainer – 7 Lektionen</title>
@@ -1280,6 +1288,8 @@
 
   /* v22: ortak tipografi - tüm form/buton öğeleri sayfa fontunu kullanır */
   button, input, select, textarea { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+  #newLessonModal[data-mode="ai"] #fieldMp3, #newLessonModal[data-mode="ai"] #audioRangeBox { display: none !important; }
+  #newLessonModal[data-mode="mp3"] #aiGenBox { display: none !important; }
 </style>
 <style id="portal-standard">
 /* ===== Ortak tasarım standardı (Lesen · Schreiben · Hören aynı) ===== */
@@ -1691,6 +1701,275 @@
 }
 
 </style>
+
+
+<!--DT-DARK-START--><style id="dt-dark-css">
+html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
+html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
+html.dt-dark :where(input,select,textarea){background-color:#1e2230;color:#e7e9f0;border-color:#2c3246}
+html.dt-dark ::placeholder{color:#6f7891!important}
+html.dt-dark ::-webkit-scrollbar-thumb{background:#2c3246}
+html.dt-dark ::selection{background:rgba(139,140,255,.35)}
+
+html.dt-dark .topbar{background-color:rgb(23 26 35 / 0.92)!important}
+html.dt-dark .btn:hover{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .btn-warn{color:rgb(243 175 134)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important}
+html.dt-dark .btn-warn:hover{background-color:rgb(228 200 88 / 0.198)!important}
+html.dt-dark .btn-danger{border-top-color:rgb(224 82 82 / 0.300)!important;border-right-color:rgb(224 82 82 / 0.300)!important;border-bottom-color:rgb(224 82 82 / 0.300)!important;border-left-color:rgb(224 82 82 / 0.300)!important}
+html.dt-dark .btn-danger:hover{background-color:rgb(228 88 88 / 0.135)!important}
+html.dt-dark .api-pill.ready{border-top-color:rgb(82 224 132 / 0.300)!important;border-right-color:rgb(82 224 132 / 0.300)!important;border-bottom-color:rgb(82 224 132 / 0.300)!important;border-left-color:rgb(82 224 132 / 0.300)!important;color:rgb(146 231 178)!important}
+html.dt-dark .api-pill.degraded{border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important;color:rgb(243 175 134)!important}
+html.dt-dark .api-dot{background-color:rgb(70 77 102)!important}
+html.dt-dark .player-card{background-image:linear-gradient(135deg, rgb(23 26 35) 0%, rgb(88 121 228 / 0.104) 100%)!important;color:rgb(231 233 240)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .player-title{color:rgb(231 233 240)!important}
+html.dt-dark .player-source{color:rgb(154 163 181)!important}
+html.dt-dark .player-time{color:rgb(156 150 227)!important;background-color:rgb(88 120 228 / 0.137)!important}
+html.dt-dark .speed-select{background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important;border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .opt-item:hover{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .status-box.speaking{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;color:rgb(142 164 236)!important}
+html.dt-dark .status-box.pause{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;color:rgb(156 150 227)!important}
+html.dt-dark .status-box.paused-hold{border-top-color:rgb(224 82 82 / 0.300)!important;border-right-color:rgb(224 82 82 / 0.300)!important;border-bottom-color:rgb(224 82 82 / 0.300)!important;border-left-color:rgb(224 82 82 / 0.300)!important;color:rgb(235 142 142)!important}
+html.dt-dark .orig-box{background-color:rgb(15 17 23)!important;border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .orig-label{color:rgb(156 150 227)!important}
+html.dt-dark .laut-box{background-image:linear-gradient(135deg, rgb(15 17 23) 0%, rgb(88 121 228 / 0.104) 100%)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .laut-title{color:rgb(156 150 227)!important}
+html.dt-dark .seg-badge{background-color:rgb(23 26 35)!important;border-top-color:rgb(82 114 224 / 0.300)!important;border-right-color:rgb(82 114 224 / 0.300)!important;border-bottom-color:rgb(82 114 224 / 0.300)!important;border-left-color:rgb(82 114 224 / 0.300)!important}
+html.dt-dark .text-reader{color:rgb(231 233 240)!important}
+html.dt-dark .text-reader .word-token:hover,html.dt-dark .text-reader .word-token:active{background-color:rgb(88 120 228 / 0.137)!important;color:rgb(156 150 227)!important}
+html.dt-dark .text-reader .tr-line{border-left-color:rgb(82 106 224 / 0.300)!important;background-color:rgb(15 17 23)!important;color:rgb(203 209 224)!important}
+html.dt-dark .lt-audio{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(157 153 225)!important}
+html.dt-dark .lt-btn{background-color:rgb(23 26 35)!important;color:rgb(203 209 224)!important}
+html.dt-dark .lt-btn.on{background-color:rgb(88 228 162 / 0.113)!important;border-top-color:rgb(82 224 168 / 0.300)!important;border-right-color:rgb(82 224 168 / 0.300)!important;border-bottom-color:rgb(82 224 168 / 0.300)!important;border-left-color:rgb(82 224 168 / 0.300)!important;color:rgb(132 245 213)!important}
+html.dt-dark .lt-btn.fav-on{background-color:rgb(228 88 98 / 0.097)!important;border-top-color:rgb(224 82 99 / 0.300)!important;border-right-color:rgb(224 82 99 / 0.300)!important;border-bottom-color:rgb(224 82 99 / 0.300)!important;border-left-color:rgb(224 82 99 / 0.300)!important;color:rgb(244 134 161)!important}
+html.dt-dark .hx-card{background-color:rgb(23 26 35)!important}
+html.dt-dark .word-pop{background-color:rgb(23 26 35)!important;border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .word-pop-head{border-bottom-color:rgb(35 40 56)!important}
+html.dt-dark .word-pop-badge{color:rgb(156 150 227)!important;background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .word-pop-x{background-color:rgb(30 34 48)!important}
+html.dt-dark .word-pop-lemma{color:rgb(231 233 240)!important}
+html.dt-dark .word-pop-gram{color:rgb(154 163 181)!important}
+html.dt-dark .word-pop-box{background-color:rgb(15 17 23)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .word-pop-box.tr{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;color:rgb(151 168 226)!important}
+html.dt-dark .word-pop-box.sent{background-color:rgb(228 200 88 / 0.111)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important}
+html.dt-dark .word-pop-lbl{color:rgb(154 163 181)!important}
+html.dt-dark .word-pop-btns button{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .next-bar{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .next-bar-text{color:rgb(157 153 225)!important}
+html.dt-dark .file-chip{background-color:rgb(15 17 23)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .file-chip-name{color:rgb(203 209 224)!important}
+html.dt-dark .file-chip-sub{color:rgb(154 163 181)!important}
+html.dt-dark .lib-empty{color:rgb(154 163 181)!important}
+html.dt-dark .lib-word-tr{color:rgb(156 150 227)!important}
+html.dt-dark .lib-word-ctx{color:rgb(154 163 181)!important}
+html.dt-dark .finish-box{background-image:linear-gradient(135deg, rgb(23 26 35) 0%, rgb(15 17 23) 100%)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .check-circle{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;color:rgb(144 139 239)!important}
+html.dt-dark .finish-title{color:rgb(231 233 240)!important}
+html.dt-dark .finish-desc{color:rgb(154 163 181)!important}
+html.dt-dark .global-progress-track{background-color:rgb(23 26 35 / 0.12)!important}
+html.dt-dark .global-progress-fill{background-color:rgb(88 91 228 / 0.300)!important}
+html.dt-dark .pill-lesson{color:rgb(125 134 154)!important}
+html.dt-dark .pill-caret{color:rgb(125 134 154)!important}
+html.dt-dark .rng-bar{background-color:rgb(38 43 59)!important}
+html.dt-dark .spinner-circle{border-right-color:rgb(82 114 224 / 0.300)!important;border-bottom-color:rgb(82 114 224 / 0.300)!important;border-left-color:rgb(82 114 224 / 0.300)!important}
+html.dt-dark .pbar-track{background-color:rgb(38 43 59)!important}
+html.dt-dark .test-result-box.ok{border-top-color:rgb(82 224 132 / 0.300)!important;border-right-color:rgb(82 224 132 / 0.300)!important;border-bottom-color:rgb(82 224 132 / 0.300)!important;border-left-color:rgb(82 224 132 / 0.300)!important;color:rgb(146 231 178)!important}
+html.dt-dark .test-result-box.warn{border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important;color:rgb(243 175 134)!important}
+html.dt-dark .test-result-box.err{border-top-color:rgb(224 82 82 / 0.300)!important;border-right-color:rgb(224 82 82 / 0.300)!important;border-bottom-color:rgb(224 82 82 / 0.300)!important;border-left-color:rgb(224 82 82 / 0.300)!important;color:rgb(235 142 142)!important}
+html.dt-dark .toast-bar.err{border-top-color:rgb(224 82 82 / 0.300)!important;border-right-color:rgb(224 82 82 / 0.300)!important;border-bottom-color:rgb(224 82 82 / 0.300)!important;border-left-color:rgb(224 82 82 / 0.300)!important}
+html.dt-dark .topbar{background-color:rgb(23 26 35)!important;border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark .drawer-panel,html.dt-dark .pill-bar{background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .drawer-step-btn{color:rgb(203 209 224)!important}
+html.dt-dark .drawer-step-btn:hover{background-color:rgb(30 34 48)!important}
+html.dt-dark .pill-badge{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .pill-lesson{color:rgb(154 163 181)!important}
+html.dt-dark .pill-step{color:rgb(231 233 240)!important}
+html.dt-dark .pill-caret{color:rgb(154 163 181)!important}
+html.dt-dark .global-progress-track{background-color:rgb(38 43 59)!important}
+html.dt-dark body{background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark .topbar{background-color:rgb(23 26 35 / 0.95)!important;border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark .lesson-select{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .pill-bar{background-color:rgb(30 34 48)!important;color:rgb(231 233 240)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .pill-lesson{color:rgb(154 163 181)!important}
+html.dt-dark .pill-step{color:rgb(231 233 240)!important}
+html.dt-dark .pill-caret{color:rgb(144 139 239)!important}
+html.dt-dark .drawer-panel{background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important;border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .step-header{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .step-title{color:rgb(231 233 240)!important}
+html.dt-dark .step-subtitle{color:rgb(154 163 181)!important}
+html.dt-dark .card{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .drawer-panel{background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important;border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .drawer-step-btn{color:rgb(203 209 224)!important}
+html.dt-dark .drawer-step-btn:hover{background-color:rgb(30 34 48)!important}
+html.dt-dark .topbar{background-color:rgb(23 26 35 / 0.95)!important;border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark .hoeren-scroll-nav{background-color:rgb(30 34 48)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .hoeren-nav-pill{color:rgb(203 209 224)!important}
+html.dt-dark .hoeren-nav-pill:hover{background-color:rgb(30 34 48)!important;color:rgb(231 233 240)!important}
+html.dt-dark .hoeren-nav-pill.active{background-color:rgb(23 26 35)!important;color:rgb(156 150 227)!important}
+html.dt-dark .dt-select-trigger{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dt-select-trigger:hover{background-color:rgb(30 34 48)!important}
+html.dt-dark .dt-select-trigger.open{background-color:rgb(23 26 35)!important;color:rgb(156 150 227)!important}
+html.dt-dark .dt-select-caret{color:rgb(154 163 181)!important}
+html.dt-dark .dt-select-trigger.open .dt-select-caret{color:rgb(144 139 239)!important}
+html.dt-dark .dt-select-menu{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .dt-select-opt{color:rgb(203 209 224)!important}
+html.dt-dark .dt-select-opt:hover{background-color:rgb(30 34 48)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dt-select-opt.active{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .acc-head > span:first-child,html.dt-dark [data-toggle-drawer] span.font-extrabold,html.dt-dark .step-title{color:rgb(231 233 240)!important}
+html.dt-dark .hex-acc-card{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .hex-acc-head{background-color:rgb(23 26 35)!important}
+html.dt-dark .hex-acc-head:hover{background-color:rgb(15 17 23)!important}
+html.dt-dark .hex-acc-title{color:rgb(231 233 240)!important}
+html.dt-dark .hex-acc-toggle{color:rgb(144 139 239)!important}
+html.dt-dark .hex-acc-body{border-top-color:rgb(35 40 56)!important}
+html.dt-dark .hoeren-mode-tabs{background-color:rgb(30 34 48)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .hoeren-mode-btn{color:rgb(203 209 224)!important}
+html.dt-dark .hoeren-mode-btn:hover{color:rgb(231 233 240)!important}
+html.dt-dark .hoeren-mode-btn.active{background-color:rgb(23 26 35)!important;color:rgb(156 150 227)!important}
+html.dt-dark .hex-card{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .hex-card-title{color:rgb(231 233 240)!important}
+html.dt-dark .hex-label{color:rgb(154 163 181)!important}
+html.dt-dark .hex-lvl-btn{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark .hex-lvl-btn:hover{background-color:rgb(23 26 35)!important}
+html.dt-dark .hex-src-tabs{background-color:rgb(30 34 48)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .hex-src-btn{color:rgb(203 209 224)!important}
+html.dt-dark .hex-src-btn.active{background-color:rgb(23 26 35)!important;color:rgb(156 150 227)!important}
+html.dt-dark .hex-input,html.dt-dark .hex-textarea,html.dt-dark .hex-select{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;color:rgb(231 233 240)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .hex-topic-chip{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important;color:rgb(203 209 224)!important}
+html.dt-dark .hex-topic-chip:hover{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;color:rgb(156 150 227)!important}
+html.dt-dark .hex-queue-item{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important}
+html.dt-dark .hex-pass-bar{border-top-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .hex-pass-pill{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(203 209 224)!important}
+html.dt-dark .hex-pass-pill.done{background-color:rgb(88 228 131 / 0.104)!important;border-top-color:rgb(82 224 133 / 0.300)!important;border-right-color:rgb(82 224 133 / 0.300)!important;border-bottom-color:rgb(82 224 133 / 0.300)!important;border-left-color:rgb(82 224 133 / 0.300)!important;color:rgb(146 231 178)!important}
+html.dt-dark .hex-a4-sheet{background-color:rgb(23 26 35)!important;border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;color:rgb(231 233 240)!important}
+html.dt-dark .hex-a4-dotted-row{border-bottom-color:rgb(54 60 82)!important}
+html.dt-dark .hex-a4-pts{color:rgb(203 209 224)!important}
+html.dt-dark .hex-page-break-divider{background-color:rgb(15 17 23)!important;color:rgb(154 163 181)!important}
+html.dt-dark .hex-key-box{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(15 17 23)!important}
+html.dt-dark .hex-transcript-box{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important}
+@media print{html.dt-dark #hexPrintHost{background-color:rgb(23 26 35)!important}}
+html.dt-dark .dtw{color:rgb(231 233 240)!important}
+html.dt-dark .dtw-pos{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-lvl{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .dtw-btn{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .dtw-btn.dtw-gr{border-top-color:rgb(107 82 224 / 0.300)!important;border-right-color:rgb(107 82 224 / 0.300)!important;border-bottom-color:rgb(107 82 224 / 0.300)!important;border-left-color:rgb(107 82 224 / 0.300)!important;background-color:rgb(112 88 228 / 0.092)!important;color:rgb(178 142 235)!important}
+html.dt-dark .dtw-btn.dtw-cj{border-top-color:rgb(82 224 197 / 0.300)!important;border-right-color:rgb(82 224 197 / 0.300)!important;border-bottom-color:rgb(82 224 197 / 0.300)!important;border-left-color:rgb(82 224 197 / 0.300)!important;background-color:rgb(88 228 196 / 0.104)!important;color:rgb(137 240 232)!important}
+html.dt-dark .dtw-box{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important}
+html.dt-dark .dtw-lbl{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-tr{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .dtw-tr .dtw-lbl{color:rgb(156 150 227)!important}
+html.dt-dark .dtw-tr-t{color:rgb(203 209 224)!important}
+html.dt-dark .dtw-sent{background-color:rgb(228 200 88 / 0.111)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important}
+html.dt-dark .dtw-sent .dtw-lbl{color:rgb(243 175 134)!important}
+html.dt-dark .dtw-sent-t{color:rgb(231 233 240)!important}
+html.dt-dark details.dtw-box > summary{color:rgb(203 209 224)!important}
+html.dt-dark details.dtw-box > summary::before{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-panel{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .dtw-load{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-err{color:rgb(238 140 140)!important}
+html.dt-dark .dtw-save select,html.dt-dark .dtw-save input{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dtg-h{color:rgb(203 209 224)!important}
+html.dt-dark .dtg-tr{background-color:rgb(112 88 228 / 0.092)!important;color:rgb(175 141 237)!important}
+html.dt-dark .dtg-chip{background-color:rgb(115 88 228 / 0.118)!important;color:rgb(179 143 235)!important}
+html.dt-dark .dtg-cl{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .dtg-k{color:rgb(154 163 181)!important}
+html.dt-dark .dtg-t{color:rgb(231 233 240)!important}
+html.dt-dark .dtg-note{color:rgb(203 209 224)!important}
+html.dt-dark .dtg-row{border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark .dtg-role{background-color:rgb(30 34 48)!important;color:rgb(203 209 224)!important}
+html.dt-dark .dtg-focus{background-color:rgb(228 200 88 / 0.111)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important;color:rgb(240 174 137)!important}
+html.dt-dark .dtg ul{color:rgb(203 209 224)!important}
+html.dt-dark [style^="background:rgba(255,255,255,0.92)"],html.dt-dark [style*=";background:rgba(255,255,255,0.92)"],html.dt-dark [style*=" background:rgba(255,255,255,0.92)"]{background-color:rgb(23 26 35 / 0.92)!important}
+html.dt-dark [style^="border-color:#d1d5db"],html.dt-dark [style*=";border-color:#d1d5db"],html.dt-dark [style*=" border-color:#d1d5db"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="color:#92400e"],html.dt-dark [style*=";color:#92400e"],html.dt-dark [style*=" color:#92400e"]{color:rgb(243 175 134)!important}
+html.dt-dark [style^="border-color:#fde68a"],html.dt-dark [style*=";border-color:#fde68a"],html.dt-dark [style*=" border-color:#fde68a"]{border-color:rgb(224 196 82 / 0.300)!important}
+html.dt-dark [style^="background:#fef3c7"],html.dt-dark [style*=";background:#fef3c7"],html.dt-dark [style*=" background:#fef3c7"]{background-color:rgb(228 200 88 / 0.198)!important}
+html.dt-dark [style^="border-color:#fecaca"],html.dt-dark [style*=";border-color:#fecaca"],html.dt-dark [style*=" border-color:#fecaca"]{border-color:rgb(224 82 82 / 0.300)!important}
+html.dt-dark [style^="background:#fee2e2"],html.dt-dark [style*=";background:#fee2e2"],html.dt-dark [style*=" background:#fee2e2"]{background-color:rgb(228 88 88 / 0.135)!important}
+html.dt-dark [style^="border-color:#bbf7d0"],html.dt-dark [style*=";border-color:#bbf7d0"],html.dt-dark [style*=" border-color:#bbf7d0"]{border-color:rgb(82 224 132 / 0.300)!important}
+html.dt-dark [style^="color:#166534"],html.dt-dark [style*=";color:#166534"],html.dt-dark [style*=" color:#166534"]{color:rgb(146 231 178)!important}
+html.dt-dark [style^="background:#9ca3af"],html.dt-dark [style*=";background:#9ca3af"],html.dt-dark [style*=" background:#9ca3af"]{background-color:rgb(70 77 102)!important}
+html.dt-dark [style^="background:linear-gradient(135deg, #ffffff 0%, #eef2ff 100%)"],html.dt-dark [style*=";background:linear-gradient(135deg, #ffffff 0%, #eef2ff 100%)"],html.dt-dark [style*=" background:linear-gradient(135deg, #ffffff 0%, #eef2ff 100%)"]{background-image:linear-gradient(135deg, rgb(23 26 35) 0%, rgb(88 121 228 / 0.104) 100%)!important}
+html.dt-dark [style^="color:#0f172a"],html.dt-dark [style*=";color:#0f172a"],html.dt-dark [style*=" color:#0f172a"]{color:rgb(231 233 240)!important}
+html.dt-dark [style^="border:1px solid #c7d2fe"],html.dt-dark [style*=";border:1px solid #c7d2fe"],html.dt-dark [style*=" border:1px solid #c7d2fe"]{border-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark [style^="color:#64748b"],html.dt-dark [style*=";color:#64748b"],html.dt-dark [style*=" color:#64748b"]{color:rgb(154 163 181)!important}
+html.dt-dark [style^="color:#4338ca"],html.dt-dark [style*=";color:#4338ca"],html.dt-dark [style*=" color:#4338ca"]{color:rgb(156 150 227)!important}
+html.dt-dark [style^="background:#e0e7ff"],html.dt-dark [style*=";background:#e0e7ff"],html.dt-dark [style*=" background:#e0e7ff"]{background-color:rgb(88 120 228 / 0.137)!important}
+html.dt-dark [style^="background:#ffffff"],html.dt-dark [style*=";background:#ffffff"],html.dt-dark [style*=" background:#ffffff"]{background-color:rgb(23 26 35)!important}
+html.dt-dark [style^="border:1px solid #cbd5e1"],html.dt-dark [style*=";border:1px solid #cbd5e1"],html.dt-dark [style*=" border:1px solid #cbd5e1"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="border-color:#cbd5e1"],html.dt-dark [style*=";border-color:#cbd5e1"],html.dt-dark [style*=" border-color:#cbd5e1"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="border-color:#c7d2fe"],html.dt-dark [style*=";border-color:#c7d2fe"],html.dt-dark [style*=" border-color:#c7d2fe"]{border-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark [style^="color:#1e40af"],html.dt-dark [style*=";color:#1e40af"],html.dt-dark [style*=" color:#1e40af"]{color:rgb(142 164 236)!important}
+html.dt-dark [style^="background:#eef2ff"],html.dt-dark [style*=";background:#eef2ff"],html.dt-dark [style*=" background:#eef2ff"]{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark [style^="color:#991b1b"],html.dt-dark [style*=";color:#991b1b"],html.dt-dark [style*=" color:#991b1b"]{color:rgb(235 142 142)!important}
+html.dt-dark [style^="background:#f8fafc"],html.dt-dark [style*=";background:#f8fafc"],html.dt-dark [style*=" background:#f8fafc"]{background-color:rgb(15 17 23)!important}
+html.dt-dark [style^="background:linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)"],html.dt-dark [style*=";background:linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)"],html.dt-dark [style*=" background:linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)"]{background-image:linear-gradient(135deg, rgb(15 17 23) 0%, rgb(88 121 228 / 0.104) 100%)!important}
+html.dt-dark [style^="background:#fff"],html.dt-dark [style*=";background:#fff"],html.dt-dark [style*=" background:#fff"]{background-color:rgb(23 26 35)!important}
+html.dt-dark [style^="border:1px solid #e0e7ff"],html.dt-dark [style*=";border:1px solid #e0e7ff"],html.dt-dark [style*=" border:1px solid #e0e7ff"]{border-color:rgb(82 114 224 / 0.300)!important}
+html.dt-dark [style^="color:#1f2937"],html.dt-dark [style*=";color:#1f2937"],html.dt-dark [style*=" color:#1f2937"]{color:rgb(231 233 240)!important}
+html.dt-dark [style^="border-left:3px solid #a5b4fc"],html.dt-dark [style*=";border-left:3px solid #a5b4fc"],html.dt-dark [style*=" border-left:3px solid #a5b4fc"]{border-left-color:rgb(82 106 224 / 0.300)!important}
+html.dt-dark [style^="background:#f5f7ff"],html.dt-dark [style*=";background:#f5f7ff"],html.dt-dark [style*=" background:#f5f7ff"]{background-color:rgb(15 17 23)!important}
+html.dt-dark [style^="color:#475569"],html.dt-dark [style*=";color:#475569"],html.dt-dark [style*=" color:#475569"]{color:rgb(203 209 224)!important}
+html.dt-dark [style^="color:#3730a3"],html.dt-dark [style*=";color:#3730a3"],html.dt-dark [style*=" color:#3730a3"]{color:rgb(157 153 225)!important}
+html.dt-dark [style^="border:1px solid var(--line, #e2e8f0)"],html.dt-dark [style*=";border:1px solid var(--line, #e2e8f0)"],html.dt-dark [style*=" border:1px solid var(--line, #e2e8f0)"]{border-color:rgb(42 48 66)!important}
+html.dt-dark [style^="color:#334155"],html.dt-dark [style*=";color:#334155"],html.dt-dark [style*=" color:#334155"]{color:rgb(203 209 224)!important}
+html.dt-dark [style^="background:#ecfdf5"],html.dt-dark [style*=";background:#ecfdf5"],html.dt-dark [style*=" background:#ecfdf5"]{background-color:rgb(88 228 162 / 0.113)!important}
+html.dt-dark [style^="border-color:#6ee7b7"],html.dt-dark [style*=";border-color:#6ee7b7"],html.dt-dark [style*=" border-color:#6ee7b7"]{border-color:rgb(82 224 168 / 0.300)!important}
+html.dt-dark [style^="color:#047857"],html.dt-dark [style*=";color:#047857"],html.dt-dark [style*=" color:#047857"]{color:rgb(132 245 213)!important}
+html.dt-dark [style^="background:#fff1f2"],html.dt-dark [style*=";background:#fff1f2"],html.dt-dark [style*=" background:#fff1f2"]{background-color:rgb(228 88 98 / 0.097)!important}
+html.dt-dark [style^="border-color:#fda4af"],html.dt-dark [style*=";border-color:#fda4af"],html.dt-dark [style*=" border-color:#fda4af"]{border-color:rgb(224 82 99 / 0.300)!important}
+html.dt-dark [style^="color:#be123c"],html.dt-dark [style*=";color:#be123c"],html.dt-dark [style*=" color:#be123c"]{color:rgb(244 134 161)!important}
+html.dt-dark [style^="border-bottom:1px solid #f1f5f9"],html.dt-dark [style*=";border-bottom:1px solid #f1f5f9"],html.dt-dark [style*=" border-bottom:1px solid #f1f5f9"]{border-bottom-color:rgb(35 40 56)!important}
+html.dt-dark [style^="background:#f1f5f9"],html.dt-dark [style*=";background:#f1f5f9"],html.dt-dark [style*=" background:#f1f5f9"]{background-color:rgb(30 34 48)!important}
+html.dt-dark [style^="border:1px solid #e2e8f0"],html.dt-dark [style*=";border:1px solid #e2e8f0"],html.dt-dark [style*=" border:1px solid #e2e8f0"]{border-color:rgb(42 48 66)!important}
+html.dt-dark [style^="color:#172554"],html.dt-dark [style*=";color:#172554"],html.dt-dark [style*=" color:#172554"]{color:rgb(151 168 226)!important}
+html.dt-dark [style^="background:#fffbeb"],html.dt-dark [style*=";background:#fffbeb"],html.dt-dark [style*=" background:#fffbeb"]{background-color:rgb(228 200 88 / 0.111)!important}
+html.dt-dark [style^="background:linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)"],html.dt-dark [style*=";background:linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)"],html.dt-dark [style*=" background:linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)"]{background-image:linear-gradient(135deg, rgb(23 26 35) 0%, rgb(15 17 23) 100%)!important}
+html.dt-dark [style^="color:#4f46e5"],html.dt-dark [style*=";color:#4f46e5"],html.dt-dark [style*=" color:#4f46e5"]{color:rgb(144 139 239)!important}
+html.dt-dark [style^="background:rgba(255,255,255,0.12)"],html.dt-dark [style*=";background:rgba(255,255,255,0.12)"],html.dt-dark [style*=" background:rgba(255,255,255,0.12)"]{background-color:rgb(23 26 35 / 0.12)!important}
+html.dt-dark [style^="background:#6366f1"],html.dt-dark [style*=";background:#6366f1"],html.dt-dark [style*=" background:#6366f1"]{background-color:rgb(88 91 228 / 0.300)!important}
+html.dt-dark [style^="color:#9ca3af"],html.dt-dark [style*=";color:#9ca3af"],html.dt-dark [style*=" color:#9ca3af"]{color:rgb(125 134 154)!important}
+html.dt-dark [style^="background:#e2e8f0"],html.dt-dark [style*=";background:#e2e8f0"],html.dt-dark [style*=" background:#e2e8f0"]{background-color:rgb(38 43 59)!important}
+html.dt-dark [style^="border:2.5px solid #e0e7ff"],html.dt-dark [style*=";border:2.5px solid #e0e7ff"],html.dt-dark [style*=" border:2.5px solid #e0e7ff"]{border-color:rgb(82 114 224 / 0.300)!important}
+html.dt-dark [style^="background:#e5e7eb"],html.dt-dark [style*=";background:#e5e7eb"],html.dt-dark [style*=" background:#e5e7eb"]{background-color:rgb(38 43 59)!important}
+html.dt-dark [style^="border:1px solid #ef4444"],html.dt-dark [style*=";border:1px solid #ef4444"],html.dt-dark [style*=" border:1px solid #ef4444"]{border-color:rgb(224 82 82 / 0.300)!important}
+html.dt-dark [style^="border-bottom:1px solid #e2e8f0"],html.dt-dark [style*=";border-bottom:1px solid #e2e8f0"],html.dt-dark [style*=" border-bottom:1px solid #e2e8f0"]{border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark [style^="background:#f8fafc !important"],html.dt-dark [style*=";background:#f8fafc !important"],html.dt-dark [style*=" background:#f8fafc !important"]{background-color:rgb(15 17 23)!important}
+html.dt-dark [style^="color:#0f172a !important"],html.dt-dark [style*=";color:#0f172a !important"],html.dt-dark [style*=" color:#0f172a !important"]{color:rgb(231 233 240) !important}
+html.dt-dark [style^="background:rgba(255, 255, 255, 0.95) !important"],html.dt-dark [style*=";background:rgba(255, 255, 255, 0.95) !important"],html.dt-dark [style*=" background:rgba(255, 255, 255, 0.95) !important"]{background-color:rgb(23 26 35 / 0.95)!important}
+html.dt-dark [style^="border-bottom:1px solid #e2e8f0 !important"],html.dt-dark [style*=";border-bottom:1px solid #e2e8f0 !important"],html.dt-dark [style*=" border-bottom:1px solid #e2e8f0 !important"]{border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark [style^="border-color:#cbd5e1 !important"],html.dt-dark [style*=";border-color:#cbd5e1 !important"],html.dt-dark [style*=" border-color:#cbd5e1 !important"]{border-color:rgb(54 60 82) !important}
+html.dt-dark [style^="background:#f1f5f9 !important"],html.dt-dark [style*=";background:#f1f5f9 !important"],html.dt-dark [style*=" background:#f1f5f9 !important"]{background-color:rgb(30 34 48)!important}
+html.dt-dark [style^="border:1px solid #e2e8f0 !important"],html.dt-dark [style*=";border:1px solid #e2e8f0 !important"],html.dt-dark [style*=" border:1px solid #e2e8f0 !important"]{border-color:rgb(42 48 66)!important}
+html.dt-dark [style^="color:#64748b !important"],html.dt-dark [style*=";color:#64748b !important"],html.dt-dark [style*=" color:#64748b !important"]{color:rgb(154 163 181) !important}
+html.dt-dark [style^="color:#4f46e5 !important"],html.dt-dark [style*=";color:#4f46e5 !important"],html.dt-dark [style*=" color:#4f46e5 !important"]{color:rgb(144 139 239) !important}
+html.dt-dark [style^="background:#ffffff !important"],html.dt-dark [style*=";background:#ffffff !important"],html.dt-dark [style*=" background:#ffffff !important"]{background-color:rgb(23 26 35)!important}
+html.dt-dark [style^="border:1px solid #cbd5e1 !important"],html.dt-dark [style*=";border:1px solid #cbd5e1 !important"],html.dt-dark [style*=" border:1px solid #cbd5e1 !important"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="color:#334155 !important"],html.dt-dark [style*=";color:#334155 !important"],html.dt-dark [style*=" color:#334155 !important"]{color:rgb(203 209 224) !important}
+html.dt-dark [style^="color:#4338ca !important"],html.dt-dark [style*=";color:#4338ca !important"],html.dt-dark [style*=" color:#4338ca !important"]{color:rgb(156 150 227) !important}
+html.dt-dark [style^="border-top:1px solid #f1f5f9"],html.dt-dark [style*=";border-top:1px solid #f1f5f9"],html.dt-dark [style*=" border-top:1px solid #f1f5f9"]{border-top-color:rgb(35 40 56)!important}
+html.dt-dark [style^="color:#1e293b"],html.dt-dark [style*=";color:#1e293b"],html.dt-dark [style*=" color:#1e293b"]{color:rgb(231 233 240)!important}
+html.dt-dark [style^="border-top:1px solid #c7d2fe"],html.dt-dark [style*=";border-top:1px solid #c7d2fe"],html.dt-dark [style*=" border-top:1px solid #c7d2fe"]{border-top-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark [style^="background:#f0fdf4"],html.dt-dark [style*=";background:#f0fdf4"],html.dt-dark [style*=" background:#f0fdf4"]{background-color:rgb(88 228 131 / 0.104)!important}
+html.dt-dark [style^="border-color:#86efac"],html.dt-dark [style*=";border-color:#86efac"],html.dt-dark [style*=" border-color:#86efac"]{border-color:rgb(82 224 133 / 0.300)!important}
+html.dt-dark [style^="border-bottom:1px dotted #cbd5e1"],html.dt-dark [style*=";border-bottom:1px dotted #cbd5e1"],html.dt-dark [style*=" border-bottom:1px dotted #cbd5e1"]{border-bottom-color:rgb(54 60 82)!important}
+html.dt-dark [style^="color:#b91c1c"],html.dt-dark [style*=";color:#b91c1c"],html.dt-dark [style*=" color:#b91c1c"]{color:rgb(238 140 140)!important}
+html.dt-dark [style^="border:1px solid #fecaca"],html.dt-dark [style*=";border:1px solid #fecaca"],html.dt-dark [style*=" border:1px solid #fecaca"]{border-color:rgb(224 82 82 / 0.300)!important}
+html.dt-dark [style^="border-color:#ddd6fe"],html.dt-dark [style*=";border-color:#ddd6fe"],html.dt-dark [style*=" border-color:#ddd6fe"]{border-color:rgb(107 82 224 / 0.300)!important}
+html.dt-dark [style^="background:#f5f3ff"],html.dt-dark [style*=";background:#f5f3ff"],html.dt-dark [style*=" background:#f5f3ff"]{background-color:rgb(112 88 228 / 0.092)!important}
+html.dt-dark [style^="color:#6d28d9"],html.dt-dark [style*=";color:#6d28d9"],html.dt-dark [style*=" color:#6d28d9"]{color:rgb(178 142 235)!important}
+html.dt-dark [style^="border-color:#99f6e4"],html.dt-dark [style*=";border-color:#99f6e4"],html.dt-dark [style*=" border-color:#99f6e4"]{border-color:rgb(82 224 197 / 0.300)!important}
+html.dt-dark [style^="background:#f0fdfa"],html.dt-dark [style*=";background:#f0fdfa"],html.dt-dark [style*=" background:#f0fdfa"]{background-color:rgb(88 228 196 / 0.104)!important}
+html.dt-dark [style^="color:#0f766e"],html.dt-dark [style*=";color:#0f766e"],html.dt-dark [style*=" color:#0f766e"]{color:rgb(137 240 232)!important}
+html.dt-dark [style^="color:#1e1b4b"],html.dt-dark [style*=";color:#1e1b4b"],html.dt-dark [style*=" color:#1e1b4b"]{color:rgb(203 209 224)!important}
+html.dt-dark [style^="color:#2e1065"],html.dt-dark [style*=";color:#2e1065"],html.dt-dark [style*=" color:#2e1065"]{color:rgb(175 141 237)!important}
+html.dt-dark [style^="background:#ede9fe"],html.dt-dark [style*=";background:#ede9fe"],html.dt-dark [style*=" background:#ede9fe"]{background-color:rgb(115 88 228 / 0.118)!important}
+html.dt-dark [style^="color:#5b21b6"],html.dt-dark [style*=";color:#5b21b6"],html.dt-dark [style*=" color:#5b21b6"]{color:rgb(179 143 235)!important}
+html.dt-dark [style^="border-bottom:1px dashed #e2e8f0"],html.dt-dark [style*=";border-bottom:1px dashed #e2e8f0"],html.dt-dark [style*=" border-bottom:1px dashed #e2e8f0"]{border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark [style^="border:1px solid #fde68a"],html.dt-dark [style*=";border:1px solid #fde68a"],html.dt-dark [style*=" border:1px solid #fde68a"]{border-color:rgb(224 196 82 / 0.300)!important}
+html.dt-dark [style^="color:#78350f"],html.dt-dark [style*=";color:#78350f"],html.dt-dark [style*=" color:#78350f"]{color:rgb(240 174 137)!important}
+html.dt-dark [style^="background:#fef2f2"],html.dt-dark [style*=";background:#fef2f2"],html.dt-dark [style*=" background:#fef2f2"]{background-color:rgb(228 88 88 / 0.097)!important}
+html.dt-dark [style^="color:#312e81"],html.dt-dark [style*=";color:#312e81"],html.dt-dark [style*=" color:#312e81"]{color:rgb(203 209 224)!important}
+</style><!--DT-DARK-END-->
 </head>
 <body>
 
@@ -1763,10 +2042,10 @@
   </div>
 </div>
 
-<div id="newLessonModal" class="modal-backdrop" aria-hidden="true">
+<div id="newLessonModal" class="modal-backdrop" aria-hidden="true" data-mode="ai">
   <div class="modal-card">
     <div class="modal-head">
-      <h3>+ Yeni Ders Oluştur</h3>
+      <h3 id="newLessonHead">&#10024; Yapay Zekâ ile Ders Oluştur</h3>
       <button type="button" class="btn btn-sm" data-close="newLessonModal">&#10005;</button>
     </div>
     <form id="newLessonForm">
@@ -1775,7 +2054,7 @@
         <input type="text" id="newLessonTitle" placeholder="MP3 yüklendiğinde dosya adı otomatik gelir" required />
       </div>
       <div class="field" id="aiGenBox">
-        <label>Yapay zeka ile metin üret (isteğe bağlı; ses dosyası gerekmez)</label>
+        <label>Konu, seviye ve süre</label>
         <div class="rng-card">
           <input type="text" id="aiGenTopic" placeholder="Konu (boş bırakırsan rastgele bir konu seçilir)" style="margin-bottom:8px;" />
           <div class="rng-row" style="gap:8px;">
@@ -1794,7 +2073,7 @@
           <div id="aiGenInfo" class="rng-info"></div>
         </div>
       </div>
-      <div class="field">
+      <div class="field" id="fieldMp3">
         <label for="newLessonAudio">MP3 / Ses Dosyası (dosya seçince dakika aralığını seçebilirsin)</label>
         <input type="file" id="newLessonAudio" accept="audio/*" />
       </div>
@@ -1830,7 +2109,7 @@
         <input type="hidden" id="audioEndMin" value="" />
       </div>
       <div class="field">
-        <label for="newLessonTranscript">Almanca Transkript (Yapıştırılırsa ses transkripsiyon tokeni harcanmaz; 2/3/6. adımlar için otomatik yedekli Lite zinciri istenir)</label>
+        <label for="newLessonTranscript" id="newLessonTrLabel">Almanca Transkript</label>
         <textarea id="newLessonTranscript" placeholder="Orijinal Almanca metni buraya yapıştır..."></textarea>
       </div>
       <div id="transcriptHelpBanner" class="test-result-box warn" style="margin-bottom:12px;">
@@ -1858,19 +2137,6 @@
   </div>
 </div>
 
-<!-- Modal: Dersler -->
-<div id="lessonsModal" class="modal-backdrop" aria-hidden="true">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3>Ders Yönetimi</h3>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('lessonsModal').classList.remove('open');document.getElementById('newLessonModal').classList.add('open');">+ Yeni Ders</button>
-        <button type="button" class="btn btn-sm" data-close="lessonsModal">&#10005;</button>
-      </div>
-    </div>
-    <div id="lessonsListContainer"></div>
-  </div>
-</div>
 
 <!-- Modal: Gemini API Bağlantısı -->
 <div id="apiModal" class="modal-backdrop" aria-hidden="true">
@@ -2248,6 +2514,21 @@ function diversityBlock(mod, opts) {
 
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
 async function smartSaveFile(filename, blob) {
+  /* Android uygulaması: dosyayı geçici klasöre yaz, paylaş menüsünden Kaydet / Drive / Dosyalar seç */
+  try {
+    let C = window.Capacitor; if (!C) { try { C = window.parent && window.parent.Capacitor; } catch {} }
+    if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform()) {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+      const w = await FS.writeFile({ path: filename, data: btoa(bin), directory: "CACHE" });
+      await SH.share({ title: filename, text: filename, url: w.uri, dialogTitle: filename });
+      return "native";
+    }
+  } catch (e) {
+    const m = String((e && e.message) || e || "");
+    if (/cancel/i.test(m)) return "cancel";
+  }
   try {
     if (navigator.canShare && typeof File !== "undefined") {
       const f = new File([blob], filename, { type: blob.type || "application/octet-stream" });
@@ -2324,7 +2605,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     { num: 2, title: "Verständnistest", short: "Verständnistest", sub: "Metindeki somut detayları ölçen tek soruluk sınav maddeleri (En az %60 gerekli)" },
     { num: 3, title: "Diktat", short: "Diktat", sub: "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al." },
     { num: 4, title: "Lesen & Hören Gleichzeitig", short: "Lesen & Hören Gleichzeitig", sub: "Transkripti ekrandan takip ederken aynı anda dinle." },
-    { num: 5, title: "Originaltext Lesen (PDF)", short: "Originaltext Lesen (PDF)", sub: "Orijinal transkripti PDF olarak indirip kendi başına analiz et." },
+    { num: 5, title: "Originaltext Lesen", short: "Originaltext Lesen", sub: "Orijinal transkripti PDF olarak indirip kendi başına analiz et." },
     { num: 6, title: "Lautsprache & Aussprache", short: "Lautsprache & Aussprache", sub: "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması." },
     { num: 7, title: "Abschließendes Hören", short: "Abschließendes Hören", sub: "Tüm çalışmalardan sonra metni son kez baştan sona dinle." }
   ];
@@ -2547,6 +2828,12 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
     } catch {
       return { activeLessonId: DEFAULT_LESSON.id, lessons: [cloneLesson(DEFAULT_LESSON)] };
     }
+  }
+
+  function replaceLessonsWith(newLesson) {
+    (state.lessons || []).forEach(l => { if (l.id !== newLesson.id) { try { audioDbDelete(l.id); } catch {} try { uploadedAudioUrls.delete(l.id); } catch {} } });
+    state.lessons = [newLesson];
+    state.activeLessonId = newLesson.id;
   }
 
   function cloneLesson(l) {
@@ -3602,7 +3889,7 @@ ${transcript.slice(0, 9000)}`;
     const drawer = document.getElementById("drawerPanel");
     drawer.innerHTML = STEPS.map(s =>
       `<button type="button" class="hoeren-nav-pill ${s.num === p.currentStep ? "active" : ""}" data-jump-step="${s.num}">${escapeHtml(s.short)}</button>`
-    ).join("") + `<button type="button" class="hoeren-nav-pill" id="navLessonsManageBtn">Dersler</button>`;
+    ).join("");
     const activePill = drawer.querySelector(".hoeren-nav-pill.active");
     if (activePill && activePill.scrollIntoView) {
       try { activePill.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); } catch {}
@@ -3737,23 +4024,38 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
   function readLib(key) { try { const v = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
   function writeLib(key, arr) { try { localStorage.setItem(key, JSON.stringify(arr)); } catch {} }
 
+  function audioSourceLabel(lesson) {
+    const job = lessonAudioJobs.get(lesson.id);
+    if (getActiveAudioSrc(lesson)) return lesson.audioName === "Gemini sesi" ? "Gemini sesi" : (lesson.audioName || "Ses dosyası");
+    if (job && !job.done) return `Ses hazırlanıyor${job.n ? ` (${job.i}/${job.n})` : "…"}`;
+    if (job && job.err) return "Ses üretilemedi. Play'e basınca tekrar denenir.";
+    return "Ses henüz hazır değil. Play'e bas, Gemini sesi oluşturulsun.";
+  }
+  function openNewLessonModal(mode) {
+    userEditedTitle = false;
+    const m = document.getElementById("newLessonModal");
+    if (m) m.setAttribute("data-mode", mode === "mp3" ? "mp3" : "ai");
+    const tl = document.getElementById("newLessonTrLabel");
+    if (tl) tl.textContent = mode === "mp3" ? "Almanca Transkript (isteğe bağlı: yapıştırırsan ses yazıya çevrilmez, kota harcanmaz)" : "Üretilen metin (düzenleyebilirsin)";
+    const h = document.getElementById("newLessonHead");
+    if (h) h.textContent = mode === "mp3" ? "\uD83C\uDFB5 Kendi Sesini Ekle" : "\u2728 Yapay Zekâ ile Ders Oluştur";
+    openModal("newLessonModal");
+  }
+
   function renderStep1(container, lesson) {
     const p = lesson.progress;
-    const hasMp3 = Boolean(getActiveAudioSrc(lesson));
-    const srcLabel = hasMp3 ? `Yüklenen Ses Dosyası (${lesson.audioName || "MP3"})` : "Yerleşik Almanca Ses Okuyucu";
+    const srcLabel = audioSourceLabel(lesson);
     const addAudioBarHtml = `
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">Kendi MP3 / ses dosyanı ekleyerek yeni ders oluştur:</span>
-        <button type="button" id="step1AddAudioBtn" class="btn btn-primary btn-sm">+ Ses Ekle</button>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;display:flex;align-items:stretch;gap:8px;">
+        <button type="button" id="step1AiLessonBtn" class="btn btn-primary btn-sm" style="flex:1;">&#10024; Yapay Zekâ ile Ders Oluştur</button>
+        <button type="button" id="step1AddAudioBtn" class="btn btn-sm" style="flex:1;">&#127925; Kendi Sesini Ekle</button>
       </div>`;
     container.innerHTML = `
-      ${playerHtml("Play: Audio Hören", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1, addAudioBarHtml)}
+      ${playerHtml("Audio Hören", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1, addAudioBarHtml)}
     `;
     bindMainPlayer(lesson);
-    document.getElementById("step1AddAudioBtn")?.addEventListener("click", () => {
-      userEditedTitle = false;
-      openModal("newLessonModal");
-    });
+    document.getElementById("step1AddAudioBtn")?.addEventListener("click", () => openNewLessonModal("mp3"));
+    document.getElementById("step1AiLessonBtn")?.addEventListener("click", () => openNewLessonModal("ai"));
   }
 
   /* Kısmi puanlama: çoklu seçimde her doğru şık puan getirir, her yanlış şık aynı miktarda puan düşürür (en az 0) */
@@ -4091,21 +4393,14 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
   function renderStep4(container, lesson) {
     const p = lesson.progress;
     const hasMp3 = Boolean(getActiveAudioSrc(lesson));
-    const srcLabel = hasMp3 ? `Yüklenen Ses Dosyası (${lesson.audioName || "MP3"})` : "Yerleşik Almanca Ses Okuyucu";
+    const srcLabel = audioSourceLabel(lesson);
     container.innerHTML = `
-      ${playerHtml("Play: Lesen & Hören Gleichzeitig", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1)}
-      <div style="display:flex;justify-content:flex-end;margin:-2px 0 8px;"><button type="button" id="hxSyncBtn" class="lt-btn" title="Vurgu kaydıysa: şu an okunan kelimeye dokun">&#128205; Vurguyu hizala</button></div>
+      ${playerHtml("Lesen & Hören Gleichzeitig", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1)}
       <div class="card text-reader">
         ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
       </div>
     `;
     bindMainPlayer(lesson);
-    window.__hlPicking = false;
-    document.getElementById("hxSyncBtn")?.addEventListener("click", (e) => {
-      window.__hlPicking = !window.__hlPicking;
-      e.currentTarget.classList.toggle("on", window.__hlPicking);
-      if (window.__hlPicking) showToast("Şu an okunan kelimeye dokun.", 3000, "info");
-    });
     bindNextStepButton();
   }
 
@@ -4807,16 +5102,16 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     const el = document.getElementById("lessonAudioStatus");
     if (!el) return;
     const lesson = getActiveLesson();
-    if (!lesson || getActiveAudioSrc(lesson) || !String(lesson.transcript || "").trim()) { el.style.display = "none"; el.innerHTML = ""; return; }
-    const job = lessonAudioJobs.get(lesson.id);
+    const job = lesson ? lessonAudioJobs.get(lesson.id) : null;
+    if (!lesson || getActiveAudioSrc(lesson) || !String(lesson.transcript || "").trim() || !job) { el.style.display = "none"; el.innerHTML = ""; return; }
     el.style.display = "";
-    if (job && !job.done) {
+    if (!job.done) {
       el.innerHTML = `<span>🔊 Ses hazırlanıyor${job.n ? ` (${job.i}/${job.n})` : "…"} — bu sırada diğer adımlara geçebilirsin.</span>`;
-    } else {
-      const err = job && job.err ? ` <small>(${escapeHtml(String(job.err).slice(0, 90))})</small>` : "";
-      el.innerHTML = `<span>🔊 Bu derste ses dosyası yok.${err}</span> <button type="button" class="lt-btn" id="lessonAudioBtn">${job && job.err ? "Tekrar dene" : "Gemini sesini hazırla"}</button>`;
-      el.querySelector("#lessonAudioBtn")?.addEventListener("click", () => ensureLessonAudio(lesson, true));
-    }
+    } else if (job.err) {
+      el.innerHTML = `<span>🔊 Ses üretilemedi: <small>${escapeHtml(String(job.err).slice(0, 120))}</small></span>`;
+    } else { el.style.display = "none"; el.innerHTML = ""; }
+    const pst = document.getElementById("playerSourceText");
+    if (pst && lesson) pst.textContent = audioSourceLabel(lesson);
   }
   function ensureLessonAudio(lesson, force) {
     if (!lesson || getActiveAudioSrc(lesson)) return Promise.resolve(true);
@@ -4827,12 +5122,11 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     lessonAudioJobs.set(lesson.id, job);
     job.promise = (async () => {
       try {
-        const marks = [];
         const url = await dtGeminiTts(String(lesson.transcript || ""), getApiKey, {
-          force: true, marksOut: marks,
+          force: true,
           onProgress: (i, n) => { job.i = i; job.n = n; updateLessonAudioBadge(); }
         });
-        lesson.audioMarks = marks.length ? marks : null;
+        lesson.audioMarks = null;
         const blob = await (await fetch(url)).blob();
         await audioDbPut(lesson.id, blob);
         uploadedAudioUrls.set(lesson.id, URL.createObjectURL(blob));
@@ -5113,14 +5407,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       return;
     }
     const tok = ev.target.closest && ev.target.closest(".text-reader .word-token");
-    if (tok && window.__hlPicking) {
-      window.__hlPicking = false;
-      document.getElementById("hxSyncBtn")?.classList.remove("on");
-      const all = Array.from(document.querySelectorAll("#stepBody .text-reader .word-token"));
-      const idx = all.indexOf(tok);
-      if (idx >= 0 && typeof window.__hlSetAnchor === "function") window.__hlSetAnchor(idx);
-      return;
-    }
     if (tok) {
       const w = tok.getAttribute("data-word");
       const par = tok.closest("p");
@@ -5152,91 +5438,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       return fallbackDuration;
     };
 
-    let lastHighlightedIdx = -1;
-    let hlCum = null, hlKey = "", hlAnchor = null, hlLastRatio = 0;
-    /* Kelime ağırlığı: harf sayısı + sabit pay; noktalama/paragraf sonunda duraklama payı */
-    const buildHlWeights = (tokens) => {
-      const key = tokens.length + "|" + (tokens[0] ? tokens[0].textContent : "") + "|" + (tokens[tokens.length - 1] ? tokens[tokens.length - 1].textContent : "");
-      if (hlCum && hlKey === key) return hlCum;
-      let total = 0;
-      const w = Array.from(tokens).map(el => {
-        let x = 2 + String(el.textContent || "").length;
-        const nxt = el.nextSibling;
-        const tail = nxt && nxt.nodeType === 3 ? String(nxt.textContent || "") : "";
-        if (/[.!?]/.test(tail)) x += 7; else if (/[,;:]/.test(tail)) x += 3.5;
-        if (!nxt || (nxt.nodeType === 3 && !String(nxt.textContent || "").trim() && !nxt.nextSibling)) x += 8;
-        total += x;
-        return x;
-      });
-      let acc = 0;
-      hlCum = w.map(x => { acc += x; return acc / total; });
-      hlKey = key;
-      return hlCum;
-    };
-    /* Ses oranı -> metin konumu (0..1): üretim işaretleri varsa parça sınırlarına, yoksa doğrusal; elle hizalama varsa ona göre */
-    const ratioToPos = (ratio, cum) => {
-      let r = Math.max(0, Math.min(1, ratio));
-      const marks = Array.isArray(lesson.audioMarks) && lesson.audioMarks.length ? lesson.audioMarks : null;
-      let pos = r;
-      if (marks) {
-        const total = marks[marks.length - 1].s || 1;
-        let pr = 0, pf = 0;
-        pos = 1;
-        for (const m of marks) {
-          const mr = Math.min(1, m.s / total);
-          if (r <= mr) { pos = pf + (mr > pr ? (r - pr) / (mr - pr) : 0) * (m.f - pf); break; }
-          pr = mr; pf = m.f;
-        }
-      }
-      if (hlAnchor && cum) {
-        const aPos = hlAnchor.idx > 0 ? cum[hlAnchor.idx - 1] : 0;
-        const aR = hlAnchor.pos;
-        if (aR > 0.001 && aR < 0.999) pos = pos <= aR ? (pos / aR) * aPos : aPos + ((pos - aR) / (1 - aR)) * (1 - aPos);
-      }
-      return Math.max(0, Math.min(1, pos));
-    };
-    const indexForPos = (pos, cum) => {
-      let lo = 0, hi = cum.length - 1;
-      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] >= pos) hi = mid; else lo = mid + 1; }
-      return lo;
-    };
-    window.__hlSetAnchor = (idx) => {
-      const tokens = document.querySelectorAll("#stepBody .text-reader .word-token");
-      if (!tokens.length) return;
-      const cum = buildHlWeights(tokens);
-      hlAnchor = null;
-      hlAnchor = { idx, pos: ratioToPos(hlLastRatio, cum) };
-      lastHighlightedIdx = -1;
-      syncTranscriptHighlight(hlLastRatio, true);
-      showToast("Vurgu hizalandı.", 1800, "info");
-    };
-    const syncTranscriptHighlight = (ratio, active) => {
-      const tokens = document.querySelectorAll("#stepBody .text-reader .word-token");
-      if (!tokens.length) return;
-      hlLastRatio = ratio;
-      if (!active || ratio <= 0) {
-        if (lastHighlightedIdx !== -1) {
-          tokens.forEach(el => el.classList.remove("active-word"));
-          lastHighlightedIdx = -1;
-        }
-        return;
-      }
-      const cum = buildHlWeights(tokens);
-      const targetIdx = indexForPos(ratioToPos(ratio, cum), cum);
-      if (targetIdx === lastHighlightedIdx) return;
-      if (lastHighlightedIdx >= 0 && tokens[lastHighlightedIdx]) {
-        tokens[lastHighlightedIdx].classList.remove("active-word");
-      }
-      tokens.forEach((el, idx) => {
-        if (idx === targetIdx) {
-          el.classList.add("active-word");
-          el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        } else if (el.classList.contains("active-word")) {
-          el.classList.remove("active-word");
-        }
-      });
-      lastHighlightedIdx = targetIdx;
-    };
+    const syncTranscriptHighlight = () => {};
 
     const updateSeekUI = (ratio, active = isSequenceRunning) => {
       const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
@@ -5278,7 +5480,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       if (toggleBtn) toggleBtn.innerHTML = "&#10074;&#10074;";
 
       if (mp3Url) {
-        if (srcText) srcText.textContent = `MP3 Oynatılıyor · ${lesson.audioName || "Ses"}`;
+        if (srcText) srcText.textContent = `Oynatılıyor · ${lesson.audioName || "Ses"}`;
         if (!persistentAudioEl) {
           persistentAudioEl = new Audio(mp3Url);
         }
@@ -5326,14 +5528,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           if (token === activeRunToken) {
             persistentAudioEl = null;
             activeAudioEl = null;
-            if (srcText) srcText.textContent = "Yerleşik Almanca TTS Okuyucu";
-            const finished = await speakTtsFromRatio(seekRatio, token);
-            if (finished && token === activeRunToken) {
-              isSequenceRunning = false;
-              updateSeekUI(0);
-              if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
-              if (hooks.onComplete) hooks.onComplete();
-            }
+            isSequenceRunning = false;
+            if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+            if (srcText) srcText.textContent = "Ses dosyası açılamadı.";
+            showToast("Ses dosyası oynatılamadı. Yapay zekâ ile yeniden oluşturabilirsin.", 4000, "warn");
           }
         };
         try {
@@ -5344,14 +5542,14 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
         }
       } else {
-        if (srcText) srcText.textContent = "Yerleşik Almanca TTS Okuyucu";
-        const finished = await speakTtsFromRatio(seekRatio, token);
-        if (finished && token === activeRunToken) {
-          isSequenceRunning = false;
-          updateSeekUI(0);
-          if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
-          if (hooks.onComplete) hooks.onComplete();
-        }
+        isSequenceRunning = false;
+        if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+        if (!String(lesson.transcript || "").trim()) { showToast("Bu derste metin yok.", 2500, "warn"); return; }
+        if (srcText) srcText.textContent = "Ses hazırlanıyor…";
+        try { if (typeof dtUnlockAudio === "function") dtUnlockAudio(); } catch {}
+        const ok = await ensureLessonAudio(lesson, true);
+        if (ok && getActiveLesson() === lesson) setTimeout(() => { try { document.getElementById("playerToggleBtn")?.click(); } catch {} }, 200);
+        else if (srcText) srcText.textContent = audioSourceLabel(lesson);
       }
     };
 
@@ -5368,12 +5566,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         if (isFinite(persistentAudioEl.duration) && persistentAudioEl.duration > 0) {
           persistentAudioEl.currentTime = Math.max(0, Math.min(persistentAudioEl.duration - 0.05, targetSec));
         }
-      } else if (!mp3Url && isSequenceRunning) {
-        activeRunToken++;
-        if ("speechSynthesis" in window) {
-          try { window.speechSynthesis.cancel(); } catch {}
-        }
-        await startPlaybackFromCurrentSeek();
       }
     };
 
@@ -5779,9 +5971,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       jumpToStep(Number(stepBtn.getAttribute("data-jump-step")) || 1);
       return;
     }
-    if (e.target.closest("#navLessonsManageBtn")) {
-      openModal("lessonsModal");
-    }
   });
 
   document.getElementById("cancelCreateBtn")?.addEventListener("click", () => {
@@ -5984,8 +6173,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         progress: createFreshProgress()
       };
 
-      state.lessons.push(newLesson);
-      state.activeLessonId = newLesson.id;
+      replaceLessonsWith(newLesson);
       saveState();
       if (!audioBlob) setTimeout(() => { try { ensureLessonAudio(newLesson); } catch {} }, 400);
 
@@ -6038,8 +6226,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       copy.id = `les_${Date.now()}`;
       copy.libId = src.libId;
       copy.progress = src.progress ? JSON.parse(JSON.stringify(src.progress)) : createFreshProgress();
-      state.lessons.push(copy);
-      state.activeLessonId = copy.id;
+      replaceLessonsWith(copy);
       saveState();
       renderAll();
       showToast(`"${copy.title}" kayıtlı oturumuyla yüklendi.`, 2500, "info");

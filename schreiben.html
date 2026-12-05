@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
+function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
+function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
+apply();
+window.addEventListener("message",function(e){var d=e&&e.data;if(d&&d.type==="dt-theme"&&(e.source===window.parent||window.parent===window))apply()});
+if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",apply)}catch(e){}}
+window.__dtApplyTheme=apply;})();</script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Deutsch Schreiben-Trainer – telc &amp; Analyse</title>
@@ -53,6 +61,14 @@
     background-color: #991b1b;
     transform: scale(1.06);
   }
+  .fx-small { border-bottom: 1.5px dotted #f87171; cursor: pointer; }
+  .fx-chg { background: none; color: #dc2626; font-weight: 800; padding: 0 1px; border-radius: 3px; background-color: #fee2e2; }
+  .fx-gone::after { content: "\2038"; color: #dc2626; font-weight: 800; }
+  .mk-style { background: #e0f2fe; border-bottom: 2px solid #38bdf8; border-radius: 4px; cursor: pointer; padding: 0 2px; }
+  .mk-logic { background: #ffedd5; border-radius: 4px; cursor: pointer; padding: 1px 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .fx-pop { position: fixed; left: 12px; right: 12px; bottom: 14px; max-width: 560px; margin: 0 auto; z-index: 80; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 12px 40px rgba(15,23,42,.25); padding: 14px 16px; font-size: 13.5px; line-height: 1.55; color: #1f2937; }
+  .fx-pop .fx-pop-x { position: absolute; top: 8px; right: 10px; border: none; background: #f1f5f9; border-radius: 999px; width: 28px; height: 28px; font-size: 14px; cursor: pointer; }
+  .fx-pop .fx-pop-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }
   @keyframes pulseCard {
     0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); background-color: #fef2f2; }
     70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); background-color: #fff5f5; }
@@ -266,6 +282,134 @@ button.bg-indigo-600.px-4, button.bg-indigo-600.px-5, button.w-full[class*="bg-i
   padding: .6rem 1.1rem !important; border-radius: .75rem !important; line-height: 1.25 !important;
 }
 </style>
+
+
+<!--DT-DARK-START--><style id="dt-dark-css">
+html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
+html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
+html.dt-dark :where(input,select,textarea){background-color:#1e2230;color:#e7e9f0;border-color:#2c3246}
+html.dt-dark ::placeholder{color:#6f7891!important}
+html.dt-dark ::-webkit-scrollbar-thumb{background:#2c3246}
+html.dt-dark ::selection{background:rgba(139,140,255,.35)}
+
+html.dt-dark body{background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark .inline-fix-red{color:rgb(237 141 141)!important;background-color:rgb(228 88 88 / 0.097)!important}
+html.dt-dark .inline-fix-strike{color:rgb(125 134 154)!important}
+html.dt-dark .fx-small{border-bottom-color:rgb(224 82 82 / 0.300)!important}
+html.dt-dark .fx-chg{color:rgb(237 141 141)!important;background-color:rgb(228 88 88 / 0.135)!important}
+html.dt-dark .fx-gone::after{color:rgb(237 141 141)!important}
+html.dt-dark .mk-style{background-color:rgb(88 172 228 / 0.139)!important}
+html.dt-dark .mk-logic{background-color:rgb(228 168 88 / 0.163)!important}
+html.dt-dark .fx-pop{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;color:rgb(231 233 240)!important}
+html.dt-dark .fx-pop .fx-pop-x{background-color:rgb(30 34 48)!important}
+html.dt-dark body{background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark #mainContainer section,html.dt-dark #mainContainer .rounded-2xl{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark #mainContainer h1,html.dt-dark #mainContainer h2{color:rgb(231 233 240)!important}
+html.dt-dark #mainContainer h3{color:rgb(231 233 240)!important}
+html.dt-dark #mainContainer textarea,html.dt-dark #mainContainer input[type="text"],html.dt-dark #mainContainer select{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark header.sticky{background-color:rgb(23 26 35 / 0.95)!important;border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark header.sticky nav > div > div:first-child{background-color:rgb(30 34 48)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .dt-select-trigger{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dt-select-trigger:hover{background-color:rgb(15 17 23)!important}
+html.dt-dark .dt-select-trigger.open{color:rgb(156 150 227)!important}
+html.dt-dark .dt-select-caret{color:rgb(154 163 181)!important}
+html.dt-dark .dt-select-trigger.open .dt-select-caret{color:rgb(144 139 239)!important}
+html.dt-dark .dt-select-menu{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .dt-select-opt{color:rgb(203 209 224)!important}
+html.dt-dark .dt-select-opt:hover{background-color:rgb(30 34 48)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dt-select-opt.active{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .acc-head > span:first-child,html.dt-dark [data-toggle-drawer] span.font-extrabold,html.dt-dark .step-title{color:rgb(231 233 240)!important}
+html.dt-dark *,html.dt-dark ::after,html.dt-dark ::before{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark input::placeholder,html.dt-dark textarea::placeholder{color:rgb(125 134 154)!important}
+html.dt-dark .border-gray-200\/80{border-top-color:rgb(42 48 66 / 0.8)!important;border-right-color:rgb(42 48 66 / 0.8)!important;border-bottom-color:rgb(42 48 66 / 0.8)!important;border-left-color:rgb(42 48 66 / 0.8)!important}
+html.dt-dark .bg-gray-100{background-color:rgb(30 34 48 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .bg-gray-400{background-color:rgb(70 77 102 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .bg-gray-50{background-color:rgb(15 17 23 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .bg-red-50{background-color:rgb(228 88 88 / 0.097)!important}
+html.dt-dark .bg-slate-100{background-color:rgb(30 34 48 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .bg-white{background-color:rgb(23 26 35 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .bg-white\/95{background-color:rgb(23 26 35 / 0.95)!important}
+html.dt-dark .bg-indigo-50{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark .bg-indigo-50\/70{background-color:rgb(88 121 228 / 0.073)!important}
+html.dt-dark .bg-red-500{background-color:rgb(228 88 88 / 0.300)!important}
+html.dt-dark .bg-amber-100{background-color:rgb(228 200 88 / 0.198)!important}
+html.dt-dark .bg-amber-50{background-color:rgb(228 200 88 / 0.111)!important}
+html.dt-dark .bg-gray-200{background-color:rgb(38 43 59 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .bg-gray-50\/60{background-color:rgb(15 17 23 / 0.6)!important}
+html.dt-dark .bg-gray-50\/70{background-color:rgb(15 17 23 / 0.7)!important}
+html.dt-dark .bg-green-50{background-color:rgb(88 228 131 / 0.104)!important}
+html.dt-dark .bg-green-50\/80{background-color:rgb(88 228 131 / 0.083)!important}
+html.dt-dark .bg-indigo-50\/60{background-color:rgb(88 121 228 / 0.062)!important}
+html.dt-dark .bg-orange-50{background-color:rgb(228 166 88 / 0.106)!important}
+html.dt-dark .bg-red-100{background-color:rgb(228 88 88 / 0.135)!important}
+html.dt-dark .text-gray-500{color:rgb(154 163 181 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-gray-600{color:rgb(203 209 224 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-gray-700{color:rgb(203 209 224 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-gray-800{color:rgb(231 233 240 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-gray-900{color:rgb(231 233 240 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-indigo-700{color:rgb(156 150 227 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-red-700{color:rgb(238 140 140 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-slate-700{color:rgb(203 209 224 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-indigo-600{color:rgb(144 139 239 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-amber-800{color:rgb(243 175 134 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-amber-950{color:rgb(245 172 132 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-gray-400{color:rgb(125 134 154 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-green-700{color:rgb(141 236 177 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-green-800{color:rgb(146 231 178 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-green-900{color:rgb(148 229 180 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-indigo-900{color:rgb(203 209 224 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-indigo-950{color:rgb(203 209 224 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .text-orange-950{color:rgb(242 158 135 / var(--tw-text-opacity, 1))!important}
+html.dt-dark .hover\:bg-gray-100:hover{background-color:rgb(30 34 48 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .hover\:bg-gray-50:hover{background-color:rgb(15 17 23 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .hover\:bg-red-100:hover{background-color:rgb(228 88 88 / 0.135)!important}
+html.dt-dark .hover\:bg-slate-100:hover{background-color:rgb(30 34 48 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .hover\:bg-white:hover{background-color:rgb(23 26 35 / var(--tw-bg-opacity, 1))!important}
+html.dt-dark .hover\:bg-amber-100:hover{background-color:rgb(228 200 88 / 0.198)!important}
+html.dt-dark .hover\:bg-indigo-100:hover{background-color:rgb(88 120 228 / 0.137)!important}
+html.dt-dark .hover\:bg-indigo-50:hover{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark .hover\:text-gray-900:hover{color:rgb(231 233 240 / var(--tw-text-opacity, 1))!important}
+html.dt-dark [style^="background-color:#f8fafc"],html.dt-dark [style*=";background-color:#f8fafc"],html.dt-dark [style*=" background-color:#f8fafc"]{background-color:rgb(15 17 23)!important}
+html.dt-dark [style^="color:#111827"],html.dt-dark [style*=";color:#111827"],html.dt-dark [style*=" color:#111827"]{color:rgb(231 233 240)!important}
+html.dt-dark [style^="color:#dc2626"],html.dt-dark [style*=";color:#dc2626"],html.dt-dark [style*=" color:#dc2626"]{color:rgb(237 141 141)!important}
+html.dt-dark [style^="background-color:#fef2f2"],html.dt-dark [style*=";background-color:#fef2f2"],html.dt-dark [style*=" background-color:#fef2f2"]{background-color:rgb(228 88 88 / 0.097)!important}
+html.dt-dark [style^="color:#9ca3af"],html.dt-dark [style*=";color:#9ca3af"],html.dt-dark [style*=" color:#9ca3af"]{color:rgb(125 134 154)!important}
+html.dt-dark [style^="border-bottom:1.5px dotted #f87171"],html.dt-dark [style*=";border-bottom:1.5px dotted #f87171"],html.dt-dark [style*=" border-bottom:1.5px dotted #f87171"]{border-bottom-color:rgb(224 82 82 / 0.300)!important}
+html.dt-dark [style^="background-color:#fee2e2"],html.dt-dark [style*=";background-color:#fee2e2"],html.dt-dark [style*=" background-color:#fee2e2"]{background-color:rgb(228 88 88 / 0.135)!important}
+html.dt-dark [style^="background:#e0f2fe"],html.dt-dark [style*=";background:#e0f2fe"],html.dt-dark [style*=" background:#e0f2fe"]{background-color:rgb(88 172 228 / 0.139)!important}
+html.dt-dark [style^="background:#ffedd5"],html.dt-dark [style*=";background:#ffedd5"],html.dt-dark [style*=" background:#ffedd5"]{background-color:rgb(228 168 88 / 0.163)!important}
+html.dt-dark [style^="background:#fff"],html.dt-dark [style*=";background:#fff"],html.dt-dark [style*=" background:#fff"]{background-color:rgb(23 26 35)!important}
+html.dt-dark [style^="border:1px solid #e2e8f0"],html.dt-dark [style*=";border:1px solid #e2e8f0"],html.dt-dark [style*=" border:1px solid #e2e8f0"]{border-color:rgb(42 48 66)!important}
+html.dt-dark [style^="color:#1f2937"],html.dt-dark [style*=";color:#1f2937"],html.dt-dark [style*=" color:#1f2937"]{color:rgb(231 233 240)!important}
+html.dt-dark [style^="background:#f1f5f9"],html.dt-dark [style*=";background:#f1f5f9"],html.dt-dark [style*=" background:#f1f5f9"]{background-color:rgb(30 34 48)!important}
+html.dt-dark [style^="background-color:#fff5f5"],html.dt-dark [style*=";background-color:#fff5f5"],html.dt-dark [style*=" background-color:#fff5f5"]{background-color:rgb(15 17 23)!important}
+html.dt-dark [style^="background-color:#ffffff"],html.dt-dark [style*=";background-color:#ffffff"],html.dt-dark [style*=" background-color:#ffffff"]{background-color:rgb(23 26 35)!important}
+html.dt-dark [style^="color:#0f172a"],html.dt-dark [style*=";color:#0f172a"],html.dt-dark [style*=" color:#0f172a"]{color:rgb(231 233 240)!important}
+html.dt-dark [style^="border-color:#e2e8f0 !important"],html.dt-dark [style*=";border-color:#e2e8f0 !important"],html.dt-dark [style*=" border-color:#e2e8f0 !important"]{border-color:rgb(42 48 66) !important}
+html.dt-dark [style^="color:#0f172a !important"],html.dt-dark [style*=";color:#0f172a !important"],html.dt-dark [style*=" color:#0f172a !important"]{color:rgb(231 233 240) !important}
+html.dt-dark [style^="border-color:#cbd5e1 !important"],html.dt-dark [style*=";border-color:#cbd5e1 !important"],html.dt-dark [style*=" border-color:#cbd5e1 !important"]{border-color:rgb(54 60 82) !important}
+html.dt-dark [style^="background:rgba(255, 255, 255, 0.95) !important"],html.dt-dark [style*=";background:rgba(255, 255, 255, 0.95) !important"],html.dt-dark [style*=" background:rgba(255, 255, 255, 0.95) !important"]{background-color:rgb(23 26 35 / 0.95)!important}
+html.dt-dark [style^="border-bottom:1px solid #e2e8f0 !important"],html.dt-dark [style*=";border-bottom:1px solid #e2e8f0 !important"],html.dt-dark [style*=" border-bottom:1px solid #e2e8f0 !important"]{border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark [style^="background:#f1f5f9 !important"],html.dt-dark [style*=";background:#f1f5f9 !important"],html.dt-dark [style*=" background:#f1f5f9 !important"]{background-color:rgb(30 34 48)!important}
+html.dt-dark [style^="border:1px solid #e2e8f0 !important"],html.dt-dark [style*=";border:1px solid #e2e8f0 !important"],html.dt-dark [style*=" border:1px solid #e2e8f0 !important"]{border-color:rgb(42 48 66)!important}
+html.dt-dark [style^="border:1px solid #d1d5db"],html.dt-dark [style*=";border:1px solid #d1d5db"],html.dt-dark [style*=" border:1px solid #d1d5db"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="background:#ffffff"],html.dt-dark [style*=";background:#ffffff"],html.dt-dark [style*=" background:#ffffff"]{background-color:rgb(23 26 35)!important}
+html.dt-dark [style^="background:#f8fafc"],html.dt-dark [style*=";background:#f8fafc"],html.dt-dark [style*=" background:#f8fafc"]{background-color:rgb(15 17 23)!important}
+html.dt-dark [style^="color:#4338ca"],html.dt-dark [style*=";color:#4338ca"],html.dt-dark [style*=" color:#4338ca"]{color:rgb(156 150 227)!important}
+html.dt-dark [style^="color:#64748b"],html.dt-dark [style*=";color:#64748b"],html.dt-dark [style*=" color:#64748b"]{color:rgb(154 163 181)!important}
+html.dt-dark [style^="color:#4f46e5"],html.dt-dark [style*=";color:#4f46e5"],html.dt-dark [style*=" color:#4f46e5"]{color:rgb(144 139 239)!important}
+html.dt-dark [style^="color:#334155"],html.dt-dark [style*=";color:#334155"],html.dt-dark [style*=" color:#334155"]{color:rgb(203 209 224)!important}
+html.dt-dark [style^="background:#eef2ff"],html.dt-dark [style*=";background:#eef2ff"],html.dt-dark [style*=" background:#eef2ff"]{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark [style^="color:#1e293b"],html.dt-dark [style*=";color:#1e293b"],html.dt-dark [style*=" color:#1e293b"]{color:rgb(231 233 240)!important}
+html.dt-dark [style^="border:1px solid #cbd5e1"],html.dt-dark [style*=";border:1px solid #cbd5e1"],html.dt-dark [style*=" border:1px solid #cbd5e1"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="background:#fee2e2"],html.dt-dark [style*=";background:#fee2e2"],html.dt-dark [style*=" background:#fee2e2"]{background-color:rgb(228 88 88 / 0.135)!important}
+html.dt-dark [style^="color:#b91c1c"],html.dt-dark [style*=";color:#b91c1c"],html.dt-dark [style*=" color:#b91c1c"]{color:rgb(238 140 140)!important}
+html.dt-dark [style^="color:#6b7280"],html.dt-dark [style*=";color:#6b7280"],html.dt-dark [style*=" color:#6b7280"]{color:rgb(154 163 181)!important}
+html.dt-dark [style^="color:#374151"],html.dt-dark [style*=";color:#374151"],html.dt-dark [style*=" color:#374151"]{color:rgb(203 209 224)!important}
+html.dt-dark [style^="color:#0369a1"],html.dt-dark [style*=";color:#0369a1"],html.dt-dark [style*=" color:#0369a1"]{color:rgb(132 205 245)!important}
+html.dt-dark [style^="color:#047857"],html.dt-dark [style*=";color:#047857"],html.dt-dark [style*=" color:#047857"]{color:rgb(132 245 213)!important}
+html.dt-dark [style^="color:#c2410c"],html.dt-dark [style*=";color:#c2410c"],html.dt-dark [style*=" color:#c2410c"]{color:rgb(245 165 132)!important}
+</style><!--DT-DARK-END-->
 </head>
 <body class="min-h-screen pb-16">
 
@@ -288,10 +432,13 @@ button.bg-indigo-600.px-4, button.bg-indigo-600.px-5, button.w-full[class*="bg-i
       <div class="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto">
           <button type="button" data-nav-tab="workspace" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition bg-white text-indigo-700 shadow-sm border border-transparent">
-            Yazı &amp; Analiz
+            Yazı
+          </button>
+          <button type="button" data-nav-tab="analysis" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition text-gray-600 hover:bg-gray-100 border border-transparent">
+            Analiz
           </button>
           <button type="button" data-nav-tab="redemittel" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition text-gray-600 hover:bg-gray-100 border border-transparent">
-            Redemittel Kütüphanesi
+            Redemittel
           </button>
         </div>
 
@@ -427,6 +574,21 @@ button.bg-indigo-600.px-4, button.bg-indigo-600.px-5, button.w-full[class*="bg-i
 
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
 async function smartSaveFile(filename, blob) {
+  /* Android uygulaması: dosyayı geçici klasöre yaz, paylaş menüsünden Kaydet / Drive / Dosyalar seç */
+  try {
+    let C = window.Capacitor; if (!C) { try { C = window.parent && window.parent.Capacitor; } catch {} }
+    if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform()) {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+      const w = await FS.writeFile({ path: filename, data: btoa(bin), directory: "CACHE" });
+      await SH.share({ title: filename, text: filename, url: w.uri, dialogTitle: filename });
+      return "native";
+    }
+  } catch (e) {
+    const m = String((e && e.message) || e || "");
+    if (/cancel/i.test(m)) return "cancel";
+  }
   try {
     if (navigator.canShare && typeof File !== "undefined") {
       const f = new File([blob], filename, { type: blob.type || "application/octet-stream" });
@@ -1281,21 +1443,15 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     return false;
   }
 
-  function renderAnnotatedEssay(text, errors, showCorrections) {
-    const source = String(text || "");
-    if (!showCorrections || !Array.isArray(errors) || errors.length === 0) {
-      return esc(source);
-    }
-
+  /* Hata konumlarını metne yerleştirir (aynı hata iki kez eşleşmesin diye çakışma kontrolü) */
+  function placeErrors(source, errors) {
     const matches = [];
     const occupied = [];
-    const overlaps = (s, e) => occupied.some(([os, oe]) => s < oe && e > os);
-
-    errors.forEach((err, idx) => {
+    const overlaps = (st, en) => occupied.some(([os, oe]) => st < oe && en > os);
+    (errors || []).forEach((err, idx) => {
       const wrong = String(err?.wrong || "").trim();
       const correct = String(err?.correct || "").trim();
       if (!wrong || !correct || wrong === correct) return;
-
       let cursor = 0;
       while (cursor < source.length) {
         const pos = source.indexOf(wrong, cursor);
@@ -1303,35 +1459,175 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
         const end = pos + wrong.length;
         if (!overlaps(pos, end)) {
           occupied.push([pos, end]);
-          matches.push({ start: pos, end, wrong, correct, num: idx + 1, category: err?.category || "" });
+          matches.push({ start: pos, end, idx, num: idx + 1 });
           break;
         }
         cursor = pos + 1;
       }
     });
-
-    matches.sort((a, b) => a.start - b.start);
-
-    let html = "";
-    let posCursor = 0;
-    for (const m of matches) {
-      if (m.start > posCursor) {
-        html += esc(source.slice(posCursor, m.start));
-      }
-      const isCaseOrMinorSpell = isMinorInlineFix(m.wrong, m.correct, m.category);
-      const badge = `<button type="button" class="inline-fix-badge" data-jump-note="${m.num}" title="${m.num}. hata açıklamasına git">[${m.num}]</button>`;
-      if (isCaseOrMinorSpell) {
-        html += `<span class="inline-fix-red">${esc(m.correct)}${badge}</span>`;
-      } else {
-        html += `<span class="inline-fix-strike">${esc(m.wrong)}</span><span class="inline-fix-red">${esc(m.correct)}${badge}</span>`;
-      }
-      posCursor = m.end;
-    }
-    if (posCursor < source.length) {
-      html += esc(source.slice(posCursor));
-    }
-    return html;
+    matches.sort((x, y) => x.start - y.start);
+    return matches;
   }
+
+  /* Hataları metindeki yerleşim sırasına göre sırala (numaralar metin sırasını izlesin) */
+  function orderErrorsByPlacement(source, errors) {
+    const m = placeErrors(source, errors);
+    const used = new Set(m.map(x => x.idx));
+    return m.map(x => errors[x.idx]).concat(errors.filter((_, i) => !used.has(i)));
+  }
+
+  function fixKindOf(err) {
+    const w = String(err?.wrong || "").trim(), c = String(err?.correct || "").trim();
+    const wn = w.split(/\s+/).filter(Boolean).length, cn = c.split(/\s+/).filter(Boolean).length;
+    let kind = err?.kind === "structure" ? "structure" : err?.kind === "small" ? "small" : (isMinorInlineFix(w, c, err?.category) ? "small" : "structure");
+    if (normalizeGrammarCategory(err?.category) === "Zeichensetzung") kind = "small";
+    if (kind === "small" && (Math.abs(wn - cn) >= 2 || wn > 5)) kind = "structure";
+    return kind;
+  }
+
+  /* Yanlış -> doğru: yalnızca değişen harf/kelime renklenir (doğru metin görünür) */
+  function charDiffHtml(x, y) {
+    let p = 0;
+    const lim = Math.min(x.length, y.length);
+    while (p < lim && x[p] === y[p]) p++;
+    let q = 0;
+    while (q < lim - p && x[x.length - 1 - q] === y[y.length - 1 - q]) q++;
+    const mid = y.slice(p, y.length - q);
+    const pre = y.slice(0, p), suf = y.slice(y.length - q);
+    if (!mid) return esc(pre) + '<mark class="fx-chg fx-gone"></mark>' + esc(suf);
+    return esc(pre) + '<mark class="fx-chg">' + esc(mid) + '</mark>' + esc(suf);
+  }
+  function inlineDiffHtml(wrong, correct) {
+    const a = String(wrong).split(/\s+/).filter(Boolean), b = String(correct).split(/\s+/).filter(Boolean);
+    const n = a.length, m = b.length;
+    const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+      L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const out = [];
+    let i = 0, j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && a[i] === b[j]) { out.push(esc(b[j])); i++; j++; continue; }
+      /* değişen blok: bir sonraki ortak kelimeye kadar */
+      const ra = [], rb = [];
+      while ((i < n || j < m) && !(i < n && j < m && a[i] === b[j])) {
+        if (i < n && j < m) {
+          if (L[i + 1][j] >= L[i][j + 1] && L[i + 1][j] >= L[i + 1][j + 1] && L[i][j] === L[i + 1][j]) { ra.push(a[i++]); continue; }
+          if (L[i][j + 1] >= L[i + 1][j + 1] && L[i][j] === L[i][j + 1]) { rb.push(b[j++]); continue; }
+          ra.push(a[i++]); rb.push(b[j++]);
+        } else if (i < n) ra.push(a[i++]); else rb.push(b[j++]);
+      }
+      if (ra.length === rb.length) rb.forEach((t, k) => out.push(charDiffHtml(ra[k], t)));
+      else if (ra.length === 1 && rb.length === 1) out.push(charDiffHtml(ra[0], rb[0]));
+      else rb.forEach(t => out.push('<mark class="fx-chg">' + esc(t) + '</mark>'));
+    }
+    return out.join(" ");
+  }
+
+  function renderAnnotatedEssay(text, errors, showCorrections, res) {
+    const source = String(text || "");
+    if (!showCorrections) return esc(source);
+    const sugg = res && Array.isArray(res.naturalnessSuggestions) ? res.naturalnessSuggestions : [];
+    const logic = res && Array.isArray(res.logicNotes) ? res.logicNotes : [];
+    if ((!Array.isArray(errors) || errors.length === 0) && !sugg.length && !logic.length) return esc(source);
+
+    const marks = [];
+    const taken = [];
+    const free = (st, en) => !taken.some(([os, oe]) => st < oe && en > os);
+    placeErrors(source, errors).forEach(m => {
+      const err = errors[m.idx];
+      marks.push({ start: m.start, end: m.end, type: "err", idx: m.idx, num: m.num, err });
+      taken.push([m.start, m.end]);
+    });
+    sugg.forEach((sg, idx) => {
+      const o = String(sg?.original || "").trim();
+      if (!o) return;
+      let from = 0, pos = -1;
+      while ((pos = source.indexOf(o, from)) !== -1) { if (free(pos, pos + o.length)) break; from = pos + 1; }
+      if (pos === -1) return;
+      marks.push({ start: pos, end: pos + o.length, type: "sty", idx });
+      taken.push([pos, pos + o.length]);
+    });
+    marks.sort((a, b) => a.start - b.start);
+
+    const logicRanges = [];
+    logic.forEach((lg, idx) => {
+      const sn = String(lg?.sentence || "").trim();
+      if (!sn) return;
+      const pos = source.indexOf(sn);
+      if (pos === -1) return;
+      if (logicRanges.some(r => pos < r.end && pos + sn.length > r.start)) return;
+      logicRanges.push({ start: pos, end: pos + sn.length, idx });
+    });
+    logicRanges.sort((a, b) => a.start - b.start);
+
+    const renderRange = (from, to) => {
+      let html = "", cur = from;
+      for (const m of marks) {
+        if (m.start < from || m.end > to || m.start < cur) continue;
+        html += esc(source.slice(cur, m.start));
+        if (m.type === "sty") {
+          html += `<span class="mk-style" data-pop="sty:${m.idx}">${esc(source.slice(m.start, m.end))}</span>`;
+        } else if (fixKindOf(m.err) === "small") {
+          html += `<span class="fx-small" data-pop="err:${m.idx}">${inlineDiffHtml(m.err.wrong, m.err.correct)}</span>`;
+        } else {
+          const badge = `<button type="button" class="inline-fix-badge" data-jump-note="${m.num}" title="${m.num}. hata açıklamasına git">[${m.num}]</button>`;
+          html += `<span class="inline-fix-strike" data-pop="err:${m.idx}">${esc(m.err.wrong)}</span><span class="inline-fix-red" data-pop="err:${m.idx}">${esc(m.err.correct)}${badge}</span>`;
+        }
+        cur = m.end;
+      }
+      return html + esc(source.slice(cur, to));
+    };
+
+    let out = "", pos = 0;
+    for (const r of logicRanges) {
+      out += renderRange(pos, r.start);
+      out += `<span class="mk-logic" data-pop="log:${r.idx}">${renderRange(r.start, r.end)}</span>`;
+      pos = r.end;
+    }
+    return out + renderRange(pos, source.length);
+  }
+
+  /* Metindeki işarete dokununca açılan açıklama kartı */
+  function showFixPop(kind, idx) {
+    const res = state.analysisResult || {};
+    let html = "";
+    if (kind === "err") {
+      const e = (res.errors || [])[idx];
+      if (!e) return;
+      html = `<span class="fx-pop-tag" style="background:#fee2e2;color:#b91c1c;">${esc(e.category || "Hata")}</span>
+        <div><strong>Sen yazdın:</strong> <s style="color:#6b7280;">${esc(e.wrong)}</s> &rarr; <strong style="color:#dc2626;">${esc(e.correct)}</strong></div>
+        ${e.explanation ? `<div style="margin-top:6px;color:#374151;">${esc(e.explanation)}</div>` : ""}`;
+    } else if (kind === "sty") {
+      const sg = (res.naturalnessSuggestions || [])[idx];
+      if (!sg) return;
+      html = `<span class="fx-pop-tag" style="background:#e0f2fe;color:#0369a1;">💡 Üslup önerisi</span>
+        <div><strong>Senin ifaden:</strong> ${esc(sg.original)}</div>
+        <div style="margin-top:4px;"><strong>Daha doğal:</strong> <span style="color:#047857;font-weight:700;">${esc(sg.natural)}</span></div>
+        ${sg.reasonTr ? `<div style="margin-top:6px;color:#374151;">${esc(sg.reasonTr)}</div>` : ""}
+        <div style="margin-top:6px;font-size:12px;color:#6b7280;">Bu bir hata değil. Hata sayısına ve puana girmez.</div>`;
+    } else if (kind === "log") {
+      const lg = (res.logicNotes || [])[idx];
+      if (!lg) return;
+      html = `<span class="fx-pop-tag" style="background:#ffedd5;color:#c2410c;">⚠️ Mantık notu</span>
+        <div style="color:#374151;">${esc(lg.noteTr)}</div>
+        <div style="margin-top:6px;font-size:12px;color:#6b7280;">Dilbilgisi hatası değil. Hata sayısına girmez.</div>`;
+    }
+    let pop = document.getElementById("fxPop");
+    if (!pop) { pop = document.createElement("div"); pop.id = "fxPop"; pop.className = "fx-pop"; document.body.appendChild(pop); }
+    pop.innerHTML = `<button type="button" class="fx-pop-x" aria-label="Kapat">&#10005;</button>${html}`;
+    pop.style.display = "";
+    pop.querySelector(".fx-pop-x").addEventListener("click", () => { pop.style.display = "none"; });
+  }
+  document.addEventListener("click", (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest("[data-pop]") : null;
+    const pop = document.getElementById("fxPop");
+    if (t && !ev.target.closest("[data-jump-note]")) {
+      const [k, i] = String(t.getAttribute("data-pop")).split(":");
+      showFixPop(k, Number(i));
+      return;
+    }
+    if (pop && !ev.target.closest("#fxPop")) pop.style.display = "none";
+  });
 
   /* =========================================================================
      COMPREHENSIVE AI TEACHER EVALUATION & GRADING
@@ -1356,19 +1652,28 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
   async function collectErrorsChunked(essay) {
     const chunks = splitEssayIntoChunks(essay);
     const all = [];
+    const allSugg = [];
     let okChunks = 0;
     let lastErr = null;
     const runChunk = async (chunk, i) => {
-      const prompt = `Du bist ein präziser Deutschlehrer und Korrektor. Prüfe den folgenden Textabschnitt (Abschnitt ${i + 1} von ${chunks.length} eines Schülertextes) SATZ FÜR SATZ und melde JEDEN echten Fehler – auch kleine (Kommas, Adjektivendungen, Präpositionen, Artikel, Groß-/Kleinschreibung, Verbstellung, Wortwahl). Erfinde keine Fehler und markiere keine korrekten Stellen. Melde nichts doppelt.
+      const prompt = `Du bist ein präziser Deutschlehrer und Korrektor. Prüfe den folgenden Textabschnitt (Abschnitt ${i + 1} von ${chunks.length} eines Schülertextes) SATZ FÜR SATZ und melde JEDEN echten Fehler – auch kleine (Kommas, Adjektivendungen, Artikel, Groß-/Kleinschreibung).
+
+VORGEHEN (zwei Durchgänge, beide sind Pflicht):
+Durchgang 1: Satzbau, Wortwahl, Verben, Präpositionen, Rechtschreibung, Zeichensetzung.
+Durchgang 2 (gezielte Kontrolle): (a) Genus jedes Nomens ↔ Artikel UND Adjektivendung (z. B. "eine alte Gebäude" -> "ein altes Gebäude"); (b) Kasus nach Präpositionen und Verben (z. B. "den Hauptkosten" -> "die Hauptkosten"); (c) Singular/Plural ↔ Verbform; (d) Komma vor Nebensätzen, Relativsätzen und Infinitivgruppen.
+
+WAS KEIN FEHLER IST: korrekte, aber umgangssprachliche oder weniger elegante Formulierungen (z. B. "gucken" statt "nachschauen") und reine Natürlichkeits-Präferenzen. Diese gehören NIEMALS in "errors", sondern höchstens (nur wenn wirklich hilfreich, max. 3 pro Abschnitt) in "suggestions".
 
 REGELN:
 - Gib NIEMALS HTML-Tags aus. Alle Felder sind Klartext.
-- "wrong" MUSS eine exakte, zusammenhängende Zeichenfolge aus dem Abschnitt sein (so kurz wie möglich, aber verständlich, z. B. "mit alle Leute"). Bei fehlendem Komma die Wörter um die Stelle angeben (z. B. "Tag und" -> "Tag, und").
+- "wrong" MUSS eine exakte, zusammenhängende Zeichenfolge aus dem Abschnitt sein, so kurz wie möglich (bei Formfehlern nur das betroffene Wort bzw. die betroffene Wortgruppe, z. B. "eine alte Gebäude"). Bei fehlendem Komma die Wörter um die Stelle angeben (z. B. "Tag und" -> "Tag, und").
 - "correct" ist die korrigierte Form genau dieser Stelle.
 - "category" exakt eine von: "Satzbau & Verbstellung", "Kasus & Präpositionen", "Verben & Konjugation", "Artikel, Genus & Adjektivdeklination", "Rechtschreibung & Groß-/Kleinschreibung", "Zeichensetzung", "Wortschatz & Ausdruck"
+- "kind": "small" wenn die Korrektur ein rein lokaler Eingriff ist: nur EIN Wort ändert sich (Form, Endung, Artikel, Kasus, Plural, Konjugation, Schreibung, Groß-/Kleinschreibung ODER Austausch durch ein anderes einzelnes Wort, eine Präposition oder Konjunktion) bzw. ein Satzzeichen, und Satzbau, Wortstellung und Satzlänge bleiben unverändert. "structure" nur wenn die Wortstellung geändert, mehrere Wörter ergänzt/gestrichen/ersetzt, ein Satz oder Nebensatz neu gebildet werden muss oder der Satz unverständlich ist. Im Zweifel "small".
 - "explanation": auf Türkisch in 2-3 Sätzen: warum falsch, welche Regel gilt, wie die richtige Form gebildet wird.
+- "suggestions": "original" MUSS exakt im Abschnitt stehen; "natural" ist die natürlichere Formulierung; "reasonTr" kurz auf Türkisch.
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON: {"errors":[{"wrong":"","correct":"","category":"","explanation":""}]}
+Antworte AUSSCHLIESSLICH mit gültigem JSON: {"errors":[{"wrong":"","correct":"","category":"","kind":"small","explanation":""}],"suggestions":[{"original":"","natural":"","reasonTr":""}]}
 
 Abschnitt:
 ${chunk}`;
@@ -1380,12 +1685,12 @@ ${chunk}`;
             .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
           const parsed = JSON.parse(raw);
           okChunks += 1;
-          return { list: Array.isArray(parsed.errors) ? parsed.errors : [], model: res.model };
+          return { list: Array.isArray(parsed.errors) ? parsed.errors : [], sugg: Array.isArray(parsed.suggestions) ? parsed.suggestions : [], model: res.model };
         } catch (err) {
           lastErr = err;
         }
       }
-      return { list: [], model: "" };
+      return { list: [], sugg: [], model: "" };
     };
 
     let model = "";
@@ -1393,7 +1698,7 @@ ${chunk}`;
       state.analyzeProgress = `Metin parça parça taranıyor (${Math.min(i + 2, chunks.length)}/${chunks.length})...`;
       renderApp();
       const batch = await Promise.all(chunks.slice(i, i + 2).map((c, k) => runChunk(c, i + k)));
-      batch.forEach(r => { all.push(...r.list); if (r.model) model = r.model; });
+      batch.forEach(r => { all.push(...r.list); allSugg.push(...(r.sugg || [])); if (r.model) model = r.model; });
     }
     if (okChunks === 0) {
       const detail = lastErr?.message ? ` Son hata: ${lastErr.message}` : "";
@@ -1412,12 +1717,22 @@ ${chunk}`;
       clean.push({
         wrong, correct,
         category: normalizeGrammarCategory(e?.category),
+        kind: e?.kind === "structure" ? "structure" : "small",
         explanation: String(e?.explanation || "").trim()
       });
     });
-    const posOf = e => { const i = essay.indexOf(e.wrong); return i < 0 ? 1e9 : i; };
-    clean.sort((a, b) => posOf(a) - posOf(b));
-    return { errors: clean, model, chunkCount: chunks.length, failedChunks: chunks.length - okChunks };
+    clean.forEach(e => { e.kind = fixKindOf(e); });
+    const ordered = orderErrorsByPlacement(essay, clean);
+    const sSeen = new Set();
+    const suggestions = [];
+    allSugg.forEach(x => {
+      const o = String(x?.original || "").replace(/<[^>]+>/g, "").trim();
+      const nat = String(x?.natural || "").replace(/<[^>]+>/g, "").trim();
+      if (!o || !nat || o === nat || !essay.includes(o) || sSeen.has(o.toLowerCase())) return;
+      sSeen.add(o.toLowerCase());
+      suggestions.push({ original: o, natural: nat, reasonTr: String(x?.reasonTr || "").trim() });
+    });
+    return { errors: ordered, suggestions, model, chunkCount: chunks.length, failedChunks: chunks.length - okChunks };
   }
 
   async function runTeacherEvaluation() {
@@ -1473,6 +1788,7 @@ ${knownErrorsBlock}
 3. Detaillierte Punktetabelle ("scoring"):
    - Zerlege die Kriterien in ALLE Hauptkategorien und ALLE im Korrekturschlüssel genannten Unterpunkte ("subCriteria", z. B. Einleitung/Schluss, Argumente wiederholt, Eigene Argumente + Erklärung, Heimatland + Begründung + Beispiel, Groß-/Kleinschreibung, Rechtschreibung, Zeichensetzung).
    - Vergib realistische Punktzahlen (inkl. Dezimalwerte wie 1.5, 3.5, 4.5 falls im Schlüssel vorgesehen) und schreibe bei JEDEM Haupt- und Unterkriterium glasklar auf Türkisch, WARUM Punkte gegeben oder abgezogen wurden und WAS konkret im Schülertext fehlt.
+3b. Inhaltlich-logische Hinweise ("logicNotes"): Melde NUR Sätze, die grammatisch korrekt sind, aber inhaltlich ein Problem haben: Widerspruch zur eigenen Position oder zu einem früheren Satz, Abweichung von der Aufgabenstellung, unlogische Begründung oder unsinnige Aussage. Höchstens 4 Einträge; wenn es keine gibt, gib ein leeres Array aus. Das sind KEINE Grammatikfehler und dürfen die Grammatik-/Rechtschreibbewertung nicht beeinflussen. "naturalnessSuggestions" enthält nur korrekte, aber verbesserungswürdige Formulierungen (max. 4) und ebenfalls keine Fehler.
 4. Gliederung & Strukturprüfung ("gliederungCheck"):
    - Prüfe alle strukturellen Bausteine (Einleitung, These/Fragestellung, Argumente mit Begründung & Beispiel, Gegenargument/Einschränkung, Schlussfolgerung) und erkläre konkret auf Türkisch: "whatIsPresentTr" (was im Text vorhanden ist) und "missingOrFixTr" (was genau fehlt oder wie es konkret verbessert wird).
 
@@ -1511,9 +1827,15 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   },
   "naturalnessSuggestions": [
     {
-      "original": "Etwas unnatürlicher Satz aus dem Schülertext",
+      "original": "Etwas unnatürlicher Ausdruck, exakt aus dem Schülertext",
       "natural": "Natürliche, idiomatische Formulierung",
       "reasonTr": "Erklärung auf Türkisch, warum dies natürlicher klingt"
+    }
+  ],
+  "logicNotes": [
+    {
+      "sentence": "Ein vollständiger Satz, exakt (Zeichen für Zeichen) aus dem Schülertext kopiert",
+      "noteTr": "Kurze Erklärung auf Türkisch (1-2 Sätze), warum der Satz inhaltlich/logisch problematisch ist"
     }
   ],
   "teacherAdviceTr": "3-4 Sätze konstruktiver Lehrerrat auf Türkisch für den nächsten Aufsatz."
@@ -1584,7 +1906,21 @@ ${essay}`;
           levelVerdictTr: String(rawScoring.levelVerdictTr || ""),
           criteria: cleanCriteria
         },
-        naturalnessSuggestions: Array.isArray(parsed.naturalnessSuggestions) ? parsed.naturalnessSuggestions : [],
+        naturalnessSuggestions: (() => {
+          const out = [];
+          const seen = new Set();
+          [].concat(collected.suggestions || [], Array.isArray(parsed.naturalnessSuggestions) ? parsed.naturalnessSuggestions : []).forEach(x => {
+            const o = String(x?.original || "").replace(/<[^>]+>/g, "").trim();
+            if (!o || !essay.includes(o) || seen.has(o.toLowerCase())) return;
+            seen.add(o.toLowerCase());
+            out.push({ original: o, natural: String(x?.natural || "").replace(/<[^>]+>/g, "").trim(), reasonTr: String(x?.reasonTr || "").trim() });
+          });
+          return out;
+        })(),
+        logicNotes: (Array.isArray(parsed.logicNotes) ? parsed.logicNotes : []).map(x => ({
+          sentence: String(x?.sentence || "").replace(/<[^>]+>/g, "").trim(),
+          noteTr: String(x?.noteTr || "").replace(/<[^>]+>/g, "").trim()
+        })).filter(x => x.sentence && x.noteTr && essay.includes(x.sentence)).slice(0, 4),
         teacherAdviceTr: String(parsed.teacherAdviceTr || "")
       };
 
@@ -1599,6 +1935,8 @@ ${essay}`;
         panel6_natural: false
       };
 
+      state.activeTab = "analysis";
+      window.scrollTo({ top: 0, behavior: "smooth" });
       showToast(`Analiz tamamlandı: ${cleanErrors.length} hata bulundu${collected.failedChunks ? ` (${collected.failedChunks} parça taranamadı, tekrar dene)` : ""}.`, 4500, collected.failedChunks ? "warn" : "info");
     } catch (err) {
       showToast(`Analiz Hatası: ${err.message || err}`, 5500, "err");
@@ -1691,7 +2029,7 @@ ${essay}`;
     const hasCustomRubric = Boolean((state.customRubric || "").trim());
 
     root.innerHTML = `
-      ${renderDrawer("type", "Yazı Türü (Textsorte)", "", "", `
+      ${renderDrawer("type", "Yazı Türü", "", "", `
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" data-set-type="Stellungnahme"
                   class="p-3 rounded-xl border text-left transition ${state.textType === "Stellungnahme" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}">
@@ -1706,7 +2044,7 @@ ${essay}`;
         </div>
       `)}
 
-      ${renderDrawer("criteria", "Değerlendirme Kriterleri", `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${hasCustomRubric ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${hasCustomRubric ? "Özel Kriter Aktif" : esc(rubric.shortLabel)}</span>`, "Kendi kriterini yazabilir veya fotoğrafla ekleyebilirsin (açmak için dokun)", `
+      ${renderDrawer("criteria", "Değerlendirme Kriterleri", `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${hasCustomRubric ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${hasCustomRubric ? "Özel Kriter Aktif" : esc(rubric.shortLabel)}</span>`, "Kendi kriterini yazabilir veya fotoğrafla ekleyebilirsin", `
         <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
           <strong>Buraya kendi kriterini ekleyebilirsin.</strong> Aşağıdaki fotoğraf (OCR) alanından kriter sayfalarını yükle ya da kutuya yaz. Boş bırakırsan resmi telc ölçeği kullanılır.
         </div>
@@ -1734,14 +2072,14 @@ ${essay}`;
         </details>
       `)}
 
-      ${renderDrawer("task", "Yazı Konusu / Soru Metni (Aufgabenstellung)", "", "Sınav sorusunu yaz veya fotoğrafla ekle", `
+      ${renderDrawer("task", "Yazı Konusu / Soru Metni", "", "Sınav sorusunu yaz veya fotoğrafla ekle", `
         <textarea id="taskPromptTextarea" rows="4"
                   placeholder="Sınav sorusunu, grafik bilgisini veya tartışma konusunu buraya eksiksiz yaz ya da aşağıdan sayfa fotoğraflarını ekle..."
                   class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm leading-relaxed resize-y focus:outline-none focus:border-indigo-600">${esc(state.taskPrompt)}</textarea>
         ${renderOcrQueueBlock("question", "Soru Sayfası Ekle")}
       `)}
 
-      ${renderDrawer("essay", "Almanca Metnin (Schreibtext)", "", "Metnini yaz veya yazı fotoğrafını OCR ile aktar", `
+      ${renderDrawer("essay", "Almanca Metnin", "", "Metnini yaz veya yazı fotoğrafını OCR ile aktar", `
         <div class="flex justify-end">
           <button type="button" id="goRedemittelFromEditorBtn" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700">
             Redemittel Kalıplarına Bak
@@ -1778,10 +2116,29 @@ ${essay}`;
         ` : ""}
       </section>
 
-      <!-- Evaluation Results Section -->
-      ${state.analysisResult ? renderEvaluationPanels(state.analysisResult) : ""}
     `;
 
+    bindWorkspaceEvents(root);
+  }
+
+  function renderAnalysisView(root) {
+    if (!state.analysisResult) {
+      root.innerHTML = `
+        <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 text-center">
+          <div class="text-3xl mb-2">📝</div>
+          <div class="font-extrabold text-gray-900 mb-1">Henüz analiz yok</div>
+          <div class="text-sm text-gray-500 mb-4">Yazı sekmesinde metnini girip "Öğretmen Gibi Analiz Et &amp; Puanla"ya bas. Sonuç burada görünür.</div>
+          <button type="button" data-nav-tab-go="workspace" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-extrabold text-white">Yazı sekmesine git</button>
+        </section>`;
+    } else {
+      root.innerHTML = `
+        ${state.isAnalyzing ? `<div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs sm:text-sm font-bold text-indigo-900">Yeni analiz hazırlanıyor...</div>` : ""}
+        ${renderEvaluationPanels(state.analysisResult)}`;
+    }
+    root.querySelectorAll("[data-nav-tab-go]").forEach(b => b.addEventListener("click", () => {
+      state.activeTab = b.getAttribute("data-nav-tab-go");
+      renderApp();
+    }));
     bindWorkspaceEvents(root);
   }
 
@@ -1822,23 +2179,24 @@ ${essay}`;
     /* Panel 1: Inline Red Teacher Corrections */
     const p1Html = `
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500">
-          <span><span class="inline-fix-red">Kırmızı düzeltme<span class="inline-fix-badge">[1]</span></span>: Doğru biçim (numaraya tıklayınca açıklamaya gider)</span>
-          <span><span class="inline-fix-strike">Üstü çizili</span>: Kelime/ifade tamamen değişen büyük hata (virgül, ek, edat gibi küçük hatalar doğrudan metinde düzeltilir)</span>
+        <div class="flex flex-col gap-1 text-xs text-gray-500">
+          <span><span class="fx-small">alte<mark class="fx-chg">s</mark></span>: Küçük hata, metinde doğrusu yazıldı. Renkli kısım değişen yerdir, dokununca açıklama çıkar.</span>
+          <span><span class="inline-fix-strike">çizili</span><span class="inline-fix-red">yeni</span>: Yapı değişen hata (numaraya basınca açıklamaya gider).</span>
+          <span><span class="mk-style">mavi</span>: Üslup önerisi · <span class="mk-logic">turuncu</span>: Mantık notu. İkisi de hata sayılmaz.</span>
         </div>
         <button type="button" id="toggleRedFixesBtn"
                 class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${state.showCorrections ? "bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100" : "bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700"}">
           ${state.showCorrections ? "Kırmızı Düzeltmeleri Kapat (Ham Metin)" : "Kırmızı Düzeltmeleri Aç"}
         </button>
       </div>
-      <div class="bg-[#fffdfa] border border-gray-200 rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-[1.9] text-gray-800 whitespace-pre-wrap break-words">${renderAnnotatedEssay(res.originalText, errors, state.showCorrections)}</div>
+      <div class="bg-[#fffdfa] border border-gray-200 rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-[1.9] text-gray-800 whitespace-pre-wrap break-words">${renderAnnotatedEssay(res.originalText, errors, state.showCorrections, res)}</div>
     `;
 
     /* Panel 2: 7-Category Grammar Error Map */
     const sortedMap = [...grammarMap].sort((a, b) => b.count - a.count);
     const p2Html = `
       <p class="text-xs text-gray-500 mb-3">
-        Bu metindeki toplam <strong>${errors.length}</strong> hata, 7 temel Almanca dilbilgisi ve yazım başlığı altında sınıflandırılıp sayılmıştır. Bir başlığa dokunup hataları görebilirsin.
+        Bu metindeki toplam <strong>${errors.length}</strong> hata, dilbilgisi ve yazım başlıkları altında sınıflandırılıp sayılmıştır. Bir başlığa dokunup hataları görebilirsin.
       </p>
       <div class="space-y-2.5">
         ${sortedMap.map(cat => `
@@ -2012,6 +2370,12 @@ ${essay}`;
     /* Panel 6: Naturalness & Teacher Advice */
     const p6Html = `
       <div class="space-y-2.5">
+        ${(res.logicNotes || []).map(lg => `
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-200 text-xs sm:text-sm text-orange-950">
+            <div class="font-extrabold mb-1">⚠️ Mantık notu</div>
+            <div class="italic mb-1">„${esc(lg.sentence)}“</div>
+            <div>${esc(lg.noteTr)}</div>
+          </div>`).join("")}
         ${(res.naturalnessSuggestions || []).length
           ? res.naturalnessSuggestions.map(s => `
               <details class="rounded-xl bg-gray-50 border border-gray-200">
@@ -2027,7 +2391,7 @@ ${essay}`;
                 </div>
               </details>
             `).join("")
-          : `<div class="text-xs text-gray-500">Metin genel olarak doğal bir akışa sahip.</div>`}
+          : ((res.logicNotes || []).length ? "" : `<div class="text-xs text-gray-500">Metin genel olarak doğal bir akışa sahip.</div>`)}
 
         ${res.teacherAdviceTr ? `
           <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs sm:text-sm text-indigo-950 leading-relaxed mt-3">
@@ -2044,7 +2408,7 @@ ${essay}`;
       ${wrapPanel("panel3_notes", "3. Detaylı Öğretmen Hata Açıklamaları (Neden Hatalı & Doğrusu)", `${errors.length} Açıklama`, "err", p3Html)}
       ${wrapPanel("panel4_score", "4. Puan Tablosu & Kırılan Puan Gerekçeleri", `${formatPts(totalScore)} / ${formatPts(maxScore)} Puan (%${pct})`, "info", p4Html)}
       ${wrapPanel("panel5_gliederung", `5. Gliederung & Yapı Kontrolü (${res.textType})`, `${(res.gliederungCheck || []).length} Bölüm`, "warn", p5Html)}
-      ${wrapPanel("panel6_natural", "6. Doğallık Önerileri & Öğretmen Tavsiyesi", `${(res.naturalnessSuggestions || []).length} Öneri`, "info", p6Html)}
+      ${wrapPanel("panel6_natural", "6. Doğallık Önerileri & Öğretmen Tavsiyesi", `${(res.naturalnessSuggestions || []).length + (res.logicNotes || []).length} Öneri`, "info", p6Html)}
 
 
     `;
@@ -2594,7 +2958,7 @@ ${essay}`;
           panel6_natural: false
         };
         persistActiveDraft();
-        state.activeTab = "workspace";
+        state.activeTab = "analysis";
         renderApp();
         window.scrollTo({ top: 0, behavior: "smooth" });
         showToast(`"${rec.title}" kaydı geri yüklendi.`, 3000, "info");
@@ -2854,6 +3218,7 @@ ${essay}`;
     if (!root) return;
 
     if (state.activeTab === "workspace") renderWorkspaceView(root);
+    else if (state.activeTab === "analysis") renderAnalysisView(root);
     else if (state.activeTab === "redemittel") renderRedemittelView(root);
     else renderLibraryView(root);
 
@@ -2898,7 +3263,7 @@ ${essay}`;
         panel6_natural: false
       };
       persistActiveDraft();
-      state.activeTab = "workspace";
+      state.activeTab = "analysis";
       renderApp();
       window.scrollTo({ top: 0, behavior: "smooth" });
       showToast(`"${rec.title || rec.textType}" kaydı geri yüklendi.`, 2800, "info");
@@ -3127,6 +3492,9 @@ ${essay}`;
 
       // Schreiben - Tabs, Drawers, Buttons & Panels
       "Yazı & Analiz": "Schreiben & Analyse",
+      "Yazı": "Schreiben",
+      "Analiz": "Analyse",
+      "Redemittel": "Redemittel",
       "Redemittel Kütüphanesi": "Redemittel-Bibliothek",
       "Redemittel Kalıplarına Bak": "Redemittel ansehen",
       "Tümünü Temizle / Sıfırla": "Alles leeren / Zurücksetzen",
@@ -3134,20 +3502,20 @@ ${essay}`;
       "Hataları Sıfırla": "Fehler zurücksetzen",
       "Analiz başlatmadan doğrudan inceleyebilir, kalıpları düzenleyip silebilir veya yenilerini ekleyebilirsin.": "Sie können Redemittel direkt ohne Analyse ansehen, bearbeiten, löschen oder neue hinzufügen.",
       "Bir veya birden fazla sayfayı sırayla ekleyip tek metin/tablo olarak birleştirebilirsin.": "Sie können eine oder mehrere Seiten nacheinander hinzufügen und zu einem Text/einer Tabelle zusammenfügen.",
-      "Yazı Türü (Textsorte)": "Textsorte",
+      "Yazı Türü": "Textsorte",
       "Net tez, gerekçeler & görüş": "Klare These, Begründung & Stellungnahme",
       "Pro / Contra tartım & sonuç": "Pro- & Contra-Abwägung & Fazit",
       "Değerlendirme Kriterleri": "Bewertungskriterien",
       "Özel Kriter Aktif": "Eigene Kriterien aktiv",
-      "Kendi kriterini yazabilir veya fotoğrafla ekleyebilirsin (açmak için dokun)": "Eigene Kriterien eingeben oder per Foto hinzufügen (zum Öffnen tippen)",
+      "Kendi kriterini yazabilir veya fotoğrafla ekleyebilirsin": "Eigene Kriterien eingeben oder per Foto hinzufügen",
       "Buraya kendi kriterini ekleyebilirsin.": "Hier können Sie eigene Bewertungskriterien hinzufügen.",
       "Aşağıdaki fotoğraf (OCR) alanından kriter sayfalarını yükle ya da kutuya yaz. Boş bırakırsan resmi telc ölçeği kullanılır.": "Laden Sie Kriterienseiten per Foto (OCR) hoch oder geben Sie sie unten ein. Ohne Eingabe gilt die offizielle telc-Skala.",
       "Kriter Sayfası Ekle": "Kriterienseite hinzufügen",
       "Özel Değerlendirme Kriterleri / Korrekturschlüssel": "Eigene Bewertungskriterien / Korrekturschlüssel",
-      "Yazı Konusu / Soru Metni (Aufgabenstellung)": "Aufgabenstellung / Thema",
+      "Yazı Konusu / Soru Metni": "Aufgabenstellung / Thema",
       "Sınav sorusunu yaz veya fotoğrafla ekle": "Prüfungsfrage eingeben oder per Foto hinzufügen",
       "Soru Sayfası Ekle": "Aufgabenseite hinzufügen",
-      "Almanca Metnin (Schreibtext)": "Dein deutscher Text (Schreibtext)",
+      "Almanca Metnin": "Dein deutscher Text",
       "Yazı Sayfası Ekle": "Textseite hinzufügen",
       "Çok Sayfalı Fotoğraf OCR:": "Mehrseitige Foto-OCR:",
       "Sayfalar Okunuyor...": "Seiten werden gelesen...",
@@ -3366,6 +3734,9 @@ ${essay}`;
 
       // Schreiben - Tabs, Drawers, Buttons & Panels
       "Yazı & Analiz": "Writing & Analysis",
+      "Yazı": "Writing",
+      "Analiz": "Analysis",
+      "Redemittel": "Redemittel",
       "Redemittel Kütüphanesi": "Redemittel Library",
       "Redemittel Kalıplarına Bak": "View Redemittel",
       "Tümünü Temizle / Sıfırla": "Clear All / Reset",
@@ -3373,20 +3744,20 @@ ${essay}`;
       "Hataları Sıfırla": "Reset Errors",
       "Analiz başlatmadan doğrudan inceleyebilir, kalıpları düzenleyip silebilir veya yenilerini ekleyebilirsin.": "You can browse Redemittel directly without running an analysis, edit, delete, or add new ones.",
       "Bir veya birden fazla sayfayı sırayla ekleyip tek metin/tablo olarak birleştirebilirsin.": "You can add one or more pages in order and merge them into a single text/table.",
-      "Yazı Türü (Textsorte)": "Text Type (Textsorte)",
+      "Yazı Türü": "Text Type",
       "Net tez, gerekçeler & görüş": "Clear thesis, arguments & stance",
       "Pro / Contra tartım & sonuç": "Pro & Contra weighing & conclusion",
       "Değerlendirme Kriterleri": "Evaluation Criteria",
       "Özel Kriter Aktif": "Custom Rubric Active",
-      "Kendi kriterini yazabilir veya fotoğrafla ekleyebilirsin (açmak için dokun)": "Enter custom criteria or add via photo (tap to open)",
+      "Kendi kriterini yazabilir veya fotoğrafla ekleyebilirsin": "Enter custom criteria or add via photo",
       "Buraya kendi kriterini ekleyebilirsin.": "You can add your own grading criteria here.",
       "Aşağıdaki fotoğraf (OCR) alanından kriter sayfalarını yükle ya da kutuya yaz. Boş bırakırsan resmi telc ölçeği kullanılır.": "Upload criteria pages via photo (OCR) below or type them in. Leave empty to use the official telc rubric.",
       "Kriter Sayfası Ekle": "Add Criteria Page",
       "Özel Değerlendirme Kriterleri / Korrekturschlüssel": "Custom Evaluation Criteria / Rubric",
-      "Yazı Konusu / Soru Metni (Aufgabenstellung)": "Writing Prompt / Task (Aufgabenstellung)",
+      "Yazı Konusu / Soru Metni": "Writing Prompt / Task",
       "Sınav sorusunu yaz veya fotoğrafla ekle": "Enter exam prompt or add via photo",
       "Soru Sayfası Ekle": "Add Prompt Page",
-      "Almanca Metnin (Schreibtext)": "Your German Essay (Schreibtext)",
+      "Almanca Metnin": "Your German Essay",
       "Yazı Sayfası Ekle": "Add Essay Page",
       "Çok Sayfalı Fotoğraf OCR:": "Multi-Page Photo OCR:",
       "Sayfalar Okunuyor...": "Reading Pages...",

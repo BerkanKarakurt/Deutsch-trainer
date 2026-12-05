@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
+function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
+function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
+apply();
+window.addEventListener("message",function(e){var d=e&&e.data;if(d&&d.type==="dt-theme"&&(e.source===window.parent||window.parent===window))apply()});
+if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",apply)}catch(e){}}
+window.__dtApplyTheme=apply;})();</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Deutsch Akademie – Lesen, Schreiben &amp; Hören Portal</title>
@@ -583,6 +590,22 @@
       .tab-btn { font-size: 12.5px; padding: 9px 4px; }
     }
   
+    .theme-seg { display: flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    .theme-seg button { flex: 1; appearance: none; border: none; background: transparent; padding: 7px 4px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: #475569; cursor: pointer; font-family: inherit; }
+    .theme-seg button.on { background: #ffffff; color: #4338ca; box-shadow: 0 1px 3px rgba(15,23,42,.15); }
+    .guide-modal { display: none; position: fixed; inset: 0; z-index: 9999; background: #f8fafc; flex-direction: column; }
+    .guide-modal.open { display: flex; }
+    .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; background: #ffffff; border-bottom: 1px solid #e2e8f0; font-weight: 800; font-size: 16px; color: #0f172a; }
+    .guide-head button { appearance: none; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 12px; width: 38px; height: 38px; font-size: 16px; cursor: pointer; color: #334155; }
+    .guide-body { flex: 1; overflow-y: auto; padding: 14px 16px 48px; max-width: 720px; width: 100%; margin: 0 auto; }
+    .guide-body details { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; margin-bottom: 10px; }
+    .guide-body summary { list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 800; font-size: 15px; color: #0f172a; display: flex; align-items: center; justify-content: space-between; }
+    .guide-body summary::-webkit-details-marker { display: none; }
+    .guide-body summary::after { content: "\25BE"; color: #94a3b8; transition: transform .15s ease; }
+    .guide-body details[open] summary::after { transform: rotate(180deg); }
+    .guide-body .g-lead { margin: 0; padding: 0 16px 6px; font-size: 13.5px; color: #475569; }
+    .guide-body ul { margin: 0; padding: 4px 16px 14px 34px; font-size: 13.5px; line-height: 1.55; color: #334155; }
+    .guide-body li { margin-bottom: 4px; }
     .menu-divider {
       height: 1px;
       background: #f1f5f9;
@@ -910,18 +933,30 @@
     .lib-item:last-child {
       margin-bottom: 0;
     }
+    .vc { border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; margin-bottom: 8px; }
+    .vc > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; }
+    .vc > summary::-webkit-details-marker { display: none; }
+    .vc-main { flex: 1; min-width: 0; }
+    .vc-word { font-size: 13.5px; font-weight: 800; color: #0f172a; overflow-wrap: anywhere; }
+    .vc-mean { font-size: 12.5px; color: #475569; overflow-wrap: anywhere; }
+    .vc-say { appearance: none; border: 1px solid #c7d2fe; background: #eef2ff; border-radius: 10px; width: 34px; height: 34px; font-size: 15px; cursor: pointer; flex-shrink: 0; }
+    .vc-chev { font-size: 13px; color: #94a3b8; transition: transform .15s ease; flex-shrink: 0; }
+    .vc[open] .vc-chev { transform: rotate(180deg); }
+    .vc-body { padding: 2px 12px 10px; border-top: 1px solid #e2e8f0; }
     .lib-item-top {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
       margin-bottom: 4px;
     }
+    .lib-item-top .lib-src-badge { white-space: normal; max-width: 100%; }
     .lib-item-title {
       font-size: 13.5px;
       font-weight: 800;
       color: #0f172a;
       min-width: 0;
+      overflow-wrap: anywhere;
     }
     .lib-item-meta {
       font-size: 12px;
@@ -1024,6 +1059,146 @@
     .hub-acc > summary::before { content: "\25B6"; font-size: 9px; display: inline-block; transition: transform .15s; }
     .hub-acc[open] > summary::before { transform: rotate(90deg); }
   </style>
+
+
+<!--DT-DARK-START--><style id="dt-dark-css">
+html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
+html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
+html.dt-dark :where(input,select,textarea){background-color:#1e2230;color:#e7e9f0;border-color:#2c3246}
+html.dt-dark ::placeholder{color:#6f7891!important}
+html.dt-dark ::-webkit-scrollbar-thumb{background:#2c3246}
+html.dt-dark ::selection{background:rgba(139,140,255,.35)}
+
+html.dt-dark,html.dt-dark body{background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark .portal-header{background-color:rgb(23 26 35)!important;border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark .brand-title{color:rgb(231 233 240)!important}
+html.dt-dark .brand-title b{color:rgb(144 139 239)!important}
+html.dt-dark .brand-sub{color:rgb(154 163 181)!important}
+html.dt-dark .tabs-toggle-btn{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important;color:rgb(203 209 224)!important}
+html.dt-dark .tabs-toggle-btn:hover{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;color:rgb(156 150 227)!important}
+html.dt-dark .module-tabs{background-color:rgb(30 34 48)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .tab-btn{color:rgb(154 163 181)!important}
+html.dt-dark .tab-btn:hover{color:rgb(231 233 240)!important}
+html.dt-dark .tab-btn.active{color:rgb(156 150 227)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .api-status-dot{background-color:rgb(228 88 88 / 0.300)!important}
+html.dt-dark .menu-btn{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark .menu-btn:hover,html.dt-dark .menu-btn[aria-expanded="true"]{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .menu-btn .api-status-dot{border-top-color:rgb(35 40 56)!important;border-right-color:rgb(35 40 56)!important;border-bottom-color:rgb(35 40 56)!important;border-left-color:rgb(35 40 56)!important}
+html.dt-dark .menu-panel{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .menu-section-label{color:rgb(125 134 154)!important}
+html.dt-dark .menu-item{color:rgb(231 233 240)!important}
+html.dt-dark .menu-item:hover{background-color:rgb(30 34 48)!important}
+html.dt-dark .lang-chip{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important;color:rgb(203 209 224)!important}
+html.dt-dark .home-screen{background-color:rgb(15 17 23)!important}
+html.dt-dark .home-hello{color:rgb(231 233 240)!important}
+html.dt-dark .home-hello-sub{color:rgb(154 163 181)!important}
+html.dt-dark .home-card{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .ico-lesen{background-color:rgb(88 172 228 / 0.139)!important}
+html.dt-dark .ico-schreiben{background-color:rgb(88 120 228 / 0.137)!important}
+html.dt-dark .ico-hoeren{background-color:rgb(88 228 156 / 0.184)!important}
+html.dt-dark .ico-grammatik{background-color:rgb(228 200 88 / 0.198)!important}
+html.dt-dark .home-card-title{color:rgb(231 233 240)!important}
+html.dt-dark .home-card-desc{color:rgb(154 163 181)!important}
+html.dt-dark .home-card-arrow{color:rgb(125 134 154)!important}
+html.dt-dark .viewport-wrapper{background-color:rgb(15 17 23)!important}
+html.dt-dark .module-frame{background-color:rgb(23 26 35)!important}
+html.dt-dark .modal-card{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;color:rgb(231 233 240)!important}
+html.dt-dark .modal-title{color:rgb(231 233 240)!important}
+html.dt-dark .modal-desc{color:rgb(154 163 181)!important}
+html.dt-dark .field-label{color:rgb(203 209 224)!important}
+html.dt-dark .field-input{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark .field-input:focus{background-color:rgb(23 26 35)!important}
+html.dt-dark .btn-secondary{background-color:rgb(15 17 23)!important;color:rgb(203 209 224)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .btn-secondary:hover{background-color:rgb(30 34 48)!important;border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .btn-danger{background-color:rgb(15 17 23)!important;color:rgb(203 209 224)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .btn-danger:hover{background-color:rgb(30 34 48)!important;color:rgb(231 233 240)!important;border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important}
+html.dt-dark .theme-seg{background-color:rgb(30 34 48)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .theme-seg button{color:rgb(203 209 224)!important}
+html.dt-dark .theme-seg button.on{background-color:rgb(23 26 35)!important;color:rgb(156 150 227)!important}
+html.dt-dark .guide-modal{background-color:rgb(15 17 23)!important}
+html.dt-dark .guide-head{background-color:rgb(23 26 35)!important;border-bottom-color:rgb(42 48 66)!important;color:rgb(231 233 240)!important}
+html.dt-dark .guide-head button{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important;color:rgb(203 209 224)!important}
+html.dt-dark .guide-body details{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .guide-body summary{color:rgb(231 233 240)!important}
+html.dt-dark .guide-body summary::after{color:rgb(125 134 154)!important}
+html.dt-dark .guide-body .g-lead{color:rgb(203 209 224)!important}
+html.dt-dark .guide-body ul{color:rgb(203 209 224)!important}
+html.dt-dark .menu-divider{background-color:rgb(30 34 48)!important}
+html.dt-dark .info-drawer-body{background-color:rgb(15 17 23)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;color:rgb(203 209 224)!important}
+html.dt-dark .info-drawer-body strong{color:rgb(231 233 240)!important}
+html.dt-dark .info-drawer-body code{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;color:rgb(156 150 227)!important}
+html.dt-dark .lib-hub-screen{background-color:rgb(15 17 23)!important}
+html.dt-dark .lib-hub-title{color:rgb(231 233 240)!important}
+html.dt-dark .lib-hub-sub{color:rgb(154 163 181)!important}
+html.dt-dark .lib-back-btn{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(203 209 224)!important}
+html.dt-dark .lib-back-btn:hover{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;color:rgb(156 150 227)!important}
+html.dt-dark .lib-json-group{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .lib-json-import{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(23 26 35)!important;color:rgb(156 150 227)!important}
+html.dt-dark .lib-json-import:hover{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark .lib-acc-card{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .lib-acc-head{background-color:rgb(23 26 35)!important}
+html.dt-dark .lib-acc-head:hover{background-color:rgb(15 17 23)!important}
+html.dt-dark .lib-caret{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .lib-acc-title{color:rgb(231 233 240)!important}
+html.dt-dark .lib-acc-desc{color:rgb(154 163 181)!important}
+html.dt-dark .lib-toggle-lbl{color:rgb(144 139 239)!important}
+html.dt-dark .lib-count-pill{color:rgb(156 150 227)!important;background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .lib-acc-body{border-top-color:rgb(42 48 66)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .lib-sub-acc{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(15 17 23)!important}
+html.dt-dark .lib-sub-acc-head{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark .lib-sub-acc-head:hover{background-color:rgb(88 120 228 / 0.137)!important}
+html.dt-dark .lib-sub-acc-body{background-color:rgb(23 26 35)!important;border-top-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .lib-subsec-title{color:rgb(203 209 224)!important}
+html.dt-dark .lib-search{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important}
+html.dt-dark .lib-item{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important}
+html.dt-dark .vc{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important}
+html.dt-dark .vc-word{color:rgb(231 233 240)!important}
+html.dt-dark .vc-mean{color:rgb(203 209 224)!important}
+html.dt-dark .vc-say{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark .vc-chev{color:rgb(125 134 154)!important}
+html.dt-dark .vc-body{border-top-color:rgb(42 48 66)!important}
+html.dt-dark .lib-item-title{color:rgb(231 233 240)!important}
+html.dt-dark .lib-item-meta{color:rgb(154 163 181)!important}
+html.dt-dark .lib-item-actions{border-top-color:rgb(42 48 66)!important}
+html.dt-dark .lib-btn-sec{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(203 209 224)!important}
+html.dt-dark .lib-btn-sec:hover{background-color:rgb(30 34 48)!important}
+html.dt-dark .lib-btn-sec.active-filter{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .lib-btn-del{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(154 163 181)!important}
+html.dt-dark .lib-btn-del:hover{background-color:rgb(30 34 48)!important;color:rgb(231 233 240)!important}
+html.dt-dark .lib-src-badge{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .lib-empty{color:rgb(154 163 181)!important}
+html.dt-dark .err-bar-track{background-color:rgb(38 43 59)!important}
+html.dt-dark .hub-acc > summary{color:rgb(203 209 224)!important}
+html.dt-dark [style^="background:#f8fafc"],html.dt-dark [style*=";background:#f8fafc"],html.dt-dark [style*=" background:#f8fafc"]{background-color:rgb(15 17 23)!important}
+html.dt-dark [style^="color:#0f172a"],html.dt-dark [style*=";color:#0f172a"],html.dt-dark [style*=" color:#0f172a"]{color:rgb(231 233 240)!important}
+html.dt-dark [style^="background:#ffffff"],html.dt-dark [style*=";background:#ffffff"],html.dt-dark [style*=" background:#ffffff"]{background-color:rgb(23 26 35)!important}
+html.dt-dark [style^="border-bottom:1px solid #e2e8f0"],html.dt-dark [style*=";border-bottom:1px solid #e2e8f0"],html.dt-dark [style*=" border-bottom:1px solid #e2e8f0"]{border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark [style^="color:#4f46e5"],html.dt-dark [style*=";color:#4f46e5"],html.dt-dark [style*=" color:#4f46e5"]{color:rgb(144 139 239)!important}
+html.dt-dark [style^="color:#64748b"],html.dt-dark [style*=";color:#64748b"],html.dt-dark [style*=" color:#64748b"]{color:rgb(154 163 181)!important}
+html.dt-dark [style^="border:1px solid #e2e8f0"],html.dt-dark [style*=";border:1px solid #e2e8f0"],html.dt-dark [style*=" border:1px solid #e2e8f0"]{border-color:rgb(42 48 66)!important}
+html.dt-dark [style^="color:#334155"],html.dt-dark [style*=";color:#334155"],html.dt-dark [style*=" color:#334155"]{color:rgb(203 209 224)!important}
+html.dt-dark [style^="background:#eef2ff"],html.dt-dark [style*=";background:#eef2ff"],html.dt-dark [style*=" background:#eef2ff"]{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark [style^="border-color:#c7d2fe"],html.dt-dark [style*=";border-color:#c7d2fe"],html.dt-dark [style*=" border-color:#c7d2fe"]{border-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark [style^="color:#4338ca"],html.dt-dark [style*=";color:#4338ca"],html.dt-dark [style*=" color:#4338ca"]{color:rgb(156 150 227)!important}
+html.dt-dark [style^="background:#f1f5f9"],html.dt-dark [style*=";background:#f1f5f9"],html.dt-dark [style*=" background:#f1f5f9"]{background-color:rgb(30 34 48)!important}
+html.dt-dark [style^="background:#ef4444"],html.dt-dark [style*=";background:#ef4444"],html.dt-dark [style*=" background:#ef4444"]{background-color:rgb(228 88 88 / 0.300)!important}
+html.dt-dark [style^="border:2px solid #ffffff"],html.dt-dark [style*=";border:2px solid #ffffff"],html.dt-dark [style*=" border:2px solid #ffffff"]{border-color:rgb(35 40 56)!important}
+html.dt-dark [style^="color:#94a3b8"],html.dt-dark [style*=";color:#94a3b8"],html.dt-dark [style*=" color:#94a3b8"]{color:rgb(125 134 154)!important}
+html.dt-dark [style^="background:#fff"],html.dt-dark [style*=";background:#fff"],html.dt-dark [style*=" background:#fff"]{background-color:rgb(23 26 35)!important}
+html.dt-dark [style^="background:#e0f2fe"],html.dt-dark [style*=";background:#e0f2fe"],html.dt-dark [style*=" background:#e0f2fe"]{background-color:rgb(88 172 228 / 0.139)!important}
+html.dt-dark [style^="background:#e0e7ff"],html.dt-dark [style*=";background:#e0e7ff"],html.dt-dark [style*=" background:#e0e7ff"]{background-color:rgb(88 120 228 / 0.137)!important}
+html.dt-dark [style^="background:#d1fae5"],html.dt-dark [style*=";background:#d1fae5"],html.dt-dark [style*=" background:#d1fae5"]{background-color:rgb(88 228 156 / 0.184)!important}
+html.dt-dark [style^="background:#fef3c7"],html.dt-dark [style*=";background:#fef3c7"],html.dt-dark [style*=" background:#fef3c7"]{background-color:rgb(228 200 88 / 0.198)!important}
+html.dt-dark [style^="border:1px solid #cbd5e1"],html.dt-dark [style*=";border:1px solid #cbd5e1"],html.dt-dark [style*=" border:1px solid #cbd5e1"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="border-color:#e2e8f0"],html.dt-dark [style*=";border-color:#e2e8f0"],html.dt-dark [style*=" border-color:#e2e8f0"]{border-color:rgb(42 48 66)!important}
+html.dt-dark [style^="border-color:#cbd5e1"],html.dt-dark [style*=";border-color:#cbd5e1"],html.dt-dark [style*=" border-color:#cbd5e1"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="color:#475569"],html.dt-dark [style*=";color:#475569"],html.dt-dark [style*=" color:#475569"]{color:rgb(203 209 224)!important}
+html.dt-dark [style^="border:1px solid #c7d2fe"],html.dt-dark [style*=";border:1px solid #c7d2fe"],html.dt-dark [style*=" border:1px solid #c7d2fe"]{border-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark [style^="border-top:1px solid #e2e8f0"],html.dt-dark [style*=";border-top:1px solid #e2e8f0"],html.dt-dark [style*=" border-top:1px solid #e2e8f0"]{border-top-color:rgb(42 48 66)!important}
+html.dt-dark [style^="border-top:1px solid #c7d2fe"],html.dt-dark [style*=";border-top:1px solid #c7d2fe"],html.dt-dark [style*=" border-top:1px solid #c7d2fe"]{border-top-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark [style^="background:#e2e8f0"],html.dt-dark [style*=";background:#e2e8f0"],html.dt-dark [style*=" background:#e2e8f0"]{background-color:rgb(38 43 59)!important}
+html.dt-dark [style^="color:#1e293b"],html.dt-dark [style*=";color:#1e293b"],html.dt-dark [style*=" color:#1e293b"]{color:rgb(231 233 240)!important}
+</style><!--DT-DARK-END-->
 </head>
 <body class="at-home">
 
@@ -1065,15 +1240,18 @@
           <button type="button" class="menu-item" onclick="openApiModal()">
             <span id="mApiItem">🔑 API Ayarları</span>
           </button>
-          <button type="button" class="menu-item" id="mDarkToggle" onclick="toggleDarkMode()">
-            <span id="mDarkItem">🌙 Karanlık mod</span>
-          </button>
+          <div class="menu-item" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px;">
+            <span id="mThemeLabel">🎨 Tema</span>
+            <div class="theme-seg" id="themeSeg">
+              <button type="button" data-theme="light" onclick="setThemeMode('light')" id="mThemeLight">Açık</button>
+              <button type="button" data-theme="dark" onclick="setThemeMode('dark')" id="mThemeDark">Koyu</button>
+              <button type="button" data-theme="system" onclick="setThemeMode('system')" id="mThemeSystem">Sistem</button>
+            </div>
+          </div>
           <div class="menu-divider"></div>
-          <button type="button" class="menu-item" id="mInfoToggle" aria-expanded="false" onclick="toggleInfoDrawer(event)">
-            <span id="mInfoItem">ℹ️ Bilgi</span>
-            <span id="mInfoCaret" style="font-size:11px;color:#94a3b8;transition:transform .15s ease;">▼</span>
+          <button type="button" class="menu-item" id="mInfoToggle" onclick="openGuide()">
+            <span id="mInfoItem">📖 Kullanım Kılavuzu</span>
           </button>
-          <div class="info-drawer-body" id="infoDrawerBody"></div>
         </div>
       </div>
       </div>
@@ -1125,7 +1303,7 @@
           <span class="home-ico ico-hoeren">🎧</span>
           <span class="home-card-text">
             <div class="home-card-title">Hören</div>
-            <div class="home-card-desc" data-i18n="descHoeren">Dinleme, telaffuz ve gölgeleme (7 adım)</div>
+            <div class="home-card-desc" data-i18n="descHoeren">Dinleme, telaffuz ve gölgeleme</div>
           </span>
           <span class="home-card-arrow">›</span>
         </button>
@@ -1177,7 +1355,25 @@
   <script>
 
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
+/* Android uygulaması: dosyayı geçici klasöre yaz, paylaş menüsünden Kaydet / Drive / Dosyalar seç. Dönüş: "native" | "cancel" | null (uygulama dışı) */
+async function dtNativeSave(filename, blob) {
+  try {
+    let C = window.Capacitor;
+    if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform()) {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+      const w = await FS.writeFile({ path: filename, data: btoa(bin), directory: "CACHE" });
+      await SH.share({ title: filename, text: filename, url: w.uri, dialogTitle: filename });
+      return "native";
+    }
+  } catch (e) {
+    if (/cancel/i.test(String((e && e.message) || e || ""))) return "cancel";
+  }
+  return null;
+}
 async function smartSaveFile(filename, blob) {
+  { const nr = await dtNativeSave(filename, blob); if (nr) return nr; }
   try {
     if (navigator.canShare && typeof File !== "undefined") {
       const f = new File([blob], filename, { type: blob.type || "application/octet-stream" });
@@ -1253,12 +1449,18 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         homeSub: "Bir modül seç ve başla.",
         descLesen: "Okuma metinleri, sınav simülasyonu, kelime kutusu",
         descSchreiben: "Yazma görevleri ve yapay zekâ ile düzeltme",
-        descHoeren: "Dinleme, telaffuz ve gölgeleme (7 adım)",
+        descHoeren: "Dinleme, telaffuz ve gölgeleme",
         descGrammatik: "Übung ve sınav modelinden gramer sınavı & hata analizi",
         lang: "Dil",
         settings: "Ayarlar",
         api: "🔑 API Ayarları",
-        info: "ℹ️ Bilgi",
+        info: "📖 Kullanım Kılavuzu",
+        themeLabel: "🎨 Tema",
+        themeLight: "Açık",
+        themeDark: "Koyu",
+        themeSystem: "Sistem",
+        guideTitle: "Kullanım Kılavuzu",
+        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Okuma metni üretir ve sorularla sınar.</p><ul><li>Bir konu kategorisi seç ya da kendi konunu yaz, günlük metni üret (kısa, orta, uzun)</li><li>Bilmediğin kelimeye dokun: anlamı, gramer analizi ve çekimleri gelir, Kelime Kutusu'na kaydedebilirsin</li><li>\"Soruları yenile\" ile aynı metin için yeni sorular al</li><li>Sınav simülasyonu: A4 sınav kâğıdı ve cevap anahtarı hazırlar, PDF olarak paylaşabilirsin</li><li>Metni Gemini sesiyle dinleyebilirsin</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Yazını yapay zekâ ile öğretmen gibi düzelttirirsin.</p><ul><li>Yazı sekmesi: yazı türünü seç, soru metnini ve kendi kriterini ekle, metnini yaz ya da fotoğrafını yükle</li><li>Analiz sekmesi: düzeltilmiş metin, hata haritası, puan tablosu ve yapı kontrolü</li><li>Küçük hatalar metinde doğrusuyla yazılır, dokununca açıklama çıkar. Çizili ifade yapı hatasıdır. Mavi üslup önerisi, turuncu mantık notudur</li><li>Redemittel sekmesi: hazır kalıplar</li><li>Analizi Kaydet ile kütüphaneye alabilirsin</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">Dinleme, telaffuz ve gölgeleme için 7 adımlı ders.</p><ul><li>Yapay zekâ ile ders oluştur ya da kendi sesini ekle</li><li>Adımlar: dinle, test, diktat, okuyarak dinle, orijinal metin PDF, telaffuz, son dinleme</li><li>Metindeki kelimeye dokununca sözlük kartı açılır</li><li>Dersi Kaydet ile kütüphaneye al. Kaydetmediğin ders, yeni ders oluşturunca silinir</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Gramer sınavı üretir ve çözümlerini analiz eder.</p><ul><li>Örnek sınav yükle, aynı yapıda yeni Grammatik sınavı üret</li><li>A4 sınav kâğıdını ve cevap anahtarını PDF olarak paylaş</li><li>Çözümlerini yaz ya da fotoğraf veya PDF yükle, hata analizini gör</li></ul></details><details><summary>📚 Kütüphane</summary><p class=\"g-lead\">Kaydettiklerin burada toplanır.</p><ul><li>Kelime Kutusu: kaydettiğin kelimeler, dokununca ayrıntı</li><li>Lesen, Hören, Schreiben ve Grammatik kayıtlarını yeniden aç</li><li>Hata haritası: Schreiben analizlerinden biriken hata dağılımı</li><li>Menüden API anahtarını, dili ve temayı ayarlayabilirsin</li></ul></details>",
         infoHtml: `<div><strong>Model Zincirleri &amp; Çalışma Yapısı</strong><ul><li><strong>Lesen:</strong> Flash (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) ve Lite zinciri; yerel <code>de-DE</code> + Gemini TTS seslendirme.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> ile OCR ve telc/DSH değerlendirme.</li><li><strong>Hören:</strong> Lite metin/soru zinciri + <code>gemini-3.8-flash-lite-tts</code> doğal Almanca seslendirme.</li></ul><div><strong>Veri &amp; Gizlilik:</strong> API anahtarınız ve kayıtlı kütüphaneleriniz yalnızca cihazınızın tarayıcı belleğinde (<code>localStorage</code>) saklanır.</div></div>`,
         apiTitle: "Ortak Gemini API Anahtarı",
         apiDesc: "Buraya girdiğiniz API anahtarı tüm modüllere (Lesen, Schreiben, Hören) otomatik uygulanır.",
@@ -1348,12 +1550,18 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         homeSub: "Wähle ein Modul und leg los.",
         descLesen: "Lesetexte, Prüfungssimulation, Vokabelbox",
         descSchreiben: "Schreibaufgaben mit KI-Korrektur",
-        descHoeren: "Hören, Aussprache und Shadowing (7 Schritte)",
+        descHoeren: "Hören, Aussprache und Shadowing",
         descGrammatik: "Grammatikprüfungen aus Übungs- & Prüfungsmodellen",
         lang: "Sprache",
         settings: "Einstellungen",
         api: "🔑 API-Einstellungen",
-        info: "ℹ️ Info",
+        info: "📖 Anleitung",
+        themeLabel: "🎨 Design",
+        themeLight: "Hell",
+        themeDark: "Dunkel",
+        themeSystem: "System",
+        guideTitle: "Anleitung",
+        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Erstellt Lesetexte und prüft dich mit Fragen.</p><ul><li>Themenkategorie wählen oder eigenes Thema eingeben, Tagestext erzeugen (kurz, mittel, lang)</li><li>Unbekanntes Wort antippen: Bedeutung, Grammatikanalyse und Formen, Speichern im Wortschatzkasten</li><li>\"Fragen erneuern\" für neue Fragen zum selben Text</li><li>Prüfungssimulation: A4-Prüfungsblatt mit Lösungsschlüssel, als PDF teilen</li><li>Text mit Gemini-Stimme anhören</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Lass deinen Text von der KI wie von einer Lehrkraft korrigieren.</p><ul><li>Reiter Text: Textsorte wählen, Aufgabenstellung und eigene Kriterien ergänzen, Text schreiben oder fotografieren</li><li>Reiter Analyse: korrigierter Text, Fehlerkarte, Punktetabelle und Strukturprüfung</li><li>Kleine Fehler stehen korrigiert im Text, Antippen zeigt die Erklärung. Durchgestrichen ist ein Strukturfehler. Blau ist ein Stilvorschlag, Orange ein Logikhinweis</li><li>Reiter Redemittel: fertige Wendungen</li><li>Mit Speichern in die Bibliothek legen</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">Lektion mit 7 Schritten für Hören, Aussprache und Shadowing.</p><ul><li>Lektion per KI erstellen oder eigenes Audio hinzufügen</li><li>Schritte: hören, Test, Diktat, lesen und hören, Originaltext als PDF, Aussprache, Abschlusshören</li><li>Wort im Text antippen für die Wörterbuchkarte</li><li>Mit Lektion speichern in die Bibliothek legen. Nicht gespeicherte Lektionen werden bei einer neuen Lektion ersetzt</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Erstellt Grammatikprüfungen und analysiert deine Lösungen.</p><ul><li>Beispielprüfung hochladen, neue Prüfung im gleichen Aufbau erzeugen</li><li>A4-Prüfungsblatt und Lösungsschlüssel als PDF teilen</li><li>Lösungen eingeben oder als Foto/PDF hochladen und die Fehleranalyse ansehen</li></ul></details><details><summary>📚 Bibliothek</summary><p class=\"g-lead\">Hier findest du alles Gespeicherte.</p><ul><li>Wortschatzkasten: gespeicherte Wörter, Antippen für Details</li><li>Aufzeichnungen aus Lesen, Hören, Schreiben und Grammatik erneut öffnen</li><li>Fehlerkarte: Fehlerverteilung aus den Schreiben-Analysen</li><li>Im Menü: API-Schlüssel, Sprache und Design einstellen</li></ul></details>",
         infoHtml: `<div><strong>Modellketten &amp; Aufbau</strong><ul><li><strong>Lesen:</strong> Flash- (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) &amp; Lite-Kette; <code>de-DE</code> + Gemini-TTS.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> für OCR &amp; telc/DSH-Bewertung.</li><li><strong>Hören:</strong> Lite-Kette + <code>gemini-3.8-flash-lite-tts</code> Sprachausgabe.</li></ul><div><strong>Speicherung:</strong> API-Schlüssel und gespeicherte Inhalte bleiben lokal in Ihrem Browser (<code>localStorage</code>).</div></div>`,
         apiTitle: "Gemeinsamer Gemini-API-Schlüssel",
         apiDesc: "Der hier eingegebene API-Schlüssel gilt automatisch für alle Module (Lesen, Schreiben, Hören).",
@@ -1432,12 +1640,18 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         homeSub: "Pick a module and get started.",
         descLesen: "Reading texts, exam simulation, word box",
         descSchreiben: "Writing tasks with AI correction",
-        descHoeren: "Listening, pronunciation and shadowing (7 steps)",
+        descHoeren: "Listening, pronunciation and shadowing",
         descGrammatik: "Grammar exams from exercise & exam models & error analysis",
         lang: "Language",
         settings: "Settings",
         api: "🔑 API Settings",
-        info: "ℹ️ Info",
+        info: "📖 User guide",
+        themeLabel: "🎨 Theme",
+        themeLight: "Light",
+        themeDark: "Dark",
+        themeSystem: "System",
+        guideTitle: "User guide",
+        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Creates reading texts and tests you with questions.</p><ul><li>Pick a topic category or type your own topic, generate the daily text (short, medium, long)</li><li>Tap an unknown word: meaning, grammar analysis and forms, save it to the Word Box</li><li>\"Refresh questions\" gives new questions for the same text</li><li>Exam simulation: an A4 exam sheet with answer key, share it as PDF</li><li>Listen to the text with the Gemini voice</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Get your writing corrected by AI like a teacher would.</p><ul><li>Writing tab: choose the text type, add the task and your own criteria, type your text or upload a photo</li><li>Analysis tab: corrected text, error map, score table and structure check</li><li>Small errors are fixed in the text, tap for the explanation. Crossed out means a structure error. Blue is a style tip, orange a logic note</li><li>Redemittel tab: ready-made phrases</li><li>Use Save to keep the analysis in the library</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">A 7-step lesson for listening, pronunciation and shadowing.</p><ul><li>Create a lesson with AI or add your own audio</li><li>Steps: listen, quiz, dictation, read and listen, original text PDF, pronunciation, final listen</li><li>Tap a word in the text for the dictionary card</li><li>Use Save lesson to keep it in the library. An unsaved lesson is replaced when you create a new one</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Creates grammar exams and analyzes your answers.</p><ul><li>Upload a sample exam and generate a new one in the same format</li><li>Share the A4 exam sheet and answer key as PDF</li><li>Type your answers or upload a photo/PDF and see the error analysis</li></ul></details><details><summary>📚 Library</summary><p class=\"g-lead\">Everything you saved is collected here.</p><ul><li>Word Box: saved words, tap for details</li><li>Reopen saved Lesen, Hören, Schreiben and Grammatik records</li><li>Error map: error distribution from your Schreiben analyses</li><li>In the menu: set API key, language and theme</li></ul></details>",
         infoHtml: `<div><strong>Model Chains &amp; Architecture</strong><ul><li><strong>Lesen:</strong> Flash (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) &amp; Lite chains; <code>de-DE</code> + Gemini TTS.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> for OCR &amp; telc/DSH grading.</li><li><strong>Hören:</strong> Lite chain + <code>gemini-3.8-flash-lite-tts</code> German audio.</li></ul><div><strong>Storage:</strong> Your API key and saved libraries stay locally in your browser (<code>localStorage</code>).</div></div>`,
         apiTitle: "Shared Gemini API Key",
         apiDesc: "The API key entered here applies automatically to all modules (Lesen, Schreiben, Hören).",
@@ -1538,7 +1752,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.getElementById("mSettingsLabel").textContent = t("settings");
       document.getElementById("mApiItem").textContent = t("api");
       document.getElementById("mInfoItem").textContent = t("info");
-      document.getElementById("infoDrawerBody").innerHTML = t("infoHtml");
+      const gb = document.getElementById("guideBody"); if (gb) gb.innerHTML = t("guideHtml");
+      const gt = document.getElementById("guideTitle"); if (gt) gt.textContent = t("guideTitle");
+      [["mThemeLabel","themeLabel"],["mThemeLight","themeLight"],["mThemeDark","themeDark"],["mThemeSystem","themeSystem"]].forEach(([id,k]) => { const el = document.getElementById(id); if (el) el.textContent = t(k); });
+      markTheme();
       document.getElementById("mHomeItem").textContent = t("home");
       const mLib = document.getElementById("mLibraryItem");
       if (mLib) mLib.textContent = t("libraryMenu");
@@ -1580,14 +1797,24 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     /* ---------- Hamburger menu ---------- */
     
-    function toggleInfoDrawer(ev) {
-      if (ev) ev.stopPropagation();
-      const body = document.getElementById("infoDrawerBody");
-      const caret = document.getElementById("mInfoCaret");
-      const btn = document.getElementById("mInfoToggle");
-      const open = body.classList.toggle("open");
-      if (caret) caret.style.transform = open ? "rotate(180deg)" : "";
-      if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    function openGuide() {
+      const m = document.getElementById("menuPanel"); if (m) m.classList.remove("open");
+      const g = document.getElementById("guideModal");
+      if (g) { g.classList.add("open"); g.setAttribute("aria-hidden", "false"); const b = document.getElementById("guideBody"); if (b) b.scrollTop = 0; }
+    }
+    function closeGuide() {
+      const g = document.getElementById("guideModal");
+      if (g) { g.classList.remove("open"); g.setAttribute("aria-hidden", "true"); }
+    }
+    function markTheme() {
+      let m = "system"; try { m = localStorage.getItem("dt_theme") || "system"; } catch (e) {}
+      document.querySelectorAll("#themeSeg button").forEach((b) => b.classList.toggle("on", b.getAttribute("data-theme") === m));
+    }
+    function setThemeMode(m) {
+      try { localStorage.setItem("dt_theme", m); } catch (e) {}
+      try { if (window.__dtApplyTheme) window.__dtApplyTheme(); } catch (e) {}
+      markTheme();
+      document.querySelectorAll("iframe").forEach((f) => { try { f.contentWindow.postMessage({ type: "dt-theme" }, "*"); } catch (e) {} });
     }
 
     function toggleMenu(ev) {
@@ -2395,6 +2622,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       shareBtn.onclick = async () => {
         try {
           const blob = new Blob([contentText], { type: mimeType || "application/json;charset=utf-8" });
+          { const nr = await dtNativeSave(filename, blob); if (nr) return; }
           if (navigator.share && typeof File !== "undefined") {
             const fileObj = new File([blob], filename, { type: mimeType || "application/json" });
             if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
@@ -2459,6 +2687,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const jsonStr = JSON.stringify(payload, null, 2);
       const fname = `Deutsch_Kutuphane_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
       try {
+        { const nr = await dtNativeSave(fname, new Blob([jsonStr], { type: "application/json" })); if (nr) { if (nr === "native") showToast(t("jsonExportedToast")); return; } }
         if (navigator.share && typeof File !== "undefined") {
           const blob = new Blob([jsonStr], { type: "application/json" });
           const f = new File([blob], fname, { type: "application/json" });
@@ -2644,40 +2873,29 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
                 ${topicNames.map((tn) => `<button type="button" class="lib-btn-sec ${hubState.vocabTopic === tn ? "active-filter" : ""}" data-vtopic="${escHtml(tn)}">${escHtml(tn)} (${topicCnt(tn)})</button>`).join("")}
               </div>
               ${filteredWords.length ? filteredWords.map((v) => `
-                <div class="lib-item">
-                  <div class="lib-item-top">
-                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
-                      <span class="lib-item-title">${escHtml(v.word || "")}</span>
-                      ${v.grammarInfo ? `<span style="font-size:11.5px;color:#64748b;font-weight:600;">${escHtml(v.grammarInfo)}</span>` : ""}
+                <details class="vc">
+                  <summary>
+                    <div class="vc-main">
+                      <div class="vc-word">${escHtml(v.word || "")}</div>
+                      ${hubState.vocabHideMeanings
+                        ? `<div class="vc-mean" style="font-style:italic;color:#94a3b8;">${escHtml(t("meaningHidden"))}</div>`
+                        : `<div class="vc-mean">${escHtml(v.turkishMeaning || "")}</div>`}
                     </div>
-                    <div style="display:flex;align-items:center;gap:6px;shrink:0;">
-                      <span class="lib-src-badge">${escHtml(v._source)}</span>
-                      <span class="lib-src-badge" style="background:#ede9fe;color:#5b21b6;">${escHtml(hubTopicOf(v))}</span>
-                      <button type="button" class="lib-btn-sec" data-say-word="${escHtml(v.word || "")}">&#128266; ${escHtml(t("listenBtn"))}</button>
+                    <button type="button" class="vc-say" data-say-word="${escHtml(v.word || "")}" aria-label="${escHtml(t("listenBtn"))}">&#128266;</button>
+                    <span class="vc-chev">&#9662;</span>
+                  </summary>
+                  <div class="vc-body">
+                    ${v.grammarInfo ? `<div class="lib-item-meta" style="margin:6px 0 4px;font-weight:600;">${escHtml(v.grammarInfo)}</div>` : ""}
+                    ${v.germanExplanation ? `<div class="lib-item-meta" style="margin-bottom:4px;">${escHtml(v.germanExplanation)}</div>` : ""}
+                    ${v.contextSentence ? `<div style="font-size:12px;color:#475569;font-style:italic;margin-bottom:6px;">„${escHtml(v.contextSentence)}“</div>` : ""}
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
+                      <select data-move-vtopic="${escHtml(v._key)}|${escHtml(v.id)}" title="${escHtml(TL.move)}" style="padding:4px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;color:#334155;background:#fff;max-width:60%;">
+                        ${[GENERAL_TOPIC, ...topicNames].map((tn) => `<option value="${escHtml(tn)}" ${tn === hubTopicOf(v) ? "selected" : ""}>${escHtml(tn)}</option>`).join("")}
+                      </select>
                       <button type="button" class="lib-btn-del" data-del-vocab="${escHtml(v._key)}|${escHtml(v.id)}">${escHtml(t("delBtn"))}</button>
                     </div>
                   </div>
-                  ${hubState.vocabHideMeanings
-                    ? `<div class="lib-item-meta" style="font-style:italic;color:#94a3b8;margin-bottom:0;">${escHtml(t("meaningHidden"))}</div>`
-                    : `
-                      <div class="lib-item-meta" style="margin-bottom:4px;">
-                        <strong style="color:#0f172a;">${escHtml(v.turkishMeaning || "")}</strong>
-                      </div>
-                      ${(v.germanExplanation || v.contextSentence) ? `
-                        <details class="hub-acc">
-                          <summary>${escHtml(TL.detail)}</summary>
-                          <div style="padding:4px 2px 2px;">
-                            ${v.germanExplanation ? `<div class="lib-item-meta" style="margin-bottom:4px;">${escHtml(v.germanExplanation)}</div>` : ""}
-                            ${v.contextSentence ? `<div style="font-size:12px;color:#475569;font-style:italic;">„${escHtml(v.contextSentence)}“</div>` : ""}
-                          </div>
-                        </details>` : ""}
-                    `}
-                  <div style="margin-top:6px;">
-                    <select data-move-vtopic="${escHtml(v._key)}|${escHtml(v.id)}" title="${escHtml(TL.move)}" style="padding:4px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;color:#334155;background:#fff;">
-                      ${[GENERAL_TOPIC, ...topicNames].map((tn) => `<option value="${escHtml(tn)}" ${tn === hubTopicOf(v) ? "selected" : ""}>${escHtml(tn)}</option>`).join("")}
-                    </select>
-                  </div>
-                </div>
+                </details>
               `).join("") : `<div class="lib-empty">${escHtml(t("emptyVocab"))}</div>`}
             </div>
           ` : ""}
@@ -2885,7 +3103,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
                   <div class="lib-item">
                     <div class="lib-item-top">
                       <span class="lib-item-title">${escHtml(r.title || r.textType || "Schreiben")}</span>
-                      <span class="lib-src-badge">${escHtml(r.textType || "")} · ${errN} ${escHtml(t("unitErrors"))}${sc.totalScore != null ? ` · ${sc.totalScore}/${sc.maxScore || ""} P` : ""}</span>
+                      <span class="lib-src-badge">${errN} ${escHtml(t("unitErrors"))}${sc.totalScore != null ? ` · ${sc.totalScore}/${sc.maxScore || ""} P` : ""}</span>
                     </div>
                     <div class="lib-item-meta">${escHtml(r.savedAt || r.createdAt || "")}</div>
                     <div class="lib-item-actions">
@@ -3079,8 +3297,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           renderLibraryHubView();
         });
       });
+      container.querySelectorAll("details.vc").forEach((d) => {
+        d.addEventListener("toggle", () => {
+          if (d.open) container.querySelectorAll("details.vc[open]").forEach((o) => { if (o !== d) o.open = false; });
+        });
+      });
       container.querySelectorAll("[data-say-word]").forEach((btn) => {
-        btn.addEventListener("click", () => speakGermanHub(btn.getAttribute("data-say-word")));
+        btn.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); speakGermanHub(btn.getAttribute("data-say-word")); });
       });
 
       container.querySelectorAll("[data-del-vocab]").forEach((btn) => {
@@ -3140,5 +3363,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
   </script>
+<div class="guide-modal" id="guideModal" aria-hidden="true">
+  <div class="guide-head"><span id="guideTitle">Kullanım Kılavuzu</span><button type="button" onclick="closeGuide()" aria-label="Kapat">&#10005;</button></div>
+  <div class="guide-body" id="guideBody"></div>
+</div>
 </body>
 </html>
