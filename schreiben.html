@@ -897,9 +897,20 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
 
   /* Android WebView / Capacitor uyumlu çok aşamalı fotoğraf okuyucu ve JPEG sıkıştırıcı */
   async function fileToImageItem(file) {
-    const origMime = guessImageMime(file);
+    let origMime = guessImageMime(file);
     const name = file.name || "Sayfa.jpg";
     const id = `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const sniffMime = (buf) => {
+      try {
+        const b = new Uint8Array(buf, 0, Math.min(16, buf.byteLength));
+        if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return "image/jpeg";
+        if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return "image/png";
+        if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "image/gif";
+        if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "image/webp";
+        if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return "image/heic";
+      } catch {}
+      return "";
+    };
 
     // 1. Önce dosyanın ham baytlarını güvenli şekilde al (Android content:// URI'lerinde FileReader yerine çok daha kararlı)
     let rawBuffer = null;
@@ -911,6 +922,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       } catch {}
     }
 
+    if (rawBuffer) { const sm = sniffMime(rawBuffer); if (sm) origMime = sm; }
     const safeBlob = rawBuffer ? new Blob([rawBuffer], { type: origMime }) : file;
 
     // 2. createImageBitmap ile düşük bellekle çöz ve JPEG'e dönüştür
@@ -1124,6 +1136,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
 
     const items = [];
     const errors = [];
+    let lastErr = "";
 
     // Çok büyük fotoğrafları aynı anda dönüştürmek mobil belleği tüketebilir.
     // Sıralı işleme Android Chrome'da daha kararlıdır.
@@ -1135,6 +1148,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       } catch (err) {
         console.error("Schreiben fotoğraf yükleme hatası:", file && file.name, err);
         errors.push(file && file.name ? file.name : "Adsız dosya");
+        lastErr = String((err && err.message) || err || "");
       }
     }
 
@@ -1152,7 +1166,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       return;
     }
 
-    showToast("Fotoğraf okunamadı. Dosyayı JPG/PNG olarak kaydedip tekrar deneyin.", 4500, "err");
+    showToast("Fotoğraf okunamadı" + (lastErr ? " (" + lastErr.slice(0, 100) + ")" : "") + ". Başka bir fotoğrafla veya 'Dosyalar' uygulamasından seçmeyi dene.", 6000, "err");
   }
 
   function moveOcrQueueItem(target, idx, delta) {
@@ -2095,13 +2109,28 @@ ${essay}`;
     });
 
     root.querySelectorAll("[data-ocr-file-input]").forEach(input => {
-      input.addEventListener("change", () => {
+      input.addEventListener("change", async () => {
         const target = input.getAttribute("data-ocr-file-input");
-        // FileList'i input'u sıfırlamadan önce kopyala. Böylece aynı fotoğraf
-        // hata sonrası yeniden seçildiğinde Android Chrome change olayını tetikler.
         const files = Array.from(input.files || []);
+        if (!target || !files.length) return;
+        /* Android galeri dosyaları (content://) input sıfırlanınca okunamaz hale gelebilir:
+           önce HEPSİ aynı anda belleğe okunur, input ancak sonra sıfırlanır. */
+        const reads = files.map(f => f.arrayBuffer().then(buf => ({ f, buf }), err => ({ f, buf: null, err })));
+        const got = await Promise.all(reads);
         input.value = "";
-        if (target && files.length) addFilesToOcrQueue(target, files);
+        const okFiles = [], bad = [];
+        got.forEach(({ f, buf, err }) => {
+          if (buf && buf.byteLength > 0) {
+            try { okFiles.push(new File([buf], f.name || "Sayfa", { type: f.type || "" })); }
+            catch { okFiles.push(new Blob([buf], { type: f.type || "" })); }
+          } else bad.push(`${f.name || "dosya"}: ${err ? String(err.message || err) : "boş dosya"}`);
+        });
+        if (bad.length && !okFiles.length) {
+          showToast("Fotoğraf okunamadı → " + bad[0].slice(0, 140) + ". Galeri yerine 'Dosyalar' ile seçmeyi dene.", 6500, "err");
+          return;
+        }
+        if (bad.length) showToast(`${bad.length} dosya okunamadı: ${bad[0].slice(0, 100)}`, 4500, "warn");
+        addFilesToOcrQueue(target, okFiles);
       });
     });
 

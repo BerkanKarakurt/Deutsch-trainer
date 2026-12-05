@@ -1176,10 +1176,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
 
   /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
-  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts", "gemini-2.5-flash-tts"];
+  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
   const dtTtsMem = new Map();
   const dtTtsPending = new Map();
-  let dtTtsBlockedUntil = 0;
   function dtTtsDb() {
     return new Promise((res, rej) => {
       try {
@@ -1250,13 +1249,34 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             })
           });
           clearTimeout(to);
-          if (!res.ok) { errors.push(`${model} HTTP ${res.status}`); if (res.status === 429 || res.status === 404 || res.status === 403) break; continue; }
+          if (!res.ok) {
+            let detail = "";
+            try { const j = await res.json(); detail = String((j && j.error && j.error.message) || "").slice(0, 90); } catch {}
+            errors.push(`${model} HTTP ${res.status}${detail ? " – " + detail : ""}`);
+            if (res.status === 429 || res.status === 404 || res.status === 403 || res.status === 400) break;
+            continue;
+          }
           const json = await res.json();
           const part = (json?.candidates?.[0]?.content?.parts || []).find(x => x.inlineData && x.inlineData.data);
           if (!part) { errors.push(`${model} ses döndürmedi`); continue; }
           const mime = part.inlineData.mimeType || "audio/pcm";
           const m = mime.match(/rate=(\d+)/i);
-          return { bytes: dtB64ToBytes(part.inlineData.data), rate: m ? parseInt(m[1], 10) : 24000, mime, model };
+          let bytes = dtB64ToBytes(part.inlineData.data), rate = m ? parseInt(m[1], 10) : 24000, outMime = mime;
+          /* Gemini 3.8 TTS tek seferlik yanıtta başlıklı WAV döndürür: başlığı ayıkla, ham PCM'e indir */
+          if (bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+            const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            rate = dv.getUint32(24, true) || rate;
+            let off = 12, dataStart = 44, dataLen = bytes.length - 44;
+            while (off + 8 <= bytes.length) {
+              const id = String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+              const sz = dv.getUint32(off + 4, true);
+              if (id === "data") { dataStart = off + 8; dataLen = Math.min(sz, bytes.length - dataStart); break; }
+              off += 8 + sz + (sz % 2);
+            }
+            bytes = bytes.subarray(dataStart, dataStart + dataLen);
+            outMime = "audio/pcm";
+          }
+          return { bytes, rate, mime: outMime, model };
         } catch (e) {
           clearTimeout(to);
           errors.push(`${model}: ${e && e.name === "AbortError" ? "zaman aşımı" : (e.message || e)}`);
@@ -1286,7 +1306,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (dtTtsPending.has(clean)) return dtTtsPending.get(clean);
     const key = getKey();
     if (!key) throw new Error("API anahtarı yok");
-    if (Date.now() < dtTtsBlockedUntil && !opts.force) throw new Error("Gemini ses servisi kısa süre dinleniyor");
     const persist = clean.length <= 90;
     const p = (async () => {
       if (persist) {
@@ -1295,6 +1314,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       }
       const chunks = clean.length > 700 ? dtTtsSplit(clean, 650) : [clean];
       const parts = []; let rate = 24000, reason = "", mimeOther = null;
+      let cumChars = 0, cumBytes = 0;
+      const totalChars = Math.max(1, chunks.reduce((a, c) => a + c.length, 0));
       for (let i = 0; i < chunks.length; i++) {
         if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
         let piece = null;
@@ -1302,9 +1323,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           piece = await dtTtsFetchPiece(chunks[i], key, (r) => { reason = r; });
           if (!piece && a === 0) await new Promise(r => setTimeout(r, 1200));
         }
-        if (!piece) { dtTtsBlockedUntil = Date.now() + 45000; throw new Error(reason || "Ses üretilemedi"); }
+        if (!piece) { throw new Error(reason || "Ses üretilemedi"); }
         if (!/pcm|L16/i.test(piece.mime)) { mimeOther = new Blob([piece.bytes], { type: piece.mime }); }
         rate = piece.rate; parts.push(piece.bytes);
+        if (opts.marksOut) {
+          cumChars += chunks[i].length;
+          cumBytes += piece.bytes.length + (i < chunks.length - 1 ? Math.round(rate * 0.3) * 2 : 0);
+          opts.marksOut.push({ f: cumChars / totalChars, s: cumBytes / (rate * 2) });
+        }
       }
       let blob;
       if (mimeOther && parts.length === 1) blob = mimeOther;
@@ -1325,111 +1351,76 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
   /* ===== /v37 TTS çekirdeği ===== */
 
+  /* ---- Gemini-only konuşma oynatıcı (yerel/tarayıcı sesi YOK) ---- */
+  let dtAudioEl = null, dtSpeakTok = 0, dtUnlocked = false;
+  function dtSilentUrl() {
+    const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  function dtGetAudio() { if (!dtAudioEl) dtAudioEl = new Audio(); return dtAudioEl; }
+  function dtUnlockAudio() {
+    if (dtUnlocked) return;
+    try {
+      const a = dtGetAudio(); a.src = dtSilentUrl();
+      const p = a.play();
+      dtUnlocked = true;
+      if (p && p.catch) p.catch(() => { dtUnlocked = false; });
+    } catch { dtUnlocked = false; }
+  }
+  function dtStopSpeech() { dtSpeakTok++; try { if (dtAudioEl) dtAudioEl.pause(); } catch {} }
+  /* hooks: { alive(), onStart(), onEnd(ok), onError(msg) } */
+  async function dtSpeak(text, rate, getKey, hooks) {
+    hooks = hooks || {};
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) { if (hooks.onEnd) hooks.onEnd(true); return; }
+    const tok = ++dtSpeakTok;
+    dtUnlockAudio(); /* kullanıcı dokunuşu anında sesi aç (WebView otomatik oynatma kuralı) */
+    const alive = () => tok === dtSpeakTok && (!hooks.alive || hooks.alive());
+    if (!getKey()) { if (hooks.onError) hooks.onError("API anahtarı yok (menü → API Ayarları)"); if (hooks.onEnd) hooks.onEnd(false); return; }
+    if (hooks.onStart) hooks.onStart();
+    try {
+      const url = await dtGeminiTts(clean, getKey);
+      if (!alive()) return;
+      const a = dtGetAudio();
+      try { a.pause(); } catch {}
+      a.onended = null; a.onerror = null;
+      a.src = url;
+      a.playbackRate = Math.max(0.5, Math.min(2, Number(rate) || 1));
+      a.onended = () => { if (alive() && hooks.onEnd) hooks.onEnd(true); };
+      a.onerror = () => { if (alive()) { if (hooks.onError) hooks.onError("Ses dosyası oynatılamadı"); if (hooks.onEnd) hooks.onEnd(false); } };
+      await a.play();
+    } catch (e) {
+      if (alive()) {
+        const m = String((e && e.message) || e || "bilinmeyen hata");
+        if (hooks.onError) hooks.onError(/NotAllowed/i.test(m) ? "Telefon sesi çalmaya izin vermedi, tekrar dokun" : m.slice(0, 160));
+        if (hooks.onEnd) hooks.onEnd(false);
+      }
+    }
+  }
+
   async function geminiTtsUrl(text) {
     return dtGeminiTts(text, getEffectiveApiKey);
   }
 
   /* Önce Gemini TTS (API anahtarı varsa); anahtar yoksa veya hata verirse Google/cihaz de-DE sesi */
-  /* Capacitor yerel TTS eklentisi (APK'da WebView speechSynthesis sessiz kalırsa gerçek telefon sesi) */
-  function getNativeTts() {
-    try {
-      let C = window.Capacitor;
-      if (!C) { try { C = window.parent && window.parent.Capacitor; } catch {} }
-      if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform() && !window.__nativeTtsMissing) {
-        if (!window.__nativeTts) window.__nativeTts = C.registerPlugin("TextToSpeech");
-        return window.__nativeTts;
-      }
-    } catch {}
-    return null;
-  }
-
+  /* Tüm sesler Gemini TTS ile (yerel/tarayıcı sesi kaldırıldı) */
   function speakAny(text, rate, token, onEnd) {
     const clean = String(text || "").trim();
     if (!clean) { onEnd(true); return; }
-
-    const viaNativeGoogleTts = () => {
-      const nat = getNativeTts();
-      if (nat) {
-        nat.speak({ text: clean, lang: "de-DE", rate: Math.max(0.5, Math.min(2.0, Number(rate) || 1)), pitch: 1.0, volume: 1.0, category: "playback", queueStrategy: 0 })
-          .then(() => { if (token === ttsSessionToken) onEnd(true); })
-          .catch((err) => {
-            const m = String((err && err.message) || err || "");
-            if (/not implemented|not available|UNIMPLEMENTED/i.test(m)) { window.__nativeTtsMissing = true; viaNativeGoogleTts(); return; }
-            if (token === ttsSessionToken) onEnd(false);
-          });
-        return;
-      }
-      if (!("speechSynthesis" in window)) {
-        if (token === ttsSessionToken) {
-          showToast("Tarayıcı sesli okuma desteği bulunamadı.", 3500, "warn");
-          onEnd(false);
-        }
-        return;
-      }
-      try { window.speechSynthesis.cancel(); } catch {}
-      const utt = new SpeechSynthesisUtterance(clean);
-      utt.lang = "de-DE";
-      utt.rate = rate;
-      const voice = pickBestGermanVoice();
-      if (voice) utt.voice = voice;
-      let settled = false;
-      utt.onend = () => {
-        if (settled) return;
-        settled = true;
-        if (token === ttsSessionToken) onEnd(true);
-      };
-      utt.onerror = e => {
-        if (settled || token !== ttsSessionToken) return;
-        if (e && (e.error === "canceled" || e.error === "interrupted")) return;
-        settled = true;
-        onEnd(false);
-      };
-      try {
-        window.speechSynthesis.speak(utt);
-      } catch {
-        onEnd(false);
-      }
-    };
-
-    const hasKey = Boolean(getEffectiveApiKey());
-    if (!hasKey) {
-      viaNativeGoogleTts();
-      return;
-    }
-
-    (async () => {
-      try {
-        const url = await geminiTtsUrl(clean);
-        if (token !== ttsSessionToken) return;
-        const a = sharedAudio;
-        try { a.pause(); } catch {}
-        a.src = url;
-        a.playbackRate = Math.max(0.5, Math.min(2, Number(rate) || 1));
-        ttsAudioEl = a;
-        a.onended = () => { if (ttsAudioEl === a) ttsAudioEl = null; if (token === ttsSessionToken) onEnd(true); };
-        a.onerror = () => {
-          if (ttsAudioEl === a) ttsAudioEl = null;
-          if (token === ttsSessionToken) viaNativeGoogleTts();
-        };
-        await a.play();
-      } catch (e) {
-        if (token === ttsSessionToken) {
-          try { showToast("Gemini sesi alınamadı: " + String((e && e.message) || e).slice(0, 110) + " — yedek ses deneniyor", 3500, "warn"); } catch {}
-          viaNativeGoogleTts();
-        }
-      }
-    })();
+    dtSpeak(clean, rate, getEffectiveApiKey, {
+      alive: () => token === ttsSessionToken,
+      onEnd: (ok) => { if (token === ttsSessionToken) onEnd(ok); },
+      onError: (m) => { if (token === ttsSessionToken) showToast("Gemini sesi alınamadı: " + m, 5000, "warn"); }
+    });
   }
 
   function stopGermanSpeech(silent = false) {
     ttsSessionToken += 1;
-    if (ttsAudioEl) { try { ttsAudioEl.pause(); } catch {} ttsAudioEl = null; }
-    try { const n = window.__nativeTts; if (n && n.stop) n.stop().catch(() => {}); } catch {}
-    if ("speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {}
-    }
+    ttsAudioEl = null;
+    dtStopSpeech();
     const wasSpeaking = state.ttsSpeakingMode !== null;
     state.ttsSpeakingMode = null;
     state.ttsActiveParaIdx = -1;
@@ -1439,9 +1430,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   function speakGermanSnippet(text, rate = 1.0) {
     stopGermanSpeech(true);
     const token = ++ttsSessionToken;
-    speakAny(text, rate, token, ok => {
-      if (!ok && token === ttsSessionToken) showToast("Ses çalınamadı. Telefon ayarlarında Sprachausgabe / Metin okuma motorunu ve Almanca sesi kontrol et.", 4200, "warn");
-    });
+    speakAny(text, rate, token, () => {});
   }
 
   function toggleFullPassageSpeech(modeTag) {
@@ -1707,7 +1696,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             <div class="font-bold text-slate-900 truncate">${esc(passage.title)}</div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">${esc(passage.textLevel)} / ${esc(passage.vocabLevel)}</span>
-              <span>${paragraphs.length} Paragraf</span>
             </div>
           </div>
         ` : `
@@ -1722,54 +1710,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           </div>
 
           <!-- Bounded Scrollable Reading Viewport -->
-          <div class="max-h-[360px] overflow-y-auto scroll-box pr-1.5 space-y-2.5 ${textSizeClass} text-slate-800" data-read-mode="${esc(modeTag)}">
+          <div class="max-h-[360px] overflow-y-auto scroll-box pr-1.5 space-y-3 ${textSizeClass} text-slate-800" data-read-mode="${esc(modeTag)}">
             ${paragraphs.map((pItem, idx) => {
               const pText = typeof pItem === "string" ? pItem : (pItem.text || "");
               const pLabel = typeof pItem === "object" && pItem.label !== undefined
                 ? pItem.label
-                : (isLettered ? String.fromCharCode(65 + idx) : `Paragraf ${idx + 1}`);
+                : (isLettered ? String.fromCharCode(65 + idx) : "");
               const isHighlighted = isSpeakingThis && state.ttsActiveParaIdx === idx;
               return `
-                <div class="rounded-xl p-2.5 bg-slate-50/70 border border-slate-100 transition ${isHighlighted ? "tts-active-para" : ""}">
-                  <div class="flex items-center justify-between gap-2 mb-1">
-                    ${pLabel
-                      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-800 text-[11px] font-extrabold">${esc(pLabel)}</span>`
-                      : `<span class="text-[11px] font-bold text-slate-400">Bölüm ${idx + 1}</span>`}
-                    <button type="button" data-analyze-para="${esc(modeTag)}|${idx}"
-                            class="px-2 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-200 text-[11px] font-bold text-slate-600 hover:text-indigo-700 transition">
-                      Paragrafı Çözümle
-                    </button>
-                  </div>
+                <div class="transition ${isHighlighted ? "tts-active-para rounded-xl p-2" : ""}">
+                  ${pLabel ? `<span class="inline-flex items-center px-2 py-0.5 mb-1 rounded-md bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-extrabold">${esc(pLabel)}</span>` : ""}
                   <p>${tokenizeClickableText(pText, idx, targetSet)}</p>
                 </div>
               `;
             }).join("")}
           </div>
-
-          ${keyWords.length > 0 ? `
-            <div class="mt-2.5 pt-2 border-t border-slate-100">
-              <button type="button" data-toggle-keywords="${esc(modeTag)}" class="w-full flex items-center justify-between gap-2 text-left py-0.5">
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                  Schlüsselwörter &amp; Konnektoren (${keyWords.length})
-                </span>
-                <span class="text-[11px] font-bold text-indigo-600">${kwOpen ? "Gizle ▲" : "Aç ▼"}</span>
-              </button>
-              ${kwOpen ? `
-                <div class="flex flex-wrap gap-1.5 mt-1.5">
-                  ${keyWords.map(kw => {
-                    const w = typeof kw === "string" ? kw : (kw.word || "");
-                    const tr = typeof kw === "object" && kw.tr ? ` (${kw.tr})` : "";
-                    return `
-                      <button type="button" data-word="${esc(w)}" data-pidx="0" data-read-mode="${esc(modeTag)}"
-                              class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-900 transition">
-                        ${esc(w)}<span class="font-medium text-indigo-700">${esc(tr)}</span>
-                      </button>
-                    `;
-                  }).join("")}
-                </div>
-              ` : ""}
-            </div>
-          ` : ""}
         `}
       </section>
     `;
@@ -1808,7 +1763,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const popover = document.getElementById("wordDictPopover");
     const content = document.getElementById("wordDictContent");
     const lvlBadge = document.getElementById("dictLvlBadge");
-    if (lvlBadge) lvlBadge.textContent = `${passage?.vocabLevel || state.vocabLevel}`;
+    if (lvlBadge) { lvlBadge.textContent = ""; lvlBadge.style.display = "none"; }
 
     popover.classList.remove("hidden");
     content.innerHTML = `
@@ -1854,127 +1809,37 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       const pickTopic = savedEntry ? topicOf(savedEntry) : getLastTopic();
       const topicOptions = [GENERAL_TOPIC, ...allTopicNames()];
       const longExplain = String(info.germanExplanation || "");
-      const cachedSent = sentCache.get(contextSentence);
 
-      content.innerHTML = `
-        <div class="space-y-2 max-h-[62vh] overflow-y-auto scroll-box pr-0.5">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="text-sm sm:text-base font-extrabold text-slate-900">${esc(lemmaText)}</div>
-              <div class="text-[11px] text-slate-500">${esc(info.grammarInfo || "")}${wordLevel ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-extrabold">${wordLevel}</span>` : ""}</div>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" id="ttsWordNormalBtn" title="Kelimeyi Dinle (1.0x)"
-                      class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-extrabold text-indigo-700">
-                &#128266; Dinle
-              </button>
-              <button type="button" id="ttsWordSlowBtn" title="Yavaş Dinle (0.75x)"
-                      class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-extrabold text-slate-700">
-                0.75x
-              </button>
-            </div>
-          </div>
-
-          <div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200">
-            <div class="text-[10px] font-extrabold uppercase text-indigo-700">Türkçe Anlamı</div>
-            <div class="text-xs sm:text-sm font-extrabold text-indigo-950">${esc(info.turkishMeaning || "")}</div>
-          </div>
-
-          ${longExplain ? `
-          <details class="dict-acc rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-snug">
-            <summary class="px-2 py-1.5 font-extrabold text-slate-800 cursor-pointer">Almanca açıklama</summary>
-            <div class="px-2 pb-2"><strong class="text-slate-900">DE:</strong> ${esc(longExplain)}</div>
-          </details>` : ""}
-
-          <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[10px] font-extrabold uppercase text-amber-800">Örnek Cümle (Metinden)</span>
-              <button type="button" id="ttsSentenceBtn"
-                      class="px-2 py-0.5 rounded-md bg-white hover:bg-amber-100 border border-amber-300 text-[11px] font-extrabold text-amber-900">
-                &#128266; Cümleyi Dinle
-              </button>
-            </div>
-            <p class="italic text-slate-900 leading-relaxed max-h-20 overflow-y-auto scroll-box">„${esc(contextSentence)}“</p>
-          </div>
-
-          <div id="sentAnalysisHost">${cachedSent ? renderSentenceAnalysisHtml(cachedSent, false) : `
-            <button type="button" id="sentAnalyzeBtn"
-                    class="w-full py-2 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-xs font-extrabold text-violet-800 transition">
-              &#129513; Gramatik analiz yap (cümle yapısı)
-            </button>`}
-          </div>
-          ${dtConjDetailsHtml("les")}
-
-          <div id="saveTopicRow" class="${savedEntry ? "hidden" : ""}">
-            <div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">Konu</div>
-            <select id="saveTopicSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-600">
-              ${topicOptions.map(t => `<option value="${esc(t)}" ${t === pickTopic ? "selected" : ""}>${esc(t)}</option>`).join("")}
-              <option value="__new__">+ Yeni konu…</option>
-            </select>
-            <input type="text" id="newTopicInput" maxlength="40" placeholder="Yeni konu adı (örn. Landwirtschaft)"
-                   class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-xl border border-indigo-300 text-xs focus:outline-none focus:border-indigo-600" />
-          </div>
-
-          <div class="flex items-center justify-end pt-0.5">
-            <button type="button" id="saveWordToBoxBtn" ${savedEntry ? "disabled" : ""}
-                    class="w-full py-2 rounded-xl text-xs font-extrabold text-white transition ${savedEntry ? "bg-emerald-600 opacity-90 cursor-default" : "bg-indigo-600 hover:bg-indigo-700"}">
-              ${savedEntry ? `Kaydedildi ✓ <span class="font-medium opacity-90">· ${esc(topicOf(savedEntry))}</span>` : "+ Kelime Kutusuna Kaydet"}
-            </button>
-          </div>
-        </div>
-      `;
-
-      const spokenWord = cleanVocabForSpeech(lemmaText);
-      document.getElementById("ttsWordNormalBtn")?.addEventListener("click", () => speakGermanSnippet(spokenWord, 1.0));
-      document.getElementById("ttsWordSlowBtn")?.addEventListener("click", () => speakGermanSnippet(spokenWord, 0.75));
-      document.getElementById("ttsSentenceBtn")?.addEventListener("click", () => speakGermanSnippet(contextSentence, state.ttsRate));
-
-      const topicSel = document.getElementById("saveTopicSelect");
-      const newTopicInp = document.getElementById("newTopicInput");
-      topicSel?.addEventListener("change", () => {
-        const isNew = topicSel.value === "__new__";
-        newTopicInp.classList.toggle("hidden", !isNew);
-        if (isNew) newTopicInp.focus();
+      content.innerHTML = dtWordCardHtml({
+        lemma: lemmaText, pos: String(info.grammarInfo || ""), level: wordLevel,
+        meaning: String(info.turkishMeaning || ""), explain: longExplain, sentence: contextSentence,
+        topics: topicOptions, pickTopic, savedTopic: savedEntry ? topicOf(savedEntry) : null
       });
 
-      document.getElementById("sentAnalyzeBtn")?.addEventListener("click", () => runSentenceAnalysis(word, contextSentence));
-      dtConjBind(content, lemmaText || word, async (pr) => extractJsonFromResponse(await callGeminiWithFallback([{ text: pr }], { temperature: 0.1 }, "flash")));
-
-      document.getElementById("saveWordToBoxBtn")?.addEventListener("click", () => {
-        const btn = document.getElementById("saveWordToBoxBtn");
-        if (!btn || btn.disabled) return;
-        if (vocabBox.some(v => v.word.toLowerCase() === lemmaText.toLowerCase())) return;
-        let topic = GENERAL_TOPIC;
-        if (topicSel) {
-          if (topicSel.value === "__new__") {
-            topic = addVocabTopic(newTopicInp.value);
-            if (!topic) { showToast("Yeni konu için bir ad yaz.", 2600, "warn"); newTopicInp.focus(); return; }
-          } else topic = topicSel.value || GENERAL_TOPIC;
+      dtWordCardBind(content, {
+        word, sentence: contextSentence, spoken: cleanVocabForSpeech(lemmaText), conjWord: lemmaText || word,
+        getKey: getEffectiveApiKey,
+        callAi: async (pr) => extractJsonFromResponse(await callGeminiWithFallback([{ text: pr }], { temperature: 0.1 }, "flash")),
+        toast: (m, tone) => showToast(m, 4500, tone || "info"),
+        onSave: (topicValue, newName) => {
+          if (vocabBox.some(v => v.word.toLowerCase() === lemmaText.toLowerCase())) return topicValue === "__new__" ? GENERAL_TOPIC : topicValue;
+          let topic = GENERAL_TOPIC;
+          if (topicValue === "__new__") { topic = addVocabTopic(newName); if (!topic) return null; }
+          else topic = topicValue || GENERAL_TOPIC;
+          vocabBox.unshift({
+            id: `v_${Date.now()}`, word: lemmaText,
+            grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
+            germanExplanation: String(info.germanExplanation || ""), contextSentence: String(contextSentence),
+            level: wordLevel || "", topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
+          });
+          saveJson(STORAGE_KEYS.VOCAB, vocabBox);
+          setLastTopic(topic);
+          const badge = document.getElementById("libraryTotalBadge");
+          if (badge) badge.textContent = String(vocabBox.length);
+          try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
+          showToast(`"${lemmaText}" kaydedildi (${topic}).`, 2000, "info");
+          return topic;
         }
-        const entry = {
-          id: `v_${Date.now()}`,
-          word: lemmaText,
-          grammarInfo: String(info.grammarInfo || ""),
-          turkishMeaning: String(info.turkishMeaning || ""),
-          germanExplanation: String(info.germanExplanation || ""),
-          contextSentence: String(contextSentence),
-          level: wordLevel || "",
-          topic,
-          status: "learning",
-          savedAt: new Date().toLocaleDateString("tr-TR")
-        };
-        vocabBox.unshift(entry);
-        saveJson(STORAGE_KEYS.VOCAB, vocabBox);
-        setLastTopic(topic);
-        /* Pencere kapanmaz: buton pasif yeşil "Kaydedildi ✓" olur */
-        btn.disabled = true;
-        btn.className = "w-full py-2 rounded-xl text-xs font-extrabold text-white transition bg-emerald-600 opacity-90 cursor-default";
-        btn.innerHTML = `Kaydedildi ✓ <span class="font-medium opacity-90">· ${esc(topic)}</span>`;
-        document.getElementById("saveTopicRow")?.classList.add("hidden");
-        const badge = document.getElementById("libraryTotalBadge");
-        if (badge) badge.textContent = String(vocabBox.length);
-        try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
-        showToast(`"${entry.word}" kaydedildi (${topic}).`, 2000, "info");
       });
     } catch (err) {
       const emsg = String(err.message || err);
@@ -1988,7 +1853,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   }
 
   /* ---- Cümle analizi (kelime penceresi içinde, çentikli) ---- */
-  /* ===== v37: Çekimler çentiği (çentik açılınca yüklenir, sözcük bazında önbellek) ===== */
+  /* ===== v38: Çekimler (butona basınca yüklenir, sözcük bazında önbellek) ===== */
   const dtConjCache = new Map();
   function dtEsc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
   function dtConjPrompt(word) {
@@ -2058,20 +1923,188 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
       host.querySelector(".dt-conj-retry")?.addEventListener("click", () => dtConjLoad(word, host, callAi));
     }
   }
-  function dtConjDetailsHtml(id) {
-    return `<details class="dt-conj-det word-pop-box" data-conj-id="${id}" style="margin-top:6px;padding:8px;border:1px solid #99f6e4;background:#f0fdfa;border-radius:12px;"><summary style="cursor:pointer;font-weight:800;color:#0f766e;">&#128208; Çekimler</summary><div class="dt-conj-host" style="margin-top:6px;"></div></details>`;
+  /* ===== /v37 Çekimler ===== */
+
+  /* ===== v38: Ortak kelime penceresi (Lesen + Hören aynı görünüm) ===== */
+  const DTW_CSS = `
+  .dtw{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow-y:auto;padding-right:2px;font-size:13px;line-height:1.45;color:#0f172a;font-family:inherit}
+  .dtw *{box-sizing:border-box}
+  .dtw-lemma{font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+  .dtw-pos{font-size:12px;color:#64748b;margin-top:2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .dtw-lvl{padding:1px 7px;border-radius:999px;background:#eef2ff;color:#4338ca;font-weight:800;font-size:11px}
+  .dtw-snd,.dtw-acts{display:grid;gap:6px}
+  .dtw-snd{grid-template-columns:repeat(3,1fr)}
+  .dtw-acts{grid-template-columns:repeat(2,1fr)}
+  .dtw-btn{appearance:none;display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:6px 8px;border-radius:12px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}
+  .dtw-btn:active{transform:scale(.98)}
+  .dtw-btn[disabled]{opacity:.6;cursor:default}
+  .dtw-btn.busy{opacity:.75}
+  .dtw-btn.dtw-gr{border-color:#ddd6fe;background:#f5f3ff;color:#6d28d9}
+  .dtw-btn.dtw-cj{border-color:#99f6e4;background:#f0fdfa;color:#0f766e}
+  .dtw-btn.on{box-shadow:inset 0 0 0 2px currentColor}
+  .dtw-box{padding:9px 11px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc}
+  .dtw-lbl{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#64748b;margin-bottom:2px}
+  .dtw-tr{background:#eef2ff;border-color:#c7d2fe}.dtw-tr .dtw-lbl{color:#4338ca}
+  .dtw-tr-t{font-size:15px;font-weight:800;color:#1e1b4b}
+  .dtw-sent{background:#fffbeb;border-color:#fde68a}.dtw-sent .dtw-lbl{color:#92400e}
+  .dtw-sent-t{font-style:italic;color:#1e293b}
+  details.dtw-box>summary{cursor:pointer;font-weight:800;color:#334155;list-style:none}
+  details.dtw-box>summary::-webkit-details-marker{display:none}
+  details.dtw-box>summary::before{content:"▸ ";color:#64748b}
+  details.dtw-box[open]>summary::before{content:"▾ "}
+  .dtw-panel{padding:10px;border-radius:12px;border:1px solid #e2e8f0;background:#fff}
+  .dtw-panel[hidden]{display:none}
+  .dtw-load{font-size:12.5px;font-weight:700;color:#64748b}
+  .dtw-err{font-size:12.5px;font-weight:700;color:#b91c1c}
+  .dtw-save select,.dtw-save input{width:100%;min-height:40px;padding:6px 10px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-size:13px;font-weight:700}
+  .dtw-save input{margin-top:6px}
+  .dtw-savebtn{width:100%;min-height:42px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+  .dtw-savebtn[disabled]{background:#059669;opacity:.92;cursor:default}
+  .dtg{display:flex;flex-direction:column;gap:10px}
+  .dtg-step{display:flex;flex-direction:column;gap:5px}
+  .dtg-h{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:#334155}
+  .dtg-n{width:20px;height:20px;border-radius:50%;background:#6d28d9;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .dtg-tr{padding:8px 10px;border-radius:10px;background:#f5f3ff;font-weight:800;color:#2e1065}
+  .dtg-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .dtg-chip{padding:2px 9px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-weight:800;font-size:11.5px}
+  .dtg-cl{padding:7px 10px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #94a3b8;background:#fff}
+  .dtg-cl.main{border-left-color:#4f46e5}.dtg-cl.sub{border-left-color:#f59e0b}.dtg-cl.inf{border-left-color:#14b8a6}
+  .dtg-k{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+  .dtg-t{font-weight:700;color:#0f172a}
+  .dtg-note{font-size:12px;color:#475569;margin-top:1px}
+  .dtg-row{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed #e2e8f0}
+  .dtg-row:last-child{border-bottom:0}
+  .dtg-role{flex:none;min-width:92px;padding:1px 8px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:11px;font-weight:800;text-align:center}
+  .dtg-focus{padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-weight:700}
+  .dtg ul{margin:0;padding-left:18px;color:#334155}
+  `;
+  (function dtwInjectCss() {
+    try { if (document.getElementById("dtw-css")) return; const st = document.createElement("style"); st.id = "dtw-css"; st.textContent = DTW_CSS; document.head.appendChild(st); } catch {}
+  })();
+  const dtSentCache = new Map();
+  function dtSentencePrompt(sentence, word) {
+    return `Du bist ein erfahrener DaF-Grammatiklehrer. Analysiere diesen deutschen Satz für einen türkischsprachigen Lerner (Niveau B1-C1).
+Satz: "${sentence}"
+Das angeklickte Wort: "${word}"
+
+Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, SEHR kurz: jede "note" höchstens 12 Wörter; Fachbegriffe auf Deutsch):
+{
+  "translation": "Natürliche türkische Übersetzung des ganzen Satzes",
+  "type": "Satztyp, z. B. Hauptsatz / Satzgefüge / Satzreihe / Fragesatz / Passivsatz",
+  "tense": "Zeitform, z. B. Präteritum Passiv, Perfekt, Konjunktiv II",
+  "clauses": [ { "text": "genauer Teilsatz aus dem Satz", "kind": "Hauptsatz | Nebensatz (Konjunktion) | Relativsatz | Infinitivgruppe", "note": "kurze türkische Erklärung" } ],
+  "structure": [ { "part": "genauer Satzteil", "role": "Subjekt | Prädikat | Akkusativobjekt | Dativobjekt | Genitivattribut | Temporalangabe | Kausalangabe | Modalangabe | Lokalangabe ...", "note": "max. 8 Wörter, türkisch" } ],
+  "wordOrder": "Türkisch, ein Satz: warum steht das Verb hier (Position 2 / Satzende)",
+  "targetWordRole": "Türkisch, ein Satz: Funktion des Wortes '${word}' (Wortart, Kasus, Bezug)",
+  "keyGrammar": ["höchstens 3 sehr kurze Merkpunkte auf Türkisch"]
+}
+Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, keine erfundenen Satzteile. Kein HTML.`;
   }
-  function dtConjBind(root, word, callAi) {
-    const det = root && root.querySelector(".dt-conj-det");
-    if (!det) return;
-    let started = false;
-    det.addEventListener("toggle", () => {
-      if (!det.open || started) return;
-      started = true;
-      dtConjLoad(word, det.querySelector(".dt-conj-host"), callAi);
+  function dtGrammarHtml(a) {
+    const e = dtEsc;
+    const step = (n, title, inner) => `<div class="dtg-step"><div class="dtg-h"><span class="dtg-n">${n}</span>${e(title)}</div>${inner}</div>`;
+    let n = 0, h = '<div class="dtg">';
+    if (a.translation) h += step(++n, "Cümle ne diyor?", `<div class="dtg-tr">${e(a.translation)}</div>`);
+    const chips = [a.type, a.tense].filter(Boolean).map(x => `<span class="dtg-chip">${e(x)}</span>`).join("");
+    const kcls = (k) => /haupt/i.test(k) ? "main" : /neben|relativ/i.test(k) ? "sub" : /infinit/i.test(k) ? "inf" : "";
+    const cl = Array.isArray(a.clauses) ? a.clauses.map(c => `<div class="dtg-cl ${kcls(String(c.kind || ""))}"><div class="dtg-k">${e(c.kind || "")}</div><div class="dtg-t">${e(c.text || "")}</div>${c.note ? `<div class="dtg-note">${e(c.note)}</div>` : ""}</div>`).join("") : "";
+    if (chips || cl || a.wordOrder) h += step(++n, "Cümle nasıl kurulmuş?", (chips ? `<div class="dtg-chips">${chips}</div>` : "") + cl + (a.wordOrder ? `<div class="dtg-note">${e(a.wordOrder)}</div>` : ""));
+    if (Array.isArray(a.structure) && a.structure.length) h += step(++n, "Parçalar", a.structure.map(p => `<div class="dtg-row"><span class="dtg-role">${e(p.role || "")}</span><span><strong>${e(p.part || "")}</strong>${p.note ? `<span class="dtg-note"> — ${e(p.note)}</span>` : ""}</span></div>`).join(""));
+    if (a.targetWordRole) h += step(++n, `Tıkladığın kelime`, `<div class="dtg-focus">${e(a.targetWordRole)}</div>`);
+    if (Array.isArray(a.keyGrammar) && a.keyGrammar.length) h += step(++n, "Hatırla", `<ul>${a.keyGrammar.slice(0, 3).map(k => `<li>${e(k)}</li>`).join("")}</ul>`);
+    return h + "</div>";
+  }
+  /* d: {lemma,pos,level,meaning,explain,sentence,topics:[],pickTopic,savedTopic|null} */
+  function dtWordCardHtml(d) {
+    const e = dtEsc;
+    return `<div class="dtw">
+      <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
+      <div class="dtw-snd">
+        <button type="button" class="dtw-btn" data-dtw="w">&#128266; Kelime</button>
+        <button type="button" class="dtw-btn" data-dtw="ws">&#128034; 0.75×</button>
+        <button type="button" class="dtw-btn" data-dtw="s">&#128266; Cümle</button>
+      </div>
+      <div class="dtw-box dtw-tr"><div class="dtw-lbl">Türkçe anlamı</div><div class="dtw-tr-t">${e(d.meaning || "")}</div></div>
+      ${d.explain ? `<details class="dtw-box"><summary>Almanca açıklama</summary><div style="margin-top:4px;">${e(d.explain)}</div></details>` : ""}
+      <div class="dtw-box dtw-sent"><div class="dtw-lbl">Örnek cümle (metinden)</div><div class="dtw-sent-t">„${e(d.sentence || "")}“</div></div>
+      <div class="dtw-acts">
+        <button type="button" class="dtw-btn dtw-gr" data-dtw="gr">&#129513; Gramatik analiz</button>
+        <button type="button" class="dtw-btn dtw-cj" data-dtw="cj">&#128208; Çekimler</button>
+      </div>
+      <div class="dtw-panel" data-dtw-panel="gr" hidden></div>
+      <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
+      <div class="dtw-save">
+        <div class="dtw-lbl" ${d.savedTopic ? 'style="display:none"' : ""} data-dtw-toplbl>Konu</div>
+        <select data-dtw-topic ${d.savedTopic ? 'style="display:none"' : ""}>${(d.topics || []).map(t => `<option value="${e(t)}" ${t === d.pickTopic ? "selected" : ""}>${e(t)}</option>`).join("")}<option value="__new__">+ Yeni konu…</option></select>
+        <input type="text" data-dtw-newtopic maxlength="40" placeholder="Yeni konu adı (örn. Landwirtschaft)" style="display:none" />
+        <button type="button" class="dtw-savebtn" data-dtw="save" ${d.savedTopic ? "disabled" : ""}>${d.savedTopic ? "Kaydedildi ✓ · " + e(d.savedTopic) : "+ Kelime kutusuna kaydet"}</button>
+      </div>
+    </div>`;
+  }
+  /* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, toast(msg,tone), alive()} */
+  function dtWordCardBind(root, o) {
+    const q = (s) => root.querySelector(s);
+    const snd = (sel, text, rate) => {
+      const b = q(`[data-dtw="${sel}"]`); if (!b) return;
+      const label = b.innerHTML;
+      b.addEventListener("click", () => {
+        dtSpeak(text, rate, o.getKey, {
+          onStart: () => { b.classList.add("busy"); b.textContent = "Hazırlanıyor…"; },
+          onEnd: () => { b.classList.remove("busy"); b.innerHTML = label; },
+          onError: (m) => { if (o.toast) o.toast("Gemini sesi alınamadı: " + m, "warn"); }
+        });
+      });
+    };
+    snd("w", o.spoken, 1); snd("ws", o.spoken, 0.75); snd("s", o.sentence, 1);
+    const toggle = (key, btn, loader) => {
+      const panel = q(`[data-dtw-panel="${key}"]`); if (!btn || !panel) return;
+      let loaded = false;
+      btn.addEventListener("click", async () => {
+        if (!panel.hidden) { panel.hidden = true; btn.classList.remove("on"); return; }
+        panel.hidden = false; btn.classList.add("on");
+        if (loaded) return;
+        const run = async () => {
+          panel.innerHTML = `<div class="dtw-load">Yükleniyor…</div>`;
+          try { await loader(panel); loaded = true; }
+          catch (err) {
+            panel.innerHTML = `<div class="dtw-err">Alınamadı. <button type="button" class="dtw-btn" style="display:inline-flex;min-height:30px;margin-left:6px;" data-retry>Tekrar dene</button></div>`;
+            panel.querySelector("[data-retry]").addEventListener("click", run);
+          }
+        };
+        await run();
+      });
+    };
+    toggle("gr", q('[data-dtw="gr"]'), async (panel) => {
+      let a = dtSentCache.get(o.sentence);
+      if (!a) {
+        a = await o.callAi(dtSentencePrompt(o.sentence, o.word));
+        if (!a || typeof a !== "object" || (!a.translation && !a.structure)) throw new Error("Geçersiz yanıt");
+        dtSentCache.set(o.sentence, a);
+      }
+      panel.innerHTML = dtGrammarHtml(a);
+    });
+    toggle("cj", q('[data-dtw="cj"]'), async (panel) => {
+      const key = String(o.conjWord || o.word).toLowerCase().trim();
+      let c = dtConjCache.get(key);
+      if (!c) {
+        c = await o.callAi(dtConjPrompt(o.conjWord || o.word));
+        if (!c || typeof c !== "object" || !c.pos) throw new Error("Geçersiz yanıt");
+        dtConjCache.set(key, c);
+      }
+      panel.innerHTML = dtConjHtml(c);
+    });
+    const sel = q("[data-dtw-topic]"), inp = q("[data-dtw-newtopic]"), sb = q('[data-dtw="save"]');
+    if (sel) sel.addEventListener("change", () => { const n = sel.value === "__new__"; inp.style.display = n ? "" : "none"; if (n) inp.focus(); });
+    if (sb) sb.addEventListener("click", () => {
+      if (sb.disabled) return;
+      const topic = o.onSave(sel ? sel.value : "Genel", inp ? inp.value : "");
+      if (!topic) { if (o.toast) o.toast("Yeni konu için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
+      sb.disabled = true; sb.textContent = "Kaydedildi ✓ · " + topic;
+      if (sel) sel.style.display = "none"; if (inp) inp.style.display = "none";
+      const lb = q("[data-dtw-toplbl]"); if (lb) lb.style.display = "none";
     });
   }
-  /* ===== /v37 Çekimler ===== */
+  /* ===== /v38 Ortak kelime penceresi ===== */
 
   function renderSentenceAnalysisHtml(a, open = true) {
     const li = (arr, fn) => (Array.isArray(arr) ? arr : []).map(fn).join("");
@@ -2259,9 +2292,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     "Absatz 2...",
     "Absatz 3..."
   ],
-  "keyWords": [
-    { "word": "exaktes Schlüsselwort oder Konnektor aus dem Text", "tr": "türkische Bedeutung" }
-  ],
   "questions": [
     {
       "question": "Verständnisfrage oder Textaussage auf Deutsch",
@@ -2317,6 +2347,45 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       showToast(`Metin Üretim Hatası: ${err.message || err}`, 4800, "err");
     } finally {
       state.isGeneratingDaily = false;
+      renderApp();
+    }
+  }
+
+  /* Aynı metin için yeni 5 soru üretir (metin değişmez) */
+  async function regenerateDailyQuestions() {
+    const p = state.dailyPassage;
+    if (!p || state.isRegenQuestions) return;
+    state.isRegenQuestions = true;
+    renderApp();
+    try {
+      const old = (p.questions || []).map(q => "- " + q.question).join("\n");
+      const prompt = `Erstelle 5 NEUE Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch / Nicht im Text) zu diesem deutschen Text. Die Fragen müssen sich klar von den bisherigen unterscheiden und andere Textstellen prüfen.
+Niveau der Fragen: ${p.textLevel}
+
+TEXT:
+${(p.paragraphs || []).map(x => typeof x === "string" ? x : (x.text || "")).join("\n\n")}
+
+BISHERIGE FRAGEN (nicht wiederholen):
+${old}
+
+Antworte AUSSCHLIESSLICH mit gültigem JSON:
+{ "questions": [ { "question": "...", "options": ["...", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
+      const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.9 });
+      const data = extractJsonFromResponse(res);
+      const qs = data && Array.isArray(data.questions) ? data.questions.slice(0, 5) : [];
+      if (qs.length < 5) throw new Error("AI 5 yeni soru üretmedi.");
+      qs.forEach((q, i) => {
+        if (!q || typeof q.question !== "string" || !Array.isArray(q.options) || q.options.length < 2 || !Number.isInteger(Number(q.correctIndex)) || Number(q.correctIndex) < 0 || Number(q.correctIndex) >= q.options.length) throw new Error(`${i + 1}. soru geçersiz.`);
+      });
+      p.questions = qs;
+      state.dailyAnswers = {};
+      state.dailyResult = null;
+      state.dailySaved = false;
+      showToast("Sorular yenilendi.", 2500, "info");
+    } catch (err) {
+      showToast(`Soru yenileme hatası: ${err.message || err}`, 4500, "err");
+    } finally {
+      state.isRegenQuestions = false;
       renderApp();
     }
   }
@@ -2417,9 +2486,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         ${renderCollapsibleReadingSection(p, "daily")}
 
         <div class="flex justify-end">
-          <button type="button" id="deepenDailyBtn" ${state.isGeneratingDaily ? "disabled" : ""}
+          <button type="button" id="deepenDailyBtn" ${state.isGeneratingDaily || state.isRegenQuestions ? "disabled" : ""}
                   class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-extrabold text-indigo-700">
-            Aynı Konuda Derinleştir
+            ${state.isRegenQuestions ? "Sorular yenileniyor…" : "Soruları yenile"}
           </button>
         </div>
 
@@ -2519,7 +2588,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     document.getElementById("dailyGenerateBtn")?.addEventListener("click", () => generateDailyReading({ isRandom: false }));
     document.getElementById("dailyRandomBtn")?.addEventListener("click", () => generateDailyReading({ isRandom: true }));
     document.getElementById("dailyBottomRegenBtn")?.addEventListener("click", () => generateDailyReading({ regenerate: true }));
-    document.getElementById("deepenDailyBtn")?.addEventListener("click", () => generateDailyReading({ deepen: true }));
+    document.getElementById("deepenDailyBtn")?.addEventListener("click", () => regenerateDailyQuestions());
 
     root.querySelectorAll("[data-daily-answer]").forEach(inp => {
       inp.addEventListener("change", () => {
@@ -4686,7 +4755,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       "Kısa (~180 kelime)": "Kurz (~180 Wörter)",
       "Orta (~320 kelime)": "Mittel (~320 Wörter)",
       "Uzun (~480 kelime)": "Lang (~480 Wörter)",
-      "Aynı Konuda Derinleştir": "Thema vertiefen",
+      "Soruları yenile": "Fragen erneuern",
       "Cevapları Kontrol Et": "Antworten prüfen",
       "Sınav Kâğıdı Üret": "Prüfungsblatt erstellen",
       "Sınav Kâğıdını Üret": "Prüfungsblatt erstellen",
@@ -4928,7 +4997,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       "Kısa (~180 kelime)": "Short (~180 words)",
       "Orta (~320 kelime)": "Medium (~320 words)",
       "Uzun (~480 kelime)": "Long (~480 words)",
-      "Aynı Konuda Derinleştir": "Deepen Topic",
+      "Soruları yenile": "Refresh questions",
       "Cevapları Kontrol Et": "Check Answers",
       "Sınav Kâğıdı Üret": "Generate Exam Sheet",
       "Sınav Kâğıdını Üret": "Generate Exam Sheet",

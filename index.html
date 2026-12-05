@@ -1738,101 +1738,27 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
     
-    /* ---- Ses testi: telefonun kendi (Google) konuşma motoru = API yokken kullanılan yedek ses ---- */
-    /* Karanlık mod: tüm portal (iframe modüller dahil) ters-renk filtresi; resimler tekrar çevrilir */
-    const DARK_KEY = "portal_dark_mode";
-    const DARK_STYLE_ID = "dt-dark-style";
-    const DARK_CSS = "html.dt-dark{filter:invert(1) hue-rotate(180deg);background:#fff;}html.dt-dark img,html.dt-dark video,html.dt-dark canvas{filter:invert(1) hue-rotate(180deg);}";
-    function isDarkOn() { try { return localStorage.getItem(DARK_KEY) === "1"; } catch { return false; } }
-    function applyDarkMode() {
-      const on = isDarkOn();
-      document.documentElement.classList.toggle("dt-dark", on);
-      const lbl = document.getElementById("mDarkItem");
-      if (lbl) lbl.textContent = on ? "☀️ Aydınlık mod" : "🌙 Karanlık mod";
-      /* Üst sayfa filtreli olduğu için iframe içeriği zaten ters çevrilir; iframe içindeki resimleri düzeltmek için ayrıca işaretle */
-      document.querySelectorAll(".module-frame").forEach((fr) => {
-        try { applyDarkImgFix(fr.contentDocument, on); } catch {}
-      });
-    }
-    function applyDarkImgFix(doc, on) {
-      if (!doc || !doc.documentElement) return;
-      if (!doc.getElementById("dt-dark-img")) {
-        const st = doc.createElement("style");
-        st.id = "dt-dark-img";
-        st.textContent = "html.dt-dark-img img,html.dt-dark-img video,html.dt-dark-img canvas{filter:invert(1) hue-rotate(180deg);}";
-        doc.head && doc.head.appendChild(st);
-      }
-      doc.documentElement.classList.toggle("dt-dark-img", on);
-    }
-    function toggleDarkMode() {
-      try { localStorage.setItem(DARK_KEY, isDarkOn() ? "0" : "1"); } catch {}
-      applyDarkMode();
-    }
-    (function initDark() {
-      const st = document.createElement("style");
-      st.textContent = DARK_CSS;
-      document.head.appendChild(st);
-      applyDarkMode();
-      document.querySelectorAll(".module-frame").forEach((fr) => fr.addEventListener("load", () => { try { applyDarkImgFix(fr.contentDocument, isDarkOn()); } catch {} }));
-    })();
-
+    /* ---- Ses testi: Gemini TTS (tüm uygulama sesi Gemini ile) ---- */
     async function testGlobalSound() {
       const box = document.getElementById("apiTestBox");
-      const L = {
-        tr: { run: "🔊 Telefonun yerleşik Almanca sesi test ediliyor…", nosyn: "❌ Bu cihaz/WebView konuşma motorunu (speechSynthesis) hiç sunmuyor. API yokken yedek ses çalışmaz; Gemini sesi (API anahtarı) gerekir.", novoice: "❌ Telefonda hiç ses paketi bulunamadı. Metin okuma (TTS) ayarlarında Google Metin Okuma motorunu ve Almanca ses verisini yükle.", node: "⚠️ Ses paketleri var ama Almanca yok ({n} ses). TTS ayarlarında Almanca (Deutschland) ses verisini indir.", started: "✅ Konuşma motoru çalıştı (Almanca ses: {v}). Sesi duydun mu? Duymadıysan MEDYA ses seviyesini yükselt.", silent: "⚠️ Konuşma başladı gibi göründü ama bitmedi/ses gelmeyebilir. Medya sesini yükselt ve tekrar dene.", dead: "❌ Konuşma motoru komuta yanıt vermedi (Almanca ses: {v}). Telefonun TTS ayarlarında Google motorunu varsayılan yap.", open: "Telefon TTS ayarlarını aç", vol: "Medya sesi için telefonun ses tuşuna bas ve MEDYA çubuğunu yükselt." },
-        en: { run: "🔊 Testing the phone's built-in German voice…", nosyn: "❌ This device/WebView offers no speech engine (speechSynthesis). The offline fallback voice will not work; the Gemini voice (API key) is required.", novoice: "❌ No voices found on the phone. In Text-to-speech settings, install the Google engine and German voice data.", node: "⚠️ Voices exist but none German ({n} voices). Download German (Germany) voice data in TTS settings.", started: "✅ Speech engine ran (German voice: {v}). Did you hear it? If not, raise the MEDIA volume.", silent: "⚠️ Speech seemed to start but did not finish; sound may be missing. Raise media volume and retry.", dead: "❌ The speech engine did not respond (German voice: {v}). Set Google as the default engine in TTS settings.", open: "Open phone TTS settings", vol: "Press a volume key and raise the MEDIA slider." },
-        de: { run: "🔊 Eingebaute deutsche Stimme des Telefons wird getestet…", nosyn: "❌ Dieses Gerät/WebView bietet keine Sprachausgabe (speechSynthesis). Die Offline-Ersatzstimme funktioniert nicht; die Gemini-Stimme (API-Schlüssel) ist nötig.", novoice: "❌ Keine Stimmen auf dem Telefon gefunden. In den Text-to-Speech-Einstellungen Google-Engine und deutsche Sprachdaten installieren.", node: "⚠️ Stimmen vorhanden, aber keine deutsche ({n} Stimmen). Deutsche Sprachdaten in den TTS-Einstellungen laden.", started: "✅ Sprachausgabe lief (deutsche Stimme: {v}). Gehört? Sonst MEDIEN-Lautstärke erhöhen.", silent: "⚠️ Sprache schien zu starten, endete aber nicht; evtl. kein Ton. Medienlautstärke erhöhen und erneut versuchen.", dead: "❌ Die Sprachausgabe hat nicht reagiert (deutsche Stimme: {v}). Google als Standard-Engine in den TTS-Einstellungen wählen.", open: "TTS-Einstellungen des Telefons öffnen", vol: "Lautstärketaste drücken und den MEDIEN-Regler erhöhen." } };
-      const m = L[currentLang] || L.tr;
-      const show = (txt, color) => {
-        box.style.display = "block"; box.style.borderColor = "#c7d2fe"; box.style.background = color || "#eef2ff"; box.style.color = "#1e293b";
-        box.innerHTML = "";
-        const d = document.createElement("div"); d.textContent = txt; box.appendChild(d);
-        const h = document.createElement("div"); h.style.cssText = "margin-top:6px;font-weight:500;"; h.textContent = m.vol; box.appendChild(h);
-        const a = document.createElement("a");
-        a.href = "intent:#Intent;action=com.android.settings.TTS_SETTINGS;end";
-        a.textContent = m.open;
-        a.style.cssText = "display:inline-block;margin-top:8px;padding:6px 12px;border-radius:8px;background:#4f46e5;color:#fff;font-weight:700;text-decoration:none;";
-        box.appendChild(a);
+      const key = ((document.getElementById("globalApiKeyInput") || {}).value || hubApiKey() || "").trim();
+      const show = (txt, color, border) => {
+        box.style.display = "block"; box.style.borderColor = border || "#c7d2fe"; box.style.background = color || "#eef2ff"; box.style.color = "#1e293b";
+        box.textContent = txt;
       };
-      show(m.run);
-      /* APK: yerel TTS eklentisi varsa önce onu dene (gerçek telefon sesi) */
+      if (!key) { show("❌ Önce Gemini API anahtarını gir.", "#fef2f2", "#fecaca"); return; }
+      show("🔊 Gemini sesi test ediliyor… (birkaç saniye sürebilir)");
+      let failMsg = "";
       try {
-        const C = window.Capacitor;
-        if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform()) {
-          const nat = C.registerPlugin("TextToSpeech");
-          await nat.speak({ text: "Hallo! Die Sprachausgabe deines Telefons funktioniert.", lang: "de-DE", rate: 1.0, pitch: 1.0, volume: 1.0, category: "playback", queueStrategy: 0 });
-          show(m.started.replace("{v}", "native"), "#f0fdf4");
-          return;
-        }
+        const url = await dtGeminiTts("Hallo! Die Sprachausgabe mit Gemini funktioniert.", () => key);
+        const a = dtGetAudio(); dtUnlockAudio();
+        a.src = url; a.playbackRate = 1;
+        await a.play();
+        show("✅ Gemini sesi üretildi ve çalıyor. Ses duymuyorsan telefonun medya sesini kontrol et.", "#f0fdf4", "#bbf7d0");
       } catch (e) {
-        const em = String((e && e.message) || e || "");
-        if (!/not implemented|not available|UNIMPLEMENTED/i.test(em)) { show(m.dead.replace("{v}", "native") + " (" + em.slice(0, 80) + ")", "#fef2f2"); return; }
+        failMsg = String((e && e.message) || e || "").slice(0, 400);
+        show("❌ Gemini sesi alınamadı: " + failMsg, "#fef2f2", "#fecaca");
       }
-      const syn = window.speechSynthesis;
-      if (!syn || typeof SpeechSynthesisUtterance === "undefined") { show(m.nosyn, "#fef2f2"); return; }
-      let voices = syn.getVoices() || [];
-      if (!voices.length) {
-        await new Promise((res) => {
-          const t0 = setTimeout(res, 1800);
-          syn.addEventListener("voiceschanged", () => { clearTimeout(t0); res(); }, { once: true });
-        });
-        voices = syn.getVoices() || [];
-      }
-      if (!voices.length) { show(m.novoice, "#fef2f2"); return; }
-      const de = voices.filter((v) => /^de([-_]|$)/i.test(v.lang || ""));
-      if (!de.length) { show(m.node.replace("{n}", voices.length), "#fffbeb"); return; }
-      const vName = de[0].name || de[0].lang;
-      const u = new SpeechSynthesisUtterance("Hallo! Die Sprachausgabe deines Telefons funktioniert.");
-      u.lang = "de-DE"; u.voice = de[0]; u.volume = 1;
-      let started = false, ended = false, failed = false;
-      u.onstart = () => { started = true; };
-      u.onend = () => { ended = true; };
-      u.onerror = () => { failed = true; };
-      try { syn.cancel(); syn.speak(u); } catch { failed = true; }
-      await new Promise((res) => setTimeout(res, 6500));
-      if (failed || !started) { show(m.dead.replace("{v}", vName), "#fef2f2"); }
-      else if (!ended) { show(m.silent, "#fffbeb"); }
-      else { show(m.started.replace("{v}", vName), "#f0fdf4"); }
     }
 
     async function testGlobalApiKey() {
@@ -2184,10 +2110,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
   /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
-  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts", "gemini-2.5-flash-tts"];
+  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
   const dtTtsMem = new Map();
   const dtTtsPending = new Map();
-  let dtTtsBlockedUntil = 0;
   function dtTtsDb() {
     return new Promise((res, rej) => {
       try {
@@ -2258,13 +2183,34 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             })
           });
           clearTimeout(to);
-          if (!res.ok) { errors.push(`${model} HTTP ${res.status}`); if (res.status === 429 || res.status === 404 || res.status === 403) break; continue; }
+          if (!res.ok) {
+            let detail = "";
+            try { const j = await res.json(); detail = String((j && j.error && j.error.message) || "").slice(0, 90); } catch {}
+            errors.push(`${model} HTTP ${res.status}${detail ? " – " + detail : ""}`);
+            if (res.status === 429 || res.status === 404 || res.status === 403 || res.status === 400) break;
+            continue;
+          }
           const json = await res.json();
           const part = (json?.candidates?.[0]?.content?.parts || []).find(x => x.inlineData && x.inlineData.data);
           if (!part) { errors.push(`${model} ses döndürmedi`); continue; }
           const mime = part.inlineData.mimeType || "audio/pcm";
           const m = mime.match(/rate=(\d+)/i);
-          return { bytes: dtB64ToBytes(part.inlineData.data), rate: m ? parseInt(m[1], 10) : 24000, mime, model };
+          let bytes = dtB64ToBytes(part.inlineData.data), rate = m ? parseInt(m[1], 10) : 24000, outMime = mime;
+          /* Gemini 3.8 TTS tek seferlik yanıtta başlıklı WAV döndürür: başlığı ayıkla, ham PCM'e indir */
+          if (bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+            const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            rate = dv.getUint32(24, true) || rate;
+            let off = 12, dataStart = 44, dataLen = bytes.length - 44;
+            while (off + 8 <= bytes.length) {
+              const id = String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+              const sz = dv.getUint32(off + 4, true);
+              if (id === "data") { dataStart = off + 8; dataLen = Math.min(sz, bytes.length - dataStart); break; }
+              off += 8 + sz + (sz % 2);
+            }
+            bytes = bytes.subarray(dataStart, dataStart + dataLen);
+            outMime = "audio/pcm";
+          }
+          return { bytes, rate, mime: outMime, model };
         } catch (e) {
           clearTimeout(to);
           errors.push(`${model}: ${e && e.name === "AbortError" ? "zaman aşımı" : (e.message || e)}`);
@@ -2294,7 +2240,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (dtTtsPending.has(clean)) return dtTtsPending.get(clean);
     const key = getKey();
     if (!key) throw new Error("API anahtarı yok");
-    if (Date.now() < dtTtsBlockedUntil && !opts.force) throw new Error("Gemini ses servisi kısa süre dinleniyor");
     const persist = clean.length <= 90;
     const p = (async () => {
       if (persist) {
@@ -2303,6 +2248,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       }
       const chunks = clean.length > 700 ? dtTtsSplit(clean, 650) : [clean];
       const parts = []; let rate = 24000, reason = "", mimeOther = null;
+      let cumChars = 0, cumBytes = 0;
+      const totalChars = Math.max(1, chunks.reduce((a, c) => a + c.length, 0));
       for (let i = 0; i < chunks.length; i++) {
         if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
         let piece = null;
@@ -2310,9 +2257,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           piece = await dtTtsFetchPiece(chunks[i], key, (r) => { reason = r; });
           if (!piece && a === 0) await new Promise(r => setTimeout(r, 1200));
         }
-        if (!piece) { dtTtsBlockedUntil = Date.now() + 45000; throw new Error(reason || "Ses üretilemedi"); }
+        if (!piece) { throw new Error(reason || "Ses üretilemedi"); }
         if (!/pcm|L16/i.test(piece.mime)) { mimeOther = new Blob([piece.bytes], { type: piece.mime }); }
         rate = piece.rate; parts.push(piece.bytes);
+        if (opts.marksOut) {
+          cumChars += chunks[i].length;
+          cumBytes += piece.bytes.length + (i < chunks.length - 1 ? Math.round(rate * 0.3) * 2 : 0);
+          opts.marksOut.push({ f: cumChars / totalChars, s: cumBytes / (rate * 2) });
+        }
       }
       let blob;
       if (mimeOther && parts.length === 1) blob = mimeOther;
@@ -2333,54 +2285,64 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
   /* ===== /v37 TTS çekirdeği ===== */
 
-    /* Kelime Kutusu / kütüphane sesi: önce Gemini TTS (önbellekli), olmazsa yerel TTS son çare */
-    let hubNativeTtsMissing = false;
-    let hubAudioEl = null;
-    let hubSpeakToken = 0;
+  /* ---- Gemini-only konuşma oynatıcı (yerel/tarayıcı sesi YOK) ---- */
+  let dtAudioEl = null, dtSpeakTok = 0, dtUnlocked = false;
+  function dtSilentUrl() {
+    const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  function dtGetAudio() { if (!dtAudioEl) dtAudioEl = new Audio(); return dtAudioEl; }
+  function dtUnlockAudio() {
+    if (dtUnlocked) return;
+    try {
+      const a = dtGetAudio(); a.src = dtSilentUrl();
+      const p = a.play();
+      dtUnlocked = true;
+      if (p && p.catch) p.catch(() => { dtUnlocked = false; });
+    } catch { dtUnlocked = false; }
+  }
+  function dtStopSpeech() { dtSpeakTok++; try { if (dtAudioEl) dtAudioEl.pause(); } catch {} }
+  /* hooks: { alive(), onStart(), onEnd(ok), onError(msg) } */
+  async function dtSpeak(text, rate, getKey, hooks) {
+    hooks = hooks || {};
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) { if (hooks.onEnd) hooks.onEnd(true); return; }
+    const tok = ++dtSpeakTok;
+    dtUnlockAudio(); /* kullanıcı dokunuşu anında sesi aç (WebView otomatik oynatma kuralı) */
+    const alive = () => tok === dtSpeakTok && (!hooks.alive || hooks.alive());
+    if (!getKey()) { if (hooks.onError) hooks.onError("API anahtarı yok (menü → API Ayarları)"); if (hooks.onEnd) hooks.onEnd(false); return; }
+    if (hooks.onStart) hooks.onStart();
+    try {
+      const url = await dtGeminiTts(clean, getKey);
+      if (!alive()) return;
+      const a = dtGetAudio();
+      try { a.pause(); } catch {}
+      a.onended = null; a.onerror = null;
+      a.src = url;
+      a.playbackRate = Math.max(0.5, Math.min(2, Number(rate) || 1));
+      a.onended = () => { if (alive() && hooks.onEnd) hooks.onEnd(true); };
+      a.onerror = () => { if (alive()) { if (hooks.onError) hooks.onError("Ses dosyası oynatılamadı"); if (hooks.onEnd) hooks.onEnd(false); } };
+      await a.play();
+    } catch (e) {
+      if (alive()) {
+        const m = String((e && e.message) || e || "bilinmeyen hata");
+        if (hooks.onError) hooks.onError(/NotAllowed/i.test(m) ? "Telefon sesi çalmaya izin vermedi, tekrar dokun" : m.slice(0, 160));
+        if (hooks.onEnd) hooks.onEnd(false);
+      }
+    }
+  }
+
+    /* Kelime Kutusu / kütüphane sesi: yalnızca Gemini TTS (önbellekli) */
     function hubApiKey() {
       return (localStorage.getItem("deutsch_portal_global_api_key") || localStorage.getItem("lesen_trainer_v5_api_key") || localStorage.getItem("deutsch_trainer_gemini_key_v5") || localStorage.getItem("schreiben_gemini_api_key") || localStorage.getItem("grammatik_trainer_api_key_v1") || "").trim();
-    }
-    function speakGermanHubLocal(clean, fail) {
-      try {
-        const C = window.Capacitor;
-        if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform() && !hubNativeTtsMissing) {
-          const nat = C.registerPlugin("TextToSpeech");
-          nat.speak({ text: clean, lang: "de-DE", rate: 0.95, pitch: 1.0, volume: 1.0, category: "playback", queueStrategy: 0 })
-            .catch((err) => {
-              const m = String((err && err.message) || err || "");
-              if (/not implemented|not available|UNIMPLEMENTED/i.test(m)) { hubNativeTtsMissing = true; speakGermanHubLocal(clean, fail); } else fail();
-            });
-          return;
-        }
-      } catch {}
-      if (!("speechSynthesis" in window)) { fail(); return; }
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(clean);
-        u.lang = "de-DE";
-        u.rate = 0.95;
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const deVoice = voices.find(v => /de[-_]?DE/i.test(v.lang) && /google|anna|petra|markus/i.test(v.name))
-                     || voices.find(v => /^de/i.test(v.lang));
-        if (deVoice) u.voice = deVoice;
-        u.onerror = (e) => { if (e && (e.error === "canceled" || e.error === "interrupted")) return; fail(); };
-        window.speechSynthesis.speak(u);
-      } catch { fail(); }
     }
     function speakGermanHub(text) {
       const clean = String(text || "").replace(/\([^)]*\)/g, " ").replace(/,\s*[-–¨][^,]*/g, "").split(/[;/]/)[0].replace(/\s+/g, " ").trim();
       if (!clean) return;
-      const fail = () => showToast(hubTopicLbl().noSound);
-      const token = ++hubSpeakToken;
-      try { if (hubAudioEl) hubAudioEl.pause(); } catch {}
-      if (!hubApiKey()) { speakGermanHubLocal(clean, fail); return; }
-      dtGeminiTts(clean, hubApiKey).then((url) => {
-        if (token !== hubSpeakToken) return;
-        const a = new Audio(url);
-        hubAudioEl = a;
-        a.onerror = () => speakGermanHubLocal(clean, fail);
-        return a.play();
-      }).catch(() => { if (token === hubSpeakToken) speakGermanHubLocal(clean, fail); });
+      dtSpeak(clean, 1, hubApiKey, { onError: (m) => showToast("Gemini sesi alınamadı: " + m) });
     }
 
     function getUnifiedVocabPool() {

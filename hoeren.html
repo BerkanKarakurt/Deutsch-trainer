@@ -557,6 +557,10 @@
   .lt-audio{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;font-weight:700;padding:6px 10px;margin-top:8px;border-radius:10px;background:#eef2ff;color:#3730a3}
   .lt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 4px; }
   .lt-tabs, .lt-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .tr-head h2 { margin: 0 !important; }
+  .tr-font { display: flex; gap: 6px; flex: none; }
+  .tr-font .lt-btn { padding: 4px 11px; }
   .lt-btn { border: 1px solid var(--line, #e2e8f0); background: #fff; color: #334155; font-weight: 800; font-size: .8rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
   .lt-btn.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
   .lt-btn.on { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
@@ -2310,8 +2314,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   const TTS_MODELS = [
     "gemini-3.8-flash-lite-tts",
     "gemini-3.8-flash-tts",
-    "gemini-3.1-flash-tts",
-    "gemini-2.5-flash-tts"
+    "gemini-3.1-flash-tts-preview",
+    "gemini-2.5-pro-preview-tts"
   ];
   const API_TIMEOUT_MS = 30000;
 
@@ -2649,90 +2653,22 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
   ["pointerdown", "touchstart", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlockSharedAudio, { passive: true }));
 
   let lastPlayError = "";
-  let nativeTtsBroken = false;
-
   function pickGermanVoice() {
     if (!("speechSynthesis" in window)) return null;
     const voices = window.speechSynthesis.getVoices() || [];
     return voices.find(v => /^de(-|_)?DE/i.test(v.lang)) || voices.find(v => /^de/i.test(v.lang)) || null;
   }
 
-  /* Capacitor yerel TTS eklentisi (APK'da WebView speechSynthesis sessiz kalırsa gerçek telefon sesi) */
-  function getNativeTts() {
-    try {
-      let C = window.Capacitor;
-      if (!C) { try { C = window.parent && window.parent.Capacitor; } catch {} }
-      if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform() && !window.__nativeTtsMissing) {
-        if (!window.__nativeTts) window.__nativeTts = C.registerPlugin("TextToSpeech");
-        return window.__nativeTts;
-      }
-    } catch {}
-    return null;
+  /* Tüm sesler Gemini TTS ile (yerel/tarayıcı sesi kaldırıldı) */
+  let lastTtsToastAt = 0;
+  function ttsFailToast(msg) {
+    const n = Date.now();
+    if (n - lastTtsToastAt < 2500) return;
+    lastTtsToastAt = n;
+    showToast("Gemini sesi alınamadı: " + msg, 5000, "warn");
   }
-
   function speakGermanTTS(text, rate = 1, token = activeRunToken) {
-    const nat = getNativeTts();
-    if (nat) {
-      return nat.speak({ text, lang: "de-DE", rate: Math.max(0.5, Math.min(2.0, Number(rate) || 1)), pitch: 1.0, volume: 1.0, category: "playback", queueStrategy: 0 })
-        .then(() => token === activeRunToken)
-        .catch((err) => {
-          const m = String((err && err.message) || err || "");
-          if (/not implemented|not available|UNIMPLEMENTED/i.test(m)) { window.__nativeTtsMissing = true; return speakGermanTTSWeb(text, rate, token); }
-          return false;
-        });
-    }
-    return speakGermanTTSWeb(text, rate, token);
-  }
-
-  function speakGermanTTSWeb(text, rate = 1, token = activeRunToken) {
-    return new Promise((resolve) => {
-      if (token !== activeRunToken) return resolve(false);
-      if (!("speechSynthesis" in window)) {
-        const ms = Math.max(1200, Math.min(8000, (text.length / 14) * 1000 / rate));
-        activeTimerId = setTimeout(() => resolve(token === activeRunToken), ms);
-        return;
-      }
-      if (nativeTtsBroken) return resolve(false);
-      try { window.speechSynthesis.cancel(); } catch {}
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "de-DE";
-      const voice = pickGermanVoice();
-      if (voice) utter.voice = voice;
-      utter.rate = Math.max(0.75, Math.min(2.0, Number(rate) || 1));
-
-      let settled = false;
-      const done = (ok) => {
-        if (settled) return;
-        settled = true;
-        if (activeTimerId) { clearTimeout(activeTimerId); activeTimerId = null; }
-        resolve(ok);
-      };
-
-      let started = false;
-      utter.onstart = () => { started = true; clearTimeout(startWatch); };
-      utter.onend = () => { clearTimeout(startWatch); done(true); };
-      utter.onerror = () => { clearTimeout(startWatch); done(false); };
-      // Telefonun TTS motoru (Google) hiç başlamazsa: sessiz "başarı" sayma
-      const startWatch = setTimeout(() => {
-        if (started || settled) return;
-        nativeTtsBroken = true;
-        try { window.speechSynthesis.cancel(); } catch {}
-        showToast("Telefonun Almanca ses motoru (Google TTS) çalışmıyor. Ayarlar → Metinden konuşmaya → Google + Almanca ses paketi.", 6000, "warn");
-        done(false);
-      }, 3000);
-
-      const fallbackMs = Math.max(2500, ((text.length / 11) * 1000) / utter.rate + 2500);
-      activeTimerId = setTimeout(() => {
-        try { window.speechSynthesis.cancel(); } catch {}
-        done(true);
-      }, fallbackMs);
-
-      try {
-        window.speechSynthesis.speak(utter);
-      } catch {
-        done(false);
-      }
-    });
+    return speakNaturalOrTTS(text, rate, token);
   }
 
   /* Single Model Call with 12-Second AbortController Timeout */
@@ -2865,10 +2801,9 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
   /* Step 3 & Step 6 Audio Synthesis: Automatic TTS Fallback Chain with raw text ONLY */
   // TTS zinciri tamamen başarısız olursa (kota vb.) kısa süre denemeyi bırak; her cümlede 4x12 sn beklemesin
   /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
-  const DT_TTS_MODELS = TTS_MODELS;
+  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
   const dtTtsMem = new Map();
   const dtTtsPending = new Map();
-  let dtTtsBlockedUntil = 0;
   function dtTtsDb() {
     return new Promise((res, rej) => {
       try {
@@ -2939,13 +2874,34 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
             })
           });
           clearTimeout(to);
-          if (!res.ok) { errors.push(`${model} HTTP ${res.status}`); if (res.status === 429 || res.status === 404 || res.status === 403) break; continue; }
+          if (!res.ok) {
+            let detail = "";
+            try { const j = await res.json(); detail = String((j && j.error && j.error.message) || "").slice(0, 90); } catch {}
+            errors.push(`${model} HTTP ${res.status}${detail ? " – " + detail : ""}`);
+            if (res.status === 429 || res.status === 404 || res.status === 403 || res.status === 400) break;
+            continue;
+          }
           const json = await res.json();
           const part = (json?.candidates?.[0]?.content?.parts || []).find(x => x.inlineData && x.inlineData.data);
           if (!part) { errors.push(`${model} ses döndürmedi`); continue; }
           const mime = part.inlineData.mimeType || "audio/pcm";
           const m = mime.match(/rate=(\d+)/i);
-          return { bytes: dtB64ToBytes(part.inlineData.data), rate: m ? parseInt(m[1], 10) : 24000, mime, model };
+          let bytes = dtB64ToBytes(part.inlineData.data), rate = m ? parseInt(m[1], 10) : 24000, outMime = mime;
+          /* Gemini 3.8 TTS tek seferlik yanıtta başlıklı WAV döndürür: başlığı ayıkla, ham PCM'e indir */
+          if (bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+            const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            rate = dv.getUint32(24, true) || rate;
+            let off = 12, dataStart = 44, dataLen = bytes.length - 44;
+            while (off + 8 <= bytes.length) {
+              const id = String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+              const sz = dv.getUint32(off + 4, true);
+              if (id === "data") { dataStart = off + 8; dataLen = Math.min(sz, bytes.length - dataStart); break; }
+              off += 8 + sz + (sz % 2);
+            }
+            bytes = bytes.subarray(dataStart, dataStart + dataLen);
+            outMime = "audio/pcm";
+          }
+          return { bytes, rate, mime: outMime, model };
         } catch (e) {
           clearTimeout(to);
           errors.push(`${model}: ${e && e.name === "AbortError" ? "zaman aşımı" : (e.message || e)}`);
@@ -2975,7 +2931,6 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
     if (dtTtsPending.has(clean)) return dtTtsPending.get(clean);
     const key = getKey();
     if (!key) throw new Error("API anahtarı yok");
-    if (Date.now() < dtTtsBlockedUntil && !opts.force) throw new Error("Gemini ses servisi kısa süre dinleniyor");
     const persist = clean.length <= 90;
     const p = (async () => {
       if (persist) {
@@ -2984,6 +2939,8 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
       }
       const chunks = clean.length > 700 ? dtTtsSplit(clean, 650) : [clean];
       const parts = []; let rate = 24000, reason = "", mimeOther = null;
+      let cumChars = 0, cumBytes = 0;
+      const totalChars = Math.max(1, chunks.reduce((a, c) => a + c.length, 0));
       for (let i = 0; i < chunks.length; i++) {
         if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
         let piece = null;
@@ -2991,9 +2948,14 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
           piece = await dtTtsFetchPiece(chunks[i], key, (r) => { reason = r; });
           if (!piece && a === 0) await new Promise(r => setTimeout(r, 1200));
         }
-        if (!piece) { dtTtsBlockedUntil = Date.now() + 45000; throw new Error(reason || "Ses üretilemedi"); }
+        if (!piece) { throw new Error(reason || "Ses üretilemedi"); }
         if (!/pcm|L16/i.test(piece.mime)) { mimeOther = new Blob([piece.bytes], { type: piece.mime }); }
         rate = piece.rate; parts.push(piece.bytes);
+        if (opts.marksOut) {
+          cumChars += chunks[i].length;
+          cumBytes += piece.bytes.length + (i < chunks.length - 1 ? Math.round(rate * 0.3) * 2 : 0);
+          opts.marksOut.push({ f: cumChars / totalChars, s: cumBytes / (rate * 2) });
+        }
       }
       let blob;
       if (mimeOther && parts.length === 1) blob = mimeOther;
@@ -3013,6 +2975,56 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
     try { return await p; } finally { dtTtsPending.delete(clean); }
   }
   /* ===== /v37 TTS çekirdeği ===== */
+
+  /* ---- Gemini-only konuşma oynatıcı (yerel/tarayıcı sesi YOK) ---- */
+  let dtAudioEl = null, dtSpeakTok = 0, dtUnlocked = false;
+  function dtSilentUrl() {
+    const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  function dtGetAudio() { if (!dtAudioEl) dtAudioEl = new Audio(); return dtAudioEl; }
+  function dtUnlockAudio() {
+    if (dtUnlocked) return;
+    try {
+      const a = dtGetAudio(); a.src = dtSilentUrl();
+      const p = a.play();
+      dtUnlocked = true;
+      if (p && p.catch) p.catch(() => { dtUnlocked = false; });
+    } catch { dtUnlocked = false; }
+  }
+  function dtStopSpeech() { dtSpeakTok++; try { if (dtAudioEl) dtAudioEl.pause(); } catch {} }
+  /* hooks: { alive(), onStart(), onEnd(ok), onError(msg) } */
+  async function dtSpeak(text, rate, getKey, hooks) {
+    hooks = hooks || {};
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) { if (hooks.onEnd) hooks.onEnd(true); return; }
+    const tok = ++dtSpeakTok;
+    dtUnlockAudio(); /* kullanıcı dokunuşu anında sesi aç (WebView otomatik oynatma kuralı) */
+    const alive = () => tok === dtSpeakTok && (!hooks.alive || hooks.alive());
+    if (!getKey()) { if (hooks.onError) hooks.onError("API anahtarı yok (menü → API Ayarları)"); if (hooks.onEnd) hooks.onEnd(false); return; }
+    if (hooks.onStart) hooks.onStart();
+    try {
+      const url = await dtGeminiTts(clean, getKey);
+      if (!alive()) return;
+      const a = dtGetAudio();
+      try { a.pause(); } catch {}
+      a.onended = null; a.onerror = null;
+      a.src = url;
+      a.playbackRate = Math.max(0.5, Math.min(2, Number(rate) || 1));
+      a.onended = () => { if (alive() && hooks.onEnd) hooks.onEnd(true); };
+      a.onerror = () => { if (alive()) { if (hooks.onError) hooks.onError("Ses dosyası oynatılamadı"); if (hooks.onEnd) hooks.onEnd(false); } };
+      await a.play();
+    } catch (e) {
+      if (alive()) {
+        const m = String((e && e.message) || e || "bilinmeyen hata");
+        if (hooks.onError) hooks.onError(/NotAllowed/i.test(m) ? "Telefon sesi çalmaya izin vermedi, tekrar dokun" : m.slice(0, 160));
+        if (hooks.onEnd) hooks.onEnd(false);
+      }
+    }
+  }
 
   async function generateNaturalGermanAudioUrl(text, onReason = null) {
     const clean = String(text || "").trim();
@@ -3100,9 +3112,10 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
       showToast(`Ses çalma engellendi (${lastPlayError}). Ekrana bir kez dokunup tekrar dene.`, 4500, "warn");
       lastPlayError = "";
     }
-    const why = fallbackReason ? ` — Sebep: ${fallbackReason}` : "";
-    if (onSourceUsed) onSourceUsed(`Yerleşik Almanca TTS (de-DE)${why}`);
-    return await speakGermanTTS(text, rate, token);
+    const why = fallbackReason ? fallbackReason : (entry ? "ses oynatılamadı" : "bilinmeyen hata");
+    if (onSourceUsed) onSourceUsed(`Gemini sesi alınamadı — ${why}`);
+    if (!(pauseState && pauseState.isPaused)) ttsFailToast(why);
+    return false;
   }
 
   /* Audio Silence Trimming (~4:00) & Proportional Alignment */
@@ -4081,12 +4094,18 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
     const srcLabel = hasMp3 ? `Yüklenen Ses Dosyası (${lesson.audioName || "MP3"})` : "Yerleşik Almanca Ses Okuyucu";
     container.innerHTML = `
       ${playerHtml("Play: Lesen & Hören Gleichzeitig", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1)}
-      
+      <div style="display:flex;justify-content:flex-end;margin:-2px 0 8px;"><button type="button" id="hxSyncBtn" class="lt-btn" title="Vurgu kaydıysa: şu an okunan kelimeye dokun">&#128205; Vurguyu hizala</button></div>
       <div class="card text-reader">
-        ${formatTranscriptHtml(lesson.title, lesson.transcript)}
+        ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
       </div>
     `;
     bindMainPlayer(lesson);
+    window.__hlPicking = false;
+    document.getElementById("hxSyncBtn")?.addEventListener("click", (e) => {
+      window.__hlPicking = !window.__hlPicking;
+      e.currentTarget.classList.toggle("on", window.__hlPicking);
+      if (window.__hlPicking) showToast("Şu an okunan kelimeye dokun.", 3000, "info");
+    });
     bindNextStepButton();
   }
 
@@ -4104,7 +4123,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
         <button type="button" id="downloadPdfBtn" class="btn btn-primary btn-sm">PDF İndir</button>
       </div>
       <div class="card text-reader">
-        ${formatTranscriptHtml(lesson.title, lesson.transcript)}
+        ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
       </div>
     `;
     document.getElementById("downloadPdfBtn")?.addEventListener("click", () => {
@@ -4475,7 +4494,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
   function hxLastTopic() { try { const t = localStorage.getItem(HX_LAST_TOPIC_KEY) || "Genel"; return (t === "Genel" || hxTopicNames().includes(t)) ? t : "Genel"; } catch { return "Genel"; } }
   function hxSetLastTopic(t) { try { localStorage.setItem(HX_LAST_TOPIC_KEY, t); } catch {} }
   function hxCleanSpeech(w) { return String(w || "").replace(/\([^)]*\)/g, " ").replace(/,\s*[-–¨][^,]*/g, "").replace(/[;/].*$/, "").replace(/\s+/g, " ").trim(); }
-  /* ===== v37: Çekimler çentiği (çentik açılınca yüklenir, sözcük bazında önbellek) ===== */
+  /* ===== v38: Çekimler (butona basınca yüklenir, sözcük bazında önbellek) ===== */
   const dtConjCache = new Map();
   function dtEsc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
   function dtConjPrompt(word) {
@@ -4545,20 +4564,188 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
       host.querySelector(".dt-conj-retry")?.addEventListener("click", () => dtConjLoad(word, host, callAi));
     }
   }
-  function dtConjDetailsHtml(id) {
-    return `<details class="dt-conj-det word-pop-box" data-conj-id="${id}" style="margin-top:6px;padding:8px;border:1px solid #99f6e4;background:#f0fdfa;border-radius:12px;"><summary style="cursor:pointer;font-weight:800;color:#0f766e;">&#128208; Çekimler</summary><div class="dt-conj-host" style="margin-top:6px;"></div></details>`;
+  /* ===== /v37 Çekimler ===== */
+
+  /* ===== v38: Ortak kelime penceresi (Lesen + Hören aynı görünüm) ===== */
+  const DTW_CSS = `
+  .dtw{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow-y:auto;padding-right:2px;font-size:13px;line-height:1.45;color:#0f172a;font-family:inherit}
+  .dtw *{box-sizing:border-box}
+  .dtw-lemma{font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+  .dtw-pos{font-size:12px;color:#64748b;margin-top:2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .dtw-lvl{padding:1px 7px;border-radius:999px;background:#eef2ff;color:#4338ca;font-weight:800;font-size:11px}
+  .dtw-snd,.dtw-acts{display:grid;gap:6px}
+  .dtw-snd{grid-template-columns:repeat(3,1fr)}
+  .dtw-acts{grid-template-columns:repeat(2,1fr)}
+  .dtw-btn{appearance:none;display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:6px 8px;border-radius:12px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}
+  .dtw-btn:active{transform:scale(.98)}
+  .dtw-btn[disabled]{opacity:.6;cursor:default}
+  .dtw-btn.busy{opacity:.75}
+  .dtw-btn.dtw-gr{border-color:#ddd6fe;background:#f5f3ff;color:#6d28d9}
+  .dtw-btn.dtw-cj{border-color:#99f6e4;background:#f0fdfa;color:#0f766e}
+  .dtw-btn.on{box-shadow:inset 0 0 0 2px currentColor}
+  .dtw-box{padding:9px 11px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc}
+  .dtw-lbl{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#64748b;margin-bottom:2px}
+  .dtw-tr{background:#eef2ff;border-color:#c7d2fe}.dtw-tr .dtw-lbl{color:#4338ca}
+  .dtw-tr-t{font-size:15px;font-weight:800;color:#1e1b4b}
+  .dtw-sent{background:#fffbeb;border-color:#fde68a}.dtw-sent .dtw-lbl{color:#92400e}
+  .dtw-sent-t{font-style:italic;color:#1e293b}
+  details.dtw-box>summary{cursor:pointer;font-weight:800;color:#334155;list-style:none}
+  details.dtw-box>summary::-webkit-details-marker{display:none}
+  details.dtw-box>summary::before{content:"▸ ";color:#64748b}
+  details.dtw-box[open]>summary::before{content:"▾ "}
+  .dtw-panel{padding:10px;border-radius:12px;border:1px solid #e2e8f0;background:#fff}
+  .dtw-panel[hidden]{display:none}
+  .dtw-load{font-size:12.5px;font-weight:700;color:#64748b}
+  .dtw-err{font-size:12.5px;font-weight:700;color:#b91c1c}
+  .dtw-save select,.dtw-save input{width:100%;min-height:40px;padding:6px 10px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-size:13px;font-weight:700}
+  .dtw-save input{margin-top:6px}
+  .dtw-savebtn{width:100%;min-height:42px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+  .dtw-savebtn[disabled]{background:#059669;opacity:.92;cursor:default}
+  .dtg{display:flex;flex-direction:column;gap:10px}
+  .dtg-step{display:flex;flex-direction:column;gap:5px}
+  .dtg-h{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:#334155}
+  .dtg-n{width:20px;height:20px;border-radius:50%;background:#6d28d9;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .dtg-tr{padding:8px 10px;border-radius:10px;background:#f5f3ff;font-weight:800;color:#2e1065}
+  .dtg-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .dtg-chip{padding:2px 9px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-weight:800;font-size:11.5px}
+  .dtg-cl{padding:7px 10px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #94a3b8;background:#fff}
+  .dtg-cl.main{border-left-color:#4f46e5}.dtg-cl.sub{border-left-color:#f59e0b}.dtg-cl.inf{border-left-color:#14b8a6}
+  .dtg-k{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+  .dtg-t{font-weight:700;color:#0f172a}
+  .dtg-note{font-size:12px;color:#475569;margin-top:1px}
+  .dtg-row{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed #e2e8f0}
+  .dtg-row:last-child{border-bottom:0}
+  .dtg-role{flex:none;min-width:92px;padding:1px 8px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:11px;font-weight:800;text-align:center}
+  .dtg-focus{padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-weight:700}
+  .dtg ul{margin:0;padding-left:18px;color:#334155}
+  `;
+  (function dtwInjectCss() {
+    try { if (document.getElementById("dtw-css")) return; const st = document.createElement("style"); st.id = "dtw-css"; st.textContent = DTW_CSS; document.head.appendChild(st); } catch {}
+  })();
+  const dtSentCache = new Map();
+  function dtSentencePrompt(sentence, word) {
+    return `Du bist ein erfahrener DaF-Grammatiklehrer. Analysiere diesen deutschen Satz für einen türkischsprachigen Lerner (Niveau B1-C1).
+Satz: "${sentence}"
+Das angeklickte Wort: "${word}"
+
+Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, SEHR kurz: jede "note" höchstens 12 Wörter; Fachbegriffe auf Deutsch):
+{
+  "translation": "Natürliche türkische Übersetzung des ganzen Satzes",
+  "type": "Satztyp, z. B. Hauptsatz / Satzgefüge / Satzreihe / Fragesatz / Passivsatz",
+  "tense": "Zeitform, z. B. Präteritum Passiv, Perfekt, Konjunktiv II",
+  "clauses": [ { "text": "genauer Teilsatz aus dem Satz", "kind": "Hauptsatz | Nebensatz (Konjunktion) | Relativsatz | Infinitivgruppe", "note": "kurze türkische Erklärung" } ],
+  "structure": [ { "part": "genauer Satzteil", "role": "Subjekt | Prädikat | Akkusativobjekt | Dativobjekt | Genitivattribut | Temporalangabe | Kausalangabe | Modalangabe | Lokalangabe ...", "note": "max. 8 Wörter, türkisch" } ],
+  "wordOrder": "Türkisch, ein Satz: warum steht das Verb hier (Position 2 / Satzende)",
+  "targetWordRole": "Türkisch, ein Satz: Funktion des Wortes '${word}' (Wortart, Kasus, Bezug)",
+  "keyGrammar": ["höchstens 3 sehr kurze Merkpunkte auf Türkisch"]
+}
+Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, keine erfundenen Satzteile. Kein HTML.`;
   }
-  function dtConjBind(root, word, callAi) {
-    const det = root && root.querySelector(".dt-conj-det");
-    if (!det) return;
-    let started = false;
-    det.addEventListener("toggle", () => {
-      if (!det.open || started) return;
-      started = true;
-      dtConjLoad(word, det.querySelector(".dt-conj-host"), callAi);
+  function dtGrammarHtml(a) {
+    const e = dtEsc;
+    const step = (n, title, inner) => `<div class="dtg-step"><div class="dtg-h"><span class="dtg-n">${n}</span>${e(title)}</div>${inner}</div>`;
+    let n = 0, h = '<div class="dtg">';
+    if (a.translation) h += step(++n, "Cümle ne diyor?", `<div class="dtg-tr">${e(a.translation)}</div>`);
+    const chips = [a.type, a.tense].filter(Boolean).map(x => `<span class="dtg-chip">${e(x)}</span>`).join("");
+    const kcls = (k) => /haupt/i.test(k) ? "main" : /neben|relativ/i.test(k) ? "sub" : /infinit/i.test(k) ? "inf" : "";
+    const cl = Array.isArray(a.clauses) ? a.clauses.map(c => `<div class="dtg-cl ${kcls(String(c.kind || ""))}"><div class="dtg-k">${e(c.kind || "")}</div><div class="dtg-t">${e(c.text || "")}</div>${c.note ? `<div class="dtg-note">${e(c.note)}</div>` : ""}</div>`).join("") : "";
+    if (chips || cl || a.wordOrder) h += step(++n, "Cümle nasıl kurulmuş?", (chips ? `<div class="dtg-chips">${chips}</div>` : "") + cl + (a.wordOrder ? `<div class="dtg-note">${e(a.wordOrder)}</div>` : ""));
+    if (Array.isArray(a.structure) && a.structure.length) h += step(++n, "Parçalar", a.structure.map(p => `<div class="dtg-row"><span class="dtg-role">${e(p.role || "")}</span><span><strong>${e(p.part || "")}</strong>${p.note ? `<span class="dtg-note"> — ${e(p.note)}</span>` : ""}</span></div>`).join(""));
+    if (a.targetWordRole) h += step(++n, `Tıkladığın kelime`, `<div class="dtg-focus">${e(a.targetWordRole)}</div>`);
+    if (Array.isArray(a.keyGrammar) && a.keyGrammar.length) h += step(++n, "Hatırla", `<ul>${a.keyGrammar.slice(0, 3).map(k => `<li>${e(k)}</li>`).join("")}</ul>`);
+    return h + "</div>";
+  }
+  /* d: {lemma,pos,level,meaning,explain,sentence,topics:[],pickTopic,savedTopic|null} */
+  function dtWordCardHtml(d) {
+    const e = dtEsc;
+    return `<div class="dtw">
+      <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
+      <div class="dtw-snd">
+        <button type="button" class="dtw-btn" data-dtw="w">&#128266; Kelime</button>
+        <button type="button" class="dtw-btn" data-dtw="ws">&#128034; 0.75×</button>
+        <button type="button" class="dtw-btn" data-dtw="s">&#128266; Cümle</button>
+      </div>
+      <div class="dtw-box dtw-tr"><div class="dtw-lbl">Türkçe anlamı</div><div class="dtw-tr-t">${e(d.meaning || "")}</div></div>
+      ${d.explain ? `<details class="dtw-box"><summary>Almanca açıklama</summary><div style="margin-top:4px;">${e(d.explain)}</div></details>` : ""}
+      <div class="dtw-box dtw-sent"><div class="dtw-lbl">Örnek cümle (metinden)</div><div class="dtw-sent-t">„${e(d.sentence || "")}“</div></div>
+      <div class="dtw-acts">
+        <button type="button" class="dtw-btn dtw-gr" data-dtw="gr">&#129513; Gramatik analiz</button>
+        <button type="button" class="dtw-btn dtw-cj" data-dtw="cj">&#128208; Çekimler</button>
+      </div>
+      <div class="dtw-panel" data-dtw-panel="gr" hidden></div>
+      <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
+      <div class="dtw-save">
+        <div class="dtw-lbl" ${d.savedTopic ? 'style="display:none"' : ""} data-dtw-toplbl>Konu</div>
+        <select data-dtw-topic ${d.savedTopic ? 'style="display:none"' : ""}>${(d.topics || []).map(t => `<option value="${e(t)}" ${t === d.pickTopic ? "selected" : ""}>${e(t)}</option>`).join("")}<option value="__new__">+ Yeni konu…</option></select>
+        <input type="text" data-dtw-newtopic maxlength="40" placeholder="Yeni konu adı (örn. Landwirtschaft)" style="display:none" />
+        <button type="button" class="dtw-savebtn" data-dtw="save" ${d.savedTopic ? "disabled" : ""}>${d.savedTopic ? "Kaydedildi ✓ · " + e(d.savedTopic) : "+ Kelime kutusuna kaydet"}</button>
+      </div>
+    </div>`;
+  }
+  /* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, toast(msg,tone), alive()} */
+  function dtWordCardBind(root, o) {
+    const q = (s) => root.querySelector(s);
+    const snd = (sel, text, rate) => {
+      const b = q(`[data-dtw="${sel}"]`); if (!b) return;
+      const label = b.innerHTML;
+      b.addEventListener("click", () => {
+        dtSpeak(text, rate, o.getKey, {
+          onStart: () => { b.classList.add("busy"); b.textContent = "Hazırlanıyor…"; },
+          onEnd: () => { b.classList.remove("busy"); b.innerHTML = label; },
+          onError: (m) => { if (o.toast) o.toast("Gemini sesi alınamadı: " + m, "warn"); }
+        });
+      });
+    };
+    snd("w", o.spoken, 1); snd("ws", o.spoken, 0.75); snd("s", o.sentence, 1);
+    const toggle = (key, btn, loader) => {
+      const panel = q(`[data-dtw-panel="${key}"]`); if (!btn || !panel) return;
+      let loaded = false;
+      btn.addEventListener("click", async () => {
+        if (!panel.hidden) { panel.hidden = true; btn.classList.remove("on"); return; }
+        panel.hidden = false; btn.classList.add("on");
+        if (loaded) return;
+        const run = async () => {
+          panel.innerHTML = `<div class="dtw-load">Yükleniyor…</div>`;
+          try { await loader(panel); loaded = true; }
+          catch (err) {
+            panel.innerHTML = `<div class="dtw-err">Alınamadı. <button type="button" class="dtw-btn" style="display:inline-flex;min-height:30px;margin-left:6px;" data-retry>Tekrar dene</button></div>`;
+            panel.querySelector("[data-retry]").addEventListener("click", run);
+          }
+        };
+        await run();
+      });
+    };
+    toggle("gr", q('[data-dtw="gr"]'), async (panel) => {
+      let a = dtSentCache.get(o.sentence);
+      if (!a) {
+        a = await o.callAi(dtSentencePrompt(o.sentence, o.word));
+        if (!a || typeof a !== "object" || (!a.translation && !a.structure)) throw new Error("Geçersiz yanıt");
+        dtSentCache.set(o.sentence, a);
+      }
+      panel.innerHTML = dtGrammarHtml(a);
+    });
+    toggle("cj", q('[data-dtw="cj"]'), async (panel) => {
+      const key = String(o.conjWord || o.word).toLowerCase().trim();
+      let c = dtConjCache.get(key);
+      if (!c) {
+        c = await o.callAi(dtConjPrompt(o.conjWord || o.word));
+        if (!c || typeof c !== "object" || !c.pos) throw new Error("Geçersiz yanıt");
+        dtConjCache.set(key, c);
+      }
+      panel.innerHTML = dtConjHtml(c);
+    });
+    const sel = q("[data-dtw-topic]"), inp = q("[data-dtw-newtopic]"), sb = q('[data-dtw="save"]');
+    if (sel) sel.addEventListener("change", () => { const n = sel.value === "__new__"; inp.style.display = n ? "" : "none"; if (n) inp.focus(); });
+    if (sb) sb.addEventListener("click", () => {
+      if (sb.disabled) return;
+      const topic = o.onSave(sel ? sel.value : "Genel", inp ? inp.value : "");
+      if (!topic) { if (o.toast) o.toast("Yeni konu için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
+      sb.disabled = true; sb.textContent = "Kaydedildi ✓ · " + topic;
+      if (sel) sel.style.display = "none"; if (inp) inp.style.display = "none";
+      const lb = q("[data-dtw-toplbl]"); if (lb) lb.style.display = "none";
     });
   }
-  /* ===== /v37 Çekimler ===== */
+  /* ===== /v38 Ortak kelime penceresi ===== */
 
   function hxJson(res) {
     const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
@@ -4640,10 +4827,12 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     lessonAudioJobs.set(lesson.id, job);
     job.promise = (async () => {
       try {
+        const marks = [];
         const url = await dtGeminiTts(String(lesson.transcript || ""), getApiKey, {
-          force: true,
+          force: true, marksOut: marks,
           onProgress: (i, n) => { job.i = i; job.n = n; updateLessonAudioBadge(); }
         });
+        lesson.audioMarks = marks.length ? marks : null;
         const blob = await (await fetch(url)).blob();
         await audioDbPut(lesson.id, blob);
         uploadedAudioUrls.set(lesson.id, URL.createObjectURL(blob));
@@ -4672,13 +4861,7 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     const sh = document.querySelector("#hoerenDailyWrap .step-header");
     if (sh) sh.style.display = viewTab === "steps" ? "" : "none";
     host.innerHTML = `
-      <div id="lessonAudioStatus" class="lt-audio"></div>
-      <div class="lt-bar" style="justify-content:flex-end;">
-        <div class="lt-tools">
-          <button type="button" class="lt-btn" data-lt-font="-1" title="Yazıyı küçült">A-</button>
-          <button type="button" class="lt-btn" data-lt-font="1" title="Yazıyı büyüt">A+</button>
-        </div>
-      </div>`;
+      <div id="lessonAudioStatus" class="lt-audio"></div>`;
     updateLessonAudioBadge();
     host.querySelectorAll("[data-lt-tab]").forEach(b => b.addEventListener("click", () => {
       const t = b.getAttribute("data-lt-tab");
@@ -4686,11 +4869,6 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
       if (t === "quiz") { viewTab = "steps"; lesson.progress.currentStep = 2; saveState(); }
       else viewTab = t;
       renderAll();
-    }));
-    host.querySelectorAll("[data-lt-font]").forEach(b => b.addEventListener("click", () => {
-      hxFont = Math.max(0.85, Math.min(1.6, hxFont + Number(b.getAttribute("data-lt-font")) * 0.1));
-      try { localStorage.setItem("hoeren_font_scale", String(hxFont)); } catch {}
-      decorateTextReader(lesson);
     }));
     host.querySelector("[data-lt-tr]")?.addEventListener("click", () => {
       hxTrOn = !hxTrOn;
@@ -4835,7 +5013,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
     }
   });
 
-  function formatTranscriptHtml(title, transcript) {
+  function formatTranscriptHtml(title, transcript, withFont) {
     const paras = String(transcript || "")
       .split(/\n\s*\n/)
       .map(s => s.trim())
@@ -4846,7 +5024,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
         ? `<span class="word-token" data-word="${escapeHtml(tok)}">${escapeHtml(tok)}</span>`
         : escapeHtml(tok)
     ).join("");
-    return `<h2>${escapeHtml(title)}</h2>` + bodyParas.map(par => `<p>${tokenize(par)}</p>`).join("");
+    const head = withFont
+      ? `<div class="tr-head"><h2>${escapeHtml(title)}</h2><div class="tr-font"><button type="button" class="lt-btn" data-lt-font="-1" title="Yazıyı küçült">A-</button><button type="button" class="lt-btn" data-lt-font="1" title="Yazıyı büyüt">A+</button></div></div>`
+      : `<h2>${escapeHtml(title)}</h2>`;
+    return head + bodyParas.map(par => `<p>${tokenize(par)}</p>`).join("");
   }
 
   /* Kelimeye tıkla -> bağlam sözlüğü (Lesen'deki gibi) */
@@ -4872,7 +5053,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   "lemma": "Grundform mit Artikel bei Nomen (z. B. der Einfluss, -e), Infinitiv bei Verben oder Grundform bei Adjektiven",
   "grammarInfo": "Wortart + Artikel/Plural oder Verb-Stammformen",
   "turkishMeaning": "Nur die direkte türkische Wörterbuch-Bedeutung des Wortes '${word}' bzw. seines Lemmas (1-4 Wörter, z. B. 'heyecanlı' – KEINESFALLS den ganzen Satz übersetzen!)",
-  "germanExplanation": "Kurze, präzise Erklärung der Grundbedeutung von '${word}' auf Deutsch (1 Satz) + 1 Synonym"
+  "germanExplanation": "Kurze, präzise Erklärung der Grundbedeutung von '${word}' auf Deutsch (1 Satz) + 1 Synonym",
+  "level": "Tatsächliches CEFR-Niveau genau dieses Wortes: A1, A2, B1, B2, C1 oder C2"
 }`;
         const res = await callGeminiTextWithFallback([{ text: prompt }], { generationConfig: { responseMimeType: "application/json" } });
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
@@ -4885,63 +5067,37 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       const savedW = wlib.find(w => String(w.word || "").toLowerCase() === lemma.toLowerCase());
       const topicOpts = ["Genel", ...hxTopicNames()];
       const pickTopic = savedW ? hxTopicOf(savedW) : hxLastTopic();
-      const cachedSent = hxSentCache.get(sentence);
-      const spoken = hxCleanSpeech(lemma);
-      body.innerHTML = `
-        <div style="max-height:60vh;overflow-y:auto;">
-        <div class="word-pop-lemma">${escapeHtml(lemma)}</div>
-        <div class="word-pop-gram">${escapeHtml(info.grammarInfo || "")}</div>
-        <div class="word-pop-box tr"><span class="word-pop-lbl">Türkçe Anlamı</span>${escapeHtml(info.turkishMeaning || "")}</div>
-        ${info.germanExplanation ? `<details class="word-pop-box hx-acc"><summary>Almanca açıklama</summary><div style="margin-top:4px;"><strong>DE:</strong> ${escapeHtml(info.germanExplanation)}</div></details>` : ""}
-        <div class="word-pop-box sent"><span class="word-pop-lbl">Örnek Cümle (Metinden)</span>„${escapeHtml(sentence)}“</div>
-        <div id="hxSentHost">${cachedSent ? hxSentHtml(cachedSent, false) : `<button type="button" id="hxSentBtn" style="width:100%;margin-top:6px;padding:8px;border-radius:12px;border:1px solid #c4b5fd;background:#f5f3ff;color:#5b21b6;font-weight:800;cursor:pointer;">&#129513; Gramatik analiz yap (cümle yapısı)</button>`}</div>
-        ${dtConjDetailsHtml("hx")}
-        <div id="hxTopicRow" style="margin-top:8px;${savedW ? "display:none;" : ""}">
-          <div class="word-pop-lbl">Konu</div>
-          <select id="hxTopicSel" class="hex-select" style="width:100%;">${topicOpts.map(t => `<option value="${escapeHtml(t)}" ${t === pickTopic ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}<option value="__new__">+ Yeni konu…</option></select>
-          <input type="text" id="hxNewTopic" maxlength="40" placeholder="Yeni konu adı" style="display:none;margin-top:6px;width:100%;" />
-        </div>
-        <div class="word-pop-btns">
-          <button type="button" id="wpWord">🔊 Kelimeyi Dinle</button>
-          <button type="button" id="wpWordSlow">0.75x</button>
-          <button type="button" id="wpSent">🔊 Cümleyi Dinle</button>
-          <button type="button" id="wpSave" ${savedW ? "disabled" : ""} style="${savedW ? "background:#059669;color:#fff;border-color:#059669;opacity:.92;cursor:default;" : "background:#4f46e5;color:#fff;border-color:#4f46e5;"}">${savedW ? "Kaydedildi ✓ · " + escapeHtml(hxTopicOf(savedW)) : "+ Kelime Kütüphanesine Kaydet"}</button>
-        </div></div>`;
-      const topicSel = document.getElementById("hxTopicSel");
-      const newTopicInp = document.getElementById("hxNewTopic");
-      if (topicSel) topicSel.onchange = () => { const n = topicSel.value === "__new__"; newTopicInp.style.display = n ? "" : "none"; if (n) newTopicInp.focus(); };
-      document.getElementById("hxSentBtn")?.addEventListener("click", () => hxRunSentence(word, sentence));
-      dtConjBind(body, lemma, async (pr) => hxJson(await callGeminiTextWithFallback([{ text: pr }], { models: ["gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })));
-      document.getElementById("wpSave").onclick = () => {
-        const btn = document.getElementById("wpSave");
-        if (!btn || btn.disabled) return;
-        const lib = readLib(LIB_WORDS_KEY);
-        if (lib.some(w => String(w.word || "").toLowerCase() === lemma.toLowerCase())) return;
-        let topic = "Genel";
-        if (topicSel) {
-          if (topicSel.value === "__new__") { topic = hxAddTopic(newTopicInp.value); if (!topic) { showToast("Yeni konu için bir ad yaz.", 2400, "warn"); return; } }
-          else topic = topicSel.value || "Genel";
+      const wLevel = (String(info.level || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "";
+      body.innerHTML = dtWordCardHtml({
+        lemma, pos: String(info.grammarInfo || ""), level: wLevel,
+        meaning: String(info.turkishMeaning || ""), explain: String(info.germanExplanation || ""), sentence,
+        topics: topicOpts, pickTopic, savedTopic: savedW ? hxTopicOf(savedW) : null
+      });
+      dtWordCardBind(body, {
+        word, sentence, spoken: hxCleanSpeech(lemma), conjWord: lemma || word,
+        getKey: getApiKey,
+        callAi: async (pr) => hxJson(await callGeminiTextWithFallback([{ text: pr }], { models: ["gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })),
+        toast: (m, tone) => showToast(m, 4500, tone || "info"),
+        onSave: (topicValue, newName) => {
+          const lib = readLib(LIB_WORDS_KEY);
+          if (lib.some(w => String(w.word || "").toLowerCase() === lemma.toLowerCase())) return topicValue === "__new__" ? "Genel" : topicValue;
+          let topic = "Genel";
+          if (topicValue === "__new__") { topic = hxAddTopic(newName); if (!topic) return null; }
+          else topic = topicValue || "Genel";
+          lib.unshift({
+            id: `w_${Date.now()}`, word: lemma,
+            grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
+            germanExplanation: String(info.germanExplanation || ""), contextSentence: sentence,
+            level: wLevel, topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
+          });
+          writeLib(LIB_WORDS_KEY, lib);
+          hxSetLastTopic(topic);
+          try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
+          decorateTextReader(getActiveLesson());
+          showToast(`"${lemma}" kaydedildi (${topic}).`, 2000, "info");
+          return topic;
         }
-        lib.unshift({
-          id: `w_${Date.now()}`, word: lemma,
-          grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
-          germanExplanation: String(info.germanExplanation || ""), contextSentence: sentence,
-          topic, status: "learning",
-          savedAt: new Date().toLocaleDateString("tr-TR")
-        });
-        writeLib(LIB_WORDS_KEY, lib);
-        hxSetLastTopic(topic);
-        btn.disabled = true;
-        btn.style.cssText = "background:#059669;color:#fff;border-color:#059669;opacity:.92;cursor:default;";
-        btn.textContent = "Kaydedildi ✓ · " + topic;
-        const row = document.getElementById("hxTopicRow"); if (row) row.style.display = "none";
-        try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
-        decorateTextReader(getActiveLesson());
-        showToast(`"${lemma}" kaydedildi (${topic}).`, 2000, "info");
-      };
-      document.getElementById("wpWord").onclick = () => speakNaturalOrTTS(spoken, 1);
-      document.getElementById("wpWordSlow").onclick = () => speakNaturalOrTTS(spoken, 0.75);
-      document.getElementById("wpSent").onclick = () => speakNaturalOrTTS(sentence, 1);
+      });
     } catch (err) {
       body.innerHTML = `<div class="word-pop-box" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Kelime çözümlenemedi. Modeller şu an yoğun olabilir.<details class="hx-acc" style="font-weight:500;margin-top:4px;"><summary>Ayrıntı</summary><div>${escapeHtml(String(err.message || err).slice(0, 300))}</div></details></div><button type="button" id="wpRetry" class="btn btn-sm btn-primary" style="margin-top:8px;width:100%;">&#8635; Tekrar dene</button>`;
       document.getElementById("wpRetry")?.addEventListener("click", () => openWordPop(word, paraText));
@@ -4949,7 +5105,22 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   }
 
   document.addEventListener("click", ev => {
+    const fb = ev.target.closest && ev.target.closest("[data-lt-font]");
+    if (fb) {
+      hxFont = Math.max(0.85, Math.min(1.6, hxFont + Number(fb.getAttribute("data-lt-font")) * 0.1));
+      try { localStorage.setItem("hoeren_font_scale", String(hxFont)); } catch {}
+      decorateTextReader(getActiveLesson());
+      return;
+    }
     const tok = ev.target.closest && ev.target.closest(".text-reader .word-token");
+    if (tok && window.__hlPicking) {
+      window.__hlPicking = false;
+      document.getElementById("hxSyncBtn")?.classList.remove("on");
+      const all = Array.from(document.querySelectorAll("#stepBody .text-reader .word-token"));
+      const idx = all.indexOf(tok);
+      if (idx >= 0 && typeof window.__hlSetAnchor === "function") window.__hlSetAnchor(idx);
+      return;
+    }
     if (tok) {
       const w = tok.getAttribute("data-word");
       const par = tok.closest("p");
@@ -4982,9 +5153,67 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     };
 
     let lastHighlightedIdx = -1;
+    let hlCum = null, hlKey = "", hlAnchor = null, hlLastRatio = 0;
+    /* Kelime ağırlığı: harf sayısı + sabit pay; noktalama/paragraf sonunda duraklama payı */
+    const buildHlWeights = (tokens) => {
+      const key = tokens.length + "|" + (tokens[0] ? tokens[0].textContent : "") + "|" + (tokens[tokens.length - 1] ? tokens[tokens.length - 1].textContent : "");
+      if (hlCum && hlKey === key) return hlCum;
+      let total = 0;
+      const w = Array.from(tokens).map(el => {
+        let x = 2 + String(el.textContent || "").length;
+        const nxt = el.nextSibling;
+        const tail = nxt && nxt.nodeType === 3 ? String(nxt.textContent || "") : "";
+        if (/[.!?]/.test(tail)) x += 7; else if (/[,;:]/.test(tail)) x += 3.5;
+        if (!nxt || (nxt.nodeType === 3 && !String(nxt.textContent || "").trim() && !nxt.nextSibling)) x += 8;
+        total += x;
+        return x;
+      });
+      let acc = 0;
+      hlCum = w.map(x => { acc += x; return acc / total; });
+      hlKey = key;
+      return hlCum;
+    };
+    /* Ses oranı -> metin konumu (0..1): üretim işaretleri varsa parça sınırlarına, yoksa doğrusal; elle hizalama varsa ona göre */
+    const ratioToPos = (ratio, cum) => {
+      let r = Math.max(0, Math.min(1, ratio));
+      const marks = Array.isArray(lesson.audioMarks) && lesson.audioMarks.length ? lesson.audioMarks : null;
+      let pos = r;
+      if (marks) {
+        const total = marks[marks.length - 1].s || 1;
+        let pr = 0, pf = 0;
+        pos = 1;
+        for (const m of marks) {
+          const mr = Math.min(1, m.s / total);
+          if (r <= mr) { pos = pf + (mr > pr ? (r - pr) / (mr - pr) : 0) * (m.f - pf); break; }
+          pr = mr; pf = m.f;
+        }
+      }
+      if (hlAnchor && cum) {
+        const aPos = hlAnchor.idx > 0 ? cum[hlAnchor.idx - 1] : 0;
+        const aR = hlAnchor.pos;
+        if (aR > 0.001 && aR < 0.999) pos = pos <= aR ? (pos / aR) * aPos : aPos + ((pos - aR) / (1 - aR)) * (1 - aPos);
+      }
+      return Math.max(0, Math.min(1, pos));
+    };
+    const indexForPos = (pos, cum) => {
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] >= pos) hi = mid; else lo = mid + 1; }
+      return lo;
+    };
+    window.__hlSetAnchor = (idx) => {
+      const tokens = document.querySelectorAll("#stepBody .text-reader .word-token");
+      if (!tokens.length) return;
+      const cum = buildHlWeights(tokens);
+      hlAnchor = null;
+      hlAnchor = { idx, pos: ratioToPos(hlLastRatio, cum) };
+      lastHighlightedIdx = -1;
+      syncTranscriptHighlight(hlLastRatio, true);
+      showToast("Vurgu hizalandı.", 1800, "info");
+    };
     const syncTranscriptHighlight = (ratio, active) => {
       const tokens = document.querySelectorAll("#stepBody .text-reader .word-token");
       if (!tokens.length) return;
+      hlLastRatio = ratio;
       if (!active || ratio <= 0) {
         if (lastHighlightedIdx !== -1) {
           tokens.forEach(el => el.classList.remove("active-word"));
@@ -4992,7 +5221,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         }
         return;
       }
-      const targetIdx = Math.min(tokens.length - 1, Math.max(0, Math.floor(ratio * tokens.length)));
+      const cum = buildHlWeights(tokens);
+      const targetIdx = indexForPos(ratioToPos(ratio, cum), cum);
       if (targetIdx === lastHighlightedIdx) return;
       if (lastHighlightedIdx >= 0 && tokens[lastHighlightedIdx]) {
         tokens[lastHighlightedIdx].classList.remove("active-word");
@@ -5019,8 +5249,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       if (timeText) {
         timeText.textContent = `-${formatTime(Math.max(0, dur - targetSec))}`;
       }
-      syncTranscriptHighlight(ratio, true);
-      syncTranscriptHighlight(clamped, active);
+      syncTranscriptHighlight(clamped, true);
     };
 
     const ttsSentences = splitSentencesGerman(lesson.transcript);
