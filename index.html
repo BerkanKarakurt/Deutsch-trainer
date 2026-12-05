@@ -26,6 +26,7 @@ window.__dtApplyTheme=apply;})();</script>
       --accent-schreiben: #6366f1;
       --accent-hoeren: #10b981;
       --accent-grammatik: #f59e0b;
+      --accent-kelime: #ec4899;
       --accent-primary: #38bdf8;
     }
 
@@ -215,6 +216,7 @@ window.__dtApplyTheme=apply;})();</script>
     .dot-schreiben { background: var(--accent-schreiben); }
     .dot-hoeren { background: var(--accent-hoeren); }
     .dot-grammatik { background: var(--accent-grammatik); }
+    .dot-kelime { background: var(--accent-kelime); }
 
     .api-status-dot {
       width: 7px;
@@ -390,6 +392,17 @@ window.__dtApplyTheme=apply;})();</script>
     .ico-schreiben { background: #e0e7ff; }
     .ico-hoeren { background: #d1fae5; }
     .ico-grammatik { background: #fef3c7; }
+    .ico-kelime { background: #fce7f3; }
+    .home-card-stat { margin-top:6px; display:flex; flex-wrap:wrap; gap:5px; }
+    .home-card-stat:empty { display:none; }
+    .hc-pill { font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; }
+    .hc-pill.due { background:#fff1f2; color:#e11d48; border-color:#fecdd3; }
+    .hc-pill.zero { background:#f1f5f9; color:#64748b; border-color:#e2e8f0; }
+    .vc-srs { display:inline-block; margin-top:4px; font-size:10.5px; font-weight:800; padding:1px 8px; border-radius:999px; border:1px solid #e2e8f0; background:#f1f5f9; color:#64748b; }
+    .vc-srs.s-new { background:#eff6ff; color:#2563eb; border-color:#bfdbfe; }
+    .vc-srs.s-lrn { background:#fffbeb; color:#d97706; border-color:#fde68a; }
+    .vc-srs.s-due { background:#fff1f2; color:#e11d48; border-color:#fecdd3; }
+    .vc-srs.s-ok { background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; }
     .home-card-text { flex: 1; min-width: 0; }
     .home-card-title { font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.01em; }
     .home-card-desc { font-size: 13px; color: #64748b; margin-top: 3px; line-height: 1.35; font-weight: 500; }
@@ -1061,6 +1074,7 @@ window.__dtApplyTheme=apply;})();</script>
   </style>
 
 
+
 <!--DT-DARK-START--><style id="dt-dark-css">
 html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
 html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
@@ -1097,6 +1111,15 @@ html.dt-dark .ico-lesen{background-color:rgb(88 172 228 / 0.139)!important}
 html.dt-dark .ico-schreiben{background-color:rgb(88 120 228 / 0.137)!important}
 html.dt-dark .ico-hoeren{background-color:rgb(88 228 156 / 0.184)!important}
 html.dt-dark .ico-grammatik{background-color:rgb(228 200 88 / 0.198)!important}
+html.dt-dark .ico-kelime{background-color:rgb(228 88 168 / 0.128)!important}
+html.dt-dark .hc-pill{background-color:rgb(88 149 228 / 0.102)!important;color:rgb(134 168 244)!important;border-top-color:rgb(82 145 224 / 0.300)!important;border-right-color:rgb(82 145 224 / 0.300)!important;border-bottom-color:rgb(82 145 224 / 0.300)!important;border-left-color:rgb(82 145 224 / 0.300)!important}
+html.dt-dark .hc-pill.due{background-color:rgb(228 88 98 / 0.097)!important;color:rgb(240 138 160)!important;border-top-color:rgb(224 82 99 / 0.300)!important;border-right-color:rgb(224 82 99 / 0.300)!important;border-bottom-color:rgb(224 82 99 / 0.300)!important;border-left-color:rgb(224 82 99 / 0.300)!important}
+html.dt-dark .hc-pill.zero{background-color:rgb(30 34 48)!important;color:rgb(154 163 181)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
+html.dt-dark .vc-srs{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(30 34 48)!important;color:rgb(154 163 181)!important}
+html.dt-dark .vc-srs.s-new{background-color:rgb(88 149 228 / 0.102)!important;color:rgb(134 168 244)!important;border-top-color:rgb(82 145 224 / 0.300)!important;border-right-color:rgb(82 145 224 / 0.300)!important;border-bottom-color:rgb(82 145 224 / 0.300)!important;border-left-color:rgb(82 145 224 / 0.300)!important}
+html.dt-dark .vc-srs.s-lrn{background-color:rgb(228 200 88 / 0.111)!important;color:rgb(245 193 132)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important}
+html.dt-dark .vc-srs.s-due{background-color:rgb(228 88 98 / 0.097)!important;color:rgb(240 138 160)!important;border-top-color:rgb(224 82 99 / 0.300)!important;border-right-color:rgb(224 82 99 / 0.300)!important;border-bottom-color:rgb(224 82 99 / 0.300)!important;border-left-color:rgb(224 82 99 / 0.300)!important}
+html.dt-dark .vc-srs.s-ok{background-color:rgb(88 228 131 / 0.104)!important;color:rgb(138 239 175)!important;border-top-color:rgb(82 224 132 / 0.300)!important;border-right-color:rgb(82 224 132 / 0.300)!important;border-bottom-color:rgb(82 224 132 / 0.300)!important;border-left-color:rgb(82 224 132 / 0.300)!important}
 html.dt-dark .home-card-title{color:rgb(231 233 240)!important}
 html.dt-dark .home-card-desc{color:rgb(154 163 181)!important}
 html.dt-dark .home-card-arrow{color:rgb(125 134 154)!important}
@@ -1189,8 +1212,22 @@ html.dt-dark [style^="background:#e0f2fe"],html.dt-dark [style*=";background:#e0
 html.dt-dark [style^="background:#e0e7ff"],html.dt-dark [style*=";background:#e0e7ff"],html.dt-dark [style*=" background:#e0e7ff"]{background-color:rgb(88 120 228 / 0.137)!important}
 html.dt-dark [style^="background:#d1fae5"],html.dt-dark [style*=";background:#d1fae5"],html.dt-dark [style*=" background:#d1fae5"]{background-color:rgb(88 228 156 / 0.184)!important}
 html.dt-dark [style^="background:#fef3c7"],html.dt-dark [style*=";background:#fef3c7"],html.dt-dark [style*=" background:#fef3c7"]{background-color:rgb(228 200 88 / 0.198)!important}
-html.dt-dark [style^="border:1px solid #cbd5e1"],html.dt-dark [style*=";border:1px solid #cbd5e1"],html.dt-dark [style*=" border:1px solid #cbd5e1"]{border-color:rgb(54 60 82)!important}
+html.dt-dark [style^="background:#fce7f3"],html.dt-dark [style*=";background:#fce7f3"],html.dt-dark [style*=" background:#fce7f3"]{background-color:rgb(228 88 168 / 0.128)!important}
+html.dt-dark [style^="background:#eff6ff"],html.dt-dark [style*=";background:#eff6ff"],html.dt-dark [style*=" background:#eff6ff"]{background-color:rgb(88 149 228 / 0.102)!important}
+html.dt-dark [style^="color:#2563eb"],html.dt-dark [style*=";color:#2563eb"],html.dt-dark [style*=" color:#2563eb"]{color:rgb(134 168 244)!important}
+html.dt-dark [style^="border:1px solid #bfdbfe"],html.dt-dark [style*=";border:1px solid #bfdbfe"],html.dt-dark [style*=" border:1px solid #bfdbfe"]{border-color:rgb(82 145 224 / 0.300)!important}
+html.dt-dark [style^="background:#fff1f2"],html.dt-dark [style*=";background:#fff1f2"],html.dt-dark [style*=" background:#fff1f2"]{background-color:rgb(228 88 98 / 0.097)!important}
+html.dt-dark [style^="color:#e11d48"],html.dt-dark [style*=";color:#e11d48"],html.dt-dark [style*=" color:#e11d48"]{color:rgb(240 138 160)!important}
+html.dt-dark [style^="border-color:#fecdd3"],html.dt-dark [style*=";border-color:#fecdd3"],html.dt-dark [style*=" border-color:#fecdd3"]{border-color:rgb(224 82 99 / 0.300)!important}
 html.dt-dark [style^="border-color:#e2e8f0"],html.dt-dark [style*=";border-color:#e2e8f0"],html.dt-dark [style*=" border-color:#e2e8f0"]{border-color:rgb(42 48 66)!important}
+html.dt-dark [style^="border-color:#bfdbfe"],html.dt-dark [style*=";border-color:#bfdbfe"],html.dt-dark [style*=" border-color:#bfdbfe"]{border-color:rgb(82 145 224 / 0.300)!important}
+html.dt-dark [style^="background:#fffbeb"],html.dt-dark [style*=";background:#fffbeb"],html.dt-dark [style*=" background:#fffbeb"]{background-color:rgb(228 200 88 / 0.111)!important}
+html.dt-dark [style^="color:#d97706"],html.dt-dark [style*=";color:#d97706"],html.dt-dark [style*=" color:#d97706"]{color:rgb(245 193 132)!important}
+html.dt-dark [style^="border-color:#fde68a"],html.dt-dark [style*=";border-color:#fde68a"],html.dt-dark [style*=" border-color:#fde68a"]{border-color:rgb(224 196 82 / 0.300)!important}
+html.dt-dark [style^="background:#f0fdf4"],html.dt-dark [style*=";background:#f0fdf4"],html.dt-dark [style*=" background:#f0fdf4"]{background-color:rgb(88 228 131 / 0.104)!important}
+html.dt-dark [style^="color:#16a34a"],html.dt-dark [style*=";color:#16a34a"],html.dt-dark [style*=" color:#16a34a"]{color:rgb(138 239 175)!important}
+html.dt-dark [style^="border-color:#bbf7d0"],html.dt-dark [style*=";border-color:#bbf7d0"],html.dt-dark [style*=" border-color:#bbf7d0"]{border-color:rgb(82 224 132 / 0.300)!important}
+html.dt-dark [style^="border:1px solid #cbd5e1"],html.dt-dark [style*=";border:1px solid #cbd5e1"],html.dt-dark [style*=" border:1px solid #cbd5e1"]{border-color:rgb(54 60 82)!important}
 html.dt-dark [style^="border-color:#cbd5e1"],html.dt-dark [style*=";border-color:#cbd5e1"],html.dt-dark [style*=" border-color:#cbd5e1"]{border-color:rgb(54 60 82)!important}
 html.dt-dark [style^="color:#475569"],html.dt-dark [style*=";color:#475569"],html.dt-dark [style*=" color:#475569"]{color:rgb(203 209 224)!important}
 html.dt-dark [style^="border:1px solid #c7d2fe"],html.dt-dark [style*=";border:1px solid #c7d2fe"],html.dt-dark [style*=" border:1px solid #c7d2fe"]{border-color:rgb(82 110 224 / 0.300)!important}
@@ -1274,6 +1311,10 @@ html.dt-dark [style^="color:#1e293b"],html.dt-dark [style*=";color:#1e293b"],htm
         <span class="tab-dot dot-grammatik"></span>
         <span>🧩 Grammatik</span>
       </button>
+      <button type="button" class="tab-btn" data-module="kelime" onclick="switchModule('kelime')">
+        <span class="tab-dot dot-kelime"></span>
+        <span>🗂️ Wortschatz</span>
+      </button>
     </nav>
   </header>
 
@@ -1315,12 +1356,22 @@ html.dt-dark [style^="color:#1e293b"],html.dt-dark [style*=";color:#1e293b"],htm
           </span>
           <span class="home-card-arrow">›</span>
         </button>
+        <button type="button" class="home-card" onclick="switchModule('kelime')">
+          <span class="home-ico ico-kelime">🗂️</span>
+          <span class="home-card-text">
+            <div class="home-card-title">Wortschatz</div>
+            <div class="home-card-desc" data-i18n="descKelime">Kelime çalışması: kütüphanendeki kartları Anki mantığıyla tekrar et</div>
+            <div class="home-card-stat" id="kelimeHomeStat"></div>
+          </span>
+          <span class="home-card-arrow">›</span>
+        </button>
       </div>
     </section>
     <iframe id="frame-lesen" class="module-frame" data-src="modules/lesen.html" title="Deutsch Lesen-Trainer"></iframe>
     <iframe id="frame-schreiben" class="module-frame" data-src="modules/schreiben.html" title="Deutsch Schreiben-Trainer"></iframe>
     <iframe id="frame-hoeren" class="module-frame" data-src="modules/hoeren.html" title="Deutsch Hör- &amp; Aussprachetrainer"></iframe>
     <iframe id="frame-grammatik" class="module-frame" data-src="modules/grammatik.html" title="Deutsch Grammatik-Trainer"></iframe>
+    <iframe id="frame-kelime" class="module-frame" data-src="modules/kelime.html" title="Deutsch Wortschatz-Training"></iframe>
     <section class="lib-hub-screen" id="libraryHubScreen" aria-label="Kütüphaneler">
       <div class="lib-hub-inner" id="libraryHubContent"></div>
     </section>
@@ -1412,7 +1463,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       grammatik: "grammatik_trainer_api_key_v1"
     };
 
-    const VALID_MODULES = ["lesen", "schreiben", "hoeren", "grammatik"];
+    const VALID_MODULES = ["lesen", "schreiben", "hoeren", "grammatik", "kelime"];
 
     // Kişisel kullanım: ilk açılışta tüm modüller aynı anahtarla başlar (Lesen dahil)
     const KEY_CLEARED_FLAG = "deutsch_portal_key_cleared";
@@ -1451,6 +1502,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         descSchreiben: "Yazma görevleri ve yapay zekâ ile düzeltme",
         descHoeren: "Dinleme, telaffuz ve gölgeleme",
         descGrammatik: "Übung ve sınav modelinden gramer sınavı & hata analizi",
+        descKelime: "Kelime çalışması: kütüphanendeki kartları Anki mantığıyla tekrar et",
+        srsNew: "Yeni", srsLrn: "Öğreniliyor", srsDue: "Tekrar zamanı", srsOk: "Öğrenilen", kStatNew: "{n} yeni", kStatDue: "{n} tekrar", kStatNone: "Bugün için kart yok",
         lang: "Dil",
         settings: "Ayarlar",
         api: "🔑 API Ayarları",
@@ -1460,7 +1513,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeDark: "Koyu",
         themeSystem: "Sistem",
         guideTitle: "Kullanım Kılavuzu",
-        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Okuma metni üretir ve sorularla sınar.</p><ul><li>Bir konu kategorisi seç ya da kendi konunu yaz, günlük metni üret (kısa, orta, uzun)</li><li>Bilmediğin kelimeye dokun: anlamı, gramer analizi ve çekimleri gelir, Kelime Kutusu'na kaydedebilirsin</li><li>\"Soruları yenile\" ile aynı metin için yeni sorular al</li><li>Sınav simülasyonu: A4 sınav kâğıdı ve cevap anahtarı hazırlar, PDF olarak paylaşabilirsin</li><li>Metni Gemini sesiyle dinleyebilirsin</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Yazını yapay zekâ ile öğretmen gibi düzelttirirsin.</p><ul><li>Yazı sekmesi: yazı türünü seç, soru metnini ve kendi kriterini ekle, metnini yaz ya da fotoğrafını yükle</li><li>Analiz sekmesi: düzeltilmiş metin, hata haritası, puan tablosu ve yapı kontrolü</li><li>Küçük hatalar metinde doğrusuyla yazılır, dokununca açıklama çıkar. Çizili ifade yapı hatasıdır. Mavi üslup önerisi, turuncu mantık notudur</li><li>Redemittel sekmesi: hazır kalıplar</li><li>Analizi Kaydet ile kütüphaneye alabilirsin</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">Dinleme, telaffuz ve gölgeleme için 7 adımlı ders.</p><ul><li>Yapay zekâ ile ders oluştur ya da kendi sesini ekle</li><li>Adımlar: dinle, test, diktat, okuyarak dinle, orijinal metin PDF, telaffuz, son dinleme</li><li>Metindeki kelimeye dokununca sözlük kartı açılır</li><li>Dersi Kaydet ile kütüphaneye al. Kaydetmediğin ders, yeni ders oluşturunca silinir</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Gramer sınavı üretir ve çözümlerini analiz eder.</p><ul><li>Örnek sınav yükle, aynı yapıda yeni Grammatik sınavı üret</li><li>A4 sınav kâğıdını ve cevap anahtarını PDF olarak paylaş</li><li>Çözümlerini yaz ya da fotoğraf veya PDF yükle, hata analizini gör</li></ul></details><details><summary>📚 Kütüphane</summary><p class=\"g-lead\">Kaydettiklerin burada toplanır.</p><ul><li>Kelime Kutusu: kaydettiğin kelimeler, dokununca ayrıntı</li><li>Lesen, Hören, Schreiben ve Grammatik kayıtlarını yeniden aç</li><li>Hata haritası: Schreiben analizlerinden biriken hata dağılımı</li><li>Menüden API anahtarını, dili ve temayı ayarlayabilirsin</li></ul></details>",
+        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Okuma metni üretir ve sorularla sınar.</p><ul><li>Bir konu kategorisi seç ya da kendi konunu yaz, günlük metni üret (kısa, orta, uzun)</li><li>Bilmediğin kelimeye dokun: anlamı, gramer analizi ve çekimleri gelir, Kelime Kutusu'na kaydedebilirsin</li><li>\"Soruları yenile\" ile aynı metin için yeni sorular al</li><li>Sınav simülasyonu: A4 sınav kâğıdı ve cevap anahtarı hazırlar, PDF olarak paylaşabilirsin</li><li>Metni Gemini sesiyle dinleyebilirsin</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Yazını yapay zekâ ile öğretmen gibi düzelttirirsin.</p><ul><li>Yazı sekmesi: yazı türünü seç, soru metnini ve kendi kriterini ekle, metnini yaz ya da fotoğrafını yükle</li><li>Analiz sekmesi: düzeltilmiş metin, hata haritası, puan tablosu ve yapı kontrolü</li><li>Küçük hatalar metinde doğrusuyla yazılır, dokununca açıklama çıkar. Çizili ifade yapı hatasıdır. Mavi üslup önerisi, turuncu mantık notudur</li><li>Redemittel sekmesi: hazır kalıplar</li><li>Analizi Kaydet ile kütüphaneye alabilirsin</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">Dinleme, telaffuz ve gölgeleme için 7 adımlı ders.</p><ul><li>Yapay zekâ ile ders oluştur ya da kendi sesini ekle</li><li>Adımlar: dinle, test, diktat, okuyarak dinle, orijinal metin PDF, telaffuz, son dinleme</li><li>Metindeki kelimeye dokununca sözlük kartı açılır</li><li>Dersi Kaydet ile kütüphaneye al. Kaydetmediğin ders, yeni ders oluşturunca silinir</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Gramer sınavı üretir ve çözümlerini analiz eder.</p><ul><li>Örnek sınav yükle, aynı yapıda yeni Grammatik sınavı üret</li><li>A4 sınav kâğıdını ve cevap anahtarını PDF olarak paylaş</li><li>Çözümlerini yaz ya da fotoğraf veya PDF yükle, hata analizini gör</li></ul></details><details><summary>🗂️ Wortschatz</summary><p class=\"g-lead\">Kütüphanedeki kelimeleri Anki mantığıyla çalıştırır.</p><ul><li>Karta dokun: arka yüz açılır. Sonra Yeniden, Zor, İyi ya da Kolay seç</li><li>Tekrar aralıkları 1, 3, 6, 9, 12 ve 24 gündür</li><li>DE → TR ve TR → DE olarak iki yönde çalışabilirsin</li><li>Kartlar Yeni, Öğreniliyor, Tekrar zamanı ve Öğrenilen olarak gruplanır</li></ul></details><details><summary>📚 Kütüphane</summary><p class=\"g-lead\">Kaydettiklerin burada toplanır.</p><ul><li>Kelime Kutusu: kaydettiğin kelimeler, dokununca ayrıntı</li><li>Lesen, Hören, Schreiben ve Grammatik kayıtlarını yeniden aç</li><li>Hata haritası: Schreiben analizlerinden biriken hata dağılımı</li><li>Menüden API anahtarını, dili ve temayı ayarlayabilirsin</li></ul></details>",
         infoHtml: `<div><strong>Model Zincirleri &amp; Çalışma Yapısı</strong><ul><li><strong>Lesen:</strong> Flash (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) ve Lite zinciri; yerel <code>de-DE</code> + Gemini TTS seslendirme.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> ile OCR ve telc/DSH değerlendirme.</li><li><strong>Hören:</strong> Lite metin/soru zinciri + <code>gemini-3.8-flash-lite-tts</code> doğal Almanca seslendirme.</li></ul><div><strong>Veri &amp; Gizlilik:</strong> API anahtarınız ve kayıtlı kütüphaneleriniz yalnızca cihazınızın tarayıcı belleğinde (<code>localStorage</code>) saklanır.</div></div>`,
         apiTitle: "Ortak Gemini API Anahtarı",
         apiDesc: "Buraya girdiğiniz API anahtarı tüm modüllere (Lesen, Schreiben, Hören) otomatik uygulanır.",
@@ -1552,6 +1605,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         descSchreiben: "Schreibaufgaben mit KI-Korrektur",
         descHoeren: "Hören, Aussprache und Shadowing",
         descGrammatik: "Grammatikprüfungen aus Übungs- & Prüfungsmodellen",
+        descKelime: "Vokabeltraining: Wiederhole deine gespeicherten Wörter nach dem Anki-Prinzip",
+        srsNew: "Neu", srsLrn: "Lernphase", srsDue: "Fällig", srsOk: "Gelernt", kStatNew: "{n} neu", kStatDue: "{n} fällig", kStatNone: "Heute nichts fällig",
         lang: "Sprache",
         settings: "Einstellungen",
         api: "🔑 API-Einstellungen",
@@ -1561,7 +1616,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeDark: "Dunkel",
         themeSystem: "System",
         guideTitle: "Anleitung",
-        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Erstellt Lesetexte und prüft dich mit Fragen.</p><ul><li>Themenkategorie wählen oder eigenes Thema eingeben, Tagestext erzeugen (kurz, mittel, lang)</li><li>Unbekanntes Wort antippen: Bedeutung, Grammatikanalyse und Formen, Speichern im Wortschatzkasten</li><li>\"Fragen erneuern\" für neue Fragen zum selben Text</li><li>Prüfungssimulation: A4-Prüfungsblatt mit Lösungsschlüssel, als PDF teilen</li><li>Text mit Gemini-Stimme anhören</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Lass deinen Text von der KI wie von einer Lehrkraft korrigieren.</p><ul><li>Reiter Text: Textsorte wählen, Aufgabenstellung und eigene Kriterien ergänzen, Text schreiben oder fotografieren</li><li>Reiter Analyse: korrigierter Text, Fehlerkarte, Punktetabelle und Strukturprüfung</li><li>Kleine Fehler stehen korrigiert im Text, Antippen zeigt die Erklärung. Durchgestrichen ist ein Strukturfehler. Blau ist ein Stilvorschlag, Orange ein Logikhinweis</li><li>Reiter Redemittel: fertige Wendungen</li><li>Mit Speichern in die Bibliothek legen</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">Lektion mit 7 Schritten für Hören, Aussprache und Shadowing.</p><ul><li>Lektion per KI erstellen oder eigenes Audio hinzufügen</li><li>Schritte: hören, Test, Diktat, lesen und hören, Originaltext als PDF, Aussprache, Abschlusshören</li><li>Wort im Text antippen für die Wörterbuchkarte</li><li>Mit Lektion speichern in die Bibliothek legen. Nicht gespeicherte Lektionen werden bei einer neuen Lektion ersetzt</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Erstellt Grammatikprüfungen und analysiert deine Lösungen.</p><ul><li>Beispielprüfung hochladen, neue Prüfung im gleichen Aufbau erzeugen</li><li>A4-Prüfungsblatt und Lösungsschlüssel als PDF teilen</li><li>Lösungen eingeben oder als Foto/PDF hochladen und die Fehleranalyse ansehen</li></ul></details><details><summary>📚 Bibliothek</summary><p class=\"g-lead\">Hier findest du alles Gespeicherte.</p><ul><li>Wortschatzkasten: gespeicherte Wörter, Antippen für Details</li><li>Aufzeichnungen aus Lesen, Hören, Schreiben und Grammatik erneut öffnen</li><li>Fehlerkarte: Fehlerverteilung aus den Schreiben-Analysen</li><li>Im Menü: API-Schlüssel, Sprache und Design einstellen</li></ul></details>",
+        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Erstellt Lesetexte und prüft dich mit Fragen.</p><ul><li>Themenkategorie wählen oder eigenes Thema eingeben, Tagestext erzeugen (kurz, mittel, lang)</li><li>Unbekanntes Wort antippen: Bedeutung, Grammatikanalyse und Formen, Speichern im Wortschatzkasten</li><li>\"Fragen erneuern\" für neue Fragen zum selben Text</li><li>Prüfungssimulation: A4-Prüfungsblatt mit Lösungsschlüssel, als PDF teilen</li><li>Text mit Gemini-Stimme anhören</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Lass deinen Text von der KI wie von einer Lehrkraft korrigieren.</p><ul><li>Reiter Text: Textsorte wählen, Aufgabenstellung und eigene Kriterien ergänzen, Text schreiben oder fotografieren</li><li>Reiter Analyse: korrigierter Text, Fehlerkarte, Punktetabelle und Strukturprüfung</li><li>Kleine Fehler stehen korrigiert im Text, Antippen zeigt die Erklärung. Durchgestrichen ist ein Strukturfehler. Blau ist ein Stilvorschlag, Orange ein Logikhinweis</li><li>Reiter Redemittel: fertige Wendungen</li><li>Mit Speichern in die Bibliothek legen</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">Lektion mit 7 Schritten für Hören, Aussprache und Shadowing.</p><ul><li>Lektion per KI erstellen oder eigenes Audio hinzufügen</li><li>Schritte: hören, Test, Diktat, lesen und hören, Originaltext als PDF, Aussprache, Abschlusshören</li><li>Wort im Text antippen für die Wörterbuchkarte</li><li>Mit Lektion speichern in die Bibliothek legen. Nicht gespeicherte Lektionen werden bei einer neuen Lektion ersetzt</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Erstellt Grammatikprüfungen und analysiert deine Lösungen.</p><ul><li>Beispielprüfung hochladen, neue Prüfung im gleichen Aufbau erzeugen</li><li>A4-Prüfungsblatt und Lösungsschlüssel als PDF teilen</li><li>Lösungen eingeben oder als Foto/PDF hochladen und die Fehleranalyse ansehen</li></ul></details><details><summary>🗂️ Wortschatz</summary><p class=\"g-lead\">Übt die gespeicherten Wörter nach dem Anki-Prinzip.</p><ul><li>Karte antippen: die Rückseite erscheint. Dann Nochmal, Schwer, Gut oder Leicht wählen</li><li>Wiederholungsabstände: 1, 3, 6, 9, 12 und 24 Tage</li><li>Beide Richtungen möglich: DE → TR und TR → DE</li><li>Karten sind in Neu, Lernphase, Fällig und Gelernt gruppiert</li></ul></details><details><summary>📚 Bibliothek</summary><p class=\"g-lead\">Hier findest du alles Gespeicherte.</p><ul><li>Wortschatzkasten: gespeicherte Wörter, Antippen für Details</li><li>Aufzeichnungen aus Lesen, Hören, Schreiben und Grammatik erneut öffnen</li><li>Fehlerkarte: Fehlerverteilung aus den Schreiben-Analysen</li><li>Im Menü: API-Schlüssel, Sprache und Design einstellen</li></ul></details>",
         infoHtml: `<div><strong>Modellketten &amp; Aufbau</strong><ul><li><strong>Lesen:</strong> Flash- (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) &amp; Lite-Kette; <code>de-DE</code> + Gemini-TTS.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> für OCR &amp; telc/DSH-Bewertung.</li><li><strong>Hören:</strong> Lite-Kette + <code>gemini-3.8-flash-lite-tts</code> Sprachausgabe.</li></ul><div><strong>Speicherung:</strong> API-Schlüssel und gespeicherte Inhalte bleiben lokal in Ihrem Browser (<code>localStorage</code>).</div></div>`,
         apiTitle: "Gemeinsamer Gemini-API-Schlüssel",
         apiDesc: "Der hier eingegebene API-Schlüssel gilt automatisch für alle Module (Lesen, Schreiben, Hören).",
@@ -1642,6 +1697,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         descSchreiben: "Writing tasks with AI correction",
         descHoeren: "Listening, pronunciation and shadowing",
         descGrammatik: "Grammar exams from exercise & exam models & error analysis",
+        descKelime: "Vocabulary practice: review your saved words the Anki way",
+        srsNew: "New", srsLrn: "Learning", srsDue: "Due", srsOk: "Learned", kStatNew: "{n} new", kStatDue: "{n} due", kStatNone: "Nothing due today",
         lang: "Language",
         settings: "Settings",
         api: "🔑 API Settings",
@@ -1651,7 +1708,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeDark: "Dark",
         themeSystem: "System",
         guideTitle: "User guide",
-        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Creates reading texts and tests you with questions.</p><ul><li>Pick a topic category or type your own topic, generate the daily text (short, medium, long)</li><li>Tap an unknown word: meaning, grammar analysis and forms, save it to the Word Box</li><li>\"Refresh questions\" gives new questions for the same text</li><li>Exam simulation: an A4 exam sheet with answer key, share it as PDF</li><li>Listen to the text with the Gemini voice</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Get your writing corrected by AI like a teacher would.</p><ul><li>Writing tab: choose the text type, add the task and your own criteria, type your text or upload a photo</li><li>Analysis tab: corrected text, error map, score table and structure check</li><li>Small errors are fixed in the text, tap for the explanation. Crossed out means a structure error. Blue is a style tip, orange a logic note</li><li>Redemittel tab: ready-made phrases</li><li>Use Save to keep the analysis in the library</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">A 7-step lesson for listening, pronunciation and shadowing.</p><ul><li>Create a lesson with AI or add your own audio</li><li>Steps: listen, quiz, dictation, read and listen, original text PDF, pronunciation, final listen</li><li>Tap a word in the text for the dictionary card</li><li>Use Save lesson to keep it in the library. An unsaved lesson is replaced when you create a new one</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Creates grammar exams and analyzes your answers.</p><ul><li>Upload a sample exam and generate a new one in the same format</li><li>Share the A4 exam sheet and answer key as PDF</li><li>Type your answers or upload a photo/PDF and see the error analysis</li></ul></details><details><summary>📚 Library</summary><p class=\"g-lead\">Everything you saved is collected here.</p><ul><li>Word Box: saved words, tap for details</li><li>Reopen saved Lesen, Hören, Schreiben and Grammatik records</li><li>Error map: error distribution from your Schreiben analyses</li><li>In the menu: set API key, language and theme</li></ul></details>",
+        guideHtml: "<details open><summary>📖 Lesen</summary><p class=\"g-lead\">Creates reading texts and tests you with questions.</p><ul><li>Pick a topic category or type your own topic, generate the daily text (short, medium, long)</li><li>Tap an unknown word: meaning, grammar analysis and forms, save it to the Word Box</li><li>\"Refresh questions\" gives new questions for the same text</li><li>Exam simulation: an A4 exam sheet with answer key, share it as PDF</li><li>Listen to the text with the Gemini voice</li></ul></details><details><summary>✍️ Schreiben</summary><p class=\"g-lead\">Get your writing corrected by AI like a teacher would.</p><ul><li>Writing tab: choose the text type, add the task and your own criteria, type your text or upload a photo</li><li>Analysis tab: corrected text, error map, score table and structure check</li><li>Small errors are fixed in the text, tap for the explanation. Crossed out means a structure error. Blue is a style tip, orange a logic note</li><li>Redemittel tab: ready-made phrases</li><li>Use Save to keep the analysis in the library</li></ul></details><details><summary>🎧 Hören</summary><p class=\"g-lead\">A 7-step lesson for listening, pronunciation and shadowing.</p><ul><li>Create a lesson with AI or add your own audio</li><li>Steps: listen, quiz, dictation, read and listen, original text PDF, pronunciation, final listen</li><li>Tap a word in the text for the dictionary card</li><li>Use Save lesson to keep it in the library. An unsaved lesson is replaced when you create a new one</li></ul></details><details><summary>🧩 Grammatik</summary><p class=\"g-lead\">Creates grammar exams and analyzes your answers.</p><ul><li>Upload a sample exam and generate a new one in the same format</li><li>Share the A4 exam sheet and answer key as PDF</li><li>Type your answers or upload a photo/PDF and see the error analysis</li></ul></details><details><summary>🗂️ Wortschatz</summary><p class=\"g-lead\">Practices your saved words the Anki way.</p><ul><li>Tap the card to see the back, then pick Again, Hard, Good or Easy</li><li>Review intervals: 1, 3, 6, 9, 12 and 24 days</li><li>Study both ways: DE → TR and TR → DE</li><li>Cards are grouped as New, Learning, Due and Learned</li></ul></details><details><summary>📚 Library</summary><p class=\"g-lead\">Everything you saved is collected here.</p><ul><li>Word Box: saved words, tap for details</li><li>Reopen saved Lesen, Hören, Schreiben and Grammatik records</li><li>Error map: error distribution from your Schreiben analyses</li><li>In the menu: set API key, language and theme</li></ul></details>",
         infoHtml: `<div><strong>Model Chains &amp; Architecture</strong><ul><li><strong>Lesen:</strong> Flash (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) &amp; Lite chains; <code>de-DE</code> + Gemini TTS.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> for OCR &amp; telc/DSH grading.</li><li><strong>Hören:</strong> Lite chain + <code>gemini-3.8-flash-lite-tts</code> German audio.</li></ul><div><strong>Storage:</strong> Your API key and saved libraries stay locally in your browser (<code>localStorage</code>).</div></div>`,
         apiTitle: "Shared Gemini API Key",
         apiDesc: "The API key entered here applies automatically to all modules (Lesen, Schreiben, Hören).",
@@ -1748,6 +1805,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const k = el.getAttribute("data-i18n");
         if (I18N[currentLang][k]) el.textContent = I18N[currentLang][k];
       });
+      try { updateKelimeHomeStat(); } catch (e) {}
       document.getElementById("mLangLabel").textContent = t("lang");
       document.getElementById("mSettingsLabel").textContent = t("settings");
       document.getElementById("mApiItem").textContent = t("api");
@@ -1880,6 +1938,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
       document.querySelectorAll(".module-frame").forEach((f) => f.classList.remove("active"));
       stopOtherModules("");
+      try { updateKelimeHomeStat(); } catch (e) {}
       if (updateHash && window.location.hash) {
         history.pushState(null, "", window.location.pathname + window.location.search);
       }
@@ -2572,6 +2631,48 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       dtSpeak(clean, 1, hubApiKey, { onError: (m) => showToast("Gemini sesi alınamadı: " + m) });
     }
 
+    /* ---- Wortschatz (Kelime Çalışması) ortak yardımcılar ---- */
+    const SRS_KEY = "dt_srs_v1";
+    function srsLoad() {
+      const d = { cards: {}, set: { newLimit: 20, dir: "dt", topic: "all" }, day: { k: "", newDone: 0, extra: 0 } };
+      try {
+        const o = JSON.parse(localStorage.getItem(SRS_KEY) || "null");
+        if (o && typeof o === "object") {
+          if (o.cards && typeof o.cards === "object") d.cards = o.cards;
+          if (o.set && typeof o.set === "object") Object.assign(d.set, o.set);
+          if (o.day && typeof o.day === "object") Object.assign(d.day, o.day);
+        }
+      } catch (e) {}
+      return d;
+    }
+    function srsDayStart(off) { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setHours(4, 0, 0, 0); d.setDate(d.getDate() + (off || 0)); return d.getTime(); }
+    function srsGroup(rec, now) { if (!rec) return "new"; if (rec.due <= now) return "due"; if (rec.rl || rec.s <= 2) return "lrn"; return "ok"; }
+    function srsWordState(S, v, now) {
+      const src = v._key === LIB_HUB_KEYS.hoerenWords ? "h" : "l";
+      const recs = ["dt", "td"].map((d) => S.cards[`${d}:${src}:${v.id}`]).filter(Boolean);
+      if (!recs.length) return "new";
+      const gs = recs.map((r) => srsGroup(r, now));
+      return ["due", "lrn", "ok"].find((g) => gs.includes(g)) || "new";
+    }
+    function updateKelimeHomeStat() {
+      const el = document.getElementById("kelimeHomeStat");
+      if (!el) return;
+      try {
+        const S = srsLoad(), now = Date.now();
+        const words = getUnifiedVocabPool().map((v) => ({ v, id: `${v._key === LIB_HUB_KEYS.hoerenWords ? "h" : "l"}:${v.id}` }))
+          .filter((x) => (S.set.topic === "all" || hubTopicOf(x.v) === S.set.topic) && (S.set.dir !== "td" || String(x.v.turkishMeaning || "").trim()));
+        if (!words.length) { el.innerHTML = ""; return; }
+        const recs = words.map((x) => S.cards[`${S.set.dir}:${x.id}`]);
+        const due = recs.filter((r) => r && r.due <= now).length;
+        const dayKeyNow = String(srsDayStart(0));
+        const done = S.day.k === dayKeyNow ? (S.day.newDone || 0) : 0, extra = S.day.k === dayKeyNow ? (S.day.extra || 0) : 0;
+        const nw = Math.min(recs.filter((r) => !r).length, Math.max(0, (S.set.newLimit || 20) + extra - done));
+        el.innerHTML = (nw + due) === 0
+          ? `<span class="hc-pill zero">${escHtml(t("kStatNone"))}</span>`
+          : `${nw ? `<span class="hc-pill">${escHtml(t("kStatNew").replace("{n}", nw))}</span>` : ""}${due ? `<span class="hc-pill due">${escHtml(t("kStatDue").replace("{n}", due))}</span>` : ""}`;
+      } catch (e) { el.innerHTML = ""; }
+    }
+
     function getUnifiedVocabPool() {
       const lWords = readJsonArr(LIB_HUB_KEYS.lesenVocab).map((v) => ({
         ...v,
@@ -2682,7 +2783,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         hoerenExams: readJsonArr(LIB_HUB_KEYS.hoerenExams),
         grammatikExams: readJsonArr(LIB_HUB_KEYS.grammatikExams),
         grammatikModels: readJsonArr(LIB_HUB_KEYS.grammatikModels),
-        grammatikErrorArchive: readJsonArr(LIB_HUB_KEYS.grammatikErrorArchive)
+        grammatikErrorArchive: readJsonArr(LIB_HUB_KEYS.grammatikErrorArchive),
+        kelimeCalisma: (() => { try { const o = JSON.parse(localStorage.getItem(SRS_KEY) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } })()
       };
       const jsonStr = JSON.stringify(payload, null, 2);
       const fname = `Deutsch_Kutuphane_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
@@ -2723,17 +2825,25 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           const p = JSON.parse(String(reader.result || ""));
           if (!p || typeof p !== "object" || Array.isArray(p)) throw new Error("Geçersiz JSON kökü.");
           const entries = Object.entries(mapping).filter(([field]) => Object.prototype.hasOwnProperty.call(p, field));
-          if (!entries.length) throw new Error("İçe aktarılacak tanınan veri bulunamadı.");
+          const hasSrs = p.kelimeCalisma && typeof p.kelimeCalisma === "object" && !Array.isArray(p.kelimeCalisma) && p.kelimeCalisma.cards && typeof p.kelimeCalisma.cards === "object";
+          if (!entries.length && !hasSrs) throw new Error("İçe aktarılacak tanınan veri bulunamadı.");
           for (const [field] of entries) {
             if (!Array.isArray(p[field])) throw new Error(`${field} alanı dizi olmalı.`);
             if (p[field].length > 50000) throw new Error(`${field} alanı çok büyük.`);
           }
           for (const [, storageKey] of entries) backup.set(storageKey, localStorage.getItem(storageKey));
+          if (hasSrs) backup.set(SRS_KEY, localStorage.getItem(SRS_KEY));
           try {
             for (const [field, storageKey] of entries) {
               const value = JSON.stringify(p[field]);
               localStorage.setItem(storageKey, value);
               if (localStorage.getItem(storageKey) !== value) throw new Error("Kayıt doğrulanamadı.");
+            }
+            if (hasSrs) {
+              const sv = JSON.stringify(p.kelimeCalisma);
+              if (sv.length > 8 * 1024 * 1024) throw new Error("kelimeCalisma çok büyük.");
+              localStorage.setItem(SRS_KEY, sv);
+              if (localStorage.getItem(SRS_KEY) !== sv) throw new Error("Kayıt doğrulanamadı.");
             }
           } catch (writeErr) {
             for (const [storageKey, previous] of backup) {
@@ -2764,13 +2874,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
       // 1. Kelime Kutusu data
       const allWords = getUnifiedVocabPool();
+      { const SRS = srsLoad(), nowT = Date.now(); allWords.forEach((v) => { v._srs = srsWordState(SRS, v, nowT); }); }
       const vq = hubState.vocabSearch.trim().toLowerCase();
       const topicNames = hubTopicNames();
       if (hubState.vocabTopic !== "all" && hubState.vocabTopic !== GENERAL_TOPIC && !topicNames.includes(hubState.vocabTopic)) hubState.vocabTopic = "all";
       const topicCnt = (tn) => allWords.filter((v) => hubTopicOf(v) === tn).length;
       const TL = hubTopicLbl();
       const filteredWords = allWords.filter((v) => {
-        if (hubState.vocabFilter !== "all" && v.status !== hubState.vocabFilter) return false;
+        if (hubState.vocabFilter !== "all" && v._srs !== hubState.vocabFilter) return false;
         if (hubState.vocabTopic !== "all" && hubTopicOf(v) !== hubState.vocabTopic) return false;
         if (!vq) return true;
         return `${v.word || ""} ${v.turkishMeaning || ""} ${v.germanExplanation || ""} ${v.contextSentence || ""} ${v._source || ""}`
@@ -2860,8 +2971,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
               <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
                   <button type="button" class="lib-btn-sec ${hubState.vocabFilter === "all" ? "active-filter" : ""}" data-vf="all">${escHtml(t("filterAll"))} (${allWords.length})</button>
-                  <button type="button" class="lib-btn-sec ${hubState.vocabFilter === "learning" ? "active-filter" : ""}" data-vf="learning">${escHtml(t("filterLearning"))}</button>
-                  <button type="button" class="lib-btn-sec ${hubState.vocabFilter === "review" ? "active-filter" : ""}" data-vf="review">${escHtml(t("filterReview"))}</button>
+                  ${["new", "lrn", "due", "ok"].map((g) => `<button type="button" class="lib-btn-sec ${hubState.vocabFilter === g ? "active-filter" : ""}" data-vf="${g}">${escHtml(t("srs" + g[0].toUpperCase() + g.slice(1)))} (${allWords.filter((w) => w._srs === g).length})</button>`).join("")}
                 </div>
                 <button type="button" class="lib-btn-sec" id="hubToggleHideBtn">${escHtml(hubState.vocabHideMeanings ? t("showMeanings") : t("hideMeanings"))}</button>
               </div>
@@ -2880,6 +2990,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
                       ${hubState.vocabHideMeanings
                         ? `<div class="vc-mean" style="font-style:italic;color:#94a3b8;">${escHtml(t("meaningHidden"))}</div>`
                         : `<div class="vc-mean">${escHtml(v.turkishMeaning || "")}</div>`}
+                      <span class="vc-srs s-${v._srs}">${escHtml(t("srs" + v._srs[0].toUpperCase() + v._srs.slice(1)))}</span>
                     </div>
                     <button type="button" class="vc-say" data-say-word="${escHtml(v.word || "")}" aria-label="${escHtml(t("listenBtn"))}">&#128266;</button>
                     <span class="vc-chev">&#9662;</span>

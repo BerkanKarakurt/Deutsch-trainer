@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
+function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
+function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
+apply();
+window.addEventListener("message",function(e){var d=e&&e.data;if(d&&d.type==="dt-theme"&&(e.source===window.parent||window.parent===window))apply()});
+if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",apply)}catch(e){}}
+window.__dtApplyTheme=apply;})();</script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Deutsch Kelime Çalışması</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f8fafc;--card:#ffffff;--soft:#f1f5f9;--ink:#0f172a;--ink2:#334155;--mute:#64748b;--line:#e2e8f0;
+    --acc:#4f46e5;--acc-soft:#eef2ff;--acc-line:#c7d2fe;
+    --new:#2563eb;--new-soft:#eff6ff;--new-line:#bfdbfe;
+    --lrn:#d97706;--lrn-soft:#fffbeb;--lrn-line:#fde68a;
+    --due:#e11d48;--due-soft:#fff1f2;--due-line:#fecdd3;
+    --ok:#16a34a;--ok-soft:#f0fdf4;--ok-line:#bbf7d0;
+    --shadow:0 1px 2px rgba(15,23,42,.05),0 6px 18px rgba(15,23,42,.06);
+  }
+  html.dt-dark{
+    color-scheme:dark;
+    --bg:#0f1117;--card:#171a23;--soft:#1b1f2b;--ink:#e7e9f0;--ink2:#cbd1e0;--mute:#9aa3b5;--line:#232838;
+    --acc:#8b8cff;--acc-soft:rgba(139,140,255,.14);--acc-line:rgba(139,140,255,.34);
+    --new:#7aa7ff;--new-soft:rgba(96,142,255,.13);--new-line:rgba(96,142,255,.34);
+    --lrn:#f0b44c;--lrn-soft:rgba(240,180,76,.12);--lrn-line:rgba(240,180,76,.32);
+    --due:#fb7a8e;--due-soft:rgba(251,122,142,.12);--due-line:rgba(251,122,142,.32);
+    --ok:#5fd68a;--ok-soft:rgba(95,214,138,.12);--ok-line:rgba(95,214,138,.32);
+    --shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14.5px;line-height:1.5}
+  button{font-family:inherit;cursor:pointer}
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+  h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.01em}
+  .sub{margin:3px 0 0;color:var(--mute);font-size:13px;font-weight:500}
+  .row{display:flex;align-items:center;gap:10px}
+  .grow{flex:1;min-width:0}
+
+  .seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--mute);font-weight:800;font-size:13px;padding:9px 6px;border-radius:11px}
+  .seg button.on{background:var(--card);color:var(--acc);box-shadow:var(--shadow)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+  .lbl{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+  .pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink2)}
+  .pill.new{background:var(--new-soft);border-color:var(--new-line);color:var(--new)}
+  .pill.lrn{background:var(--lrn-soft);border-color:var(--lrn-line);color:var(--lrn)}
+  .pill.due{background:var(--due-soft);border-color:var(--due-line);color:var(--due)}
+  .pill.ok{background:var(--ok-soft);border-color:var(--ok-line);color:var(--ok)}
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:14px 16px;font-size:15px;font-weight:800;background:var(--acc);color:#fff}
+  html.dt-dark .btn{color:#0f1117}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.ghost{background:var(--card);color:var(--acc);border:1px solid var(--acc-line)}
+  html.dt-dark .btn.ghost{color:var(--acc)}
+  .btn.sm{width:auto;display:inline-block;padding:9px 14px;font-size:13px;border-radius:12px}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .tile{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 13px;box-shadow:var(--shadow);color:var(--ink)}
+  .tile:disabled{opacity:.5;cursor:default}
+  .tile .t{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13.5px}
+  .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .tile .n{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:3px 0 1px}
+  .tile .d{font-size:11.5px;color:var(--mute);font-weight:500;line-height:1.35}
+  .c-new .dot{background:var(--new)} .c-lrn .dot{background:var(--lrn)} .c-due .dot{background:var(--due)} .c-ok .dot{background:var(--ok)}
+  .c-new .n{color:var(--new)} .c-lrn .n{color:var(--lrn)} .c-due .n{color:var(--due)} .c-ok .n{color:var(--ok)}
+
+  .field{display:flex;align-items:center;gap:8px;margin-top:14px}
+  select{flex:1;min-width:0;appearance:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;font-weight:700;font-size:13px}
+  .iconbtn{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:12px;width:42px;height:42px;font-size:17px;flex-shrink:0}
+  .note{margin-top:12px;font-size:12px;color:var(--mute);font-weight:500}
+  .empty{text-align:center;padding:40px 18px;color:var(--mute)}
+  .empty .big{font-size:42px;margin-bottom:8px}
+  .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+
+  /* Çalışma ekranı */
+  .study{max-width:560px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+  .bar{display:flex;align-items:center;gap:8px;min-height:42px}
+  .bar .iconbtn{width:40px;height:40px;border-radius:12px;font-size:16px}
+  .bar .iconbtn:disabled{opacity:.35;cursor:default}
+  .cnt{display:flex;gap:14px;font-weight:800;font-size:15px;margin-left:4px}
+  .cnt span{opacity:.55;padding-bottom:1px;border-bottom:2px solid transparent}
+  .cnt span.cur{opacity:1;border-bottom-color:currentColor}
+  .cnt .a{color:var(--new)} .cnt .b{color:var(--lrn)} .cnt .c{color:var(--due)}
+  .modechip{font-size:11px;font-weight:800;color:var(--mute);border:1px solid var(--line);background:var(--soft);padding:4px 9px;border-radius:999px}
+  .prog{height:5px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 12px;border:1px solid var(--line)}
+  .prog i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .25s ease}
+  .kcard{position:relative;flex:1;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .kcard.out{transform:rotateY(90deg);transition:transform .12s ease-in}
+  .kcard.enter{animation:kin .14s ease-out}
+  @keyframes kin{from{transform:rotateY(-90deg)}to{transform:rotateY(0)}}
+  @media (prefers-reduced-motion:reduce){.kcard.out{transform:none;transition:none}.kcard.enter{animation:none}}
+  .ktop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+  .side{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .say{border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--acc);width:40px;height:40px;border-radius:12px;font-size:17px}
+  .kbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 22px 24px;text-align:center}
+  .kword{font-weight:800;letter-spacing:-.015em;line-height:1.2;overflow-wrap:anywhere}
+  .kfull{margin-top:10px;font-size:12px;color:var(--mute);font-weight:500;overflow-wrap:anywhere}
+  .kgram{margin-top:16px;font-size:13.5px;font-weight:700;color:var(--ink2);overflow-wrap:anywhere}
+  .kexpl{margin-top:8px;font-size:13px;color:var(--mute);font-weight:500;overflow-wrap:anywhere}
+  .kctx{margin-top:14px;font-size:13.5px;color:var(--ink2);font-style:italic;padding:10px 12px;background:var(--soft);border-radius:12px;border:1px solid var(--line);overflow-wrap:anywhere}
+  .khint{padding:0 0 16px;text-align:center;font-size:12px;color:var(--mute);font-weight:600}
+  .answers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .ans{border-radius:16px;border:1px solid var(--line);padding:9px 2px 10px;min-height:60px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;color:var(--ink)}
+  .ans small{font-size:11.5px;font-weight:700;opacity:.85}
+  .ans span{font-size:14px}
+  .ans.again{background:var(--due-soft);border-color:var(--due-line);color:var(--due)}
+  .ans.hard{background:var(--lrn-soft);border-color:var(--lrn-line);color:var(--lrn)}
+  .ans.good{background:var(--ok-soft);border-color:var(--ok-line);color:var(--ok)}
+  .ans.easy{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
+  .showbtn{margin-top:12px;min-height:60px;font-size:15px}
+
+  .center{max-width:560px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px}
+  .center .em{font-size:52px}
+  .center h2{margin:10px 0 4px;font-size:21px;font-weight:800}
+  .center p{margin:0 0 16px;color:var(--mute);font-weight:500}
+  .center .btn{max-width:320px;margin-top:8px}
+  .big-t{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--lrn)}
+
+  .sheet-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+  .sheet{width:100%;max-width:560px;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));border:1px solid var(--line);max-height:88vh;overflow:auto}
+  .sheet h3{margin:0 0 12px;font-size:17px;font-weight:800}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .setrow:first-of-type{border-top:0}
+  .setrow b{font-size:14px} .setrow small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+  .step{display:flex;align-items:center;gap:8px}
+  .step button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:18px;font-weight:800}
+  .step output{min-width:32px;text-align:center;font-weight:800;font-size:15px}
+  .sw{width:46px;height:28px;border-radius:99px;border:1px solid var(--line);background:var(--soft);position:relative;flex-shrink:0;padding:0}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mute);transition:transform .15s ease,background .15s ease}
+  .sw.on{background:var(--acc-soft);border-color:var(--acc-line)}
+  .sw.on::after{transform:translateX(18px);background:var(--acc)}
+  .btn.danger{color:var(--due);border-color:var(--due-line);background:var(--due-soft)}
+  .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:12px;font-size:12.5px;font-weight:700;z-index:60;max-width:88vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+  /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
+  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
+  const dtTtsMem = new Map();
+  const dtTtsPending = new Map();
+  function dtTtsDb() {
+    return new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open("dt_tts_cache_v1", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("a");
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    });
+  }
+  async function dtTtsIdbGet(k) {
+    try {
+      const db = await dtTtsDb();
+      return await new Promise((res) => {
+        const g = db.transaction("a", "readonly").objectStore("a").get(k);
+        g.onsuccess = () => res(g.result && g.result.blob ? g.result.blob : null);
+        g.onerror = () => res(null);
+      });
+    } catch { return null; }
+  }
+  async function dtTtsIdbPut(k, blob) {
+    try {
+      const db = await dtTtsDb();
+      const tx = db.transaction("a", "readwrite");
+      const st = tx.objectStore("a");
+      st.put({ blob, t: Date.now() }, k);
+      const all = st.getAll(), keys = st.getAllKeys();
+      tx.oncomplete = null;
+      all.onsuccess = () => {
+        keys.onsuccess = () => {
+          if (keys.result.length <= 250) return;
+          const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0 })).sort((a, b) => a.t - b.t);
+          try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, keys.result.length - 200).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+        };
+      };
+    } catch {}
+  }
+  function dtPcmToWav(bytes, rate) {
+    const len = bytes.length, buf = new ArrayBuffer(44 + len), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + len, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, "data"); v.setUint32(40, len, true);
+    new Uint8Array(buf, 44).set(bytes);
+    return new Blob([buf], { type: "audio/wav" });
+  }
+  function dtB64ToBytes(b64) {
+    const bin = atob(b64), a = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return a;
+  }
+  /* tek parça: { bytes(PCM), rate, mime, model } */
+  async function dtTtsFetchPiece(clean, key, onReason) {
+    const errors = [];
+    const attempts = clean.length < 14 ? [clean, "Sage deutlich auf Deutsch: " + clean] : [clean];
+    for (const model of DT_TTS_MODELS) {
+      for (const txt of attempts) {
+        const ctl = new AbortController();
+        const to = setTimeout(() => ctl.abort(), 28000);
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: "POST", signal: ctl.signal,
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: txt }] }],
+              generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Aoede" } } } }
+            })
+          });
+          clearTimeout(to);
+          if (!res.ok) {
+            let detail = "";
+            try { const j = await res.json(); detail = String((j && j.error && j.error.message) || "").slice(0, 90); } catch {}
+            errors.push(`${model} HTTP ${res.status}${detail ? " – " + detail : ""}`);
+            if (res.status === 429 || res.status === 404 || res.status === 403 || res.status === 400) break;
+            continue;
+          }
+          const json = await res.json();
+          const part = (json?.candidates?.[0]?.content?.parts || []).find(x => x.inlineData && x.inlineData.data);
+          if (!part) { errors.push(`${model} ses döndürmedi`); continue; }
+          const mime = part.inlineData.mimeType || "audio/pcm";
+          const m = mime.match(/rate=(\d+)/i);
+          let bytes = dtB64ToBytes(part.inlineData.data), rate = m ? parseInt(m[1], 10) : 24000, outMime = mime;
+          /* Gemini 3.8 TTS tek seferlik yanıtta başlıklı WAV döndürür: başlığı ayıkla, ham PCM'e indir */
+          if (bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+            const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            rate = dv.getUint32(24, true) || rate;
+            let off = 12, dataStart = 44, dataLen = bytes.length - 44;
+            while (off + 8 <= bytes.length) {
+              const id = String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+              const sz = dv.getUint32(off + 4, true);
+              if (id === "data") { dataStart = off + 8; dataLen = Math.min(sz, bytes.length - dataStart); break; }
+              off += 8 + sz + (sz % 2);
+            }
+            bytes = bytes.subarray(dataStart, dataStart + dataLen);
+            outMime = "audio/pcm";
+          }
+          return { bytes, rate, mime: outMime, model };
+        } catch (e) {
+          clearTimeout(to);
+          errors.push(`${model}: ${e && e.name === "AbortError" ? "zaman aşımı" : (e.message || e)}`);
+        }
+      }
+    }
+    if (onReason) onReason(errors.join(" | "));
+    return null;
+  }
+  function dtTtsSplit(text, maxLen) {
+    const out = []; let cur = "";
+    String(text).split(/\n+/).map(s => s.trim()).filter(Boolean).forEach(para => {
+      para.split(/(?<=[.!?])\s+/).forEach(s => {
+        if (cur && cur.length + s.length + 1 > maxLen) { out.push(cur); cur = ""; }
+        cur += (cur ? " " : "") + s;
+      });
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  /* Ana giriş: metin -> blob URL (WAV). Uzun metin parçalanır, kısa metin kalıcı önbelleğe alınır. */
+  async function dtGeminiTts(text, getKey, opts) {
+    opts = opts || {};
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) throw new Error("Boş metin");
+    if (dtTtsMem.has(clean)) return dtTtsMem.get(clean);
+    if (dtTtsPending.has(clean)) return dtTtsPending.get(clean);
+    const key = getKey();
+    if (!key) throw new Error("API anahtarı yok");
+    const persist = clean.length <= 90;
+    const p = (async () => {
+      if (persist) {
+        const b = await dtTtsIdbGet(clean);
+        if (b) { const u = URL.createObjectURL(b); dtTtsMem.set(clean, u); return u; }
+      }
+      const chunks = clean.length > 700 ? dtTtsSplit(clean, 650) : [clean];
+      const parts = []; let rate = 24000, reason = "", mimeOther = null;
+      let cumChars = 0, cumBytes = 0;
+      const totalChars = Math.max(1, chunks.reduce((a, c) => a + c.length, 0));
+      for (let i = 0; i < chunks.length; i++) {
+        if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
+        let piece = null;
+        for (let a = 0; a < 2 && !piece; a++) {
+          piece = await dtTtsFetchPiece(chunks[i], key, (r) => { reason = r; });
+          if (!piece && a === 0) await new Promise(r => setTimeout(r, 1200));
+        }
+        if (!piece) { throw new Error(reason || "Ses üretilemedi"); }
+        if (!/pcm|L16/i.test(piece.mime)) { mimeOther = new Blob([piece.bytes], { type: piece.mime }); }
+        rate = piece.rate; parts.push(piece.bytes);
+        if (opts.marksOut) {
+          cumChars += chunks[i].length;
+          cumBytes += piece.bytes.length + (i < chunks.length - 1 ? Math.round(rate * 0.3) * 2 : 0);
+          opts.marksOut.push({ f: cumChars / totalChars, s: cumBytes / (rate * 2) });
+        }
+      }
+      let blob;
+      if (mimeOther && parts.length === 1) blob = mimeOther;
+      else {
+        const gap = new Uint8Array(Math.round(rate * 0.3) * 2);
+        let total = 0; parts.forEach((x, i) => { total += x.length + (i < parts.length - 1 ? gap.length : 0); });
+        const all = new Uint8Array(total); let off = 0;
+        parts.forEach((x, i) => { all.set(x, off); off += x.length; if (i < parts.length - 1) { all.set(gap, off); off += gap.length; } });
+        blob = dtPcmToWav(all, rate);
+      }
+      if (persist) dtTtsIdbPut(clean, blob);
+      const url = URL.createObjectURL(blob);
+      dtTtsMem.set(clean, url);
+      return url;
+    })();
+    dtTtsPending.set(clean, p);
+    try { return await p; } finally { dtTtsPending.delete(clean); }
+  }
+  /* ===== /v37 TTS çekirdeği ===== */
+
+  /* ---- Gemini-only konuşma oynatıcı (yerel/tarayıcı sesi YOK) ---- */
+  let dtAudioEl = null, dtSpeakTok = 0, dtUnlocked = false;
+  function dtSilentUrl() {
+    const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  function dtGetAudio() { if (!dtAudioEl) dtAudioEl = new Audio(); return dtAudioEl; }
+  function dtUnlockAudio() {
+    if (dtUnlocked) return;
+    try {
+      const a = dtGetAudio(); a.src = dtSilentUrl();
+      const p = a.play();
+      dtUnlocked = true;
+      if (p && p.catch) p.catch(() => { dtUnlocked = false; });
+    } catch { dtUnlocked = false; }
+  }
+  function dtStopSpeech() { dtSpeakTok++; try { if (dtAudioEl) dtAudioEl.pause(); } catch {} }
+  /* hooks: { alive(), onStart(), onEnd(ok), onError(msg) } */
+  async function dtSpeak(text, rate, getKey, hooks) {
+    hooks = hooks || {};
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) { if (hooks.onEnd) hooks.onEnd(true); return; }
+    const tok = ++dtSpeakTok;
+    dtUnlockAudio(); /* kullanıcı dokunuşu anında sesi aç (WebView otomatik oynatma kuralı) */
+    const alive = () => tok === dtSpeakTok && (!hooks.alive || hooks.alive());
+    if (!getKey()) { if (hooks.onError) hooks.onError("API anahtarı yok (menü → API Ayarları)"); if (hooks.onEnd) hooks.onEnd(false); return; }
+    if (hooks.onStart) hooks.onStart();
+    try {
+      const url = await dtGeminiTts(clean, getKey);
+      if (!alive()) return;
+      const a = dtGetAudio();
+      try { a.pause(); } catch {}
+      a.onended = null; a.onerror = null;
+      a.src = url;
+      a.playbackRate = Math.max(0.5, Math.min(2, Number(rate) || 1));
+      a.onended = () => { if (alive() && hooks.onEnd) hooks.onEnd(true); };
+      a.onerror = () => { if (alive()) { if (hooks.onError) hooks.onError("Ses dosyası oynatılamadı"); if (hooks.onEnd) hooks.onEnd(false); } };
+      await a.play();
+    } catch (e) {
+      if (alive()) {
+        const m = String((e && e.message) || e || "bilinmeyen hata");
+        if (hooks.onError) hooks.onError(/NotAllowed/i.test(m) ? "Telefon sesi çalmaya izin vermedi, tekrar dokun" : m.slice(0, 160));
+        if (hooks.onEnd) hooks.onEnd(false);
+      }
+    }
+  }
+/* ===== Kelime Çalışması: Anki mantığı, 1-3-6-9-12-24 gün basamakları ===== */
+const SRS_KEY = "dt_srs_v1";
+const IV = [1, 3, 6, 9, 12, 24];
+const SRC = [["l", "lesen_trainer_v5_vocab"], ["h", "hoeren_library_words_v1"]];
+const KEY_NAMES = ["deutsch_portal_global_api_key", "lesen_trainer_v5_api_key", "deutsch_trainer_gemini_key_v5", "schreiben_gemini_api_key", "grammatik_trainer_api_key_v1"];
+
+const T = {
+  tr: {
+    title: "Kelime Çalışması", sub: "Kütüphanendeki kelimeleri Anki mantığıyla tekrar et",
+    today: "Bugünün çalışması", start: "Çalışmaya Başla", nothingToday: "Bugün için kart kalmadı 🎉",
+    extra: "Ekstra yeni kart (+10)", groups: "Gruplara göre çalış",
+    gNew: "Yeni", gLrn: "Öğreniliyor", gDue: "Tekrar zamanı", gOk: "Öğrenilen",
+    dNew: "Hiç çalışılmamış", dLrn: "1 · 3 · 6 gün basamağı", dDue: "Vakti gelen kartlar", dOk: "9 · 12 · 24 gün basamağı",
+    topic: "Konu", all: "Tümü", settings: "Ayarlar", total: "{n} kelime kartı", skipTd: "{n} kartın Türkçe anlamı yok, bu modda atlanır.",
+    emptyT: "Çalışılacak kelime yok", emptyD: "Lesen veya Hören'de bir kelimeye dokunup kaydet. Kaydettiğin kelimeler burada kart olarak çıkar.",
+    flip: "Çevirmek için dokun", show: "Cevabı Göster", sideDe: "Almanca", sideTr: "Türkçe", full: "Tam kayıt",
+    again: "Yeniden", hard: "Zor", good: "İyi", easy: "Kolay", undo: "Geri al", back: "Çık", listen: "Dinle",
+    cNew: "Yeni", cLrn: "Öğreniliyor", cDue: "Tekrar",
+    doneT: "Bugünlük bu kadar 🎉", doneS: "{n} kart çalıştın · {p}% bildin", home: "Ana ekrana dön",
+    waitT: "Bekleyen kartlar", waitS: "{n} kart kısa süre sonra tekrar gelecek", waitNow: "Şimdi göster", finish: "Bitir",
+    limit: "Günlük yeni kart", limitD: "Her gün çalışmaya eklenecek yeni kart sayısı", auto: "Almanca otomatik seslensin", autoD: "Almanca taraf göründüğünde Gemini sesiyle okunur",
+    reset: "Çalışma verisini sıfırla", resetD: "Tüm kartlar yeniden \"Yeni\" olur. Kelimeler silinmez.", sure: "Emin misin? Tekrar dokun", close: "Kapat", resetDone: "Çalışma verisi sıfırlandı.",
+    unitMin: "dk", unitDay: "g", ttsErr: "Ses alınamadı: "
+  },
+  de: {
+    title: "Vokabeltraining", sub: "Wiederhole deine gespeicherten Wörter nach dem Anki-Prinzip",
+    today: "Heutiges Training", start: "Training starten", nothingToday: "Heute ist nichts mehr fällig 🎉",
+    extra: "Extra neue Karten (+10)", groups: "Nach Gruppen lernen",
+    gNew: "Neu", gLrn: "Lernphase", gDue: "Fällig", gOk: "Gelernt",
+    dNew: "Noch nie geübt", dLrn: "Stufen 1 · 3 · 6 Tage", dDue: "Karten, die dran sind", dOk: "Stufen 9 · 12 · 24 Tage",
+    topic: "Thema", all: "Alle", settings: "Einstellungen", total: "{n} Wortkarten", skipTd: "{n} Karten haben keine türkische Bedeutung und werden in diesem Modus übersprungen.",
+    emptyT: "Keine Wörter zum Üben", emptyD: "Tippe in Lesen oder Hören auf ein Wort und speichere es. Gespeicherte Wörter erscheinen hier als Karten.",
+    flip: "Zum Umdrehen tippen", show: "Antwort zeigen", sideDe: "Deutsch", sideTr: "Türkisch", full: "Vollständiger Eintrag",
+    again: "Nochmal", hard: "Schwer", good: "Gut", easy: "Leicht", undo: "Rückgängig", back: "Zurück", listen: "Anhören",
+    cNew: "Neu", cLrn: "Lernphase", cDue: "Fällig",
+    doneT: "Für heute geschafft 🎉", doneS: "{n} Karten geübt · {p}% gewusst", home: "Zur Startseite",
+    waitT: "Wartende Karten", waitS: "{n} Karten kommen gleich wieder", waitNow: "Jetzt zeigen", finish: "Beenden",
+    limit: "Neue Karten pro Tag", limitD: "So viele neue Karten kommen täglich dazu", auto: "Deutsch automatisch vorlesen", autoD: "Sobald die deutsche Seite sichtbar ist, liest Gemini sie vor",
+    reset: "Lerndaten zurücksetzen", resetD: "Alle Karten werden wieder \"Neu\". Wörter bleiben erhalten.", sure: "Sicher? Nochmal tippen", close: "Schließen", resetDone: "Lerndaten zurückgesetzt.",
+    unitMin: "Min", unitDay: "T", ttsErr: "Audio nicht verfügbar: "
+  },
+  en: {
+    title: "Vocabulary Practice", sub: "Review your saved words the Anki way",
+    today: "Today's session", start: "Start", nothingToday: "Nothing left for today 🎉",
+    extra: "Extra new cards (+10)", groups: "Study by group",
+    gNew: "New", gLrn: "Learning", gDue: "Due", gOk: "Learned",
+    dNew: "Never studied", dLrn: "1 · 3 · 6 day steps", dDue: "Cards that are due", dOk: "9 · 12 · 24 day steps",
+    topic: "Topic", all: "All", settings: "Settings", total: "{n} word cards", skipTd: "{n} cards have no Turkish meaning and are skipped in this mode.",
+    emptyT: "No words to practice", emptyD: "Tap a word in Lesen or Hören and save it. Saved words show up here as cards.",
+    flip: "Tap to flip", show: "Show answer", sideDe: "German", sideTr: "Turkish", full: "Full entry",
+    again: "Again", hard: "Hard", good: "Good", easy: "Easy", undo: "Undo", back: "Back", listen: "Listen",
+    cNew: "New", cLrn: "Learning", cDue: "Due",
+    doneT: "That's it for today 🎉", doneS: "{n} cards studied · {p}% known", home: "Back to start",
+    waitT: "Waiting cards", waitS: "{n} cards will come back shortly", waitNow: "Show now", finish: "Finish",
+    limit: "New cards per day", limitD: "How many new cards are added every day", auto: "Read German aloud automatically", autoD: "Gemini reads the German side when it appears",
+    reset: "Reset study data", resetD: "All cards become \"New\" again. Words are kept.", sure: "Sure? Tap again", close: "Close", resetDone: "Study data reset.",
+    unitMin: "min", unitDay: "d", ttsErr: "Audio unavailable: "
+  }
+};
+let LANG = "tr";
+try { const l = localStorage.getItem("deutsch_portal_lang"); if (T[l]) LANG = l; } catch (e) {}
+const tx = (k, o) => { let s = (T[LANG] && T[LANG][k]) || T.tr[k] || k; if (o) for (const p in o) s = s.replace("{" + p + "}", o[p]); return s; };
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---- Depolama ---- */
+function readArr(k) { try { const a = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function defState() { return { cards: {}, set: { newLimit: 20, auto: false, dir: "dt", topic: "all" }, day: { k: "", newDone: 0, extra: 0 } }; }
+function loadState() {
+  const d = defState();
+  try {
+    const o = JSON.parse(localStorage.getItem(SRS_KEY) || "null");
+    if (o && typeof o === "object") {
+      if (o.cards && typeof o.cards === "object") d.cards = o.cards;
+      if (o.set && typeof o.set === "object") Object.assign(d.set, o.set);
+      if (o.day && typeof o.day === "object") Object.assign(d.day, o.day);
+    }
+  } catch (e) {}
+  return d;
+}
+let S = loadState();
+function saveState() { try { localStorage.setItem(SRS_KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---- Zaman: yeni gün saat 04:00'te başlar ---- */
+function dayStart(off) { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setHours(4, 0, 0, 0); d.setDate(d.getDate() + (off || 0)); return d.getTime(); }
+function dayKey() { return String(dayStart(0)); }
+function ensureDay() { if (S.day.k !== dayKey()) S.day = { k: dayKey(), newDone: 0, extra: 0 }; }
+
+/* ---- Kelime havuzu ---- */
+function shortWord(w) {
+  let s = String(w || "").replace(/\[[^\]]*\]/g, " ");
+  let prev; do { prev = s; s = s.replace(/\([^()]*\)/g, " "); } while (s !== prev);
+  s = s.replace(/\(.*$/, "").replace(/,\s*[-–¨][^,]*/g, "");
+  s = s.split(/\s\/\s|;/)[0].replace(/\s+/g, " ").replace(/[,\s]+$/, "").trim();
+  return s || String(w || "").trim();
+}
+function getPool() {
+  const out = [];
+  SRC.forEach(([src, key]) => readArr(key).forEach((v) => {
+    if (!v || !v.id || !v.word) return;
+    out.push({ id: src + ":" + v.id, word: String(v.word), tr: String(v.turkishMeaning || ""), gram: String(v.grammarInfo || ""), expl: String(v.germanExplanation || ""), ctx: String(v.contextSentence || ""), topic: (v.topic && v.topic !== "Genel") ? String(v.topic) : "Genel" });
+  }));
+  return out;
+}
+const ck = (c) => S.set.dir + ":" + c.id;
+function cardsFor() {
+  let p = getPool();
+  if (S.set.topic !== "all") p = p.filter((c) => c.topic === S.set.topic);
+  if (S.set.dir === "td") p = p.filter((c) => c.tr.trim());
+  return p;
+}
+function topicsOf() {
+  const set = new Set(getPool().map((c) => c.topic));
+  const arr = [...set].filter((x) => x !== "Genel").sort((a, b) => a.localeCompare(b, "tr"));
+  return set.has("Genel") ? ["Genel", ...arr] : arr;
+}
+function groupOf(rec, now) {
+  if (!rec) return "new";
+  if (rec.due <= now) return "due";
+  if (rec.rl || rec.s <= 2) return "lrn";
+  return "ok";
+}
+
+/* ---- Zamanlama ---- */
+function nextRec(rec, r, now) {
+  const nr = Object.assign({ s: 0, n: 0, l: 0, rl: 0 }, rec || {});
+  nr.t = now; nr.n = (nr.n || 0) + 1;
+  const isNew = !rec;
+  if (r === "again") { nr.s = 0; nr.rl = 1; nr.l = rec ? (rec.l || 0) + 1 : 0; nr.due = now + 10 * 60000; return nr; }
+  if (isNew || nr.rl) {
+    if (r === "hard") { nr.rl = 1; nr.due = now + 10 * 60000; return nr; }
+    nr.rl = 0; nr.s = r === "easy" ? 1 : 0; nr.due = dayStart(IV[nr.s]); return nr;
+  }
+  if (r === "good") nr.s = Math.min(rec.s + 1, IV.length - 1);
+  else if (r === "easy") nr.s = Math.min(rec.s + 2, IV.length - 1);
+  else nr.s = rec.s;
+  nr.due = dayStart(IV[nr.s]);
+  return nr;
+}
+function ivLabel(rec, r) {
+  const nr = nextRec(rec, r, Date.now());
+  if (nr.rl) return "10" + tx("unitMin");
+  const d = Math.max(1, Math.round((nr.due - dayStart(0)) / 86400000));
+  return d + tx("unitDay");
+}
+
+/* ---- Oturum ---- */
+let view = "home", session = null, flipped = false, sheet = false, resetArm = false, waitTimer = null, spokenTok = "", toastTimer = null;
+
+function planParts() {
+  ensureDay();
+  const now = Date.now(), cards = cardsFor();
+  const due = cards.filter((c) => groupOf(S.cards[ck(c)], now) === "due").sort((a, b) => S.cards[ck(a)].due - S.cards[ck(b)].due);
+  const rem = Math.max(0, S.set.newLimit + (S.day.extra || 0) - (S.day.newDone || 0));
+  const nw = cards.filter((c) => !S.cards[ck(c)]).slice(0, rem);
+  return { due, nw, avail: cards.filter((c) => !S.cards[ck(c)]).length };
+}
+function groupCards(g) {
+  const now = Date.now();
+  let l = cardsFor().filter((c) => groupOf(S.cards[ck(c)], now) === g);
+  if (g === "new") return l;
+  return l.sort((a, b) => S.cards[ck(a)].due - S.cards[ck(b)].due);
+}
+function startSession(kind) {
+  let q;
+  if (kind === "plan") { const p = planParts(); q = [...p.due, ...p.nw]; }
+  else { q = groupCards(kind); if (kind === "new") q = q.slice(0, 50); }
+  if (!q.length) return;
+  session = { kind, queue: q, pending: [], total: q.length, answered: 0, good: 0, hist: [], cur: null };
+  flipped = false; spokenTok = "";
+  advance();
+}
+function advance() {
+  const now = Date.now();
+  const ready = session.pending.filter((p) => p.due <= now);
+  if (ready.length) {
+    session.pending = session.pending.filter((p) => p.due > now);
+    ready.sort((a, b) => a.due - b.due);
+    session.queue.unshift(...ready.map((p) => p.card));
+  }
+  session.cur = session.queue.shift() || null;
+  flipped = false;
+  if (session.cur) view = "study";
+  else if (session.pending.length) view = "wait";
+  else view = "done";
+  render();
+}
+function answer(r) {
+  if (!session || !session.cur || !flipped) return;
+  const c = session.cur, k = ck(c), prev = S.cards[k] ? Object.assign({}, S.cards[k]) : null, now = Date.now();
+  const nr = nextRec(prev, r, now);
+  session.hist.push({ c, k, prev, wasNew: !prev, r });
+  if (session.hist.length > 20) session.hist.shift();
+  if (!prev) { ensureDay(); S.day.newDone = (S.day.newDone || 0) + 1; }
+  S.cards[k] = nr; saveState();
+  session.answered++; if (r !== "again") session.good++;
+  if (nr.rl) session.pending.push({ card: c, due: nr.due });
+  advance();
+}
+function undo() {
+  if (!session || !session.hist.length) return;
+  const h = session.hist.pop();
+  if (h.prev) S.cards[h.k] = h.prev; else delete S.cards[h.k];
+  if (h.wasNew) { ensureDay(); S.day.newDone = Math.max(0, (S.day.newDone || 0) - 1); }
+  saveState();
+  session.pending = session.pending.filter((p) => ck(p.card) !== h.k);
+  if (session.cur && ck(session.cur) !== h.k) session.queue.unshift(session.cur);
+  session.queue = session.queue.filter((c) => ck(c) !== h.k);
+  session.cur = h.c;
+  session.answered = Math.max(0, session.answered - 1); if (h.r !== "again") session.good = Math.max(0, session.good - 1);
+  flipped = false; view = "study"; spokenTok = ""; render();
+}
+function leave() { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } stopSay(); session = null; view = "home"; flipped = false; render(); }
+
+/* ---- Ses ---- */
+function getKey() { for (const k of KEY_NAMES) { try { const v = (localStorage.getItem(k) || "").trim(); if (v) return v; } catch (e) {} } return ""; }
+function stopSay() { try { dtStopSpeech(); } catch (e) {} }
+function say(c) {
+  if (!c) return;
+  dtSpeak(shortWord(c.word), 1, getKey, { onError: (m) => toast(tx("ttsErr") + m) });
+}
+function toast(m) {
+  let t = document.getElementById("toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; document.body.appendChild(t); }
+  t.textContent = m; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
+}
+
+/* ---- Görünüm ---- */
+const root = document.getElementById("app");
+function sizeFor(s) { const n = s.length; return n <= 12 ? 38 : n <= 24 ? 30 : n <= 44 ? 24 : 20; }
+
+function renderHome() {
+  const pool = getPool();
+  if (!pool.length) {
+    root.innerHTML = `<div class="wrap"><h1>${esc(tx("title"))}</h1><p class="sub">${esc(tx("sub"))}</p>
+      <div class="empty"><div class="big">🗂️</div><b>${esc(tx("emptyT"))}</b>${esc(tx("emptyD"))}</div></div>`;
+    return;
+  }
+  const p = planParts(), now = Date.now(), cards = cardsFor();
+  const g = { new: 0, lrn: 0, due: 0, ok: 0 };
+  cards.forEach((c) => { g[groupOf(S.cards[ck(c)], now)]++; });
+  const total = p.due.length + p.nw.length;
+  const skipped = S.set.dir === "td" ? getPool().filter((c) => (S.set.topic === "all" || c.topic === S.set.topic) && !c.tr.trim()).length : 0;
+  const tile = (cls, key, name, desc, n) => `<button type="button" class="tile c-${cls}" data-grp="${key}" ${n ? "" : "disabled"}><div class="t"><span class="dot"></span>${esc(name)}</div><div class="n">${n}</div><div class="d">${esc(desc)}</div></button>`;
+  const topics = topicsOf();
+  root.innerHTML = `<div class="wrap">
+    <div class="row"><div class="grow"><h1>${esc(tx("title"))}</h1><p class="sub">${esc(tx("sub"))}</p></div></div>
+    <div class="seg" style="margin-top:16px" role="tablist">
+      <button type="button" data-dir="dt" class="${S.set.dir === "dt" ? "on" : ""}">DE → TR</button>
+      <button type="button" data-dir="td" class="${S.set.dir === "td" ? "on" : ""}">TR → DE</button>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="lbl">${esc(tx("today"))}</div>
+      ${total ? `<div class="pills"><span class="pill new">${esc(tx("gNew"))} ${p.nw.length}</span><span class="pill due">${esc(tx("gDue"))} ${p.due.length}</span></div>
+        <button type="button" class="btn" id="goPlan">${esc(tx("start"))} · ${total}</button>`
+      : `<div style="font-weight:800;font-size:16px;margin:10px 0 12px">${esc(tx("nothingToday"))}</div>
+        ${p.avail ? `<button type="button" class="btn ghost" id="goExtra">${esc(tx("extra"))}</button>` : ""}`}
+    </div>
+    <div class="lbl" style="margin-top:20px">${esc(tx("groups"))}</div>
+    <div class="grid">
+      ${tile("new", "new", tx("gNew"), tx("dNew"), g.new)}
+      ${tile("lrn", "lrn", tx("gLrn"), tx("dLrn"), g.lrn)}
+      ${tile("due", "due", tx("gDue"), tx("dDue"), g.due)}
+      ${tile("ok", "ok", tx("gOk"), tx("dOk"), g.ok)}
+    </div>
+    <div class="field">
+      <select id="topicSel" aria-label="${esc(tx("topic"))}">
+        <option value="all">${esc(tx("topic"))}: ${esc(tx("all"))}</option>
+        ${topics.map((t) => `<option value="${esc(t)}" ${S.set.topic === t ? "selected" : ""}>${esc(t)}</option>`).join("")}
+      </select>
+      <button type="button" class="iconbtn" id="openSet" aria-label="${esc(tx("settings"))}">⚙</button>
+    </div>
+    <div class="note">${esc(tx("total", { n: cards.length }))}${skipped ? "<br>" + esc(tx("skipTd", { n: skipped })) : ""}</div>
+    ${sheet ? renderSheet() : ""}
+  </div>`;
+}
+function renderSheet() {
+  return `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="${esc(tx("settings"))}">
+    <h3>${esc(tx("settings"))}</h3>
+    <div class="setrow"><div><b>${esc(tx("limit"))}</b><small>${esc(tx("limitD"))}</small></div>
+      <div class="step"><button type="button" id="limMinus" aria-label="-">−</button><output>${S.set.newLimit}</output><button type="button" id="limPlus" aria-label="+">+</button></div></div>
+    <div class="setrow"><div><b>${esc(tx("auto"))}</b><small>${esc(tx("autoD"))}</small></div>
+      <button type="button" class="sw ${S.set.auto ? "on" : ""}" id="autoSw" aria-pressed="${S.set.auto}"></button></div>
+    <div class="setrow"><div><b>${esc(tx("reset"))}</b><small>${esc(tx("resetD"))}</small></div>
+      <button type="button" class="btn sm ghost danger" id="resetBtn">${esc(resetArm ? tx("sure") : tx("reset"))}</button></div>
+    <button type="button" class="btn ghost" id="closeSet" style="margin-top:8px">${esc(tx("close"))}</button>
+  </div></div>`;
+}
+function counters() {
+  const a = { n: 0, l: 0, r: 0 }, now = Date.now();
+  const add = (c) => { const rec = S.cards[ck(c)]; if (!rec) a.n++; else if (rec.rl || rec.s <= 2) a.l++; else a.r++; };
+  session.queue.forEach(add); session.pending.forEach((p) => add(p.card)); if (session.cur) add(session.cur);
+  const cur = session.cur ? (!S.cards[ck(session.cur)] ? "n" : (S.cards[ck(session.cur)].rl || S.cards[ck(session.cur)].s <= 2) ? "l" : "r") : "";
+  return { a, cur };
+}
+function renderStudy() {
+  const c = session.cur, rec = S.cards[ck(c)] || null, dt = S.set.dir === "dt";
+  const { a, cur } = counters();
+  const remaining = session.queue.length + session.pending.length + 1;
+  const pct = Math.max(0, Math.min(100, Math.round(((session.total - remaining) / session.total) * 100)));
+  const short = shortWord(c.word);
+  const deVisible = dt ? !flipped : flipped;
+  let top, body;
+  if (!flipped) {
+    const txt = dt ? short : c.tr;
+    top = `<span class="side">${esc(dt ? tx("sideDe") : tx("sideTr"))}</span>${dt ? `<button type="button" class="say" id="sayBtn" aria-label="${esc(tx("listen"))}">🔊</button>` : `<span></span>`}`;
+    body = `<div class="kword" style="font-size:${sizeFor(txt)}px">${esc(txt)}</div>`;
+  } else if (dt) {
+    top = `<span class="side">${esc(tx("sideTr"))}</span><button type="button" class="say" id="sayBtn" aria-label="${esc(tx("listen"))}">🔊</button>`;
+    body = `<div class="kword" style="font-size:${sizeFor(c.tr)}px">${esc(c.tr || "—")}</div>
+      ${c.gram ? `<div class="kgram">${esc(c.gram)}</div>` : ""}${c.expl ? `<div class="kexpl">${esc(c.expl)}</div>` : ""}
+      ${c.ctx ? `<div class="kctx">„${esc(c.ctx)}“</div>` : ""}
+      ${short !== c.word.trim() ? `<div class="kfull"><b>${esc(tx("full"))}:</b> ${esc(c.word)}</div>` : ""}`;
+  } else {
+    top = `<span class="side">${esc(tx("sideDe"))}</span><button type="button" class="say" id="sayBtn" aria-label="${esc(tx("listen"))}">🔊</button>`;
+    body = `<div class="kword" style="font-size:${sizeFor(short)}px">${esc(short)}</div>
+      ${short !== c.word.trim() ? `<div class="kfull"><b>${esc(tx("full"))}:</b> ${esc(c.word)}</div>` : ""}
+      ${c.gram ? `<div class="kgram">${esc(c.gram)}</div>` : ""}${c.expl ? `<div class="kexpl">${esc(c.expl)}</div>` : ""}
+      ${c.ctx ? `<div class="kctx">„${esc(c.ctx)}“</div>` : ""}`;
+  }
+  const btns = ["again", "hard", "good", "easy"].map((r) => `<button type="button" class="ans ${r}" data-rate="${r}"><small>${esc(ivLabel(rec, r))}</small><span>${esc(tx(r))}</span></button>`).join("");
+  root.innerHTML = `<div class="study">
+    <div class="bar">
+      <button type="button" class="iconbtn" id="leaveBtn" aria-label="${esc(tx("back"))}">←</button>
+      <div class="cnt"><span class="a ${cur === "n" ? "cur" : ""}">${a.n}</span><span class="b ${cur === "l" ? "cur" : ""}">${a.l}</span><span class="c ${cur === "r" ? "cur" : ""}">${a.r}</span></div>
+      <div class="grow"></div>
+      <span class="modechip">${dt ? "DE → TR" : "TR → DE"}</span>
+      <button type="button" class="iconbtn" id="undoBtn" aria-label="${esc(tx("undo"))}" ${session.hist.length ? "" : "disabled"}>↶</button>
+    </div>
+    <div class="prog"><i style="width:${pct}%"></i></div>
+    <div class="kcard ${session._anim ? "enter" : ""}" id="kcard">
+      <div class="ktop">${top}</div>
+      <div class="kbody">${body}</div>
+      ${flipped ? "" : `<div class="khint">${esc(tx("flip"))}</div>`}
+    </div>
+    ${flipped ? `<div class="answers">${btns}</div>` : `<button type="button" class="btn showbtn" id="showBtn">${esc(tx("show"))}</button>`}
+  </div>`;
+  session._anim = false;
+  const tok = ck(c) + (deVisible ? ":de" : ":x") + (flipped ? "b" : "f");
+  if (S.set.auto && deVisible && spokenTok !== tok) { spokenTok = tok; say(c); }
+}
+function renderWait() {
+  const next = Math.min(...session.pending.map((p) => p.due));
+  const left = Math.max(0, Math.ceil((next - Date.now()) / 1000));
+  root.innerHTML = `<div class="center"><div class="em">⏳</div><h2>${esc(tx("waitT"))}</h2>
+    <p>${esc(tx("waitS", { n: session.pending.length }))}</p>
+    <div class="big-t" id="waitClock">${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</div>
+    <button type="button" class="btn" id="waitNow">${esc(tx("waitNow"))}</button>
+    <button type="button" class="btn ghost" id="waitEnd">${esc(tx("finish"))}</button></div>`;
+  if (waitTimer) clearInterval(waitTimer);
+  waitTimer = setInterval(() => {
+    if (!session || view !== "wait") { clearInterval(waitTimer); waitTimer = null; return; }
+    const nx = Math.min(...session.pending.map((p) => p.due)), l = Math.ceil((nx - Date.now()) / 1000);
+    if (l <= 0) { clearInterval(waitTimer); waitTimer = null; advance(); return; }
+    const el = document.getElementById("waitClock"); if (el) el.textContent = Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0");
+  }, 1000);
+}
+function renderDone() {
+  const n = session.answered, p = n ? Math.round((session.good / n) * 100) : 0;
+  const more = planParts().avail > 0;
+  root.innerHTML = `<div class="center"><div class="em">🎯</div><h2>${esc(tx("doneT"))}</h2>
+    <p>${esc(tx("doneS", { n, p }))}</p>
+    ${more ? `<button type="button" class="btn ghost" id="doneExtra">${esc(tx("extra"))}</button>` : ""}
+    <button type="button" class="btn" id="doneHome">${esc(tx("home"))}</button></div>`;
+}
+function render() {
+  if (view !== "wait" && waitTimer) { clearInterval(waitTimer); waitTimer = null; }
+  if (view === "home" || !session) { view = "home"; renderHome(); }
+  else if (view === "study" && session.cur) renderStudy();
+  else if (view === "wait") renderWait();
+  else renderDone();
+}
+
+/* ---- Olaylar ---- */
+function flip() {
+  if (view !== "study" || flipped) return;
+  const el = document.getElementById("kcard");
+  const go = () => { flipped = true; session._anim = true; render(); };
+  if (el && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { el.classList.add("out"); setTimeout(go, 120); } else go();
+}
+function extraNew() { ensureDay(); S.day.extra = (S.day.extra || 0) + 10; saveState(); if (session) { session = null; } view = "home"; startSession("plan"); if (!session) render(); }
+root.addEventListener("click", (e) => {
+  const t = e.target.closest("button, #kcard, .sheet-bg");
+  if (!t) return;
+  if (t.id === "sheetBg") { if (e.target === t) { sheet = false; resetArm = false; render(); } return; }
+  if (t.dataset.dir) { S.set.dir = t.dataset.dir; saveState(); render(); return; }
+  if (t.dataset.grp) { startSession(t.dataset.grp); return; }
+  if (t.dataset.rate) { answer(t.dataset.rate); return; }
+  switch (t.id) {
+    case "goPlan": startSession("plan"); break;
+    case "goExtra": case "doneExtra": extraNew(); break;
+    case "openSet": sheet = true; render(); break;
+    case "closeSet": sheet = false; resetArm = false; render(); break;
+    case "limMinus": S.set.newLimit = Math.max(5, S.set.newLimit - 5); saveState(); render(); break;
+    case "limPlus": S.set.newLimit = Math.min(100, S.set.newLimit + 5); saveState(); render(); break;
+    case "autoSw": S.set.auto = !S.set.auto; saveState(); render(); break;
+    case "resetBtn":
+      if (!resetArm) { resetArm = true; render(); }
+      else { S.cards = {}; S.day = { k: "", newDone: 0, extra: 0 }; saveState(); resetArm = false; sheet = false; render(); toast(tx("resetDone")); }
+      break;
+    case "leaveBtn": leave(); break;
+    case "undoBtn": undo(); break;
+    case "showBtn": flip(); break;
+    case "sayBtn": say(session && session.cur); break;
+    case "kcard": flip(); break;
+    case "waitNow": if (session) { session.queue.unshift(...session.pending.sort((a, b) => a.due - b.due).map((p) => p.card)); session.pending = []; advance(); } break;
+    case "waitEnd": case "doneHome": leave(); break;
+  }
+});
+root.addEventListener("change", (e) => { if (e.target.id === "topicSel") { S.set.topic = e.target.value; saveState(); render(); } });
+document.addEventListener("keydown", (e) => {
+  if (view !== "study") return;
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
+  else if (flipped && "1234".includes(e.key) && e.key) answer(["again", "hard", "good", "easy"][+e.key - 1]);
+});
+window.addEventListener("message", (ev) => {
+  const d = ev && ev.data; if (!d || typeof d !== "object") return;
+  if (d.type === "deutsch-lang" && T[d.lang]) { LANG = d.lang; try { localStorage.setItem("deutsch_portal_lang", d.lang); } catch (e) {} render(); }
+  else if (d.type === "deutsch-stop") stopSay();
+  else if (d.type === "portal-sync-storage" && view === "home") { S = loadState(); render(); }
+});
+window.addEventListener("storage", (ev) => { if (ev.key === "deutsch_portal_lang" && T[ev.newValue]) { LANG = ev.newValue; render(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopSay(); else if (view === "home") { S = loadState(); render(); } });
+render();
+
+</script>
+</body>
+</html>

@@ -2441,7 +2441,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   /* =========================================================================
      TAB 1: GÜNLÜK OKUMA MODU (GENERATE BUTTON AT BOTTOM OF SETUP CARD)
      ========================================================================= */
-  async function generateDailyReading({ isRandom = false, deepen = false, regenerate = false } = {}) {
+  async function generateDailyReading({ isRandom = false, deepen = false, regenerate = false, category = "" } = {}) {
     stopGermanSpeech(true);
     state.isGeneratingDaily = true;
     state.dailyResult = null;
@@ -2457,9 +2457,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       themeInstruction = `Vertiefe das Thema "${state.dailyPassage.title}" (${state.dailyPassage.topic}) aus einer neuen, differenzierteren Perspektive mit konkreten Beispielen, ohne den alten Text zu wiederholen.`;
     } else if (regenerate && state.dailyPassage) {
       themeInstruction = `Schreibe einen völlig NEUEN, eigenständigen Sachtext zum selben Themenbereich "${state.dailyPassage.topic}", aber mit anderem Blickwinkel, neuen Beispielen und neuen Fragen (nicht den vorigen Text "${state.dailyPassage.title}" wiederholen).`;
-    } else if (isRandom || !state.dailyTopic.trim()) {
-      const useCat = (!isRandom && state.dailyCategory)
-        ? TOPIC_CATEGORIES.find(c => c.id === state.dailyCategory)
+    } else if (category || isRandom || !state.dailyTopic.trim()) {
+      const useCat = category
+        ? TOPIC_CATEGORIES.find(c => c.id === category)
         : TOPIC_CATEGORIES[Math.floor(Math.random() * TOPIC_CATEGORIES.length)];
       if (useCat) {
         const ex = useCat.subs.slice().sort(() => Math.random() - 0.5).slice(0, 3).join("; ");
@@ -2772,9 +2772,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     });
     root.querySelectorAll("[data-cat-chip]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-cat-chip");
-        state.dailyCategory = state.dailyCategory === id ? "" : id;
-        renderApp();
+        if (state.isGeneratingDaily) return;
+        generateDailyReading({ category: btn.getAttribute("data-cat-chip") });
       });
     });
     root.querySelectorAll("[data-daily-len]").forEach(btn => {
@@ -2783,7 +2782,14 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         renderApp();
       });
     });
-    document.getElementById("dailyGenerateBtn")?.addEventListener("click", () => generateDailyReading({ isRandom: false }));
+    document.getElementById("dailyGenerateBtn")?.addEventListener("click", () => {
+      if (!state.dailyTopic.trim()) {
+        showToast("Önce bir konu yaz. Konu yazmadan üretmek için aşağıdaki konu başlıklarından birine veya Rastgele Üret'e bas.", 4200, "info");
+        document.getElementById("dailyTopicInput")?.focus();
+        return;
+      }
+      generateDailyReading({ isRandom: false });
+    });
     document.getElementById("dailyRandomBtn")?.addEventListener("click", () => generateDailyReading({ isRandom: true }));
     document.getElementById("dailyBottomRegenBtn")?.addEventListener("click", () => generateDailyReading({ regenerate: true }));
     document.getElementById("deepenDailyBtn")?.addEventListener("click", () => regenerateDailyQuestions());
