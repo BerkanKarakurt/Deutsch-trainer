@@ -2454,16 +2454,11 @@ html.dt-dark [style^="color:#312e81"],html.dt-dark [style*=";color:#312e81"],htm
   async function savePdf(bytes, name) {
     const C = getCap();
     if (C) {
-      try {
-        const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
-        const w = await FS.writeFile({ path: name, data: toBase64(bytes), directory: "CACHE" });
-        await SH.share({ title: name, text: name, url: w.uri, dialogTitle: "PDF" });
-        return "shared";
-      } catch (e) {
-        const m = String((e && e.message) || e || "");
-        if (/cancel/i.test(m)) return "cancelled";
-        /* eklenti yoksa aşağıda tarayıcı yoluna düş */
-      }
+      const r = await dtNativeSave(name, new Blob([bytes], { type: "application/pdf" }));
+      if (r === "native") return "shared";
+      if (r === "cancel") return "cancelled";
+      if (r === "documents") return "documents";
+      if (r === "error") throw new Error("Kaydedilemedi: " + (window.__dtSaveErr || "bilinmeyen hata"));
     }
     const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -2521,22 +2516,41 @@ function diversityBlock(mod, opts) {
 }
 
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
-async function smartSaveFile(filename, blob) {
-  /* Android uygulaması: dosyayı geçici klasöre yaz, paylaş menüsünden Kaydet / Drive / Dosyalar seç */
+window.__dtSaveErr = "";
+async function dtNativeSave(filename, blob) {
+  const cands = [];
+  try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
+  try { if (window.parent && window.parent !== window && window.parent.Capacitor) cands.push(window.parent.Capacitor); } catch (e) {}
+  let C = null;
+  for (const c of cands) { try { if (typeof c.isNativePlatform === "function" && c.isNativePlatform()) { C = c; break; } } catch (e) {} }
+  if (!C) return null;
+  const safe = String(filename || "dosya").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss").replace(/ı/g, "i").replace(/İ/g, "I").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ğ/g, "g").replace(/Ğ/g, "G").replace(/ç/g, "c").replace(/Ç/g, "C").replace(/[^\w.\-]+/g, "_").replace(/_+/g, "_").slice(0, 80) || "dosya";
+  let err = "";
   try {
-    let C = window.Capacitor; if (!C) { try { C = window.parent && window.parent.Capacitor; } catch {} }
-    if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform()) {
-      const buf = new Uint8Array(await blob.arrayBuffer());
-      let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-      const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
-      const w = await FS.writeFile({ path: filename, data: btoa(bin), directory: "CACHE" });
-      await SH.share({ title: filename, text: filename, url: w.uri, dialogTitle: filename });
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const b64 = btoa(bin);
+    const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+    try {
+      const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
+      await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
       return "native";
+    } catch (e) {
+      const m = String((e && e.message) || e || "");
+      if (/cancel/i.test(m)) return "cancel";
+      err = "Paylaş: " + m;
     }
-  } catch (e) {
-    const m = String((e && e.message) || e || "");
-    if (/cancel/i.test(m)) return "cancel";
-  }
+    try {
+      await FS.writeFile({ path: "DeutschTrainer/" + safe, data: b64, directory: "DOCUMENTS", recursive: true });
+      window.__dtSavedPath = "Belgeler/DeutschTrainer/" + safe;
+      return "documents";
+    } catch (e2) { err += " | Belgeler: " + String((e2 && e2.message) || e2 || ""); }
+  } catch (e3) { err += " | " + String((e3 && e3.message) || e3 || ""); }
+  window.__dtSaveErr = err.slice(0, 200);
+  return "error";
+}
+async function smartSaveFile(filename, blob) {
+  { const nr = await dtNativeSave(filename, blob); if (nr && !(nr === "error" && /json|text/.test(blob.type || ""))) return nr; }
   try {
     if (navigator.canShare && typeof File !== "undefined") {
       const f = new File([blob], filename, { type: blob.type || "application/octet-stream" });
@@ -2852,9 +2866,12 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
     try {
       const value = JSON.stringify(state);
       localStorage.setItem(STORAGE_KEY, value);
-      return localStorage.getItem(STORAGE_KEY) === value;
+      const ok = localStorage.getItem(STORAGE_KEY) === value;
+      if (!ok) warnWriteFail("doğrulanamadı");
+      return ok;
     } catch (err) {
       console.error("Hören oturumu kaydedilemedi:", err);
+      warnWriteFail(String(err && err.name || err));
       return false;
     }
   }
@@ -3986,6 +4003,44 @@ ${transcript.slice(0, 9000)}`;
     `;
   }
 
+  async function addOneQuestion(lesson) {
+    const btn = document.getElementById("addQuestionBtn");
+    if (!getApiKey()) { showToast("Soru eklemek için API anahtarı gerekli (menü → Ayarlar).", 4000, "warn"); return; }
+    if (btn) { btn.disabled = true; btn.textContent = "Hazırlanıyor..."; }
+    const oldPrompts = (lesson.questions || []).map(q => "- " + q.prompt).join("\n");
+    const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes genau 1 NEUE Verständnisfrage als JSON.
+Die Frage muss eine andere Textstelle bzw. ein anderes Detail abfragen als diese bisherigen Fragen:
+${oldPrompts}
+
+Antworte NUR mit gültigem JSON: {"questions":[{"prompt":"konkrete Detailfrage auf Deutsch","options":["4 thematisch nahe Antworten"],"correct":[Index],"multi":false,"points":1}]}
+
+Text:
+${String(lesson.transcript || "").slice(0, 9000)}`;
+    try {
+      const res = await callGeminiTextWithFallback([{ text: prompt }], { generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
+        .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+      const parsed = JSON.parse(raw);
+      const q = (Array.isArray(parsed.questions) ? parsed.questions : []).find(q => q && q.prompt && Array.isArray(q.options) && q.options.length >= 3);
+      if (!q) throw new Error("Yeni soru üretilemedi.");
+      lesson.questions = lesson.questions || [];
+      lesson.questions.push({
+        id: `aq_${Date.now()}`,
+        points: q.multi ? 2 : (Number(q.points) === 2 ? 2 : 1),
+        multi: Boolean(q.multi || (Array.isArray(q.correct) && q.correct.length > 1)),
+        prompt: String(q.prompt),
+        options: q.options.map(String),
+        correct: Array.isArray(q.correct) && q.correct.length ? q.correct.map(n => Number(n) || 0) : [0]
+      });
+      saveState();
+      showToast("1 soru eklendi.", 2000, "info");
+      renderAll();
+    } catch (err) {
+      showToast("Soru eklenemedi: " + String(err.message || err).slice(0, 140), 5000, "err");
+      if (btn) { btn.disabled = false; btn.innerHTML = "&#65291; Soru Ekle"; }
+    }
+  }
+
   async function regenerateQuestions(lesson) {
     const btn = document.getElementById("regenQuestionsBtn");
     if (!getApiKey()) { showToast("Soruları yenilemek için API anahtarı gerekli (menü → Ayarlar).", 4000, "warn"); return; }
@@ -4030,7 +4085,9 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
   const LIB_LESSONS_KEY = "hoeren_library_lessons_v1";
   const LIB_WORDS_KEY = "hoeren_library_words_v1";
   function readLib(key) { try { const v = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
-  function writeLib(key, arr) { try { localStorage.setItem(key, JSON.stringify(arr)); } catch {} }
+    let __wfAt = 0;
+  function warnWriteFail(why) { const n = Date.now(); if (n - __wfAt < 4000) return; __wfAt = n; try { showToast("⚠ Kayıt telefona yazılamadı" + (why ? " (" + why + ")" : "") + ". Veri kaybolabilir: JSON yedeği al.", 8000, "err"); } catch {} }
+  function writeLib(key, arr) { try { const v = JSON.stringify(arr); localStorage.setItem(key, v); if (localStorage.getItem(key) !== v) warnWriteFail("doğrulanamadı"); } catch (e) { warnWriteFail(String(e && e.name || e)); } }
 
   function audioSourceLabel(lesson) {
     const job = lessonAudioJobs.get(lesson.id);
@@ -4078,7 +4135,10 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
     const per = maxPts / correct.length;
     const good = sel.filter(i => correct.includes(i)).length;
     const bad = sel.filter(i => !correct.includes(i)).length;
-    return Math.max(0, Math.min(maxPts, Math.round((good - bad) * per * 100) / 100));
+    /* Her doğru şık puan getirir; yanlış şık doğru puanları silmez. Sadece tüm doğrular + fazladan yanlış seçilirse tam puan verilmez. */
+    let pts = good * per;
+    if (bad > 0 && good === correct.length) pts = maxPts - per * bad;
+    return Math.max(0, Math.min(maxPts, Math.round(pts * 100) / 100));
   }
   function fmtPts(n) { return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace(".", ","); }
 
@@ -4141,10 +4201,12 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
     ` : "");
 
     container.insertAdjacentHTML("beforeend", `
-      <div style="display:flex;justify-content:flex-end;margin-top:4px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;margin-bottom:12px;">
+        <button type="button" id="addQuestionBtn" class="btn btn-sm">&#65291; Soru Ekle</button>
         <button type="button" id="regenQuestionsBtn" class="btn btn-sm">&#8635; Soruları Yenile</button>
       </div>`);
     document.getElementById("regenQuestionsBtn")?.addEventListener("click", () => regenerateQuestions(lesson));
+    document.getElementById("addQuestionBtn")?.addEventListener("click", () => addOneQuestion(lesson));
 
     container.querySelectorAll(".opt-list input").forEach(inp => {
       inp.addEventListener("change", () => {
@@ -4429,8 +4491,13 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
         ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
       </div>
     `;
-    document.getElementById("downloadPdfBtn")?.addEventListener("click", () => {
-      exportLessonPdf(lesson, safeFileName);
+    document.getElementById("downloadPdfBtn")?.addEventListener("click", async () => {
+      try {
+        const r = await exportLessonPdf(lesson, safeFileName);
+        if (r === "native") showToast("PDF hazır: açılan menüden Kaydet / Drive'ı seç.", 4200, "info");
+        else if (r === "documents") showToast("PDF kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer"), 5000, "info");
+        else if (r === "error") showToast("PDF kaydedilemedi: " + (window.__dtSaveErr || "bilinmeyen hata"), 7000, "err");
+      } catch (e) { showToast("PDF oluşturulamadı: " + String((e && e.message) || e).slice(0, 140), 6000, "err"); }
     });
   }
 
@@ -4911,7 +4978,7 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
   .dtw-newrow{padding:6px 4px 4px}
   .dtw-slot{display:inline-flex}
   .dtw-hsave{appearance:none;border:0;border-radius:9px;background:#4f46e5;color:#fff;font:inherit;font-size:11.5px;font-weight:800;padding:4px 10px;min-height:28px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
-  .dtw-hsave.done{background:#059669;cursor:default}
+  .dtw-hsave.done{background:#059669;cursor:pointer}
   .dtw-savebtn{width:100%;min-height:40px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
   .dtw-savebtn[disabled]{background:#059669;opacity:.92;cursor:default}
   .dtg{display:flex;flex-direction:column;gap:10px}
@@ -5051,23 +5118,29 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
     let hb = null;
     const savedName = pick ? pick.getAttribute("data-saved") : "";
     const closeMenu = () => { if (pick) pick.hidden = true; };
+    const markSaved = (name) => { if (!hb) return; hb.textContent = "\u2713 " + name; hb.title = "Listeden çıkarmak için dokun"; hb.disabled = false; hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
+    const markUnsaved = () => { if (!hb) return; hb.textContent = "+ Kaydet"; hb.title = ""; hb.disabled = false; hb.classList.remove("done"); hb.removeAttribute("data-on"); if (pick) pick.removeAttribute("data-saved"); };
     if (slot && pick) {
       slot.innerHTML = "";
       hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
-      if (savedName) { hb.textContent = "\u2713 " + savedName; hb.disabled = true; hb.classList.add("done"); }
-      else {
-        hb.textContent = "+ Kaydet";
-        hb.addEventListener("click", (ev) => { ev.stopPropagation(); pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none"; });
-        const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
-        document.addEventListener("pointerdown", outside, true);
-      }
+      if (savedName) markSaved(savedName); else markUnsaved();
+      hb.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (hb.getAttribute("data-on")) {
+          if (o.onRemove && o.onRemove()) { markUnsaved(); if (o.toast) o.toast("Listeden çıkarıldı.", "info"); }
+          return;
+        }
+        pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none";
+      });
+      const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
+      document.addEventListener("pointerdown", outside, true);
     }
     const doSave = (val, newName) => {
       const topic = o.onSave(val, newName);
       if (!topic) { if (o.toast) o.toast("Yeni liste için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
       if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
-      if (hb) { hb.textContent = "\u2713 " + topic; hb.disabled = true; hb.classList.add("done"); }
-      if (o.toast) o.toast("Kaydedildi ✓ · " + topic, "info");
+      markSaved(topic);
+      if (o.toast) o.toast("Kaydedildi ✓ · " + topic + " (geri almak için ✓ butonuna dokun)", "info");
     };
     root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
     const nb = q("[data-dtw-newbtn]");
@@ -5217,13 +5290,25 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     if (!reader) return;
     reader.style.fontSize = `${hxFont}rem`;
     const saved = new Set();
-    readLib(LIB_WORDS_KEY).forEach(w => {
+    const stems = new Set();
+    readLib(LIB_WORDS_KEY).concat(readLib("lesen_trainer_v5_vocab")).forEach(w => {
       const base = hxCleanSpeech(w.word).replace(/^(der|die|das)\s+/i, "").toLowerCase();
-      if (base) { saved.add(base); saved.add(base.replace(/[^a-zäöüß]/g, "")); }
+      if (base) {
+        const b2 = base.replace(/[^a-zäöüß]/g, "");
+        saved.add(base); saved.add(b2);
+        /* Çekimli hâller (Dienst → Dienste, eintragen → eintrage): kök + kısa sonek */
+        const stem = b2.replace(/(en|n|e)$/, "");
+        if (stem.length >= 4 && !/\s/.test(base)) stems.add(stem);
+      }
+      const sf = String(w.surface || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
+      if (sf) saved.add(sf);
     });
+    const stemList = Array.from(stems);
     reader.querySelectorAll(".word-token").forEach(t => {
       const w = String(t.getAttribute("data-word") || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
-      t.classList.toggle("saved-word", Boolean(w) && saved.has(w));
+      let hit = Boolean(w) && saved.has(w);
+      if (!hit && w.length >= 5) hit = stemList.some(st => w.startsWith(st) && w.length <= st.length + 3);
+      t.classList.toggle("saved-word", hit);
     });
     reader.querySelectorAll(".tr-line").forEach(n => n.remove());
     if (!hxTrOn) return;
@@ -5360,12 +5445,31 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
 
   /* Kelimeye tıkla -> bağlam sözlüğü (Lesen'deki gibi) */
   const hoerenWordCache = new Map();
-  async function openWordPop(word, paraText) {
+  /* Tıklanan kelimenin gerçekten içinde olduğu cümleyi bul (z.B., d.h. gibi kısaltmalarda bölme) */
+  function dtSentenceAt(text, offset) {
+    text = String(text || "");
+    const m = text.replace(/\b(?:z\.\s?B|d\.\s?h|u\.\s?a|u\.\s?U|z\.\s?T|s\.\s?o|o\.\s?Ä|i\.\s?d\.\s?R|usw|bzw|ca|Nr|vgl|evtl|ggf|etc|inkl|Dr|Prof|Str|Mio|Mrd|bspw)\./gi, (s) => s.replace(/\./g, "\u0001"));
+    const re = /[.!?]+["“”«»']?(?:\s+|$)/g;
+    let start = 0, r;
+    while ((r = re.exec(m))) {
+      const end = r.index + r[0].length;
+      if (offset < end) return text.slice(start, end).trim();
+      start = end;
+      if (re.lastIndex >= m.length) break;
+    }
+    return text.slice(start).trim();
+  }
+  function dtTokenContext(tok) {
+    const par = tok.closest("p") || tok.parentElement;
+    if (!par) return null;
+    try { const rg = document.createRange(); rg.setStart(par, 0); rg.setEndBefore(tok); return dtSentenceAt(par.textContent, rg.toString().length); } catch (e) { return null; }
+  }
+  async function openWordPop(word, paraText, ctxSent) {
     const pop = document.getElementById("wordPop");
     const body = document.getElementById("wordPopBody");
     if (!pop || !body) return;
     const sents = String(paraText || "").split(/(?<=[.!?])\s+/);
-    const sentence = (sents.find(x => x.toLowerCase().includes(word.toLowerCase())) || String(paraText || "").slice(0, 240)).trim();
+    const sentence = (ctxSent || sents.find(x => x.toLowerCase().includes(word.toLowerCase())) || String(paraText || "").slice(0, 240)).trim();
     pop.classList.add("show");
     body.innerHTML = `<div class="word-pop-box">"${escapeHtml(word)}" çözümleniyor...</div>`;
     const cacheKey = word.toLowerCase() + "|" + sentence.slice(0, 80);
@@ -5410,6 +5514,15 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         getKey: getApiKey,
         callAi: async (pr) => hxJson(await callGeminiTextWithFallback([{ text: pr }], { models: ["gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })),
         toast: (m, tone) => showToast(m, 4500, tone || "info"),
+        onRemove: () => {
+          const lib = readLib(LIB_WORDS_KEY);
+          const next = lib.filter(w => String(w.word || "").toLowerCase() !== lemma.toLowerCase());
+          if (next.length === lib.length) return true;
+          writeLib(LIB_WORDS_KEY, next);
+          try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
+          decorateTextReader(getActiveLesson());
+          return true;
+        },
         onSave: (topicValue, newName) => {
           const lib = readLib(LIB_WORDS_KEY);
           if (lib.some(w => String(w.word || "").toLowerCase() === lemma.toLowerCase())) return topicValue === "__new__" ? "Genel" : topicValue;
@@ -5417,7 +5530,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           if (topicValue === "__new__") { topic = hxAddTopic(newName); if (!topic) return null; }
           else topic = topicValue || "Genel";
           lib.unshift({
-            id: `w_${Date.now()}`, word: lemma,
+            id: `w_${Date.now()}`, word: lemma, surface: String(word || ""),
             grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
             germanExplanation: String(info.germanExplanation || ""), contextSentence: sentence,
             typeTags: String(info.typeTags || ""), forms: String(info.forms || ""), wordFamily: String(info.wordFamily || ""), example: String(info.example || ""), enriched: true,
@@ -5433,7 +5546,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       });
     } catch (err) {
       body.innerHTML = `<div class="word-pop-box" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Kelime çözümlenemedi. Modeller şu an yoğun olabilir.<details class="hx-acc" style="font-weight:500;margin-top:4px;"><summary>Ayrıntı</summary><div>${escapeHtml(String(err.message || err).slice(0, 300))}</div></details></div><button type="button" id="wpRetry" class="btn btn-sm btn-primary" style="margin-top:8px;width:100%;">&#8635; Tekrar dene</button>`;
-      document.getElementById("wpRetry")?.addEventListener("click", () => openWordPop(word, paraText));
+      document.getElementById("wpRetry")?.addEventListener("click", () => openWordPop(word, paraText, ctxSent));
     }
   }
 
@@ -5449,7 +5562,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     if (tok) {
       const w = tok.getAttribute("data-word");
       const par = tok.closest("p");
-      if (w) openWordPop(w, par ? par.textContent : "");
+      if (w) openWordPop(w, par ? par.textContent : "", dtTokenContext(tok));
       return;
     }
     if (ev.target.id === "wordPopClose") document.getElementById("wordPop")?.classList.remove("show");
@@ -5790,7 +5903,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     }
 
     const blob = new Blob([pdfBuffer], { type: "application/pdf" });
-    smartSaveFile(filename, blob);
+    return smartSaveFile(filename, blob);
   }
 
   /* Modals & Lesson Creation */
@@ -7028,6 +7141,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       showToast("PDF hazırlanıyor...", 2000, "info");
       const r = await window.dtExportPdf(html, name);
       if (r.mode === "shared") showToast("PDF hazır: açılan menüden Kaydet / Yazdır'ı seç.", 4200, "info");
+      else if (r.mode === "documents") showToast("PDF kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer"), 5000, "info");
       else if (r.mode === "download") showToast("PDF indirildi (" + r.pages + " sayfa).", 3200, "info");
     } catch (e) {
       showToast("PDF oluşturulamadı: " + String((e && e.message) || e).slice(0, 120), 4500, "err");
@@ -7641,6 +7755,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     shareBtn.onclick = async () => {
       try {
         const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+        { const nr = await dtNativeSave(filename, blob); if (nr === "native" || nr === "cancel") return; if (nr === "documents") { showToast("Dosya kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer"), 5000, "info"); return; } }
         if (navigator.share && typeof File !== "undefined") {
           const f = new File([blob], filename, { type: "text/html" });
           if (!navigator.canShare || navigator.canShare({ files: [f] })) {
@@ -8079,6 +8194,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       "Tamamlandı ✓": "Abgeschlossen ✓",
       "Tamamlandı": "Abgeschlossen",
       "Soruları Yenile": "Fragen erneuern",
+      "＋ Soru Ekle": "＋ Frage hinzufügen",
       "↻ Soruları Yenile": "↻ Fragen erneuern",
       "Yanlış (0 Puan)": "Falsch (0 Punkte)",
       "Not Alma Süresi:": "Notizzeit:",
@@ -8342,6 +8458,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       "Tamamlandı ✓": "Completed ✓",
       "Tamamlandı": "Completed",
       "Soruları Yenile": "Regenerate Questions",
+      "＋ Soru Ekle": "＋ Add Question",
       "↻ Soruları Yenile": "↻ Regenerate Questions",
       "Yanlış (0 Puan)": "Incorrect (0 Points)",
       "Not Alma Süresi:": "Note-Taking Pause:",

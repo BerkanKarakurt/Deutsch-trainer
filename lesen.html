@@ -43,6 +43,7 @@ window.__dtApplyTheme=apply;})();</script>
     .word-token.is-target:hover {
       background-color: #c7d2fe;
     }
+    .word-token.saved-word { border-bottom: 2px solid #14b8a6; border-radius: 0; }
 
     /* Active TTS Paragraph Highlight */
     .tts-active-para {
@@ -273,6 +274,10 @@ button.bg-indigo-600.px-4, button.bg-indigo-600.px-5, button.w-full[class*="bg-i
 <!--DT-DARK-START--><style id="dt-dark-css">
 html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
 html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
+html.dt-dark .bg-indigo-600,html.dt-dark .bg-indigo-500,html.dt-dark .bg-indigo-700{background-color:#8b8cff!important}
+html.dt-dark .hover\:bg-indigo-700:hover,html.dt-dark .hover\:bg-indigo-600:hover{background-color:#a0a1ff!important}
+html.dt-dark .border-indigo-600,html.dt-dark .border-indigo-500{border-color:#8b8cff!important}
+html.dt-dark .focus\:border-indigo-600:focus{border-color:#8b8cff!important}
 html.dt-dark :where(input,select,textarea){background-color:#1e2230;color:#e7e9f0;border-color:#2c3246}
 html.dt-dark ::placeholder{color:#6f7891!important}
 html.dt-dark ::-webkit-scrollbar-thumb{background:#2c3246}
@@ -841,16 +846,11 @@ html.dt-dark [style^="color:#78350f"],html.dt-dark [style*=";color:#78350f"],htm
   async function savePdf(bytes, name) {
     const C = getCap();
     if (C) {
-      try {
-        const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
-        const w = await FS.writeFile({ path: name, data: toBase64(bytes), directory: "CACHE" });
-        await SH.share({ title: name, text: name, url: w.uri, dialogTitle: "PDF" });
-        return "shared";
-      } catch (e) {
-        const m = String((e && e.message) || e || "");
-        if (/cancel/i.test(m)) return "cancelled";
-        /* eklenti yoksa aşağıda tarayıcı yoluna düş */
-      }
+      const r = await dtNativeSave(name, new Blob([bytes], { type: "application/pdf" }));
+      if (r === "native") return "shared";
+      if (r === "cancel") return "cancelled";
+      if (r === "documents") return "documents";
+      if (r === "error") throw new Error("Kaydedilemedi: " + (window.__dtSaveErr || "bilinmeyen hata"));
     }
     const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -908,22 +908,41 @@ function diversityBlock(mod, opts) {
 }
 
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
-async function smartSaveFile(filename, blob) {
-  /* Android uygulaması: dosyayı geçici klasöre yaz, paylaş menüsünden Kaydet / Drive / Dosyalar seç */
+window.__dtSaveErr = "";
+async function dtNativeSave(filename, blob) {
+  const cands = [];
+  try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
+  try { if (window.parent && window.parent !== window && window.parent.Capacitor) cands.push(window.parent.Capacitor); } catch (e) {}
+  let C = null;
+  for (const c of cands) { try { if (typeof c.isNativePlatform === "function" && c.isNativePlatform()) { C = c; break; } } catch (e) {} }
+  if (!C) return null;
+  const safe = String(filename || "dosya").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss").replace(/ı/g, "i").replace(/İ/g, "I").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ğ/g, "g").replace(/Ğ/g, "G").replace(/ç/g, "c").replace(/Ç/g, "C").replace(/[^\w.\-]+/g, "_").replace(/_+/g, "_").slice(0, 80) || "dosya";
+  let err = "";
   try {
-    let C = window.Capacitor; if (!C) { try { C = window.parent && window.parent.Capacitor; } catch {} }
-    if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform()) {
-      const buf = new Uint8Array(await blob.arrayBuffer());
-      let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-      const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
-      const w = await FS.writeFile({ path: filename, data: btoa(bin), directory: "CACHE" });
-      await SH.share({ title: filename, text: filename, url: w.uri, dialogTitle: filename });
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const b64 = btoa(bin);
+    const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+    try {
+      const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
+      await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
       return "native";
+    } catch (e) {
+      const m = String((e && e.message) || e || "");
+      if (/cancel/i.test(m)) return "cancel";
+      err = "Paylaş: " + m;
     }
-  } catch (e) {
-    const m = String((e && e.message) || e || "");
-    if (/cancel/i.test(m)) return "cancel";
-  }
+    try {
+      await FS.writeFile({ path: "DeutschTrainer/" + safe, data: b64, directory: "DOCUMENTS", recursive: true });
+      window.__dtSavedPath = "Belgeler/DeutschTrainer/" + safe;
+      return "documents";
+    } catch (e2) { err += " | Belgeler: " + String((e2 && e2.message) || e2 || ""); }
+  } catch (e3) { err += " | " + String((e3 && e3.message) || e3 || ""); }
+  window.__dtSaveErr = err.slice(0, 200);
+  return "error";
+}
+async function smartSaveFile(filename, blob) {
+  { const nr = await dtNativeSave(filename, blob); if (nr && !(nr === "error" && /json|text/.test(blob.type || ""))) return nr; }
   try {
     if (navigator.canShare && typeof File !== "undefined") {
       const f = new File([blob], filename, { type: blob.type || "application/octet-stream" });
@@ -1194,13 +1213,18 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
   }
 
+  let __wfAt = 0;
+  function warnWriteFail(why) { const n = Date.now(); if (n - __wfAt < 4000) return; __wfAt = n; try { showToast("⚠ Kayıt telefona yazılamadı" + (why ? " (" + why + ")" : "") + ". Veri kaybolabilir: JSON yedeği al.", 8000, "err"); } catch {} }
   function saveJson(key, data) {
     try {
       const value = JSON.stringify(data);
       localStorage.setItem(key, value);
-      return localStorage.getItem(key) === value;
+      const ok = localStorage.getItem(key) === value;
+      if (!ok) warnWriteFail("doğrulanamadı");
+      return ok;
     } catch (err) {
       console.error(`Kayıt başarısız (${key}):`, err);
+      warnWriteFail(String(err && err.name || err));
       return false;
     }
   }
@@ -1223,6 +1247,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       showToast("PDF hazırlanıyor...", 2000, "info");
       const r = await window.dtExportPdf(html, name);
       if (r.mode === "shared") showToast("PDF hazır: açılan menüden Kaydet / Yazdır'ı seç.", 4200, "info");
+      else if (r.mode === "documents") showToast("PDF kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer"), 5000, "info");
       else if (r.mode === "download") showToast("PDF indirildi (" + r.pages + " sayfa).", 3200, "info");
     } catch (e) {
       showToast("PDF oluşturulamadı: " + String((e && e.message) || e).slice(0, 120), 4500, "err");
@@ -1830,13 +1855,41 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     return set;
   }
 
+  /* Kayıtlı kelimeler (kök + çekimli hâller + tıklanan biçim) */
+  function savedWordMatcher() {
+    const clean = (w) => String(w || "").replace(/\([^)]*\)/g, " ").replace(/,\s*[-–¨][^,]*/g, "").replace(/[;/].*$/, "").replace(/\s+/g, " ").trim();
+    const saved = new Set(), stems = new Set();
+    (Array.isArray(vocabBox) ? vocabBox : []).concat((() => { try { const v = JSON.parse(localStorage.getItem("hoeren_library_words_v1") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } })()).forEach((w) => {
+      const base = clean(w && w.word).replace(/^(der|die|das)\s+/i, "").toLowerCase();
+      if (base) {
+        const b2 = base.replace(/[^a-zäöüß]/g, "");
+        saved.add(base); saved.add(b2);
+        const stem = b2.replace(/(en|n|e)$/, "");
+        if (stem.length >= 4 && !/\s/.test(base)) stems.add(stem);
+      }
+      const sf = String((w && w.surface) || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
+      if (sf) saved.add(sf);
+    });
+    const stemList = Array.from(stems);
+    return (tok) => {
+      const w = String(tok || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
+      if (!w) return false;
+      if (saved.has(w)) return true;
+      return w.length >= 5 && stemList.some((st) => w.startsWith(st) && w.length <= st.length + 3);
+    };
+  }
+  function refreshSavedTokens() {
+    const isSaved = savedWordMatcher();
+    document.querySelectorAll(".word-token").forEach((t) => t.classList.toggle("saved-word", isSaved(t.getAttribute("data-word"))));
+  }
   function tokenizeClickableText(text, pIdx, targetSet) {
+    const isSaved = savedWordMatcher();
     const parts = String(text || "").split(/([A-Za-zÄÖÜäöüß-]+)/);
     return parts.map(tok => {
       if (/^[A-Za-zÄÖÜäöüß-]+$/.test(tok) && tok.replace(/-/g, "").length >= 2) {
         const norm = tok.toLowerCase().replace(/[^a-zäöüß]/g, "");
         const hit = targetSet.has(norm);
-        return `<span class="word-token ${hit ? "is-target" : ""}" data-word="${esc(tok)}" data-pidx="${pIdx}">${esc(tok)}</span>`;
+        return `<span class="word-token ${hit ? "is-target" : ""}${isSaved(tok) ? " saved-word" : ""}" data-word="${esc(tok)}" data-pidx="${pIdx}">${esc(tok)}</span>`;
       }
       return esc(tok);
     }).join("");
@@ -1929,7 +1982,26 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   /* =========================================================================
      FLOATING WORD DICTIONARY CARD (DISPLAYS ORIGINAL SENTENCE + AUDIO)
      ========================================================================= */
-  async function openContextualWordCard(word, pIdx, modeTag) {
+  /* Tıklanan kelimenin gerçekten içinde olduğu cümleyi bul (z.B., d.h. gibi kısaltmalarda bölme) */
+  function dtSentenceAt(text, offset) {
+    text = String(text || "");
+    const m = text.replace(/\b(?:z\.\s?B|d\.\s?h|u\.\s?a|u\.\s?U|z\.\s?T|s\.\s?o|o\.\s?Ä|i\.\s?d\.\s?R|usw|bzw|ca|Nr|vgl|evtl|ggf|etc|inkl|Dr|Prof|Str|Mio|Mrd|bspw)\./gi, (s) => s.replace(/\./g, "\u0001"));
+    const re = /[.!?]+["“”«»']?(?:\s+|$)/g;
+    let start = 0, r;
+    while ((r = re.exec(m))) {
+      const end = r.index + r[0].length;
+      if (offset < end) return text.slice(start, end).trim();
+      start = end;
+      if (re.lastIndex >= m.length) break;
+    }
+    return text.slice(start).trim();
+  }
+  function dtTokenContext(tok) {
+    const par = tok.closest("p") || tok.parentElement;
+    if (!par) return null;
+    try { const rg = document.createRange(); rg.setStart(par, 0); rg.setEndBefore(tok); return dtSentenceAt(par.textContent, rg.toString().length); } catch (e) { return null; }
+  }
+  async function openContextualWordCard(word, pIdx, modeTag, ctxSent) {
     const passage = modeTag === "exam" ? state.activeExam : state.dailyPassage;
     const paragraphs = Array.isArray(passage?.paragraphs) ? passage.paragraphs : [];
     const rawPara = paragraphs[pIdx] || paragraphs[0] || "";
@@ -1940,7 +2012,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       return sents.find(s => s.toLowerCase().includes(word.toLowerCase()));
     };
 
-    let contextSentence = findSentenceContaining(paraText);
+    let contextSentence = ctxSent || findSentenceContaining(paraText);
     if (!contextSentence) {
       for (const p of paragraphs) {
         const t = typeof p === "string" ? p : (p?.text || "");
@@ -2021,13 +2093,22 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         getKey: getEffectiveApiKey,
         callAi: async (pr) => extractJsonFromResponse(await callGeminiWithFallback([{ text: pr }], { temperature: 0.1 }, "flash")),
         toast: (m, tone) => showToast(m, 4500, tone || "info"),
+        onRemove: () => {
+          for (let i = vocabBox.length - 1; i >= 0; i--) { if (String(vocabBox[i].word || "").toLowerCase() === lemmaText.toLowerCase()) vocabBox.splice(i, 1); }
+          saveJson(STORAGE_KEYS.VOCAB, vocabBox);
+          const badge = document.getElementById("libraryTotalBadge");
+          if (badge) badge.textContent = String(vocabBox.length);
+          try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
+          refreshSavedTokens();
+          return true;
+        },
         onSave: (topicValue, newName) => {
           if (vocabBox.some(v => v.word.toLowerCase() === lemmaText.toLowerCase())) return topicValue === "__new__" ? GENERAL_TOPIC : topicValue;
           let topic = GENERAL_TOPIC;
           if (topicValue === "__new__") { topic = addVocabTopic(newName); if (!topic) return null; }
           else topic = topicValue || GENERAL_TOPIC;
           vocabBox.unshift({
-            id: `v_${Date.now()}`, word: lemmaText,
+            id: `v_${Date.now()}`, word: lemmaText, surface: String(word || ""),
             grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
             germanExplanation: String(info.germanExplanation || ""), contextSentence: String(contextSentence),
             typeTags: String(info.typeTags || ""), forms: String(info.forms || ""), wordFamily: String(info.wordFamily || ""), example: String(info.example || ""), enriched: true,
@@ -2038,6 +2119,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           const badge = document.getElementById("libraryTotalBadge");
           if (badge) badge.textContent = String(vocabBox.length);
           try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
+          refreshSavedTokens();
           showToast(`"${lemmaText}" kaydedildi (${topic}).`, 2000, "info");
           return topic;
         }
@@ -2049,7 +2131,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           <div class="p-2 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700">Kelime çözümlenemedi. Modeller şu an yoğun olabilir.<details class="mt-1 font-medium"><summary class="cursor-pointer">Ayrıntı</summary><div class="break-words">${esc(emsg.slice(0, 400))}</div></details></div>
           <button type="button" id="dictRetryBtn" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-extrabold text-white">&#8635; Tekrar dene</button>
         </div>`;
-      document.getElementById("dictRetryBtn")?.addEventListener("click", () => openContextualWordCard(word, pIdx, modeTag));
+      document.getElementById("dictRetryBtn")?.addEventListener("click", () => openContextualWordCard(word, pIdx, modeTag, ctxSent));
     }
   }
 
@@ -2168,7 +2250,7 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
   .dtw-newrow{padding:6px 4px 4px}
   .dtw-slot{display:inline-flex}
   .dtw-hsave{appearance:none;border:0;border-radius:9px;background:#4f46e5;color:#fff;font:inherit;font-size:11.5px;font-weight:800;padding:4px 10px;min-height:28px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
-  .dtw-hsave.done{background:#059669;cursor:default}
+  .dtw-hsave.done{background:#059669;cursor:pointer}
   .dtw-savebtn{width:100%;min-height:40px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
   .dtw-savebtn[disabled]{background:#059669;opacity:.92;cursor:default}
   .dtg{display:flex;flex-direction:column;gap:10px}
@@ -2308,23 +2390,29 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
     let hb = null;
     const savedName = pick ? pick.getAttribute("data-saved") : "";
     const closeMenu = () => { if (pick) pick.hidden = true; };
+    const markSaved = (name) => { if (!hb) return; hb.textContent = "\u2713 " + name; hb.title = "Listeden çıkarmak için dokun"; hb.disabled = false; hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
+    const markUnsaved = () => { if (!hb) return; hb.textContent = "+ Kaydet"; hb.title = ""; hb.disabled = false; hb.classList.remove("done"); hb.removeAttribute("data-on"); if (pick) pick.removeAttribute("data-saved"); };
     if (slot && pick) {
       slot.innerHTML = "";
       hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
-      if (savedName) { hb.textContent = "\u2713 " + savedName; hb.disabled = true; hb.classList.add("done"); }
-      else {
-        hb.textContent = "+ Kaydet";
-        hb.addEventListener("click", (ev) => { ev.stopPropagation(); pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none"; });
-        const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
-        document.addEventListener("pointerdown", outside, true);
-      }
+      if (savedName) markSaved(savedName); else markUnsaved();
+      hb.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (hb.getAttribute("data-on")) {
+          if (o.onRemove && o.onRemove()) { markUnsaved(); if (o.toast) o.toast("Listeden çıkarıldı.", "info"); }
+          return;
+        }
+        pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none";
+      });
+      const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
+      document.addEventListener("pointerdown", outside, true);
     }
     const doSave = (val, newName) => {
       const topic = o.onSave(val, newName);
       if (!topic) { if (o.toast) o.toast("Yeni liste için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
       if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
-      if (hb) { hb.textContent = "\u2713 " + topic; hb.disabled = true; hb.classList.add("done"); }
-      if (o.toast) o.toast("Kaydedildi ✓ · " + topic, "info");
+      markSaved(topic);
+      if (o.toast) o.toast("Kaydedildi ✓ · " + topic + " (geri almak için ✓ butonuna dokun)", "info");
     };
     root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
     const nb = q("[data-dtw-newbtn]");
@@ -2579,6 +2667,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       state.dailyTextCollapsed = false;
       state.dailySaveName = `${state.textLevel}/${state.vocabLevel} – ${state.dailyPassage.title}`;
       state.dailyKwOpen = true;
+      autosaveLesen("daily");
       showToast(`Okuma metni hazırlandı (${res.model}).`, 2800, "info");
     } catch (err) {
       showToast(`Metin Üretim Hatası: ${err.message || err}`, 4800, "err");
@@ -3226,6 +3315,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       state.examTextCollapsed = false;
       state.examSaveName = `${state.textLevel}/${state.vocabLevel} Sınav – ${state.activeExam.title}`;
       state.examKwOpen = true;
+      autosaveLesen("exam");
       showToast(`A4 sınav kâğıdı (${state.activeExam.tasks.length} soru) hazırlandı (${res.model}).`, 3200, "info");
     } catch (err) {
       showToast(`Sınav Üretim Hatası: ${err.message || err}`, 5000, "err");
@@ -4521,7 +4611,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         const w = el.getAttribute("data-word");
         const pIdx = Number(el.getAttribute("data-pidx") || 0);
         const mode = el.closest("[data-read-mode]")?.getAttribute("data-read-mode") || el.getAttribute("data-read-mode") || "daily";
-        if (w) openContextualWordCard(w, pIdx, mode);
+        if (w) openContextualWordCard(w, pIdx, mode, dtTokenContext(el));
       });
     });
 
@@ -4856,6 +4946,34 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     modal.classList.add("flex");
     if (window.__dtTranslateNow) window.__dtTranslateNow();
     setTimeout(() => { inp.focus(); inp.select(); }, 40);
+  }
+
+  function autosaveLesen(kind) {
+    try {
+      if (kind === "exam") {
+        if (!state.activeExam) return;
+        const recId = state.activeExam.savedRecordId || `ex_${Date.now()}`;
+        state.activeExam.savedRecordId = recId;
+        const entry = { ...JSON.parse(JSON.stringify(state.activeExam)), id: recId, title: state.examSaveName || state.activeExam.title, savedAt: new Date().toLocaleString("tr-TR") };
+        examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
+        const i = examLibrary.findIndex(x => x.id === recId);
+        if (i >= 0) examLibrary[i] = entry; else examLibrary.unshift(entry);
+        saveJson(STORAGE_KEYS.EXAMS, examLibrary);
+        state.examSaved = true;
+      } else {
+        if (!state.dailyPassage) return;
+        const recId = state.dailyPassage.savedRecordId || `txt_${Date.now()}`;
+        state.dailyPassage.savedRecordId = recId;
+        const entry = { ...JSON.parse(JSON.stringify(state.dailyPassage)), id: recId, title: state.dailySaveName || state.dailyPassage.title,
+          savedAnswers: JSON.parse(JSON.stringify(state.dailyAnswers || {})), savedResult: state.dailyResult ? JSON.parse(JSON.stringify(state.dailyResult)) : null, savedAt: new Date().toLocaleString("tr-TR") };
+        textLibrary = loadJson(STORAGE_KEYS.TEXTS, []);
+        const i = textLibrary.findIndex(x => x.id === recId);
+        if (i >= 0) textLibrary[i] = entry; else textLibrary.unshift(entry);
+        saveJson(STORAGE_KEYS.TEXTS, textLibrary);
+        state.dailySaved = true;
+      }
+      try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
+    } catch (e) { console.warn("autosave", e); }
   }
 
   function closeLesenSaveModal() {

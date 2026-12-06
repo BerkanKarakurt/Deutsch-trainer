@@ -287,12 +287,18 @@ button.bg-indigo-600.px-4, button.bg-indigo-600.px-5, button.w-full[class*="bg-i
 <!--DT-DARK-START--><style id="dt-dark-css">
 html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
 html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
+html.dt-dark .bg-indigo-600,html.dt-dark .bg-indigo-500,html.dt-dark .bg-indigo-700{background-color:#8b8cff!important}
+html.dt-dark .hover\:bg-indigo-700:hover,html.dt-dark .hover\:bg-indigo-600:hover{background-color:#a0a1ff!important}
+html.dt-dark .border-indigo-600,html.dt-dark .border-indigo-500{border-color:#8b8cff!important}
+html.dt-dark .focus\:border-indigo-600:focus{border-color:#8b8cff!important}
 html.dt-dark :where(input,select,textarea){background-color:#1e2230;color:#e7e9f0;border-color:#2c3246}
 html.dt-dark ::placeholder{color:#6f7891!important}
 html.dt-dark ::-webkit-scrollbar-thumb{background:#2c3246}
 html.dt-dark ::selection{background:rgba(139,140,255,.35)}
 
 html.dt-dark body{background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
+html.dt-dark .essay-paper{background-color:#171a23!important;color:#e7e9f0!important}
+html.dt-dark .essay-paper *:not(.inline-fix-red):not(.fx-chg):not(.fx-gone):not(.inline-fix-strike){color:inherit}
 html.dt-dark .inline-fix-red{color:rgb(237 141 141)!important;background-color:rgb(228 88 88 / 0.097)!important}
 html.dt-dark .inline-fix-strike{color:rgb(125 134 154)!important}
 html.dt-dark .fx-small{border-bottom-color:rgb(224 82 82 / 0.300)!important}
@@ -573,22 +579,41 @@ html.dt-dark [style^="color:#c2410c"],html.dt-dark [style*=";color:#c2410c"],htm
 <script>
 
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
-async function smartSaveFile(filename, blob) {
-  /* Android uygulaması: dosyayı geçici klasöre yaz, paylaş menüsünden Kaydet / Drive / Dosyalar seç */
+window.__dtSaveErr = "";
+async function dtNativeSave(filename, blob) {
+  const cands = [];
+  try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
+  try { if (window.parent && window.parent !== window && window.parent.Capacitor) cands.push(window.parent.Capacitor); } catch (e) {}
+  let C = null;
+  for (const c of cands) { try { if (typeof c.isNativePlatform === "function" && c.isNativePlatform()) { C = c; break; } } catch (e) {} }
+  if (!C) return null;
+  const safe = String(filename || "dosya").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss").replace(/ı/g, "i").replace(/İ/g, "I").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ğ/g, "g").replace(/Ğ/g, "G").replace(/ç/g, "c").replace(/Ç/g, "C").replace(/[^\w.\-]+/g, "_").replace(/_+/g, "_").slice(0, 80) || "dosya";
+  let err = "";
   try {
-    let C = window.Capacitor; if (!C) { try { C = window.parent && window.parent.Capacitor; } catch {} }
-    if (C && typeof C.isNativePlatform === "function" && C.isNativePlatform()) {
-      const buf = new Uint8Array(await blob.arrayBuffer());
-      let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-      const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
-      const w = await FS.writeFile({ path: filename, data: btoa(bin), directory: "CACHE" });
-      await SH.share({ title: filename, text: filename, url: w.uri, dialogTitle: filename });
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const b64 = btoa(bin);
+    const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+    try {
+      const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
+      await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
       return "native";
+    } catch (e) {
+      const m = String((e && e.message) || e || "");
+      if (/cancel/i.test(m)) return "cancel";
+      err = "Paylaş: " + m;
     }
-  } catch (e) {
-    const m = String((e && e.message) || e || "");
-    if (/cancel/i.test(m)) return "cancel";
-  }
+    try {
+      await FS.writeFile({ path: "DeutschTrainer/" + safe, data: b64, directory: "DOCUMENTS", recursive: true });
+      window.__dtSavedPath = "Belgeler/DeutschTrainer/" + safe;
+      return "documents";
+    } catch (e2) { err += " | Belgeler: " + String((e2 && e2.message) || e2 || ""); }
+  } catch (e3) { err += " | " + String((e3 && e3.message) || e3 || ""); }
+  window.__dtSaveErr = err.slice(0, 200);
+  return "error";
+}
+async function smartSaveFile(filename, blob) {
+  { const nr = await dtNativeSave(filename, blob); if (nr && !(nr === "error" && /json|text/.test(blob.type || ""))) return nr; }
   try {
     if (navigator.canShare && typeof File !== "undefined") {
       const f = new File([blob], filename, { type: blob.type || "application/octet-stream" });
@@ -988,9 +1013,12 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     try {
       const value = JSON.stringify(data);
       localStorage.setItem(key, value);
-      return localStorage.getItem(key) === value;
+      const ok = localStorage.getItem(key) === value;
+      if (!ok) { try { showToast("⚠ Kayıt doğrulanamadı: veri telefona yazılamadı!", 7000, "err"); } catch {} }
+      return ok;
     } catch (err) {
       console.error(`Kayıt başarısız (${key}):`, err);
+      try { showToast("⚠ Kayıt başarısız (depolama dolu olabilir): " + String(err && err.name || err), 7000, "err"); } catch {}
       return false;
     }
   }
@@ -1001,7 +1029,10 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       level: state.level,
       taskPrompt: state.taskPrompt,
       customRubric: state.customRubric,
-      essayText: state.essayText
+      essayText: state.essayText,
+      analysisResult: state.analysisResult || null,
+      currentSavedId: state.currentSavedId || null,
+      saveTitleDraft: state.saveTitleDraft || ""
     });
   }
 
@@ -1013,6 +1044,11 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     if (typeof d.taskPrompt === "string") state.taskPrompt = d.taskPrompt;
     if (typeof d.customRubric === "string") state.customRubric = d.customRubric;
     if (typeof d.essayText === "string") state.essayText = d.essayText;
+    if (d.analysisResult && typeof d.analysisResult === "object") {
+      state.analysisResult = d.analysisResult;
+      state.currentSavedId = d.currentSavedId || null;
+      state.saveTitleDraft = d.saveTitleDraft || "";
+    }
   }
 
   function showToast(msg, ms = 4000, tone = "info") {
@@ -1935,6 +1971,18 @@ ${essay}`;
         panel6_natural: false
       };
 
+      /* Rapor asla kaybolmasın: her analiz otomatik olarak Kayıt Kütüphanesine de yazılır (sonradan yeniden adlandırılabilir/silinebilir) */
+      try {
+        const autoId = `rec_${Date.now()}`;
+        const autoRec = { id: autoId, title: `${state.textType} – ${new Date().toLocaleString("tr-TR")}`, savedAt: new Date().toLocaleString("tr-TR"), auto: true, ...JSON.parse(JSON.stringify(state.analysisResult)) };
+        const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []);
+        savedLibrary = Array.isArray(cur) ? cur : [];
+        savedLibrary.unshift(autoRec);
+        saveJsonStorage(STORAGE_KEYS.LIBRARY, savedLibrary);
+        state.currentSavedId = autoId;
+        state.saveTitleDraft = autoRec.title;
+      } catch (e) { console.error(e); }
+      persistActiveDraft();
       state.activeTab = "analysis";
       window.scrollTo({ top: 0, behavior: "smooth" });
       showToast(`Analiz tamamlandı: ${cleanErrors.length} hata bulundu${collected.failedChunks ? ` (${collected.failedChunks} parça taranamadı, tekrar dene)` : ""}.`, 4500, collected.failedChunks ? "warn" : "info");
@@ -2189,7 +2237,7 @@ ${essay}`;
           ${state.showCorrections ? "Kırmızı Düzeltmeleri Kapat (Ham Metin)" : "Kırmızı Düzeltmeleri Aç"}
         </button>
       </div>
-      <div class="bg-[#fffdfa] border border-gray-200 rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-[1.9] text-gray-800 whitespace-pre-wrap break-words">${renderAnnotatedEssay(res.originalText, errors, state.showCorrections, res)}</div>
+      <div class="essay-paper bg-[#fffdfa] border border-gray-200 rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-[1.9] text-gray-800 whitespace-pre-wrap break-words">${renderAnnotatedEssay(res.originalText, errors, state.showCorrections, res)}</div>
     `;
 
     /* Panel 2: 7-Category Grammar Error Map */
@@ -2589,11 +2637,13 @@ ${essay}`;
         savedAt: new Date().toLocaleString("tr-TR"),
         ...JSON.parse(JSON.stringify(state.analysisResult))
       };
+      { const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []); savedLibrary = Array.isArray(cur) ? cur : savedLibrary; }
       const dupIdx = savedLibrary.findIndex(x => x.id === recordId);
       if (dupIdx >= 0) savedLibrary[dupIdx] = record;
       else savedLibrary.unshift(record);
       saveJsonStorage(STORAGE_KEYS.LIBRARY, savedLibrary);
       state.currentSavedId = recordId;
+      persistActiveDraft();
       showToast(`"${customName}" Kayıt Kütüphanesine kaydedildi.`, 3500, "info");
       renderApp();
     });
@@ -2979,6 +3029,7 @@ ${essay}`;
     root.querySelectorAll("[data-delete-record]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-delete-record");
+        { const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []); if (Array.isArray(cur)) savedLibrary = cur; }
         savedLibrary = savedLibrary.filter(r => r.id !== id);
         saveJsonStorage(STORAGE_KEYS.LIBRARY, savedLibrary);
         showToast("Kayıt kütüphaneden silindi.", 2500, "info");
@@ -3328,11 +3379,13 @@ ${essay}`;
       savedAt: new Date().toLocaleString("tr-TR"),
       ...baseData
     };
+    { const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []); savedLibrary = Array.isArray(cur) ? cur : savedLibrary; }
     const dupIdx = savedLibrary.findIndex(x => x.id === recordId);
     if (dupIdx >= 0) savedLibrary[dupIdx] = record;
     else savedLibrary.unshift(record);
     saveJsonStorage(STORAGE_KEYS.LIBRARY, savedLibrary);
     state.currentSavedId = recordId;
+    persistActiveDraft();
     closeSchreibenSaveModal();
     showToast(`"${customName}" Kayıt Kütüphanesine kaydedildi.`, 3200, "info");
     try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
