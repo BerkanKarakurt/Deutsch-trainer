@@ -268,6 +268,8 @@ button.bg-indigo-600.px-4, button.bg-indigo-600.px-5, button.w-full[class*="bg-i
 </style>
 
 
+
+
 <!--DT-DARK-START--><style id="dt-dark-css">
 html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
 html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
@@ -366,7 +368,12 @@ html.dt-dark details.dtw-box > summary::before{color:rgb(154 163 181)!important}
 html.dt-dark .dtw-panel{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(23 26 35)!important}
 html.dt-dark .dtw-load{color:rgb(154 163 181)!important}
 html.dt-dark .dtw-err{color:rgb(238 140 140)!important}
-html.dt-dark .dtw-save select,html.dt-dark .dtw-save input{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dtw-pick input{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dtw-pick{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .dtw-opt{color:rgb(231 233 240)!important}
+html.dt-dark .dtw-opt:active,html.dt-dark .dtw-opt:hover{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark .dtw-opt.cur{color:rgb(156 150 227)!important}
+html.dt-dark .dtw-opt-new{color:rgb(144 139 239)!important;border-top-color:rgb(42 48 66)!important}
 html.dt-dark .dtg-h{color:rgb(203 209 224)!important}
 html.dt-dark .dtg-tr{background-color:rgb(112 88 228 / 0.092)!important;color:rgb(175 141 237)!important}
 html.dt-dark .dtg-chip{background-color:rgb(115 88 228 / 0.118)!important;color:rgb(179 143 235)!important}
@@ -414,6 +421,7 @@ html.dt-dark [style^="color:#1e1b4b"],html.dt-dark [style*=";color:#1e1b4b"],htm
 html.dt-dark [style^="background:#fffbeb"],html.dt-dark [style*=";background:#fffbeb"],html.dt-dark [style*=" background:#fffbeb"]{background-color:rgb(228 200 88 / 0.111)!important}
 html.dt-dark [style^="border-color:#fde68a"],html.dt-dark [style*=";border-color:#fde68a"],html.dt-dark [style*=" border-color:#fde68a"]{border-color:rgb(224 196 82 / 0.300)!important}
 html.dt-dark [style^="color:#92400e"],html.dt-dark [style*=";color:#92400e"],html.dt-dark [style*=" color:#92400e"]{color:rgb(243 175 134)!important}
+html.dt-dark [style^="border-top:1px solid #e2e8f0"],html.dt-dark [style*=";border-top:1px solid #e2e8f0"],html.dt-dark [style*=" border-top:1px solid #e2e8f0"]{border-top-color:rgb(42 48 66)!important}
 html.dt-dark [style^="color:#2e1065"],html.dt-dark [style*=";color:#2e1065"],html.dt-dark [style*=" color:#2e1065"]{color:rgb(175 141 237)!important}
 html.dt-dark [style^="background:#ede9fe"],html.dt-dark [style*=";background:#ede9fe"],html.dt-dark [style*=" background:#ede9fe"]{background-color:rgb(115 88 228 / 0.118)!important}
 html.dt-dark [style^="color:#5b21b6"],html.dt-dark [style*=";color:#5b21b6"],html.dt-dark [style*=" color:#5b21b6"]{color:rgb(179 143 235)!important}
@@ -514,7 +522,8 @@ html.dt-dark [style^="color:#78350f"],html.dt-dark [style*=";color:#78350f"],htm
         <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">Bağlam Sözlüğü</span>
         <span id="dictLvlBadge" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold"></span>
       </div>
-      <button type="button" id="closeWordDictBtn" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 flex items-center justify-center" title="Kapat">&#10005;</button>
+      <div class="flex items-center gap-1.5"><span class="dtw-slot"></span>
+      <button type="button" id="closeWordDictBtn" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 flex items-center justify-center" title="Kapat">&#10005;</button></div>
     </div>
     <div id="wordDictContent"></div>
   </div>
@@ -1980,6 +1989,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   "grammarInfo": "Wortart + Artikel/Plural oder Verb-Stammformen",
   "turkishMeaning": "Bedeutung in genau diesem Satzkontext auf Türkisch",
   "germanExplanation": "Kurze, präzise Erklärung auf Deutsch (1 Satz) + 1 Synonym",
+  "typeTags": "Wörterbuch-Kürzel, mit ' / ' getrennt. Verben z. B. 'refl. V. / unreg. V.' (weitere: 'reg. V.', 'trennb. V.', 'untrennb. V.', 'mod. V.'); Nomen 'm. N.' / 'f. N.' / 'n. N.'; sonst 'Adj.', 'Adv.', 'Präp.', 'Konj.'",
+  "forms": "NUR bei Verben: 'Präsens 3. Pers. / Präteritum / Perfekt (Rektion)', z. B. 'bezieht sich / bezog sich / hat sich bezogen (auf + AKK)'. Bei allen anderen Wortarten leerer String",
+  "wordFamily": "Bis zu 4 echte verwandte Wörter mit Artikel und Kürzel, z. B. 'der Bezug (N.) / bezüglich (Adj.)'. Leerer String, wenn keine sinnvolle Wortfamilie existiert",
+  "example": "Ein eigener kurzer Beispielsatz (B1-B2) mit dem Lemma; NICHT den Kontextsatz wiederholen",
   "level": "Das tatsächliche CEFR-Niveau genau dieses Wortes in diesem Kontext: A1, A2, B1, B2, C1 oder C2 (nicht das Niveau des Textes, sondern die Schwierigkeit des einzelnen Wortes)"
 }`;
         const res = await callGeminiWithFallback([{ text: prompt }], {}, "lite");
@@ -2017,6 +2030,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
             id: `v_${Date.now()}`, word: lemmaText,
             grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
             germanExplanation: String(info.germanExplanation || ""), contextSentence: String(contextSentence),
+            typeTags: String(info.typeTags || ""), forms: String(info.forms || ""), wordFamily: String(info.wordFamily || ""), example: String(info.example || ""), enriched: true,
             level: wordLevel || "", topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
           });
           saveJson(STORAGE_KEYS.VOCAB, vocabBox);
@@ -2143,9 +2157,19 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
   .dtw-panel[hidden]{display:none}
   .dtw-load{font-size:12.5px;font-weight:700;color:#64748b}
   .dtw-err{font-size:12.5px;font-weight:700;color:#b91c1c}
-  .dtw-save select,.dtw-save input{width:100%;min-height:40px;padding:6px 10px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-size:13px;font-weight:700}
-  .dtw-save input{margin-top:6px}
-  .dtw-savebtn{width:100%;min-height:42px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+  .dtw-pick input{width:100%;min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-size:13px;font-weight:700}
+  .dtw-pick{position:absolute;right:10px;top:48px;z-index:60;width:min(250px,82%);max-height:52vh;overflow:auto;padding:6px;border-radius:14px;border:1px solid #c7d2fe;background:#fff;box-shadow:0 12px 30px rgba(15,23,42,.22)}
+  .dtw-pick[hidden]{display:none}
+  .dtw-opt{display:block;width:100%;text-align:left;appearance:none;border:0;background:transparent;color:#0f172a;font:inherit;font-size:13.5px;font-weight:700;padding:10px 10px;border-radius:10px;cursor:pointer}
+  .dtw-opt:active,.dtw-opt:hover{background:#eef2ff}
+  .dtw-opt.cur{color:#4338ca}
+  .dtw-opt.cur::after{content:"  \u2022";}
+  .dtw-opt-new{color:#4f46e5;border-top:1px solid #e2e8f0;border-radius:0 0 10px 10px;margin-top:2px}
+  .dtw-newrow{padding:6px 4px 4px}
+  .dtw-slot{display:inline-flex}
+  .dtw-hsave{appearance:none;border:0;border-radius:9px;background:#4f46e5;color:#fff;font:inherit;font-size:11.5px;font-weight:800;padding:4px 10px;min-height:28px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .dtw-hsave.done{background:#059669;cursor:default}
+  .dtw-savebtn{width:100%;min-height:40px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
   .dtw-savebtn[disabled]{background:#059669;opacity:.92;cursor:default}
   .dtg{display:flex;flex-direction:column;gap:10px}
   .dtg-step{display:flex;flex-direction:column;gap:5px}
@@ -2205,6 +2229,11 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
   function dtWordCardHtml(d) {
     const e = dtEsc;
     return `<div class="dtw">
+      <div class="dtw-pick" data-dtw-pick ${d.savedTopic ? `data-saved="${e(d.savedTopic)}"` : ""} hidden>
+        ${(d.topics || []).map(t => `<button type="button" class="dtw-opt ${t === d.pickTopic ? "cur" : ""}" data-dtw-list="${e(t)}">${e(t)}</button>`).join("")}
+        <button type="button" class="dtw-opt dtw-opt-new" data-dtw-newbtn>+ Yeni liste…</button>
+        <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="Yeni liste adı (örn. Landwirtschaft)" /><button type="button" class="dtw-savebtn" data-dtw="save">Oluştur ve kaydet</button></div>
+      </div>
       <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
       <div class="dtw-snd">
         <button type="button" class="dtw-btn" data-dtw="w">&#128266; Kelime</button>
@@ -2220,12 +2249,6 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
       </div>
       <div class="dtw-panel" data-dtw-panel="gr" hidden></div>
       <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
-      <div class="dtw-save">
-        <div class="dtw-lbl" ${d.savedTopic ? 'style="display:none"' : ""} data-dtw-toplbl>Konu</div>
-        <select data-dtw-topic ${d.savedTopic ? 'style="display:none"' : ""}>${(d.topics || []).map(t => `<option value="${e(t)}" ${t === d.pickTopic ? "selected" : ""}>${e(t)}</option>`).join("")}<option value="__new__">+ Yeni konu…</option></select>
-        <input type="text" data-dtw-newtopic maxlength="40" placeholder="Yeni konu adı (örn. Landwirtschaft)" style="display:none" />
-        <button type="button" class="dtw-savebtn" data-dtw="save" ${d.savedTopic ? "disabled" : ""}>${d.savedTopic ? "Kaydedildi ✓ · " + e(d.savedTopic) : "+ Kelime kutusuna kaydet"}</button>
-      </div>
     </div>`;
   }
   /* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, toast(msg,tone), alive()} */
@@ -2280,16 +2303,33 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
       }
       panel.innerHTML = dtConjHtml(c);
     });
-    const sel = q("[data-dtw-topic]"), inp = q("[data-dtw-newtopic]"), sb = q('[data-dtw="save"]');
-    if (sel) sel.addEventListener("change", () => { const n = sel.value === "__new__"; inp.style.display = n ? "" : "none"; if (n) inp.focus(); });
-    if (sb) sb.addEventListener("click", () => {
-      if (sb.disabled) return;
-      const topic = o.onSave(sel ? sel.value : "Genel", inp ? inp.value : "");
-      if (!topic) { if (o.toast) o.toast("Yeni konu için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
-      sb.disabled = true; sb.textContent = "Kaydedildi ✓ · " + topic;
-      if (sel) sel.style.display = "none"; if (inp) inp.style.display = "none";
-      const lb = q("[data-dtw-toplbl]"); if (lb) lb.style.display = "none";
-    });
+    const inp = q("[data-dtw-newtopic]"), sb = q('[data-dtw="save"]'), pick = q("[data-dtw-pick]"), newRow = q("[data-dtw-newrow]");
+    const slot = (root.parentElement || document).querySelector(".dtw-slot");
+    let hb = null;
+    const savedName = pick ? pick.getAttribute("data-saved") : "";
+    const closeMenu = () => { if (pick) pick.hidden = true; };
+    if (slot && pick) {
+      slot.innerHTML = "";
+      hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
+      if (savedName) { hb.textContent = "\u2713 " + savedName; hb.disabled = true; hb.classList.add("done"); }
+      else {
+        hb.textContent = "+ Kaydet";
+        hb.addEventListener("click", (ev) => { ev.stopPropagation(); pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none"; });
+        const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
+        document.addEventListener("pointerdown", outside, true);
+      }
+    }
+    const doSave = (val, newName) => {
+      const topic = o.onSave(val, newName);
+      if (!topic) { if (o.toast) o.toast("Yeni liste için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
+      if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
+      if (hb) { hb.textContent = "\u2713 " + topic; hb.disabled = true; hb.classList.add("done"); }
+      if (o.toast) o.toast("Kaydedildi ✓ · " + topic, "info");
+    };
+    root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
+    const nb = q("[data-dtw-newbtn]");
+    if (nb) nb.addEventListener("click", () => { if (newRow) { newRow.style.display = ""; if (inp) inp.focus(); } });
+    if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
   }
   /* ===== /v38 Ortak kelime penceresi ===== */
 
@@ -4064,7 +4104,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-indigo-600" />
 
         <div class="flex flex-wrap items-center gap-1">
-          <span class="text-[10px] font-extrabold uppercase text-slate-500 mr-1">Konu</span>
+          <span class="text-[10px] font-extrabold uppercase text-slate-500 mr-1">Liste</span>
           <button type="button" data-vt="all" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.vocabTopicFilter === "all" ? "bg-violet-600 border-violet-600 text-white" : "bg-slate-50 border-slate-200 text-slate-700"}">Tüm kelimeler (${vocabBox.length})</button>
           <button type="button" data-vt="${GENERAL_TOPIC}" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.vocabTopicFilter === GENERAL_TOPIC ? "bg-violet-600 border-violet-600 text-white" : "bg-slate-50 border-slate-200 text-slate-700"}">${GENERAL_TOPIC} (${topicCount(GENERAL_TOPIC)})</button>
           ${topicNames.map(t => `<button type="button" data-vt="${esc(t)}" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.vocabTopicFilter === t ? "bg-violet-600 border-violet-600 text-white" : "bg-slate-50 border-slate-200 text-slate-700"}">${esc(t)} (${topicCount(t)})</button>`).join("")}
@@ -4074,7 +4114,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         ${state.topicManagerOpen ? `
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
             <div class="flex gap-1.5">
-              <input type="text" id="newTopicNameInput" maxlength="40" placeholder="Yeni konu adı (örn. Landwirtschaft)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-indigo-600" />
+              <input type="text" id="newTopicNameInput" maxlength="40" placeholder="Yeni liste adı (örn. Landwirtschaft)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-indigo-600" />
               <button type="button" id="addTopicBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-xs font-extrabold text-white">Ekle</button>
             </div>
             ${topicNames.length ? topicNames.map((t, i) => `
@@ -4084,7 +4124,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
                 ${state.topicDeleteConfirm === t
                   ? `<button type="button" data-del-topic-yes="${i}" class="px-2.5 py-1 rounded-lg bg-red-600 text-[11px] font-extrabold text-white">Evet, sil (kelimeler "${GENERAL_TOPIC}"e döner)</button><button type="button" data-del-topic-no="1" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700">Vazgeç</button>`
                   : `<button type="button" data-del-topic="${i}" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-[11px] font-bold text-red-700">Konuyu sil</button>`}
-              </div>`).join("") : `<div class="text-[11px] text-slate-500">Henüz kendi konun yok. Kelime kaydederken de "+ Yeni konu…" seçebilirsin.</div>`}
+              </div>`).join("") : `<div class="text-[11px] text-slate-500">Henüz kendi listen yok. Kelime kaydederken de "+ Yeni liste…" seçebilirsin.</div>`}
           </div>` : ""}
       </section>
 
@@ -4124,7 +4164,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
               `}
 
               <div class="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-1.5">
-                <select data-move-topic="${esc(v.id)}" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700" title="Konuyu değiştir">
+                <select data-move-topic="${esc(v.id)}" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700" title="Listeyi değiştir">
                   ${[GENERAL_TOPIC, ...topicNames].map(t => `<option value="${esc(t)}" ${t === topicOf(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}
                 </select>
                 <button type="button" data-tog-vs="${esc(v.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700">
@@ -4971,6 +5011,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       "Sınav Modunda Seç": "Im Prüfungsmodus wählen",
       "İndir (.html)": "Herunterladen (.html)",
       "Bağlam Sözlüğü": "Kontextwörterbuch",
+      "Hangi listeye eklensin?": "In welche Liste?",
+      "+ Yeni liste…": "+ Neue Liste…",
+      "+ Kaydet": "+ Speichern",
+      "Liste": "Liste",
       "Paragraf Yapısı Çözümleme": "Absatzstruktur-Analyse",
       "Paragraf çözümleniyor...": "Absatz wird analysiert...",
       "Paragrafı Çözümle": "Absatz analysieren",
@@ -5226,6 +5270,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       "Sınav Modunda Seç": "Select in Exam Mode",
       "İndir (.html)": "Download (.html)",
       "Bağlam Sözlüğü": "Context Dictionary",
+      "Hangi listeye eklensin?": "Which list?",
+      "+ Yeni liste…": "+ New list…",
+      "+ Kaydet": "+ Save",
+      "Liste": "List",
       "Paragraf Yapısı Çözümleme": "Paragraph Structure Analysis",
       "Paragraf çözümleniyor...": "Analyzing paragraph...",
       "Paragrafı Çözümle": "Analyze Paragraph",

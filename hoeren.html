@@ -1703,6 +1703,8 @@ window.__dtApplyTheme=apply;})();</script>
 </style>
 
 
+
+
 <!--DT-DARK-START--><style id="dt-dark-css">
 html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
 html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
@@ -1866,7 +1868,12 @@ html.dt-dark details.dtw-box > summary::before{color:rgb(154 163 181)!important}
 html.dt-dark .dtw-panel{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(23 26 35)!important}
 html.dt-dark .dtw-load{color:rgb(154 163 181)!important}
 html.dt-dark .dtw-err{color:rgb(238 140 140)!important}
-html.dt-dark .dtw-save select,html.dt-dark .dtw-save input{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dtw-pick input{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dtw-pick{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .dtw-opt{color:rgb(231 233 240)!important}
+html.dt-dark .dtw-opt:active,html.dt-dark .dtw-opt:hover{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark .dtw-opt.cur{color:rgb(156 150 227)!important}
+html.dt-dark .dtw-opt-new{color:rgb(144 139 239)!important;border-top-color:rgb(42 48 66)!important}
 html.dt-dark .dtg-h{color:rgb(203 209 224)!important}
 html.dt-dark .dtg-tr{background-color:rgb(112 88 228 / 0.092)!important;color:rgb(175 141 237)!important}
 html.dt-dark .dtg-chip{background-color:rgb(115 88 228 / 0.118)!important;color:rgb(179 143 235)!important}
@@ -1961,6 +1968,7 @@ html.dt-dark [style^="border-color:#99f6e4"],html.dt-dark [style*=";border-color
 html.dt-dark [style^="background:#f0fdfa"],html.dt-dark [style*=";background:#f0fdfa"],html.dt-dark [style*=" background:#f0fdfa"]{background-color:rgb(88 228 196 / 0.104)!important}
 html.dt-dark [style^="color:#0f766e"],html.dt-dark [style*=";color:#0f766e"],html.dt-dark [style*=" color:#0f766e"]{color:rgb(137 240 232)!important}
 html.dt-dark [style^="color:#1e1b4b"],html.dt-dark [style*=";color:#1e1b4b"],html.dt-dark [style*=" color:#1e1b4b"]{color:rgb(203 209 224)!important}
+html.dt-dark [style^="border-top:1px solid #e2e8f0"],html.dt-dark [style*=";border-top:1px solid #e2e8f0"],html.dt-dark [style*=" border-top:1px solid #e2e8f0"]{border-top-color:rgb(42 48 66)!important}
 html.dt-dark [style^="color:#2e1065"],html.dt-dark [style*=";color:#2e1065"],html.dt-dark [style*=" color:#2e1065"]{color:rgb(175 141 237)!important}
 html.dt-dark [style^="background:#ede9fe"],html.dt-dark [style*=";background:#ede9fe"],html.dt-dark [style*=" background:#ede9fe"]{background-color:rgb(115 88 228 / 0.118)!important}
 html.dt-dark [style^="color:#5b21b6"],html.dt-dark [style*=";color:#5b21b6"],html.dt-dark [style*=" color:#5b21b6"]{color:rgb(179 143 235)!important}
@@ -1978,7 +1986,7 @@ html.dt-dark [style^="color:#312e81"],html.dt-dark [style*=";color:#312e81"],htm
 <div id="wordPop" class="word-pop" role="dialog" aria-label="Kelime bilgisi">
   <div class="word-pop-head">
     <span class="word-pop-badge">Bağlam Sözlüğü</span>
-    <button type="button" class="word-pop-x" id="wordPopClose" aria-label="Kapat">&#10005;</button>
+    <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dtw-slot"></span><button type="button" class="word-pop-x" id="wordPopClose" aria-label="Kapat">&#10005;</button></span>
   </div>
   <div id="wordPopBody"></div>
 </div>
@@ -4892,9 +4900,19 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
   .dtw-panel[hidden]{display:none}
   .dtw-load{font-size:12.5px;font-weight:700;color:#64748b}
   .dtw-err{font-size:12.5px;font-weight:700;color:#b91c1c}
-  .dtw-save select,.dtw-save input{width:100%;min-height:40px;padding:6px 10px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-size:13px;font-weight:700}
-  .dtw-save input{margin-top:6px}
-  .dtw-savebtn{width:100%;min-height:42px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+  .dtw-pick input{width:100%;min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-size:13px;font-weight:700}
+  .dtw-pick{position:absolute;right:10px;top:48px;z-index:60;width:min(250px,82%);max-height:52vh;overflow:auto;padding:6px;border-radius:14px;border:1px solid #c7d2fe;background:#fff;box-shadow:0 12px 30px rgba(15,23,42,.22)}
+  .dtw-pick[hidden]{display:none}
+  .dtw-opt{display:block;width:100%;text-align:left;appearance:none;border:0;background:transparent;color:#0f172a;font:inherit;font-size:13.5px;font-weight:700;padding:10px 10px;border-radius:10px;cursor:pointer}
+  .dtw-opt:active,.dtw-opt:hover{background:#eef2ff}
+  .dtw-opt.cur{color:#4338ca}
+  .dtw-opt.cur::after{content:"  \u2022";}
+  .dtw-opt-new{color:#4f46e5;border-top:1px solid #e2e8f0;border-radius:0 0 10px 10px;margin-top:2px}
+  .dtw-newrow{padding:6px 4px 4px}
+  .dtw-slot{display:inline-flex}
+  .dtw-hsave{appearance:none;border:0;border-radius:9px;background:#4f46e5;color:#fff;font:inherit;font-size:11.5px;font-weight:800;padding:4px 10px;min-height:28px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .dtw-hsave.done{background:#059669;cursor:default}
+  .dtw-savebtn{width:100%;min-height:40px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
   .dtw-savebtn[disabled]{background:#059669;opacity:.92;cursor:default}
   .dtg{display:flex;flex-direction:column;gap:10px}
   .dtg-step{display:flex;flex-direction:column;gap:5px}
@@ -4954,6 +4972,11 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
   function dtWordCardHtml(d) {
     const e = dtEsc;
     return `<div class="dtw">
+      <div class="dtw-pick" data-dtw-pick ${d.savedTopic ? `data-saved="${e(d.savedTopic)}"` : ""} hidden>
+        ${(d.topics || []).map(t => `<button type="button" class="dtw-opt ${t === d.pickTopic ? "cur" : ""}" data-dtw-list="${e(t)}">${e(t)}</button>`).join("")}
+        <button type="button" class="dtw-opt dtw-opt-new" data-dtw-newbtn>+ Yeni liste…</button>
+        <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="Yeni liste adı (örn. Landwirtschaft)" /><button type="button" class="dtw-savebtn" data-dtw="save">Oluştur ve kaydet</button></div>
+      </div>
       <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
       <div class="dtw-snd">
         <button type="button" class="dtw-btn" data-dtw="w">&#128266; Kelime</button>
@@ -4969,12 +4992,6 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
       </div>
       <div class="dtw-panel" data-dtw-panel="gr" hidden></div>
       <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
-      <div class="dtw-save">
-        <div class="dtw-lbl" ${d.savedTopic ? 'style="display:none"' : ""} data-dtw-toplbl>Konu</div>
-        <select data-dtw-topic ${d.savedTopic ? 'style="display:none"' : ""}>${(d.topics || []).map(t => `<option value="${e(t)}" ${t === d.pickTopic ? "selected" : ""}>${e(t)}</option>`).join("")}<option value="__new__">+ Yeni konu…</option></select>
-        <input type="text" data-dtw-newtopic maxlength="40" placeholder="Yeni konu adı (örn. Landwirtschaft)" style="display:none" />
-        <button type="button" class="dtw-savebtn" data-dtw="save" ${d.savedTopic ? "disabled" : ""}>${d.savedTopic ? "Kaydedildi ✓ · " + e(d.savedTopic) : "+ Kelime kutusuna kaydet"}</button>
-      </div>
     </div>`;
   }
   /* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, toast(msg,tone), alive()} */
@@ -5029,16 +5046,33 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
       }
       panel.innerHTML = dtConjHtml(c);
     });
-    const sel = q("[data-dtw-topic]"), inp = q("[data-dtw-newtopic]"), sb = q('[data-dtw="save"]');
-    if (sel) sel.addEventListener("change", () => { const n = sel.value === "__new__"; inp.style.display = n ? "" : "none"; if (n) inp.focus(); });
-    if (sb) sb.addEventListener("click", () => {
-      if (sb.disabled) return;
-      const topic = o.onSave(sel ? sel.value : "Genel", inp ? inp.value : "");
-      if (!topic) { if (o.toast) o.toast("Yeni konu için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
-      sb.disabled = true; sb.textContent = "Kaydedildi ✓ · " + topic;
-      if (sel) sel.style.display = "none"; if (inp) inp.style.display = "none";
-      const lb = q("[data-dtw-toplbl]"); if (lb) lb.style.display = "none";
-    });
+    const inp = q("[data-dtw-newtopic]"), sb = q('[data-dtw="save"]'), pick = q("[data-dtw-pick]"), newRow = q("[data-dtw-newrow]");
+    const slot = (root.parentElement || document).querySelector(".dtw-slot");
+    let hb = null;
+    const savedName = pick ? pick.getAttribute("data-saved") : "";
+    const closeMenu = () => { if (pick) pick.hidden = true; };
+    if (slot && pick) {
+      slot.innerHTML = "";
+      hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
+      if (savedName) { hb.textContent = "\u2713 " + savedName; hb.disabled = true; hb.classList.add("done"); }
+      else {
+        hb.textContent = "+ Kaydet";
+        hb.addEventListener("click", (ev) => { ev.stopPropagation(); pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none"; });
+        const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
+        document.addEventListener("pointerdown", outside, true);
+      }
+    }
+    const doSave = (val, newName) => {
+      const topic = o.onSave(val, newName);
+      if (!topic) { if (o.toast) o.toast("Yeni liste için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
+      if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
+      if (hb) { hb.textContent = "\u2713 " + topic; hb.disabled = true; hb.classList.add("done"); }
+      if (o.toast) o.toast("Kaydedildi ✓ · " + topic, "info");
+    };
+    root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
+    const nb = q("[data-dtw-newbtn]");
+    if (nb) nb.addEventListener("click", () => { if (newRow) { newRow.style.display = ""; if (inp) inp.focus(); } });
+    if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
   }
   /* ===== /v38 Ortak kelime penceresi ===== */
 
@@ -5348,6 +5382,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   "grammarInfo": "Wortart + Artikel/Plural oder Verb-Stammformen",
   "turkishMeaning": "Nur die direkte türkische Wörterbuch-Bedeutung des Wortes '${word}' bzw. seines Lemmas (1-4 Wörter, z. B. 'heyecanlı' – KEINESFALLS den ganzen Satz übersetzen!)",
   "germanExplanation": "Kurze, präzise Erklärung der Grundbedeutung von '${word}' auf Deutsch (1 Satz) + 1 Synonym",
+  "typeTags": "Wörterbuch-Kürzel, mit ' / ' getrennt. Verben z. B. 'refl. V. / unreg. V.' (weitere: 'reg. V.', 'trennb. V.', 'untrennb. V.', 'mod. V.'); Nomen 'm. N.' / 'f. N.' / 'n. N.'; sonst 'Adj.', 'Adv.', 'Präp.', 'Konj.'",
+  "forms": "NUR bei Verben: 'Präsens 3. Pers. / Präteritum / Perfekt (Rektion)', z. B. 'bezieht sich / bezog sich / hat sich bezogen (auf + AKK)'. Bei allen anderen Wortarten leerer String",
+  "wordFamily": "Bis zu 4 echte verwandte Wörter mit Artikel und Kürzel, z. B. 'der Bezug (N.) / bezüglich (Adj.)'. Leerer String, wenn keine sinnvolle Wortfamilie existiert",
+  "example": "Ein eigener kurzer Beispielsatz (B1-B2) mit dem Lemma; NICHT den Kontextsatz wiederholen",
   "level": "Tatsächliches CEFR-Niveau genau dieses Wortes: A1, A2, B1, B2, C1 oder C2"
 }`;
         const res = await callGeminiTextWithFallback([{ text: prompt }], { generationConfig: { responseMimeType: "application/json" } });
@@ -5382,6 +5420,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
             id: `w_${Date.now()}`, word: lemma,
             grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
             germanExplanation: String(info.germanExplanation || ""), contextSentence: sentence,
+            typeTags: String(info.typeTags || ""), forms: String(info.forms || ""), wordFamily: String(info.wordFamily || ""), example: String(info.example || ""), enriched: true,
             level: wLevel, topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
           });
           writeLib(LIB_WORDS_KEY, lib);
@@ -7866,6 +7905,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       "Okuma Ekranında Aç": "Im Lesemodus öffnen",
       "Sınav Modunda Seç": "Im Prüfungsmodus wählen",
       "Bağlam Sözlüğü": "Kontextwörterbuch",
+      "Hangi listeye eklensin?": "In welche Liste?",
+      "+ Yeni liste…": "+ Neue Liste…",
+      "+ Kaydet": "+ Speichern",
+      "Liste": "Liste",
       "Paragraf Yapısı Çözümleme": "Absatzstruktur-Analyse",
       "Paragraf çözümleniyor...": "Absatz wird analysiert...",
       "Paragrafı Çözümle": "Absatz analysieren",
@@ -8125,6 +8168,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       "Okuma Ekranında Aç": "Open in Reading View",
       "Sınav Modunda Seç": "Select in Exam Mode",
       "Bağlam Sözlüğü": "Context Dictionary",
+      "Hangi listeye eklensin?": "Which list?",
+      "+ Yeni liste…": "+ New list…",
+      "+ Kaydet": "+ Save",
+      "Liste": "List",
       "Paragraf Yapısı Çözümleme": "Paragraph Structure Analysis",
       "Paragraf çözümleniyor...": "Analyzing paragraph...",
       "Paragrafı Çözümle": "Analyze Paragraph",
