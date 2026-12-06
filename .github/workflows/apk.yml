@@ -28,6 +28,8 @@ jobs:
           perms = "<uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n"
           open(p, "w").write(s.replace("</manifest>", perms + "</manifest>"))
           '
+      - name: Uygulama simgesi
+        run: unzip -o icons.zip -d android/app/src/main/res/
       - run: npx cap sync
       - name: Sabit imza anahtari (guncellemede veri silinmesin)
         run: |
