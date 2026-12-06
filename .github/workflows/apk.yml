@@ -29,6 +29,10 @@ jobs:
           open(p, "w").write(s.replace("</manifest>", perms + "</manifest>"))
           '
       - run: npx cap sync
+      - name: Sabit imza anahtari (guncellemede veri silinmesin)
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
