@@ -13,6 +13,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Dosya kontrolu (surum dogrulama)
+        run: |
+          ls -la
+          for f in index.html lesen.html schreiben.html hoeren.html grammatik.html kelime.html icons.zip debug.keystore; do
+            [ -f "$f" ] || { echo "HATA: $f ana klasorde yok"; exit 1; }
+          done
+          if [ -d modules ]; then echo "HATA: depoda 'modules' klasoru var. Sil; dosyalar ana klasorde olmali (yoksa eski dosyalar derlenir)."; exit 1; fi
+          grep -q openGames kelime.html || { echo "HATA: kelime.html eski surum (Oyunlar yok)"; exit 1; }
+          grep -q abStartupCheck index.html || { echo "HATA: index.html eski surum (otomatik yedek yok)"; exit 1; }
+          echo "Surum dogrulandi: kelime $(wc -c < kelime.html) bayt, index $(wc -c < index.html) bayt"
       - run: |
           mkdir -p www/modules
           cp index.html www/
