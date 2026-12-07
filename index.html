@@ -2867,26 +2867,54 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       };
     }
 
+    function showBackupResult(fname, jsonStr, status) {
+      const old = document.getElementById("dtBkRes"); if (old) old.remove();
+      const ov = document.createElement("div"); ov.id = "dtBkRes";
+      ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;";
+      const kb = Math.max(1, Math.round(jsonStr.length / 1024));
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:86vh;overflow:auto;font-family:system-ui,sans-serif;color:#1e293b;">' +
+        '<div style="font-weight:800;font-size:17px;margin-bottom:6px;">Yedek hazır</div>' +
+        '<div style="font-size:12.5px;color:#64748b;margin-bottom:8px;">' + escHtml(fname) + ' · ' + kb + ' KB</div>' +
+        '<div data-st style="font-size:13.5px;font-weight:700;background:#eef2ff;color:#3730a3;border-radius:10px;padding:10px;margin-bottom:10px;line-height:1.45;"></div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:6px;line-height:1.5;">Paylaşım penceresi açılmadıysa: <b>Panoya kopyala</b>\'ya bas, sonra Notlar/Drive/WhatsApp\'ta kendine yapıştırıp sakla. Geri yüklerken aynı metni bir .json dosyasına kaydedip içe aktar.</div>' +
+        '<textarea readonly style="width:100%;height:90px;font-size:11px;border:1px solid #cbd5e1;border-radius:8px;padding:6px;"></textarea>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px;">' +
+        '<button data-r style="padding:9px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">Tekrar paylaş</button>' +
+        '<button data-c style="padding:9px 13px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700;">Panoya kopyala</button>' +
+        '<button data-x style="padding:9px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">Kapat</button></div></div>';
+      document.body.appendChild(ov);
+      const st = ov.querySelector("[data-st]"), ta = ov.querySelector("textarea"); st.textContent = status; ta.value = jsonStr;
+      ov.querySelector("[data-x]").onclick = () => ov.remove();
+      ov.querySelector("[data-c]").onclick = async () => { const b = ov.querySelector("[data-c]"); try { await navigator.clipboard.writeText(jsonStr); b.textContent = "Kopyalandı ✓"; } catch (e) { try { ta.select(); document.execCommand("copy"); b.textContent = "Kopyalandı ✓"; } catch (e2) { b.textContent = "Kopyalanamadı"; } } };
+      ov.querySelector("[data-r]").onclick = async () => { st.textContent = "Deneniyor…"; let r = null; try { r = await dtNativeSave(fname, new Blob([jsonStr], { type: "application/json" })); } catch (e) { st.textContent = "Hata: " + ((e && e.message) || e); return; } st.textContent = backupStatusText(r); };
+    }
+    function backupStatusText(nr) {
+      if (nr === "native") return "Paylaşım penceresi açıldı. Dosyayı Drive'a ya da Dosyalar'a kaydetmeyi seç.";
+      if (nr === "documents") return "Kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer") + " (Dosyalar uygulamasında Belgeler klasörü).";
+      if (nr === "cancel") return "Paylaşım iptal edildi.";
+      if (nr === "error") return "Kaydedilemedi: " + (window.__dtSaveErr || "bilinmeyen hata") + ". Aşağıdan Panoya kopyala'yı kullan.";
+      return "Dosya kaydı bu ortamda kullanılamıyor. Panoya kopyala'yı kullan.";
+    }
     async function exportAllLibrariesJson() {
-      const payload = dtBackupPayload();
-      const jsonStr = JSON.stringify(payload, null, 2);
+      showToast("Yedek hazırlanıyor…");
+      let jsonStr;
+      try { jsonStr = JSON.stringify(dtBackupPayload(), null, 2); }
+      catch (e) { showBackupResult("yedek.json", "", "Yedek oluşturulamadı: " + ((e && e.message) || e)); return; }
       const fname = `Deutsch_Kutuphane_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
-      try {
-        { const nr = await dtNativeSave(fname, new Blob([jsonStr], { type: "application/json" })); if (nr && nr !== "error") { if (nr === "native" || nr === "documents") showToast(t("jsonExportedToast")); return; } }
-        if (navigator.share && typeof File !== "undefined") {
+      let nr = null, errText = "";
+      try { nr = await dtNativeSave(fname, new Blob([jsonStr], { type: "application/json" })); }
+      catch (e) { nr = "error"; window.__dtSaveErr = String((e && e.message) || e); }
+      if (nr === null) {
+        try {
           const blob = new Blob([jsonStr], { type: "application/json" });
-          const f = new File([blob], fname, { type: "application/json" });
-          if (!navigator.canShare || navigator.canShare({ files: [f] })) {
-            await navigator.share({ title: fname, files: [f] });
-            showToast(t("jsonExportedToast"));
-            return;
+          if (navigator.share && typeof File !== "undefined") {
+            const f = new File([blob], fname, { type: "application/json" });
+            if (!navigator.canShare || navigator.canShare({ files: [f] })) { await navigator.share({ title: fname, files: [f] }); nr = "native"; }
           }
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
+          if (nr === null) { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+        } catch (e) { if (e && e.name === "AbortError") nr = "cancel"; }
       }
-      showPortableOutputModal(fname, fname, jsonStr, "application/json;charset=utf-8");
-      showToast(t("jsonExportedToast"));
+      showBackupResult(fname, jsonStr, backupStatusText(nr));
     }
 
     /* ---- Otomatik yedek: veri değişince IndexedDB'ye anlık görüntü + (APK'da) Documents klasörüne dosya ---- */

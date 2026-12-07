@@ -2081,7 +2081,8 @@ function renderSheet() {
       <button type="button" class="menuitem" id="mCustom">⚡ ${esc(tx("custom"))}</button>
       <button type="button" class="menuitem" id="mLimit">🎚️ ${esc(tx("limList"))}</button>
       <button type="button" class="menuitem" id="mExport">📤 ${esc(tx("exportList"))}</button>
-      ${ctx.path === "Genel" ? "" : `<button type="button" class="menuitem" id="mSub">📁 ${esc(tx("subList"))}</button>
+      ${ctx.path === "Genel" ? `<button type="button" class="menuitem" id="mSub">📁 ${esc(tx("newList"))}</button>
+      <button type="button" class="menuitem" id="mReset">♻️ ${esc(tx("resetList"))}</button>` : `<button type="button" class="menuitem" id="mSub">📁 ${esc(tx("subList"))}</button>
       <button type="button" class="menuitem" id="mRen">✏️ ${esc(tx("rename"))}</button>
       <button type="button" class="menuitem" id="mMove">↪️ ${esc(tx("move"))}</button>
       <button type="button" class="menuitem" id="mOrder">↕️ ${esc(tx("order"))}</button>
@@ -2382,7 +2383,7 @@ root.addEventListener("click", (e) => {
     case "cAheadGo": startCustom(customSets().ahead.slice(0, 30)); break;
     case "bcBack": sheet = "browse"; render(); break;
     case "bcDel": if (resetArm) { resetArm = false; doCardDelete(); } else { resetArm = true; const b = document.getElementById("bcDel"); if (b) b.textContent = tx("delCardAsk"); } break;
-    case "mSub": nl = { name: "", parent: ctx.path }; sheet = "newlist"; render(); break;
+    case "mSub": nl = { name: "", parent: ctx.path === "Genel" ? "" : ctx.path }; sheet = "newlist"; render(); break;
     case "mRen": sheet = "rename"; render(); break;
     case "mMove": sheet = "move"; render(); break;
     case "mOrder": sheet = "order"; render(); break;
@@ -2455,6 +2456,14 @@ window.addEventListener("message", (ev) => {
   }
   else if (d.type === "portal-sync-storage" && isMenuView() && !sheet) { S = loadState(); render(); }
 });
+/* Liste ekranında bekleyen kartların vadesi gelince sayılar kendiliğinden güncellensin */
+setInterval(() => {
+  try {
+    if (document.hidden || !isMenuView() || sheet) return;
+    const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    const y = window.scrollY; S = loadState(); render(); window.scrollTo(0, y);
+  } catch (e) {}
+}, 30000);
 window.addEventListener("storage", (ev) => { if (ev.key === "deutsch_portal_lang" && T[ev.newValue]) { LANG = ev.newValue; render(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopSay(); else if (isMenuView() && !sheet) { S = loadState(); render(); } });
 render();
