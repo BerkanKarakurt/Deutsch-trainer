@@ -2059,10 +2059,10 @@ html.dt-dark [style^="color:#312e81"],html.dt-dark [style*=";color:#312e81"],htm
     <form id="newLessonForm">
       <div class="field">
         <label for="newLessonTitle">Ders Adı</label>
-        <input type="text" id="newLessonTitle" placeholder="MP3 yüklendiğinde dosya adı otomatik gelir" required />
+        <input type="text" id="newLessonTitle" placeholder="Ders adı (boş bırakırsan otomatik verilir)" />
       </div>
       <div class="field" id="aiGenBox">
-        <label>Konu, seviye ve süre</label>
+        <label>Konu, seviye ve süre <span style="font-weight:500;color:var(--muted);">(ya da hazır metnin varsa aşağıdaki kutuya yapıştır, bunu atla)</span></label>
         <div class="rng-card">
           <input type="text" id="aiGenTopic" placeholder="Konu (boş bırakırsan rastgele bir konu seçilir)" style="margin-bottom:8px;" />
           <div class="rng-row" style="gap:8px;">
@@ -2118,7 +2118,7 @@ html.dt-dark [style^="color:#312e81"],html.dt-dark [style*=";color:#312e81"],htm
       </div>
       <div class="field">
         <label for="newLessonTranscript" id="newLessonTrLabel">Almanca Transkript</label>
-        <textarea id="newLessonTranscript" placeholder="Orijinal Almanca metni buraya yapıştır..."></textarea>
+        <textarea id="newLessonTranscript" placeholder="Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur."></textarea>
       </div>
       <div id="transcriptHelpBanner" class="test-result-box warn" style="margin-bottom:12px;">
         Otomatik transkripsiyon tamamlanamadı (kota veya API durumu nedeniyle). Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar <strong>Dersi Oluştur</strong> butonuna bas.
@@ -2517,6 +2517,12 @@ function diversityBlock(mod, opts) {
 
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
 window.__dtSaveErr = "";
+function __dtPlug(C, n) {
+  try { if (C && typeof C.registerPlugin === "function") return C.registerPlugin(n); } catch (e) {}
+  try { if (C && C.Plugins && C.Plugins[n]) return C.Plugins[n]; } catch (e) {}
+  try { const P = window.parent && window.parent !== window && window.parent.Capacitor; if (P) { if (typeof P.registerPlugin === "function") return P.registerPlugin(n); if (P.Plugins && P.Plugins[n]) return P.Plugins[n]; } } catch (e) {}
+  throw new Error("Eklenti bulunamadi: " + n);
+}
 async function dtNativeSave(filename, blob) {
   const cands = [];
   try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
@@ -2530,7 +2536,8 @@ async function dtNativeSave(filename, blob) {
     const buf = new Uint8Array(await blob.arrayBuffer());
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const b64 = btoa(bin);
-    const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+    try { const D = __dtPlug(C, "Downloads"); const rr = await D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
+    const FS = __dtPlug(C, "Filesystem"), SH = __dtPlug(C, "Share");
     try {
       const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
       await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
@@ -2538,7 +2545,7 @@ async function dtNativeSave(filename, blob) {
     } catch (e) {
       const m = String((e && e.message) || e || "");
       if (/cancel/i.test(m)) return "cancel";
-      err = "Paylaş: " + m;
+      err += (err ? " | " : "") + "Paylaş: " + m;
     }
     try {
       await FS.writeFile({ path: "DeutschTrainer/" + safe, data: b64, directory: "DOCUMENTS", recursive: true });
@@ -3739,7 +3746,7 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
       return { content: fallbackContent, aiUsed: false, reason: "API anahtarı boş (Yerel Mod)" };
     }
     const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Analysiere den folgenden deutschen Text und erstelle JSON mit genau drei Schlüsseln:
-1. "questions": Array von 4 Einzel-Fragen-Objekten. Jedes Objekt hat: "prompt" (genau eine konkrete Detailfrage auf Deutsch, kein Lückentext "___"), "options" (Array mit 4 thematisch nahen deutschen Antworten), "correct" (Array mit Indexen der richtigen Antworten), "multi" (boolean), "points" (1 oder 2).
+1. "questions": Array von GENAU 7 Einzel-Fragen-Objekten (nicht weniger, nicht mehr). Jedes Objekt hat: "prompt" (genau eine konkrete Detailfrage auf Deutsch, kein Lückentext "___"), "options" (Array mit 4 thematisch nahen deutschen Antworten), "correct" (Array mit Indexen der richtigen Antworten), "multi" (boolean), "points" (1 oder 2).
 2. "dictation": Array mit genau 10 vollständigen deutschen Sätzen aus dem Text.
 3. "shadowing": Array mit genau 6 wichtigen Sätzen/Ausdrücken aus dem Text. Jedes Objekt hat: "text" (deutscher Satz), "lautsprache" (natürliche Umgangssprache-Aussprachehilfe auf Deutsch), "parts" (Array mit 1 oder 2 logisch sinnvollen Satzteilen; niemals ein einzelnes Wort nach einem Komma abtrennen).
 
@@ -4046,7 +4053,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
     if (!getApiKey()) { showToast("Soruları yenilemek için API anahtarı gerekli (menü → Ayarlar).", 4000, "warn"); return; }
     if (btn) { btn.disabled = true; btn.textContent = "Hazırlanıyor..."; }
     const oldPrompts = (lesson.questions || []).map(q => "- " + q.prompt).join("\n");
-    const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes 4 NEUE Verständnisfragen als JSON.
+    const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes 7 NEUE Verständnisfragen als JSON.
 Die neuen Fragen müssen sich inhaltlich deutlich von diesen bisherigen Fragen unterscheiden (andere Textstellen/Details):
 ${oldPrompts}
 
@@ -4062,7 +4069,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
       const qs = (Array.isArray(parsed.questions) ? parsed.questions : []).filter(q => q && q.prompt && Array.isArray(q.options) && q.options.length >= 3);
       if (!qs.length) throw new Error("Yeni soru üretilemedi.");
       const stamp = Date.now();
-      lesson.questions = qs.slice(0, 5).map((q, i) => ({
+      lesson.questions = qs.slice(0, 7).map((q, i) => ({
         id: `rq_${stamp}_${i + 1}`,
         points: q.multi ? 2 : (Number(q.points) === 2 ? 2 : 1),
         multi: Boolean(q.multi || (Array.isArray(q.correct) && q.correct.length > 1)),
@@ -4101,7 +4108,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
     const m = document.getElementById("newLessonModal");
     if (m) m.setAttribute("data-mode", mode === "mp3" ? "mp3" : "ai");
     const tl = document.getElementById("newLessonTrLabel");
-    if (tl) tl.textContent = mode === "mp3" ? "Almanca Transkript (isteğe bağlı: yapıştırırsan ses yazıya çevrilmez, kota harcanmaz)" : "Üretilen metin (düzenleyebilirsin)";
+    if (tl) tl.textContent = mode === "mp3" ? "Almanca Transkript (isteğe bağlı: yapıştırırsan ses yazıya çevrilmez, kota harcanmaz)" : "Almanca metin: kendi metnini yapıştır ya da yukarıdan üret (ses yapay zekayla oluşturulur)";
     const h = document.getElementById("newLessonHead");
     if (h) h.textContent = mode === "mp3" ? "\uD83C\uDFB5 Kendi Sesini Ekle" : "\u2728 Yapay Zekâ ile Ders Oluştur";
     openModal("newLessonModal");
@@ -8616,6 +8623,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   "Otomatik transkripsiyon tamamlanamadı (kota veya API durumu nedeniyle). Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar Dersi Oluştur butonuna bas.": "Automatic transcription could not be completed (quota or API status). Please paste the German transcript above and press Create Lesson again.",
   "MP3 yüklendiğinde dosya adı otomatik gelir": "File name is filled in automatically after upload",
   "Orijinal Almanca metni buraya yapıştır...": "Paste the original German text here...",
+  "Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur.": "Paste the German text here. If you have no audio file, AI will read it aloud.",
   "Imitiere meine Aussprache (Virgülden Parçalar + Tam Cümle):": "Imitate my pronunciation (comma-separated parts + full sentence):"
 };
     const DE = {
@@ -8629,6 +8637,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   "Otomatik transkripsiyon tamamlanamadı (kota veya API durumu nedeniyle). Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar Dersi Oluştur butonuna bas.": "Die automatische Transkription ist fehlgeschlagen (Kontingent oder API-Status). Bitte das deutsche Transkript oben einfügen und erneut auf Lektion erstellen drücken.",
   "MP3 yüklendiğinde dosya adı otomatik gelir": "Dateiname wird nach dem Upload automatisch eingetragen",
   "Orijinal Almanca metni buraya yapıştır...": "Originaltext auf Deutsch hier einfügen...",
+  "Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur.": "Deutschen Text hier einfügen. Ohne Audiodatei liest die KI ihn vor.",
   "Imitiere meine Aussprache (Virgülden Parçalar + Tam Cümle):": "Imitiere meine Aussprache (Teile nach Kommas + ganzer Satz):"
 };
     Object.assign(EXACT.en, EN); Object.assign(EXACT.de, DE);

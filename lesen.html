@@ -910,6 +910,12 @@ function diversityBlock(mod, opts) {
 
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
 window.__dtSaveErr = "";
+function __dtPlug(C, n) {
+  try { if (C && typeof C.registerPlugin === "function") return C.registerPlugin(n); } catch (e) {}
+  try { if (C && C.Plugins && C.Plugins[n]) return C.Plugins[n]; } catch (e) {}
+  try { const P = window.parent && window.parent !== window && window.parent.Capacitor; if (P) { if (typeof P.registerPlugin === "function") return P.registerPlugin(n); if (P.Plugins && P.Plugins[n]) return P.Plugins[n]; } } catch (e) {}
+  throw new Error("Eklenti bulunamadi: " + n);
+}
 async function dtNativeSave(filename, blob) {
   const cands = [];
   try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
@@ -923,7 +929,8 @@ async function dtNativeSave(filename, blob) {
     const buf = new Uint8Array(await blob.arrayBuffer());
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const b64 = btoa(bin);
-    const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+    try { const D = __dtPlug(C, "Downloads"); const rr = await D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
+    const FS = __dtPlug(C, "Filesystem"), SH = __dtPlug(C, "Share");
     try {
       const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
       await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
@@ -931,7 +938,7 @@ async function dtNativeSave(filename, blob) {
     } catch (e) {
       const m = String((e && e.message) || e || "");
       if (/cancel/i.test(m)) return "cancel";
-      err = "Paylaş: " + m;
+      err += (err ? " | " : "") + "Paylaş: " + m;
     }
     try {
       await FS.writeFile({ path: "DeutschTrainer/" + safe, data: b64, directory: "DOCUMENTS", recursive: true });

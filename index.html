@@ -1438,6 +1438,12 @@ html.dt-dark [style^="color:#1e293b"],html.dt-dark [style*=";color:#1e293b"],htm
 /* ---- Güvenli dosya kaydetme (APK/WebView): paylaş -> indir -> kopyalama kutusu ---- */
 /* Android uygulaması: dosyayı geçici klasöre yaz, paylaş menüsünden Kaydet / Drive / Dosyalar seç. Dönüş: "native" | "cancel" | null (uygulama dışı) */
 window.__dtSaveErr = "";
+function __dtPlug(C, n) {
+  try { if (C && typeof C.registerPlugin === "function") return C.registerPlugin(n); } catch (e) {}
+  try { if (C && C.Plugins && C.Plugins[n]) return C.Plugins[n]; } catch (e) {}
+  try { const P = window.parent && window.parent !== window && window.parent.Capacitor; if (P) { if (typeof P.registerPlugin === "function") return P.registerPlugin(n); if (P.Plugins && P.Plugins[n]) return P.Plugins[n]; } } catch (e) {}
+  throw new Error("Eklenti bulunamadi: " + n);
+}
 async function dtNativeSave(filename, blob) {
   const cands = [];
   try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
@@ -1451,7 +1457,8 @@ async function dtNativeSave(filename, blob) {
     const buf = new Uint8Array(await blob.arrayBuffer());
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const b64 = btoa(bin);
-    const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+    try { const D = __dtPlug(C, "Downloads"); const rr = await D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
+    const FS = __dtPlug(C, "Filesystem"), SH = __dtPlug(C, "Share");
     try {
       const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
       await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
@@ -1459,7 +1466,7 @@ async function dtNativeSave(filename, blob) {
     } catch (e) {
       const m = String((e && e.message) || e || "");
       if (/cancel/i.test(m)) return "cancel";
-      err = "Paylaş: " + m;
+      err += (err ? " | " : "") + "Paylaş: " + m;
     }
     try {
       await FS.writeFile({ path: "DeutschTrainer/" + safe, data: b64, directory: "DOCUMENTS", recursive: true });
@@ -2890,7 +2897,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
     function backupStatusText(nr) {
       if (nr === "native") return "Paylaşım penceresi açıldı. Dosyayı Drive'a ya da Dosyalar'a kaydetmeyi seç.";
-      if (nr === "documents") return "Kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer") + " (Dosyalar uygulamasında Belgeler klasörü).";
+      if (nr === "documents") return "Kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer") + ".";
       if (nr === "cancel") return "Paylaşım iptal edildi.";
       if (nr === "error") return "Kaydedilemedi: " + (window.__dtSaveErr || "bilinmeyen hata") + ". Aşağıdan Panoya kopyala'yı kullan.";
       return "Dosya kaydı bu ortamda kullanılamıyor. Panoya kopyala'yı kullan.";
@@ -2938,13 +2945,34 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     let abBusy = false, abAskedPerm = false;
     async function abFileWrite(str) {
       if (!abNative()) return;
-      const FS = window.Capacitor.registerPlugin("Filesystem");
+      const FS = __dtPlug(window.Capacitor, "Filesystem");
       const go = () => FS.writeFile({ path: "DeutschTrainer/otomatik-yedek.json", data: str, directory: "DOCUMENTS", encoding: "utf8", recursive: true });
       try { await go(); localStorage.setItem("dt_autobackup_file", "ok:" + Date.now()); }
       catch (e) {
         try { if (!abAskedPerm) { abAskedPerm = true; await FS.requestPermissions(); await go(); localStorage.setItem("dt_autobackup_file", "ok:" + Date.now()); return; } } catch (e2) { e = e2; }
         try { localStorage.setItem("dt_autobackup_file", "err:" + String((e && e.message) || e).slice(0, 80)); } catch (e3) {}
       }
+    }
+    /* İndirilenler/DeutschTrainer-yedek.json: her zaman en güncel yedek (üzerine yazılır) + haftada bir tarihli kopya */
+    let abDlPending = null, abDlLast = 0, abDlBusy = false;
+    function abB64(str) { const buf = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(bin); }
+    async function abDlFlush(force) {
+      if (!abNative() || !abDlPending || abDlBusy) return;
+      if (!force && Date.now() - abDlLast < 120000) return;
+      abDlBusy = true; const str = abDlPending; abDlPending = null;
+      try {
+        const D = __dtPlug(window.Capacitor, "Downloads"), b64 = abB64(str);
+        await D.save({ name: "DeutschTrainer-yedek.json", data: b64, mime: "application/json", replace: true });
+        let lastDated = 0; try { lastDated = Number(localStorage.getItem("dt_autobackup_dl_dated") || 0); } catch (e) {}
+        if (Date.now() - lastDated > 7 * 86400000) {
+          await D.save({ name: "DeutschTrainer-yedek-" + new Date().toISOString().slice(0, 10) + ".json", data: b64, mime: "application/json", replace: true });
+          try { localStorage.setItem("dt_autobackup_dl_dated", String(Date.now())); } catch (e) {}
+        }
+        abDlLast = Date.now(); try { localStorage.setItem("dt_autobackup_dl", "ok:" + abDlLast); } catch (e) {}
+      } catch (e) {
+        abDlPending = abDlPending || str;
+        try { localStorage.setItem("dt_autobackup_dl", "err:" + String((e && e.message) || e).slice(0, 80)); } catch (e3) {}
+      } finally { abDlBusy = false; }
     }
     async function abTick(force) {
       if (abBusy) return; abBusy = true;
@@ -2958,6 +2986,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         await abPut({ ts, size: out.length, data: out });
         abLast = hash; localStorage.setItem("dt_autobackup_meta", JSON.stringify({ ts, hash }));
         abFileWrite(out);
+        abDlPending = out; abDlFlush(!!force);
       } catch (e) { /* sessiz */ } finally { abBusy = false; }
     }
     /* Yedekten yalnızca EKSİK kayıtları (id'ye göre) mevcut kütüphanelere ekler; hiçbir mevcut veriyi ezmez/silmez. */
@@ -2980,6 +3009,18 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       } catch (e) { showToast("Yedek okunamadı."); }
     }
     function abRestore(str) { importAllLibrariesJson(new File([str], "otomatik-yedek.json", { type: "application/json" })); }
+    /* Android, yeniden kurulan uygulamanın eski dosyaları kendi başına bulmasına izin vermez; bu yüzden yedeği sen seçersin (tek dokunuş). */
+    function abAskPickFile() {
+      try { if (localStorage.getItem("dt_ab_pick_asked")) return; localStorage.setItem("dt_ab_pick_asked", "1"); } catch (e) {}
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;font-family:system-ui,sans-serif;color:#1e293b;"><div style="font-weight:800;font-size:17px;margin-bottom:6px;">Yedekten geri yükle</div><div style="font-size:13.5px;color:#475569;line-height:1.5;margin-bottom:12px;">Uygulama boş görünüyor. Daha önce yedek aldıysan İndirilenler klasöründeki <b>DeutschTrainer-yedek.json</b> dosyasını seç, verilerin geri gelsin.</div><input type="file" id="abPickInp" accept=".json,application/json" style="display:none"><div style="display:flex;gap:8px;justify-content:flex-end;"><button data-no style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">Şimdi değil</button><button data-pick style="padding:9px 14px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700;">Yedek dosyasını seç</button></div></div>';
+      const inp = ov.querySelector("#abPickInp");
+      ov.querySelector("[data-no]").onclick = () => ov.remove();
+      ov.querySelector("[data-pick]").onclick = () => inp.click();
+      inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) { ov.remove(); importAllLibrariesJson(f); } };
+      document.body.appendChild(ov);
+    }
     async function abStartupCheck() {
       try {
         const p = dtBackupPayload();
@@ -2988,18 +3029,27 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         if (snaps[0] && confirm(t("autoBkFound").replace("{d}", new Date(snaps[0].ts).toLocaleString()))) { abRestore(snaps[0].data); return; }
         if (abNative()) {
           try {
-            const FS = window.Capacitor.registerPlugin("Filesystem");
+            const FS = __dtPlug(window.Capacitor, "Filesystem");
             const r = await FS.readFile({ path: "DeutschTrainer/otomatik-yedek.json", directory: "DOCUMENTS", encoding: "utf8" });
             const data = typeof r.data === "string" ? r.data : "";
-            if (data.length > 20 && confirm(t("autoBkFoundFile"))) abRestore(data);
+            if (data.length > 20 && confirm(t("autoBkFoundFile"))) { abRestore(data); return; }
           } catch (e) {}
+          try {
+            const D = __dtPlug(window.Capacitor, "Downloads");
+            const r2 = await D.readLatest({ prefix: "DeutschTrainer-yedek" });
+            const d2 = r2 && typeof r2.data === "string" ? r2.data : "";
+            if (d2.length > 20 && confirm("İndirilenler klasöründe bir Deutsch Trainer yedeği bulundu. Geri yüklensin mi?")) { abRestore(d2); return; }
+          } catch (e) {}
+          abAskPickFile();
         }
       } catch (e) {}
     }
     async function showAutoBackups() {
       const snaps = await abList();
       let fs = ""; try { fs = localStorage.getItem("dt_autobackup_file") || ""; } catch (e) {}
-      const fileLine = !abNative() ? "" : fs.startsWith("ok:") ? t("autoBkFileOk") : fs.startsWith("err:") ? t("autoBkFileErr") : t("autoBkFileWait");
+      let dls = ""; try { dls = localStorage.getItem("dt_autobackup_dl") || ""; } catch (e) {}
+      const dlLine = !abNative() ? "" : dls.startsWith("ok:") ? "İndirilenler/DeutschTrainer-yedek.json güncel (" + new Date(Number(dls.slice(3))).toLocaleString() + ")." : dls.startsWith("err:") ? "İndirilenler'e yazılamadı: " + dls.slice(4) : "İndirilenler yedeği bekleniyor.";
+      const fileLine = !abNative() ? "" : (fs.startsWith("ok:") ? t("autoBkFileOk") : fs.startsWith("err:") ? t("autoBkFileErr") : t("autoBkFileWait")) + (dlLine ? " " + dlLine : "");
       const ov = document.createElement("div");
       ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
       ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:82vh;overflow:auto;font-family:system-ui,sans-serif;color:#1e293b;">
@@ -3014,9 +3064,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       ov.querySelectorAll("[data-abm]").forEach((b) => { b.onclick = () => { const s = snaps.find((x) => String(x.ts) === b.getAttribute("data-abm")); if (s) { ov.remove(); abMerge(s.data); } }; });
       document.body.appendChild(ov);
     }
-    setInterval(() => abTick(false), 30000);
+    setInterval(() => { abTick(false); abDlFlush(false); }, 30000);
     setTimeout(() => abStartupCheck().then(() => abTick(false)), 4000);
-    document.addEventListener("visibilitychange", () => { if (document.hidden) abTick(false); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) { abTick(false); abDlFlush(true); } });
     window.addEventListener("pagehide", () => abTick(false));
 
     function importAllLibrariesJson(file) {

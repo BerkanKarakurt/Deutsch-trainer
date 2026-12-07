@@ -674,7 +674,7 @@ function topicsOf() {
 /* ---- Zamanlama (Anki SM-2 / v3 kuralları) ---- */
 /* ty: 0 yeni · 1 öğrenme · 2 tekrar (review) · 3 yeniden öğrenme · st: adım indeksi · iv: gün · f: kolaylık ‰ (2500 = %250) · l: unutma sayısı */
 const AN_DEF = { learn: [1, 10], relearn: [10], grad: 1, easyIv: 4, ease: 250, easyBonus: 130, hardIv: 120, ivMod: 100, maxIv: 36500, leech: 8, revLimit: 200, learnAhead: 20 };
-function AN() { const o = Object.assign({}, AN_DEF, (S.set && S.set.an) || {}); o.learn = Array.isArray(o.learn) ? o.learn : AN_DEF.learn; o.relearn = Array.isArray(o.relearn) ? o.relearn : AN_DEF.relearn; return o; }
+function AN() { const o = Object.assign({}, AN_DEF); /* klasik Anki ayarları kullanıcıya kapalı: her zaman Anki varsayılanları */ o.learn = Array.isArray(o.learn) ? o.learn : AN_DEF.learn; o.relearn = Array.isArray(o.relearn) ? o.relearn : AN_DEF.relearn; return o; }
 function normRec(rec) {
   if (!rec) return null;
   if (rec.ty !== undefined) return rec;
@@ -696,7 +696,53 @@ function fuzzIv(iv) {
   const fz = Math.max(1, iv < 7 ? Math.floor(iv * 0.25) : iv < 30 ? Math.max(2, Math.floor(iv * 0.15)) : Math.max(4, Math.floor(iv * 0.05)));
   return iv - fz + Math.floor(Math.random() * (2 * fz + 1));
 }
+/* ---- "1·3·6 yöntemi" (kullanıcının kendi merdiveni): sabah/akşam pencereleri, basamak: akşam → yarın → 3 → 6 → 9 gün … ---- */
+const LAD_DEF = { mS: 7, eS: 21, yMin: 5, easy: true, max: 30 };
+const LAD_RUNGS = [3, 6, 9, 12, 20, 30]; /* gün aralıkları (akşam ve yarın basamaklarından sonra) */
+function LAD() { const o = Object.assign({}, LAD_DEF, (S.set && S.set.lad) || {}); return o; }
+const ladOn = () => !!(S.set && S.set.mode === "ladder");
+function ladTime(off, hour) { const d = new Date(dayStart(0)); d.setDate(d.getDate() + off); d.setHours(hour, 0, 0, 0); return d.getTime(); }
+const ladMaxRung = () => 2 + Math.max(1, LAD_RUNGS.filter((d) => d <= LAD().max).length);
+const ladDays = (lr) => (lr <= 2 ? 1 : LAD_RUNGS[Math.min(lr - 3, LAD_RUNGS.length - 1)]);
+const ladFromIv = (iv) => { if (iv < 3) return 2; let i = 0; LAD_RUNGS.forEach((d, k) => { if (d <= iv) i = k; }); return Math.min(ladMaxRung(), 3 + i); };
+function nextLad(rec0, r, now, preview) {
+  const A = AN(), L = LAD(), rec = normRec(rec0);
+  const nr = Object.assign({ ty: 0, st: 0, iv: 0, f: Math.round(A.ease * 10), l: 0, n: 0 }, rec || {});
+  delete nr.s; delete nr.rl; nr.t = now; nr.n = (nr.n || 0) + 1;
+  const toRung = (lr) => {
+    lr = Math.max(1, Math.min(lr, ladMaxRung()));
+    let due = lr === 1 ? ladTime(0, L.eS) : lr === 2 ? ladTime(1, L.mS) : ladTime(ladDays(lr), L.mS);
+    if (lr === 1 && due <= now) { lr = 2; due = ladTime(1, L.mS); } /* akşam penceresi geçtiyse doğrudan yarın sabah */
+    nr.ty = 2; nr.st = 0; nr.lr = lr; nr.iv = ladDays(lr); nr.due = due; return nr;
+  };
+  const again = () => {
+    if (nr.ty === 2) nr.l = (nr.l || 0) + 1;
+    nr.ty = 1; nr.st = 0; delete nr.lr; nr.iv = 1;
+    const ms = L.yMin * 60000; nr.due = now + ms + (preview ? 0 : Math.random() * Math.min(60000, ms * 0.2)); return nr;
+  };
+  if (nr.ty !== 2) { /* yeni / kısa öğrenme */
+    if (r === "again") return again();
+    if (r === "easy" && L.easy) return toRung(2);
+    return toRung(1);
+  }
+  const lr = nr.lr || ladFromIv(nr.iv);
+  if (r === "again") return again();
+  if (r === "hard") { if (lr === 1) return toRung(2); nr.lr = lr; nr.iv = 1; nr.due = ladTime(1, L.mS); return nr; } /* yarına at, basamak aynı */
+  if (r === "easy" && L.easy) return toRung(lr === 1 ? 3 : lr + 2);
+  return toRung(lr === 1 ? 2 : lr + 1);
+}
+const LAD_TXT = {
+  tr: { guideAT: "Klasik Anki nasıl çalışır?", guideA: ["Yeni kelime: önce 1 dk, sonra 10 dk sonra tekrar gelir (öğrenme adımları). İyi dersen adım ilerler; son adımı geçince kart 1 güne çıkar.", "Kolay: adımları atlar, kart doğrudan 4 güne gider.", "Zor: aynı adım tekrarlanır (kart henüz yeni/öğrenme aşamasındaysa).", "Yeniden: öğrenme adımlarının başına döner.", "Tekrar aşaması: İyi aralığı kolaylık çarpanıyla (%250) büyütür, Zor ×1,2 yapar, Kolay ekstra bonus (%130) verir. Aralıklar günlerle, haftalarla, aylarla uzar.", "Yeniden dersen kart 'yeniden öğrenme'ye girer: 10 dk sonra geri gelir, kolaylık çarpanı düşer ve aralık kısalır.", "Bir kelimeye 8 kez yeniden dersen 'zor kelime' (leech) olarak işaretlenir.", "Gün sabah 04:00'te değişir. Ayarlar gizli, standart Anki değerleri kullanılır."], guideT: "Nasıl çalışır?", guide: ["Yeni kelime: İyi/Kolay dersen akşam (21:00) tekrar gelir, sonra ertesi sabah (07:00) → 3 → 6 → 9 → 12 → 20 → 30 gün.", "İyi: bir basamak yukarı. Kolay: bir basamak atlar (ayardan kapatılabilir).", "Zor: kelime yarın sabaha atılır, basamağı değişmez.", "Yeniden: başa döner ve aynı oturumda yaklaşık 5 dk sonra tekrar gelir. Kuyrukta az kart varsa en sona konur.", "Gecikme: günü kaçırdığın kartlar birikir, ceza yok. Her gün 'Bugün' sayısı kadar çalışırsın, eskiler önce gelir.", "30 günde de bildiysen kelime yine 30 gün sonraya gider (en uzun aralık ayardan değişir).", "Gün sabah 04:00'te değişir. Ayarlar sadece bu yöntem seçiliyken geçerlidir; Klasik Anki'ye dönersen kartların kaldığı yerden devam eder."], eve: "Akşam", tom: "Yarın", title: "Zamanlama yöntemi", anki: "Klasik Anki", lad: "1·3·6 yöntemi", descA: "Anki'nin SM-2 kuralları (ileri ayarlar aşağıda).", descL: "Kendi merdivenin: akşam → yarın → 3 → 6 → 9 → 12 → 20 → 30 gün. Yeniden: başa dön. Zor: yarına at.",
+    mS: "Sabah başlangıcı (saat)", mSD: "Yarın/gün basamaklarındaki kartlar bu saatte hazır olur (varsayılan 7)", eS: "Akşam başlangıcı (saat)", eSD: "Yeni kelimenin akşam tekrarı bu saatte hazır olur (varsayılan 21)", yMin: "Yeniden sonrası (dk)", yMinD: "Yeniden dediğin kelime kaç dk sonra geri gelir; kuyruk biterse beklemeden sona konur (varsayılan 5)", easy: "Kolay bir basamak atlasın", easyD: "Kapalıysa Kolay, İyi ile aynı olur", max: "En uzun aralık (gün)", maxD: "Merdiven bu süreden sonra yükselmez (varsayılan 30)" },
+  de: { guideAT: "So funktioniert klassisch (Anki)", guideA: ["Neues Wort: erst 1 Min., dann 10 Min. später wieder (Lernschritte). Gut = nächster Schritt; nach dem letzten Schritt wird die Karte auf 1 Tag gesetzt.", "Einfach: überspringt die Schritte, direkt 4 Tage.", "Schwer: wiederholt denselben Schritt (in der Lernphase).", "Nochmal: zurück zum ersten Lernschritt.", "Wiederholphase: Gut vergrößert das Intervall mit dem Faktor (250 %), Schwer ×1,2, Einfach mit Bonus (130 %). Intervalle wachsen auf Tage, Wochen, Monate.", "Nochmal in der Wiederholung → Wiedererlernen: nach 10 Min. wieder da, Faktor sinkt, Intervall wird kürzer.", "8× „Nochmal“ markiert das Wort als Leech.", "Der Tag wechselt um 04:00. Einstellungen sind verborgen, es gelten Anki-Standardwerte."], guideT: "So funktioniert's", guide: ["Neues Wort: Gut/Einfach → am Abend (21:00), dann morgen früh (07:00) → 3 → 6 → 9 → 12 → 20 → 30 Tage.", "Gut: eine Stufe höher. Einfach: überspringt eine Stufe (abschaltbar).", "Schwer: auf morgen früh verschoben, Stufe bleibt.", "Nochmal: zurück auf Anfang, kommt nach ca. 5 Min. in derselben Sitzung wieder; bei kurzer Schlange ganz ans Ende.", "Verspätung: verpasste Karten sammeln sich an, ohne Strafe; die ältesten kommen zuerst.", "Auch nach 30 Tagen gewusst: wieder 30 Tage (Maximum einstellbar).", "Der Tag wechselt um 04:00. Die Einstellungen gelten nur in dieser Methode; beim Wechsel zu Anki bleiben die Karten, wo sie sind."], eve: "Abend", tom: "Morgen", title: "Planungsmethode", anki: "Klassisch (Anki)", lad: "1·3·6-Methode", descA: "Ankis SM-2-Regeln (erweiterte Einstellungen unten).", descL: "Eigene Leiter: Abend → morgen → 3 → 6 → 9 → 12 → 20 → 30 Tage. Nochmal: von vorn. Schwer: auf morgen.",
+    mS: "Morgen-Beginn (Uhr)", mSD: "Karten mit Tagesstufen sind ab dieser Uhrzeit fällig (Standard 7)", eS: "Abend-Beginn (Uhr)", eSD: "Die Abendwiederholung neuer Wörter ist ab dann fällig (Standard 21)", yMin: "Nach „Nochmal“ (Min.)", yMinD: "Nach wie vielen Min. das Wort wiederkommt; am Ende der Schlange sofort (Standard 5)", easy: "Einfach überspringt eine Stufe", easyD: "Aus = Einfach wie Gut", max: "Max. Intervall (Tage)", maxD: "Die Leiter steigt nicht darüber (Standard 30)" },
+  en: { guideAT: "How classic (Anki) works", guideA: ["New word: first 1 min, then 10 min later (learning steps). Good = next step; after the last step the card goes to 1 day.", "Easy: skips the steps, straight to 4 days.", "Hard: repeats the same step (while learning).", "Again: back to the first learning step.", "Review phase: Good grows the interval by the ease factor (250%), Hard ×1.2, Easy adds a bonus (130%). Intervals stretch to days, weeks, months.", "Again on a review card → relearning: back in 10 min, ease drops and the interval shrinks.", "8 lapses mark the word as a leech.", "The day changes at 04:00. Settings are hidden; standard Anki values are used."], guideT: "How it works", guide: ["New word: Good/Easy → evening (21:00), then next morning (07:00) → 3 → 6 → 9 → 12 → 20 → 30 days.", "Good: one step up. Easy: skips a step (can be turned off).", "Hard: pushed to tomorrow morning, step unchanged.", "Again: back to the start and returns in this session after about 5 min; with a short queue it goes to the very end.", "Overdue: missed cards pile up, no penalty; oldest come first.", "Known even at 30 days: another 30 (maximum is adjustable).", "The day changes at 04:00. These settings apply only to this method; switching back to Anki keeps cards where they are."], eve: "Evening", tom: "Tomorrow", title: "Scheduling method", anki: "Classic (Anki)", lad: "1·3·6 method", descA: "Anki's SM-2 rules (advanced settings below).", descL: "Your own ladder: evening → tomorrow → 3 → 6 → 9 → 12 → 20 → 30 days. Again: start over. Hard: push to tomorrow.",
+    mS: "Morning starts (hour)", mSD: "Day-step cards become due at this hour (default 7)", eS: "Evening starts (hour)", eSD: "A new word's evening review becomes due then (default 21)", yMin: "After Again (min)", yMinD: "How long until the word returns; at the end of the queue it shows right away (default 5)", easy: "Easy skips a step", easyD: "Off = Easy behaves like Good", max: "Max interval (days)", maxD: "The ladder won't grow beyond this (default 30)" }
+};
+const lt = (k) => (LAD_TXT[LANG] || LAD_TXT.tr)[k] || LAD_TXT.tr[k] || k;
+const ltGuide = () => { const T = LAD_TXT[LANG] || LAD_TXT.tr; return ladOn() ? (T.guide || LAD_TXT.tr.guide) : (T.guideA || LAD_TXT.tr.guideA); };
 function nextRec(rec0, r, now, preview) {
+  if (ladOn()) return nextLad(rec0, r, now, preview);
   const A = AN(), rec = normRec(rec0);
   const nr = Object.assign({ ty: 0, st: 0, iv: 0, f: Math.round(A.ease * 10), l: 0, n: 0 }, rec || {});
   delete nr.s; delete nr.rl;
@@ -746,6 +792,7 @@ function ivFmt(ms) {
 }
 function ivLabel(rec, r) {
   const now = Date.now(), nr = nextRec(rec, r, now, true);
+  if (ladOn() && nr.ty === 2) { const dd = Math.floor((nr.due - dayStart(0)) / 86400000); return dd <= 0 ? lt("eve") : dd === 1 ? lt("tom") : dd + (LANG === "de" ? "T" : LANG === "en" ? "d" : "g"); }
   if (nr.ty === 1 || nr.ty === 3) return ivFmt(Math.max(0, nr.due - now));
   return ivFmt(Math.max(1, nr.iv) * 86400000);
 }
@@ -823,7 +870,7 @@ function advance() {
     session.queue.unshift(...ready.map((p) => p.card));
   }
   if (!session.queue.length && session.pending.length) { /* Anki "learn ahead": kuyruk bitince, yakında vadesi gelecek öğrenme kartlarını bekletmeden göster */
-    const lim = now + (AN().learnAhead || 0) * 60000, soon = session.pending.filter((p) => p.due <= lim).sort((a, b) => a.due - b.due);
+    const lim = now + Math.max(AN().learnAhead || 0, ladOn() ? LAD().yMin : 0) * 60000, soon = session.pending.filter((p) => p.due <= lim).sort((a, b) => a.due - b.due);
     if (soon.length) { session.pending = session.pending.filter((p) => !soon.includes(p)); session.queue.push(...soon.map((p) => p.card)); }
   }
   session.cur = session.queue.shift() || null;
@@ -1863,7 +1910,7 @@ async function doExport() {
   const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
   const name = "kelime-" + ctx.path.replace(/[^\wäöüÄÖÜß-]+/g, "_") + ".csv";
   try {
-    if (window.parent && typeof window.parent.smartSaveFile === "function") { await window.parent.smartSaveFile(name, blob); toast(tx("exported")); return; }
+    if (window.parent && typeof window.parent.smartSaveFile === "function") { const r = await window.parent.smartSaveFile(name, blob); toast(r === "documents" ? "Kaydedildi: " + (window.parent.__dtSavedPath || "İndirilenler") : tx("exported")); return; }
   } catch (e) {}
   try { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast(tx("exported")); } catch (e) {}
 }
@@ -2058,14 +2105,13 @@ function renderSheet() {
       <div class="step"><button type="button" id="limMinus" aria-label="-">−</button><output>${S.set.newLimit}</output><button type="button" id="limPlus" aria-label="+">+</button></div></div>
     <div class="setrow"><div><b>${esc(tx("nOrder"))}</b><small>${esc(tx("nOrderD"))}</small></div>
       <div class="seg2"><button type="button" data-nord="add" class="${S.set.newOrder !== "rand" ? "on" : ""}">${esc(tx("oAdd"))}</button><button type="button" data-nord="rand" class="${S.set.newOrder === "rand" ? "on" : ""}">${esc(tx("oRand"))}</button></div></div>
-    <details class="anset"><summary>${esc(anT("title"))}</summary>
-      <p class="note" style="margin:6px 2px 10px">${esc(anT("intro"))}</p>
-      ${[["revLimit", "number", 0, 9999], ["learn", "steps"], ["relearn", "steps"], ["grad", "number", 1, 365], ["easyIv", "number", 1, 365], ["ease", "number", 130, 500], ["easyBonus", "number", 100, 300], ["hardIv", "number", 100, 200], ["ivMod", "number", 50, 200], ["maxIv", "number", 30, 36500], ["leech", "number", 0, 50], ["learnAhead", "number", 0, 120]].map(([k, ty, mn, mx]) => {
-        const A = AN(), v = ty === "steps" ? A[k].join(" ") : A[k];
-        return `<label class="anrow"><span><b>${esc(anT(k))}</b><small>${esc(anT(k + "D"))}</small></span><input type="${ty === "steps" ? "text" : "number"}" inputmode="${ty === "steps" ? "text" : "numeric"}" data-an="${k}" value="${esc(v)}" ${ty === "steps" ? "" : `min="${mn}" max="${mx}"`}></label>`;
-      }).join("")}
-      <button type="button" class="btn sm ghost" id="anReset" style="margin-top:8px">${esc(anT("reset"))}</button>
-    </details>
+    <div class="setrow" style="flex-wrap:wrap"><div><b>${esc(lt("title"))}</b><small>${esc(lt(ladOn() ? "descL" : "descA"))}</small></div>
+      <div class="seg2" style="width:100%;margin-top:6px"><button type="button" style="flex:1" data-smode="anki" class="${!ladOn() ? "on" : ""}">${esc(lt("anki"))}</button><button type="button" style="flex:1" data-smode="ladder" class="${ladOn() ? "on" : ""}">${esc(lt("lad"))}</button></div></div>
+    <details class="setrow" style="display:block;padding:8px 0"><summary style="cursor:pointer;font-weight:700">📖 ${esc(lt(ladOn() ? "guideT" : "guideAT"))}</summary><ol style="margin:8px 0 0;padding-left:20px;font-size:.85rem;line-height:1.5;color:var(--muted,inherit)">${ltGuide().map((x) => `<li style="margin-bottom:4px">${esc(x)}</li>`).join("")}</ol></details>
+    ${ladOn() ? `<div class="anset" style="padding:4px 0 8px">
+      ${[["mS", 0, 12], ["eS", 12, 23], ["yMin", 1, 60], ["max", 9, 30]].map(([k, mn, mx]) => `<label class="anrow"><span><b>${esc(lt(k))}</b><small>${esc(lt(k + "D"))}</small></span><input type="number" inputmode="numeric" data-lad="${k}" value="${LAD()[k]}" min="${mn}" max="${mx}"></label>`).join("")}
+      <div class="setrow"><div><b>${esc(lt("easy"))}</b><small>${esc(lt("easyD"))}</small></div><button type="button" class="sw ${LAD().easy ? "on" : ""}" data-ladsw="easy" aria-pressed="${LAD().easy}"></button></div>
+    </div>` : ""}
     <div class="setrow"><div><b>${esc(tx("auto"))}</b><small>${esc(tx("autoD"))}</small></div>
       <button type="button" class="sw ${S.set.auto ? "on" : ""}" id="autoSw" aria-pressed="${S.set.auto}"></button></div>
     <div class="setrow"><div><b>${esc(tx("reset"))}</b><small>${esc(tx("resetD"))}</small></div>
@@ -2325,6 +2371,8 @@ root.addEventListener("click", (e) => {
   if (t.dataset.lo) { lkPick(Number(t.dataset.lo)); return; }
   if (t.dataset.mt) { const [sd, ix] = t.dataset.mt.split(":"); gMatchTap(sd, Number(ix)); return; }
   if (t.dataset.llim) { const cur = S.set.listLimit[ctx.path] != null ? S.set.listLimit[ctx.path] : S.set.newLimit; S.set.listLimit[ctx.path] = Math.max(0, Math.min(200, cur + Number(t.dataset.llim))); saveState(); render(); return; }
+  if (t.dataset.smode) { S.set.mode = t.dataset.smode === "ladder" ? "ladder" : "anki"; saveState(); render(); return; }
+  if (t.dataset.ladsw) { S.set.lad = Object.assign({}, S.set.lad || {}); S.set.lad[t.dataset.ladsw] = !LAD()[t.dataset.ladsw]; saveState(); render(); return; }
   if (t.dataset.nord) { S.set.newOrder = t.dataset.nord; saveState(); render(); return; }
   if (t.dataset.card) { ctx.cardId = t.dataset.card; resetArm = false; sheet = "bcard"; render(); return; }
   if (t.dataset.sel) { if (Date.now() < suppressClick) return; if (deckSel === t.dataset.sel) { screen = "list"; view = "list"; render(); return; } deckSel = t.dataset.sel; S.set.topic = t.dataset.sel; saveState(); render(); return; }
@@ -2425,6 +2473,11 @@ root.addEventListener("keydown", (e) => { if (e.target.id === "gmIn" && e.key ==
 root.addEventListener("input", (e) => { if (e.target.id === "lkTopic") { L.topic = e.target.value; return; } if (e.target.id === "gmIn") { gUpdateCells(); return; } if (e.target.id === "brQ") { const l = document.getElementById("brList"); if (l) l.innerHTML = browseRows(e.target.value); } });
 root.addEventListener("change", (e) => {
   if (e.target.id === "gPath") { G.path = e.target.value; render(); return; }
+  if (e.target.dataset && e.target.dataset.lad) {
+    const k = e.target.dataset.lad, lim = { mS: [0, 12], eS: [12, 23], yMin: [1, 60], max: [9, 30] }[k] || [0, 99], v = Number(e.target.value);
+    S.set.lad = Object.assign({}, S.set.lad || {}); if (isFinite(v)) S.set.lad[k] = Math.max(lim[0], Math.min(lim[1], Math.round(v)));
+    saveState(); e.target.value = LAD()[k]; toast("✓"); return;
+  }
   if (e.target.dataset && e.target.dataset.an) {
     const k = e.target.dataset.an, A = AN(); S.set.an = Object.assign({}, S.set.an || {});
     if (k === "learn" || k === "relearn") { const st = parseSteps(e.target.value); S.set.an[k] = st.length || k === "relearn" ? st : AN_DEF.learn; }

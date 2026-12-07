@@ -312,6 +312,25 @@ html.dt-dark .kc-w.on{color:#10121a}
 html.dt-dark .kb:not(.kb-print){--b-ink:#e7e9f0;--b-mut:#9aa3b5;--b-paper:#171a23;--b-panel:#18242b;--b-teal:#5fd3dd;--b-mag:#d855a8;--b-lilac:#2b2640;--b-lilacink:#e0cdf2;--b-line:#8a3a6c;--b-soft:rgba(255,255,255,.04);--b-hl:#ff8f8f;--b-ok:#6ee7a8;--b-bad:#fca5a5;--b-warnbg:rgba(245,158,11,.14);--b-warn:#fcd34d;--b-tipbg:rgba(250,204,21,.12);--b-tip:#fde68a;
 --r0:rgba(244,63,94,.18);--r0i:#fda4af;--r1:rgba(59,130,246,.18);--r1i:#93c5fd;--r2:rgba(34,197,94,.16);--r2i:#86efac;--r3:rgba(245,158,11,.17);--r3i:#fcd34d;--r4:rgba(139,92,246,.2);--r4i:#c4b5fd;--r5:rgba(20,184,166,.17);--r5i:#5eead4;--r9:rgba(148,163,184,.14);--r9i:#cbd5e1}
 .kb{color:var(--b-ink);font-family:var(--font-sans);margin-bottom:14px}
+/* Ders ve alıştırma ekranları: kitap görünümü yerine uygulamanın kendi renkleri/kartları (PDF çıktısı .kb-print aynı kalır) */
+.kb:not(.kb-print),html.dt-dark .kb:not(.kb-print){--b-ink:var(--k-ink);--b-mut:var(--k-mut);--b-paper:var(--k-card);--b-panel:var(--k-card);--b-teal:var(--k-acc);--b-mag:var(--k-acc);--b-lilac:var(--k-accbg);--b-lilacink:var(--k-acc);--b-line:var(--k-line);--b-soft:var(--k-soft);--b-hl:var(--k-hl);--b-ok:var(--k-ok);--b-bad:var(--k-bad);--b-warnbg:var(--k-warnbg);--b-warn:var(--k-warn);--b-tipbg:var(--k-tipbg);--b-tip:var(--k-tip)}
+.kb:not(.kb-print) .kb-head{border-radius:16px 16px 0 0}
+.kb:not(.kb-print) .kb-panel{border-top:1px solid var(--k-line);border-radius:0 0 16px 16px;padding:14px 14px 4px}
+.kb:not(.kb-print) .kb-lv{width:auto;height:auto;border-radius:999px;padding:5px 12px;font-size:.78rem;background:var(--k-accbg);color:var(--k-acc);box-shadow:none}
+.kb:not(.kb-print) .kb-n{background-image:none;background:var(--k-accbg);color:var(--k-acc);border-radius:8px;min-width:1.8em;padding:2px 7px;font-size:.82rem}
+.kb:not(.kb-print) .kb-t{color:var(--k-ink);font-size:1.02rem}
+.kb:not(.kb-print) .kb-sec{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--k-line)}
+.kb:not(.kb-print) .kb-sec:last-child{border-bottom:0;margin-bottom:6px}
+.kb:not(.kb-print) .kb-tw,html.dt-dark .kb:not(.kb-print) .kb-tw{border-radius:10px;border:1px solid var(--k-line)}
+.kb:not(.kb-print) .kb-tb th{border-bottom:1px solid var(--k-line)}
+.kb:not(.kb-print) .kb-tb td,html.dt-dark .kb:not(.kb-print) .kb-tb td{border-bottom:1px solid var(--k-line)}
+.kb:not(.kb-print) .kb-tb td:first-child,html.dt-dark .kb:not(.kb-print) .kb-tb td:first-child{background:var(--k-soft)}
+.kb:not(.kb-print) .kb-st,.kb:not(.kb-print) .kb-cc,.kb:not(.kb-print) .kb-mis{border-radius:12px}
+.kb:not(.kb-print) .kb-fs{border:1px solid var(--k-line);border-radius:12px}
+.kb:not(.kb-print) .kb-exl{border-left-color:var(--k-acc);background:var(--k-soft)}
+.kb:not(.kb-print) .kb-ob{text-decoration:none;color:var(--k-acc)}
+.kb:not(.kb-print) .kb-bank{border:1px solid var(--k-line);border-radius:12px;background:var(--k-soft)}
+
 .kb *{box-sizing:border-box}
 .kb-head{display:flex;align-items:center;gap:14px;padding:16px 14px 10px;background:var(--b-paper);border-radius:18px 18px 0 0;border:1px solid var(--k-line,#e2e8f0);border-bottom:0}
 .kb-lv{flex:0 0 auto;width:58px;height:58px;border-radius:50%;background:var(--b-mag);color:#fff;font-weight:800;font-size:1.15rem;display:flex;align-items:center;justify-content:center;box-shadow:12px 14px 0 -8px rgba(14,124,134,.55)}
@@ -389,28 +408,28 @@ html.dt-dark .kb:not(.kb-print) .kb-tb td:first-child{background:rgba(139,100,18
 .kb-kx{padding:4px 0 8px;font-size:.84rem}.kb-kx ol{margin:3px 0 0;padding-left:22px}.kb-kx li{line-height:1.6}.kb-kx .y{color:var(--b-mut);font-size:.78rem}
 .kb-rd{font-size:.8rem;color:var(--b-mut);font-style:italic;margin:0 0 4px;line-height:1.5}
 .kb-exl .why{font-size:.8rem;margin-top:3px;line-height:1.5;color:var(--b-ink);opacity:.9}
-.kn{--n-ink:#1d3fa8;--n-red:#d32f2f;--n-paper:#fffef7;--n-line:#cfd9f2;font-family:"Caveat","Patrick Hand","Comic Sans MS","Segoe Print",cursive;color:var(--n-ink)}
-html.dt-dark .kn:not(.kb-print){--n-ink:#9db8ff;--n-red:#ff8a8a;--n-paper:#1a1d28;--n-line:#2a3350}
-.kn.kb-print{--n-ink:#1d3fa8;--n-red:#d32f2f;--n-paper:#fff;--n-line:#cfd9f2}
+.kn{--n-ink:#1f2544;--n-red:#4f46e5;--n-warn:#c62828;--n-paper:#ffffff;--n-line:#d9def0;font-family:"Caveat","Patrick Hand","Comic Sans MS","Segoe Print",cursive;color:var(--n-ink)}
+html.dt-dark .kn:not(.kb-print){--n-ink:#e4e8f7;--n-red:#a5b4fc;--n-warn:#ff8a8a;--n-paper:#181b27;--n-line:#2d3350}
+.kn.kb-print{--n-ink:#1f2544;--n-red:#4f46e5;--n-warn:#c62828;--n-paper:#fff;--n-line:#d9def0}
 .kn *{box-sizing:border-box}
-.kn-page{background-color:var(--n-paper);background-image:repeating-linear-gradient(transparent,transparent 29px,var(--n-line) 29px,var(--n-line) 30px);border:1px solid var(--k-line,#e2e8f0);border-radius:14px;padding:14px 14px 18px 18px;box-shadow:inset 3px 0 0 var(--n-red);font-size:1.22rem;line-height:30px;font-weight:600}
-.kn-head{font-size:1.45rem;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;margin:2px 0 8px;line-height:34px}
-.kn-sub{font-weight:700;text-decoration:underline;text-underline-offset:4px;margin-top:6px}
-.kn-pt{padding-left:1.1em;text-indent:-1.1em}
+.kn-page{background:var(--n-paper);border:1px solid var(--n-line);border-radius:6px;padding:26px 24px 30px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.08);font-size:1.22rem;line-height:1.45;font-weight:600;aspect-ratio:210/297;max-width:780px;margin:0 auto}
+.kn-head{font-size:1.5rem;font-weight:700;margin:2px 0 12px;line-height:1.3;padding-bottom:6px;border-bottom:2px solid var(--n-red)}
+.kn-sub{font-weight:700;margin-top:14px;color:var(--n-red);font-size:1.3rem}
+.kn-pt{padding-left:1.1em;text-indent:-1.1em;margin:2px 0}
 .kn-dash{display:inline-block;width:1.1em;text-indent:0}
 .kn-star{color:var(--n-red);margin-right:3px;text-indent:0}
 .kn-lab{color:var(--n-red);font-weight:700}
 .kn-fm{margin:6px 0;padding:0 4px}
-.kn-fm>.kn-lab{text-decoration:underline;text-underline-offset:4px;margin-right:6px}
-.kn-fm>div{text-align:center;font-weight:700}
-.kn-ex{padding-left:1.2em;text-indent:-1.2em;margin-top:4px}
+.kn-fm>.kn-lab{margin-right:6px}
+.kn-fm>div{text-align:center;font-weight:700;background:rgba(79,70,229,.07);border-radius:8px;padding:6px 8px;margin-top:3px}
+.kn-ex{padding-left:1.2em;text-indent:-1.2em;margin-top:6px}
 .kn-plus{display:inline-block;width:1.2em;text-indent:0}
-.kn-tr{font-size:1.05rem;opacity:.85;padding-left:1.2em;text-indent:0;line-height:24px;margin-bottom:4px}
-.kn-warn{color:var(--n-red);border:1.5px dashed var(--n-red);border-radius:10px;padding:2px 10px;margin:8px 0;line-height:28px;background:rgba(211,47,47,.05)}
+.kn-tr{font-size:1.05rem;opacity:.8;padding-left:1.2em;text-indent:0;line-height:1.45;margin-bottom:6px}
+.kn-warn{color:var(--n-warn);border:1.5px solid var(--n-warn);border-radius:8px;padding:6px 12px;margin:10px 0;line-height:1.5;background:rgba(211,47,47,.06)}
 .kn-tw{overflow-x:auto;margin:8px 0;background:var(--n-paper)}
-.kn-tb{border-collapse:collapse;width:100%;font-size:1.02rem;line-height:22px;min-width:240px}
-.kn-tb th,.kn-tb td{border:1.5px solid var(--n-ink);padding:3px 7px;text-align:center;vertical-align:middle}
-.kn-tb th{font-weight:700}
+.kn-tb{border-collapse:collapse;width:100%;font-size:1.05rem;line-height:1.3;min-width:240px}
+.kn-tb th,.kn-tb td{border:1px solid var(--n-line);padding:6px 9px;text-align:left;vertical-align:middle}
+.kn-tb th{font-weight:800;background:rgba(79,70,229,.08)}
 .kn b.kc-hl,.kn .kc-hl{color:var(--n-red);font-weight:700}
 </style>
 
@@ -725,7 +744,13 @@ html.dt-dark .kn:not(.kb-print){--n-ink:#9db8ff;--n-red:#ff8a8a;--n-paper:#1a1d2
   }
 
 window.__dtSaveErr = "";
-  async function dtNativeSave(filename, blob) {
+  function __dtPlug(C, n) {
+  try { if (C && typeof C.registerPlugin === "function") return C.registerPlugin(n); } catch (e) {}
+  try { if (C && C.Plugins && C.Plugins[n]) return C.Plugins[n]; } catch (e) {}
+  try { const P = window.parent && window.parent !== window && window.parent.Capacitor; if (P) { if (typeof P.registerPlugin === "function") return P.registerPlugin(n); if (P.Plugins && P.Plugins[n]) return P.Plugins[n]; } } catch (e) {}
+  throw new Error("Eklenti bulunamadi: " + n);
+}
+async function dtNativeSave(filename, blob) {
     const cands = [];
     try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
     try { if (window.parent && window.parent !== window && window.parent.Capacitor) cands.push(window.parent.Capacitor); } catch (e) {}
@@ -738,7 +763,8 @@ window.__dtSaveErr = "";
       const buf = new Uint8Array(await blob.arrayBuffer());
       let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
       const b64 = btoa(bin);
-      const FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
+      try { const D = __dtPlug(C, "Downloads"); const rr = await D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
+      const FS = __dtPlug(C, "Filesystem"), SH = __dtPlug(C, "Share");
       try {
         const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
         await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
@@ -746,7 +772,7 @@ window.__dtSaveErr = "";
       } catch (e) {
         const m = String((e && e.message) || e || "");
         if (/cancel/i.test(m)) return "cancel";
-        err = "Paylaş: " + m;
+        err += (err ? " | " : "") + "Paylaş: " + m;
       }
       try {
         await FS.writeFile({ path: "DeutschTrainer/" + safe, data: b64, directory: "DOCUMENTS", recursive: true });
@@ -1226,7 +1252,41 @@ function diversityBlock(mod, opts) {
       .trim()
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/i, "");
-    return JSON.parse(raw);
+    return parseJsonLoose(raw);
+  }
+
+  /* Gemini bazen hafif bozuk JSON döndürür (sondaki virgül, tırnaksız anahtar, satır sonu, kesik cevap). Önce düz dene, sonra onar. */
+  function parseJsonLoose(raw) {
+    try { return JSON.parse(raw); } catch (first) {
+      let t = String(raw || "");
+      const a = t.search(/[\{\[]/);
+      if (a > 0) t = t.slice(a);
+      const fixes = [
+        (x) => x,
+        (x) => x.replace(/,\s*([}\]])/g, "$1"),
+        (x) => x.replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/,\s*([}\]])/g, "$1"),
+        (x) => x.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g, '$1"$2":').replace(/,\s*([}\]])/g, "$1"),
+        (x) => x.replace(/,\s*([}\]])/g, "$1").replace(/("(?:[^"\\]|\\.)*")(\s*)(?="(?:[^"\\]|\\.)*"\s*:)/g, (m, q, sp) => q + "," + sp)
+      ];
+      const closeUp = (x) => {
+        let inStr = false, esc = false; const st = [];
+        for (const ch of x) {
+          if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+          if (ch === '"') inStr = true; else if (ch === "{" || ch === "[") st.push(ch); else if (ch === "}" || ch === "]") st.pop();
+        }
+        let out = x; if (inStr) out += '"';
+        out = out.replace(/[,:]\s*$/, "");
+        while (st.length) out += st.pop() === "{" ? "}" : "]";
+        return out;
+      };
+      for (const f of fixes) {
+        let x; try { x = f(t); } catch { continue; }
+        try { return JSON.parse(x); } catch {}
+        try { return JSON.parse(x.replace(/[\u0000-\u001f]+/g, " ")); } catch {}
+        try { return JSON.parse(closeUp(x).replace(/,\s*([}\]])/g, "$1")); } catch {}
+      }
+      throw first;
+    }
   }
 
   async function analyzeSourceMaterial() {
@@ -2427,6 +2487,21 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   const str = (x) => (x == null ? "" : String(x)).trim();
   const lang = () => { try { const l = localStorage.getItem("deutsch_portal_lang"); return l === "de" || l === "en" ? l : "tr"; } catch { return "tr"; } };
   const explLang = () => (((K.rec && K.rec.expl) || K.explain) === "de" ? "einfachem Deutsch (B1; schwierige Wörter kurz auf Türkisch in Klammern)" : "Türkçe (Türkisch) – klare, einfache Sprache; deutsche Fachbegriffe bleiben Deutsch, mit türkischer Erklärung");
+  const isTr = () => (((K.rec && K.rec.expl) || K.explain) !== "de");
+  const langRule = () => isTr()
+    ? `\n!!! SPRACHREGEL (wichtigste Regel): Der Lernende liest NUR Türkisch. ALLE erklärenden Texte schreibst du auf TÜRKISCH (Türkçe): "paras", "steps", "bullets", "why", "read", "note", "tip", "warn", "sub", Vergleichs-Einträge, Fehler-Gründe, Satzbauplan-Rollen, Titel der Abschnitte und Tabellen. DEUTSCH bleiben NUR: die Beispielsätze (Feld "de"), die deutschen Formen/Wörter in Tabellenzellen und Satzteilen, und der Kapitel-Titel. Beispiel: "Plusquamperfekt, geçmişte başka bir olaydan ÖNCE olan bir olayı anlatır. Kurulumu: hatte/war + Partizip II." ... Ein deutscher Erklärabsatz ist ein FEHLER.\nÖNEMLİ: Bütün açıklamaları TÜRKÇE yaz. Almanca sadece örnek cümleler ve Almanca kalıplar/kelimeler için kullanılır.\n`
+    : "";
+  const DEW = new Set("der die das den dem des und ist sind nicht mit ein eine einen einer einem zu auf wir sie er es ich wird werden wenn dass weil im von für als auch oder aber nach bei zur zum man kann hat haben war waren wie was wo wir ihr sich nur noch wenn dann".split(" "));
+  const TRW = new Set("ve bir bu için ile de da gibi daha değil çok olarak olan ise ama veya her ya ki mi mı nasıl neden zaman sonra önce yani şu o kullanılır kullanırız olur oluyor eder ettiği olduğu bunu onu bunun şekilde cümle cümlede fiil".split(" "));
+  function germanShare(les) {
+    let d = 0, t = 0;
+    arr(les && les.sections).forEach((sec) => {
+      [].concat(sec.paras || [], sec.bullets || [], sec.steps || []).forEach((x) => {
+        String(x).toLowerCase().replace(/[^a-zäöüßçğışâîû\s]/g, " ").split(/\s+/).forEach((w) => { if (DEW.has(w)) d++; else if (TRW.has(w)) t++; });
+      });
+    });
+    return d + t < 12 ? 0 : d / (d + t);
+  }
   const norm = (s) => str(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
     .replace(/[.,!?;:„“”"'’()]/g, "").replace(/\s+/g, " ").trim();
   const PRESETS = {
@@ -2552,7 +2627,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 "compare":{"title":"Vergleich","left":{"head":"Deutsch","items":["..."]},"right":{"head":"Türkçe","items":["..."]}},
 "examples":[{"de":"Beispiel mit **Markierung**","tr":"Übersetzung","why":"1-2 Sätze: warum ist der Satz so gebaut? Was bedeutet die markierte Form?"}],"mistakes":[{"wrong":"falsch","right":"richtig","why":"Grund"}],"tip":"optional","warn":"optional"}]}`;
   function lessonCommon(topic, level, note) {
-    return `Du bist eine geduldige, erfahrene DaF-Privatlehrerin. Du schreibst ein Kapitel für ein hochwertiges Grammatikbuch, aber ERKLÄRST wirklich, wie im Einzelunterricht: Der Lernende sitzt neben dir und kennt das Thema NICHT.
+    return `${langRule()}Du bist eine geduldige, erfahrene DaF-Privatlehrerin. Du schreibst ein Kapitel für ein hochwertiges Grammatikbuch, aber ERKLÄRST wirklich, wie im Einzelunterricht: Der Lernende sitzt neben dir und kennt das Thema NICHT.
 THEMA: "${topic}"  ·  NIVEAU: ${level}  ·  Muttersprache des Lernenden: Türkisch.
 Alle Erklärungen in ${explLang()}. Deutsche Beispielsätze bleiben Deutsch und haben immer eine Übersetzung (Feld "tr").
 ${note ? "Zusatzwunsch: " + note + "\n" : ""}
@@ -2566,7 +2641,7 @@ So erklärst du in jedem Abschnitt:
 - "flow" = Entscheidungsweg in 3-6 Schritten. "compare" = zwei Spalten (Deutsch vs. Türkçe oder Form A vs. B).
 - Beispiele kurz, alltagsnah, grammatikalisch korrekt. Mit **doppelten Sternchen** markierst du die entscheidenden Formen/Schlüsselwörter (werden rot hervorgehoben), gezielt und nicht ganze Sätze.
 - Gib NUR gültiges JSON im Format (nicht jedes Feld in jedem Abschnitt nötig):
-${SCHEMA}`;
+${SCHEMA}${langRule()}`;
   }
   function lessonPromptA(topic, level, note) {
     return lessonCommon(topic, level, note) + `
@@ -2586,7 +2661,7 @@ DEIN AUFTRAG: TEIL 2 des Kapitels (Teil 1 hat Grundidee und Grundregeln erklärt
 6. kind "summary": Merkkasten in Stichpunkten ("bullets", 6-9) + kurze Zusammenfassungstabelle.`;
   }
   function exPrompt(topic, level, variant) {
-    return `Du erstellst ÜBUNGEN (Übungsteil eines Grammatikbuchs im Stil von "Grammatik aktiv") zum Thema "${topic}" für Niveau ${level}. Muttersprache des Lernenden: Türkisch. Anweisungen ("instruction") und Erklärungen ("why") schreibst du in ${explLang()}; die Übungssätze selbst sind Deutsch.${variant ? "\nDies ist ein ZUSATZ-SET: andere Sätze, andere Situationen und andere Wörter als in einem ersten Set (Variationscode " + variant + ")." : ""}
+    return `${isTr() ? "WICHTIG: \"instruction\" und \"why\" schreibst du auf TÜRKISCH (Türkçe), nicht auf Deutsch. Die Übungssätze selbst bleiben Deutsch.\n" : ""}Du erstellst ÜBUNGEN (Übungsteil eines Grammatikbuchs im Stil von "Grammatik aktiv") zum Thema "${topic}" für Niveau ${level}. Muttersprache des Lernenden: Türkisch. Anweisungen ("instruction") und Erklärungen ("why") schreibst du in ${explLang()}; die Übungssätze selbst sind Deutsch.${variant ? "\nDies ist ein ZUSATZ-SET: andere Sätze, andere Situationen und andere Wörter als in einem ersten Set (Variationscode " + variant + ")." : ""}
 Wähle 6 bis 8 Übungen, die zum Thema passen; Abwechslung ist wichtig. Von leicht nach schwer. Mindestens eine "write"-Übung am Ende. Erlaubte Typen und exaktes Format:
 - gap (Lückentext, 6-8 Items): {"type":"gap","title":"","instruction":"","bank":["optional Wortkasten"],"items":[{"text":"Ich trinke ___ Kaffee ___ Tee.","answers":["sowohl","als auch"],"alts":[[],[]],"why":"Kurze Regelerklärung"}]} — pro Lücke "___" im Text und genau eine Antwort in "answers" (in gleicher Reihenfolge). Eindeutige Lösungen, "alts" nur für gleichwertige Varianten.
 - choice (Auswahl, 6-8): {"type":"choice","title":"","instruction":"","items":[{"text":"Weißt du, ___ er kommt?","options":["ob","dass"],"answer":0,"why":""}]} — "answer" = Index.
@@ -2615,8 +2690,12 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
     return f ? f + "\n(" + raw.slice(0, 140) + ")" : raw.slice(0, 300);
   }
   async function aiJson(prompt, maxTok, temp) {
-    const data = await G.call([{ text: prompt }], { temperature: temp, maxOutputTokens: maxTok });
-    return G.json(data);
+    let lastErr;
+    for (let i = 0; i < 2; i++) {
+      const data = await G.call([{ text: prompt }], { temperature: i ? Math.max(0.2, temp - 0.15) : temp, maxOutputTokens: maxTok });
+      try { return G.json(data); } catch (e) { lastErr = e; }
+    }
+    throw lastErr;
   }
   function startGen() {
     const topic = str(K.topic);
@@ -2630,7 +2709,14 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
   async function genLesson(rec) {
     K.busy.l = true; K.t0.l = Date.now(); K.err.l = ""; if (K.rec === rec) render();
     try {
-      const [ra, rb] = await Promise.allSettled([aiJson(lessonPromptA(rec.topic, rec.level, rec.note), 30000, 0.45), aiJson(lessonPromptB(rec.topic, rec.level, rec.note), 30000, 0.45)]);
+      const part = async (fn) => {
+        let r = await aiJson(fn(rec.topic, rec.level, rec.note), 30000, 0.45);
+        if (isTr() && germanShare(sanLesson(r)) > 0.45) {
+          try { const r2 = await aiJson(fn(rec.topic, rec.level, rec.note) + "\n\nKORREKTUR: Deine letzte Antwort war auf Deutsch. Schreibe ALLE Erklärungen jetzt auf TÜRKISCH (Türkçe). Nur die Beispielsätze bleiben Deutsch.", 30000, 0.35); if (germanShare(sanLesson(r2)) < germanShare(sanLesson(r))) r = r2; } catch (e) {}
+        }
+        return r;
+      };
+      const [ra, rb] = await Promise.allSettled([part(lessonPromptA), part(lessonPromptB)]);
       const A = ra.status === "fulfilled" ? sanLesson(ra.value) : null, B = rb.status === "fulfilled" ? sanLesson(rb.value) : null;
       if (!A && !B) throw new Error((ra.reason && ra.reason.message) || (rb.reason && rb.reason.message) || L("Ders içeriği beklenen biçimde gelmedi.", "Lektion hatte kein erwartetes Format.", "Lesson came back in an unexpected format."));
       const les = { title: (A && A.title) || (B && B.title) || rec.topic, tagline: (A && A.tagline) || (B && B.tagline) || "", category: (A && A.category) || (B && B.category) || "", sections: [].concat(A ? A.sections : [], B ? B.sections : []), partial: !(A && B) };
@@ -2850,7 +2936,6 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     const r = K.rec, les = r.lesson;
     let h = `<div class="kb"><div class="kb-head"><span class="kb-lv">${esc(r.level)}</span><div class="kb-ht"><h2>${esc(les.title || r.topic)}</h2>${les.category ? `<div class="kb-cat">${esc(les.category)}</div>` : ""}</div></div>`;
     if (les.tagline) h += `<div class="kb-tag">${esc(les.tagline)}</div>`;
-    h += `<div class="kb-toc">${les.sections.map((s, i) => `<button type="button" data-act="goto" data-v="${i}"><i>${i + 1}</i>${esc(s.title)}</button>`).join("")}</div>`;
     h += `<div class="kb-panel">${les.sections.map(secHtml).join("")}</div></div>`;
     return h;
   }
