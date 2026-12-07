@@ -38,6 +38,93 @@ jobs:
           perms = "<uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n"
           open(p, "w").write(s.replace("</manifest>", perms + "</manifest>"))
           '
+      - name: Indirilenler eklentisi (dosyalar dogrudan Indirilenler klasorune kaydolsun)
+        run: |
+          python3 - <<'PY'
+          import base64, glob, re, sys
+          files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+          if len(files) != 1:
+              raise SystemExit("HATA: MainActivity.java bulunamadi: " + str(files))
+          mp = files[0]
+          pkg = re.search(r"^package\s+([\w.]+);", open(mp).read(), re.M).group(1)
+          d = mp.rsplit("/", 1)[0]
+          DL = """cGFja2FnZSBfX1BLR19fOwoKaW1wb3J0IGFuZHJvaWQuY29udGVudC5Db250ZW50UmVzb2x2ZXI7CmltcG9ydCBhbmRyb2lkLmNv
+          bnRlbnQuQ29udGVudFVyaXM7CmltcG9ydCBhbmRyb2lkLmNvbnRlbnQuQ29udGVudFZhbHVlczsKaW1wb3J0IGFuZHJvaWQuZGF0
+          YWJhc2UuQ3Vyc29yOwppbXBvcnQgYW5kcm9pZC5uZXQuVXJpOwppbXBvcnQgYW5kcm9pZC5vcy5CdWlsZDsKaW1wb3J0IGFuZHJv
+          aWQub3MuRW52aXJvbm1lbnQ7CmltcG9ydCBhbmRyb2lkLnByb3ZpZGVyLk1lZGlhU3RvcmU7CmltcG9ydCBhbmRyb2lkLnV0aWwu
+          QmFzZTY0OwppbXBvcnQgY29tLmdldGNhcGFjaXRvci5KU09iamVjdDsKaW1wb3J0IGNvbS5nZXRjYXBhY2l0b3IuUGx1Z2luOwpp
+          bXBvcnQgY29tLmdldGNhcGFjaXRvci5QbHVnaW5DYWxsOwppbXBvcnQgY29tLmdldGNhcGFjaXRvci5QbHVnaW5NZXRob2Q7Cmlt
+          cG9ydCBjb20uZ2V0Y2FwYWNpdG9yLmFubm90YXRpb24uQ2FwYWNpdG9yUGx1Z2luOwppbXBvcnQgamF2YS5pby5CeXRlQXJyYXlP
+          dXRwdXRTdHJlYW07CmltcG9ydCBqYXZhLmlvLkZpbGU7CmltcG9ydCBqYXZhLmlvLkZpbGVPdXRwdXRTdHJlYW07CmltcG9ydCBq
+          YXZhLmlvLklucHV0U3RyZWFtOwppbXBvcnQgamF2YS5pby5PdXRwdXRTdHJlYW07CgpAQ2FwYWNpdG9yUGx1Z2luKG5hbWUgPSAi
+          RG93bmxvYWRzIikKcHVibGljIGNsYXNzIERvd25sb2Fkc1BsdWdpbiBleHRlbmRzIFBsdWdpbiB7CiAgICBAUGx1Z2luTWV0aG9k
+          CiAgICBwdWJsaWMgdm9pZCBzYXZlKFBsdWdpbkNhbGwgY2FsbCkgewogICAgICAgIFN0cmluZyBuYW1lID0gY2FsbC5nZXRTdHJp
+          bmcoIm5hbWUiKTsKICAgICAgICBTdHJpbmcgZGF0YSA9IGNhbGwuZ2V0U3RyaW5nKCJkYXRhIik7CiAgICAgICAgU3RyaW5nIG1p
+          bWUgPSBjYWxsLmdldFN0cmluZygibWltZSIsICJhcHBsaWNhdGlvbi9vY3RldC1zdHJlYW0iKTsKICAgICAgICBpZiAobmFtZSA9
+          PSBudWxsIHx8IGRhdGEgPT0gbnVsbCkgewogICAgICAgICAgICBjYWxsLnJlamVjdCgibmFtZS9kYXRhIGVrc2lrIik7CiAgICAg
+          ICAgICAgIHJldHVybjsKICAgICAgICB9CiAgICAgICAgdHJ5IHsKICAgICAgICAgICAgYnl0ZVtdIGJ5dGVzID0gQmFzZTY0LmRl
+          Y29kZShkYXRhLCBCYXNlNjQuREVGQVVMVCk7CiAgICAgICAgICAgIEpTT2JqZWN0IG91dCA9IG5ldyBKU09iamVjdCgpOwogICAg
+          ICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IDI5KSB7CiAgICAgICAgICAgICAgICBDb250ZW50VmFsdWVzIHYg
+          PSBuZXcgQ29udGVudFZhbHVlcygpOwogICAgICAgICAgICAgICAgdi5wdXQoTWVkaWFTdG9yZS5NZWRpYUNvbHVtbnMuRElTUExB
+          WV9OQU1FLCBuYW1lKTsKICAgICAgICAgICAgICAgIHYucHV0KE1lZGlhU3RvcmUuTWVkaWFDb2x1bW5zLk1JTUVfVFlQRSwgbWlt
+          ZSk7CiAgICAgICAgICAgICAgICB2LnB1dChNZWRpYVN0b3JlLk1lZGlhQ29sdW1ucy5SRUxBVElWRV9QQVRILCBFbnZpcm9ubWVu
+          dC5ESVJFQ1RPUllfRE9XTkxPQURTKTsKICAgICAgICAgICAgICAgIENvbnRlbnRSZXNvbHZlciByID0gZ2V0Q29udGV4dCgpLmdl
+          dENvbnRlbnRSZXNvbHZlcigpOwogICAgICAgICAgICAgICAgaWYgKEJvb2xlYW4uVFJVRS5lcXVhbHMoY2FsbC5nZXRCb29sZWFu
+          KCJyZXBsYWNlIiwgZmFsc2UpKSkgewogICAgICAgICAgICAgICAgICAgIHRyeSB7CiAgICAgICAgICAgICAgICAgICAgICAgIHIu
+          ZGVsZXRlKE1lZGlhU3RvcmUuRG93bmxvYWRzLkVYVEVSTkFMX0NPTlRFTlRfVVJJLCBNZWRpYVN0b3JlLk1lZGlhQ29sdW1ucy5E
+          SVNQTEFZX05BTUUgKyAiPT8iLCBuZXcgU3RyaW5nW117bmFtZX0pOwogICAgICAgICAgICAgICAgICAgIH0gY2F0Y2ggKEV4Y2Vw
+          dGlvbiBpZ25vcmUpIHsKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBVcmkg
+          dXJpID0gci5pbnNlcnQoTWVkaWFTdG9yZS5Eb3dubG9hZHMuRVhURVJOQUxfQ09OVEVOVF9VUkksIHYpOwogICAgICAgICAgICAg
+          ICAgaWYgKHVyaSA9PSBudWxsKSB7CiAgICAgICAgICAgICAgICAgICAgY2FsbC5yZWplY3QoIkluZGlyaWxlbmxlciBrYXlkaSBv
+          bHVzdHVydWxhbWFkaSIpOwogICAgICAgICAgICAgICAgICAgIHJldHVybjsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAg
+          ICAgIE91dHB1dFN0cmVhbSBvcyA9IHIub3Blbk91dHB1dFN0cmVhbSh1cmkpOwogICAgICAgICAgICAgICAgaWYgKG9zID09IG51
+          bGwpIHsKICAgICAgICAgICAgICAgICAgICBjYWxsLnJlamVjdCgiRG9zeWEgYWNpbGFtYWRpIik7CiAgICAgICAgICAgICAgICAg
+          ICAgcmV0dXJuOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgdHJ5IHsKICAgICAgICAgICAgICAgICAgICBvcy53
+          cml0ZShieXRlcyk7CiAgICAgICAgICAgICAgICAgICAgb3MuZmx1c2goKTsKICAgICAgICAgICAgICAgIH0gZmluYWxseSB7CiAg
+          ICAgICAgICAgICAgICAgICAgb3MuY2xvc2UoKTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIG91dC5wdXQoInVy
+          aSIsIHVyaS50b1N0cmluZygpKTsKICAgICAgICAgICAgICAgIG91dC5wdXQoIm5hbWUiLCBuYW1lKTsKICAgICAgICAgICAgfSBl
+          bHNlIHsKICAgICAgICAgICAgICAgIEZpbGUgZGlyID0gRW52aXJvbm1lbnQuZ2V0RXh0ZXJuYWxTdG9yYWdlUHVibGljRGlyZWN0
+          b3J5KEVudmlyb25tZW50LkRJUkVDVE9SWV9ET1dOTE9BRFMpOwogICAgICAgICAgICAgICAgaWYgKCFkaXIuZXhpc3RzKCkpIGRp
+          ci5ta2RpcnMoKTsKICAgICAgICAgICAgICAgIEZpbGUgZiA9IG5ldyBGaWxlKGRpciwgbmFtZSk7CiAgICAgICAgICAgICAgICBG
+          aWxlT3V0cHV0U3RyZWFtIGZvID0gbmV3IEZpbGVPdXRwdXRTdHJlYW0oZik7CiAgICAgICAgICAgICAgICB0cnkgewogICAgICAg
+          ICAgICAgICAgICAgIGZvLndyaXRlKGJ5dGVzKTsKICAgICAgICAgICAgICAgICAgICBmby5mbHVzaCgpOwogICAgICAgICAgICAg
+          ICAgfSBmaW5hbGx5IHsKICAgICAgICAgICAgICAgICAgICBmby5jbG9zZSgpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAg
+          ICAgICAgb3V0LnB1dCgidXJpIiwgZi5nZXRBYnNvbHV0ZVBhdGgoKSk7CiAgICAgICAgICAgICAgICBvdXQucHV0KCJuYW1lIiwg
+          bmFtZSk7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgY2FsbC5yZXNvbHZlKG91dCk7CiAgICAgICAgfSBjYXRjaCAoRXhjZXB0
+          aW9uIGUpIHsKICAgICAgICAgICAgY2FsbC5yZWplY3QoU3RyaW5nLnZhbHVlT2YoZS5nZXRNZXNzYWdlKCkpKTsKICAgICAgICB9
+          CiAgICB9CgogICAgQFBsdWdpbk1ldGhvZAogICAgcHVibGljIHZvaWQgcmVhZExhdGVzdChQbHVnaW5DYWxsIGNhbGwpIHsKICAg
+          ICAgICBTdHJpbmcgcHJlZml4ID0gY2FsbC5nZXRTdHJpbmcoInByZWZpeCIsICJEZXV0c2NoVHJhaW5lci15ZWRlayIpOwogICAg
+          ICAgIGlmIChCdWlsZC5WRVJTSU9OLlNES19JTlQgPCAyOSkgewogICAgICAgICAgICBjYWxsLnJlamVjdCgiZGVzdGVrbGVubWl5
+          b3IiKTsKICAgICAgICAgICAgcmV0dXJuOwogICAgICAgIH0KICAgICAgICBDdXJzb3IgYyA9IG51bGw7CiAgICAgICAgdHJ5IHsK
+          ICAgICAgICAgICAgQ29udGVudFJlc29sdmVyIHIgPSBnZXRDb250ZXh0KCkuZ2V0Q29udGVudFJlc29sdmVyKCk7CiAgICAgICAg
+          ICAgIGMgPSByLnF1ZXJ5KAogICAgICAgICAgICAgICAgTWVkaWFTdG9yZS5Eb3dubG9hZHMuRVhURVJOQUxfQ09OVEVOVF9VUkks
+          CiAgICAgICAgICAgICAgICBuZXcgU3RyaW5nW117TWVkaWFTdG9yZS5NZWRpYUNvbHVtbnMuX0lEfSwKICAgICAgICAgICAgICAg
+          IE1lZGlhU3RvcmUuTWVkaWFDb2x1bW5zLkRJU1BMQVlfTkFNRSArICIgTElLRSA/IiwKICAgICAgICAgICAgICAgIG5ldyBTdHJp
+          bmdbXXtwcmVmaXggKyAiJSJ9LAogICAgICAgICAgICAgICAgTWVkaWFTdG9yZS5NZWRpYUNvbHVtbnMuREFURV9BRERFRCArICIg
+          REVTQyIKICAgICAgICAgICAgKTsKICAgICAgICAgICAgaWYgKGMgPT0gbnVsbCB8fCAhYy5tb3ZlVG9GaXJzdCgpKSB7CiAgICAg
+          ICAgICAgICAgICBjYWxsLnJlamVjdCgieWVkZWsgYnVsdW5hbWFkaSIpOwogICAgICAgICAgICAgICAgcmV0dXJuOwogICAgICAg
+          ICAgICB9CiAgICAgICAgICAgIGxvbmcgaWQgPSBjLmdldExvbmcoMCk7CiAgICAgICAgICAgIFVyaSB1ID0gQ29udGVudFVyaXMu
+          d2l0aEFwcGVuZGVkSWQoTWVkaWFTdG9yZS5Eb3dubG9hZHMuRVhURVJOQUxfQ09OVEVOVF9VUkksIGlkKTsKICAgICAgICAgICAg
+          SW5wdXRTdHJlYW0gaXMgPSByLm9wZW5JbnB1dFN0cmVhbSh1KTsKICAgICAgICAgICAgaWYgKGlzID09IG51bGwpIHsKICAgICAg
+          ICAgICAgICAgIGNhbGwucmVqZWN0KCJkb3N5YSBhY2lsYW1hZGkiKTsKICAgICAgICAgICAgICAgIHJldHVybjsKICAgICAgICAg
+          ICAgfQogICAgICAgICAgICBCeXRlQXJyYXlPdXRwdXRTdHJlYW0gYm8gPSBuZXcgQnl0ZUFycmF5T3V0cHV0U3RyZWFtKCk7CiAg
+          ICAgICAgICAgIGJ5dGVbXSBidWYgPSBuZXcgYnl0ZVs2NTUzNl07CiAgICAgICAgICAgIGludCBuOwogICAgICAgICAgICB0cnkg
+          ewogICAgICAgICAgICAgICAgd2hpbGUgKChuID0gaXMucmVhZChidWYpKSA+IDApIGJvLndyaXRlKGJ1ZiwgMCwgbik7CiAgICAg
+          ICAgICAgIH0gZmluYWxseSB7CiAgICAgICAgICAgICAgICBpcy5jbG9zZSgpOwogICAgICAgICAgICB9CiAgICAgICAgICAgIEpT
+          T2JqZWN0IG91dCA9IG5ldyBKU09iamVjdCgpOwogICAgICAgICAgICBvdXQucHV0KCJkYXRhIiwgYm8udG9TdHJpbmcoIlVURi04
+          IikpOwogICAgICAgICAgICBjYWxsLnJlc29sdmUob3V0KTsKICAgICAgICB9IGNhdGNoIChFeGNlcHRpb24gZSkgewogICAgICAg
+          ICAgICBjYWxsLnJlamVjdChTdHJpbmcudmFsdWVPZihlLmdldE1lc3NhZ2UoKSkpOwogICAgICAgIH0gZmluYWxseSB7CiAgICAg
+          ICAgICAgIGlmIChjICE9IG51bGwpIGMuY2xvc2UoKTsKICAgICAgICB9CiAgICB9Cn0K"""
+          MA = """cGFja2FnZSBfX1BLR19fOwoKaW1wb3J0IGFuZHJvaWQub3MuQnVuZGxlOwppbXBvcnQgY29tLmdldGNhcGFjaXRvci5CcmlkZ2VB
+          Y3Rpdml0eTsKCnB1YmxpYyBjbGFzcyBNYWluQWN0aXZpdHkgZXh0ZW5kcyBCcmlkZ2VBY3Rpdml0eSB7CiAgICBAT3ZlcnJpZGUK
+          ICAgIHB1YmxpYyB2b2lkIG9uQ3JlYXRlKEJ1bmRsZSBzYXZlZEluc3RhbmNlU3RhdGUpIHsKICAgICAgICByZWdpc3RlclBsdWdp
+          bihEb3dubG9hZHNQbHVnaW4uY2xhc3MpOwogICAgICAgIHN1cGVyLm9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZSk7CiAgICB9
+          Cn0K"""
+          for name, data in (("DownloadsPlugin.java", DL), ("MainActivity.java", MA)):
+              src = base64.b64decode("".join(data.split())).decode().replace("__PKG__", pkg)
+              open(d + "/" + name, "w").write(src)
+          print("Indirilenler eklentisi eklendi, paket:", pkg)
+          PY
       - name: Uygulama simgesi
         run: unzip -o icons.zip -d android/app/src/main/res/
       - run: npx cap sync
