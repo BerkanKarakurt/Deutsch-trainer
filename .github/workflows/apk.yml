@@ -45,7 +45,39 @@ jobs:
         run: |
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
+          cp debug.keystore android/app/debug.keystore
+          python3 - <<'PY'
+          import re
+          p = "android/app/build.gradle"
+          s = open(p).read()
+          if "debug.keystore" not in s:
+              block = (
+                  "android {\n"
+                  "    signingConfigs {\n"
+                  "        debug {\n"
+                  "            storeFile file('debug.keystore')\n"
+                  "            storePassword 'android'\n"
+                  "            keyAlias 'androiddebugkey'\n"
+                  "            keyPassword 'android'\n"
+                  "        }\n"
+                  "    }\n"
+              )
+              s, n = re.subn(r"^android \{\n", block, s, count=1, flags=re.M)
+              if n != 1:
+                  raise SystemExit("HATA: build.gradle icinde 'android {' bulunamadi, imza ayari eklenemedi")
+              open(p, "w").write(s)
+          print("build.gradle imza ayari tamam")
+          PY
+          grep -n "debug.keystore" android/app/build.gradle
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Imza dogrulama
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          FP=$(keytool -printcert -jarfile "$APK" | grep 'SHA256:' | head -1 | awk '{print $2}')
+          EXP=$(keytool -list -v -keystore debug.keystore -storepass android | grep 'SHA256:' | head -1 | awk '{print $2}')
+          echo "APK imzasi : $FP"
+          echo "Beklenen   : $EXP"
+          if [ "$FP" = "$EXP" ]; then echo "IMZA SABIT: guncelleme eski surumun uzerine kurulur (eski surum de ayni anahtarla yapildiysa)"; else echo "::warning title=IMZA SABIT DEGIL::APK sabit anahtarla imzalanmadi. Uzerine kurulmaz."; fi
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
