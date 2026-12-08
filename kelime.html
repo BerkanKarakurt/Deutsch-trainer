@@ -1,6 +1,69 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>
+/* Ortak kota kapısı: Gemini isteklerini sayar; dolan / kapalı modele gereksiz istek göndermez (tüm modüllerde aynı) */
+(function () {
+  if (window.DTQ || !window.fetch) return;
+  var KEY = "dt_quota_v2";
+  var LIM = { "gemini-3.8-flash-lite-tts": [3, 10], "gemini-3.8-flash-tts": [3, 10], "gemini-3.1-flash-tts-preview": [3, 10],
+    "gemini-4-hydrogen": [5, 20], "gemini-3.8-flash": [5, 20], "gemini-3.6-flash": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
+  function pac(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
+  function rd() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    var d = pac(Date.now());
+    if (!o || o.day !== d) o = { day: d, n: {}, hist: {}, cool: {}, dead: (o && o.dead) || {} };
+    o.n = o.n || {}; o.hist = o.hist || {}; o.cool = o.cool || {}; o.dead = o.dead || {};
+    return o;
+  }
+  function wr(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function wait(m) {
+    var now = Date.now(), o = rd(), w = 0;
+    if ((o.dead[m] || 0) > now) return o.dead[m] - now;
+    var L = LIM[m];
+    if (L && (o.n[m] || 0) >= L[1]) return 6 * 3600e3 + 1;
+    if ((o.cool[m] || 0) > now) w = o.cool[m] - now;
+    if (L) { var h = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }); if (h.length >= L[0]) w = Math.max(w, h[0] + 60500 - now); }
+    return w;
+  }
+  function used(m) { return rd().n[m] || 0; }
+  function resetText() {
+    var now = Date.now(), lo = now, hi = now + 26 * 3600e3, d0 = pac(now);
+    for (var i = 0; i < 22; i++) { var mid = Math.floor((lo + hi) / 2); if (pac(mid) === d0) lo = mid; else hi = mid; }
+    var t = new Date(hi), same = t.toDateString() === new Date().toDateString();
+    return (same ? "bugün" : "yarın") + " saat " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+  }
+  function reserve(m) { var o = rd(), now = Date.now(); o.n[m] = (o.n[m] || 0) + 1; o.hist[m] = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }).concat([now]); wr(o); }
+  function learn(m, status, text) {
+    var o = rd(), now = Date.now();
+    if (status === 404) { o.dead[m] = now + 24 * 3600e3; o.n[m] = Math.max(0, (o.n[m] || 1) - 1); }
+    else if (status === 429) {
+      if (/limit:\s*0\b/i.test(text)) o.dead[m] = now + 24 * 3600e3;
+      else if (/per ?day|per_day|daily|\bRPD\b/i.test(text)) { o.cool[m] = now + 26 * 3600e3; if (LIM[m]) o.n[m] = Math.max(o.n[m] || 0, LIM[m][1]); }
+      else { var r = /retry in ([\d.]+)\s*s/i.exec(text) || /"retryDelay"\s*:\s*"([\d.]+)s"/i.exec(text); var ms = r ? Math.ceil(parseFloat(r[1]) * 1000) + 1000 : 65000; o.cool[m] = now + Math.min(125000, Math.max(5000, ms)); }
+    } else return;
+    wr(o);
+  }
+  var of = window.fetch.bind(window), RE = /\/models\/([^\/:?]+):(?:stream)?generateContent/i;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : ((input && input.url) || "");
+    var mm = url.indexOf("generativelanguage.googleapis.com") >= 0 ? RE.exec(url) : null;
+    if (!mm) return of(input, init);
+    var model = decodeURIComponent(mm[1]), w = wait(model);
+    if (w > 0) {
+      var day = w > 3600e3 && !(rd().dead[model] > Date.now());
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: 429, status: "RESOURCE_EXHAUSTED", message: day ? "Quota exceeded for metric generate_requests_per_model_per_day (local)" : "Rate limit: per minute (local), retry in " + Math.ceil(w / 1000) + "s" } }), { status: 429, headers: { "Content-Type": "application/json" } }));
+    }
+    reserve(model);
+    return of(input, init).then(function (res) {
+      if (res.status === 429 || res.status === 404) { try { res.clone().text().then(function (t) { learn(model, res.status, t); }, function () { learn(model, res.status, ""); }); } catch (e) {} }
+      return res;
+    });
+  };
+  window.DTQ = { wait: wait, used: used, resetText: resetText, limits: LIM };
+})();
+</script>
+
 <script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
 function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
@@ -91,7 +154,7 @@ window.__dtApplyTheme=apply;})();</script>
   .cnt span.cur{opacity:1;border-bottom-color:currentColor}
   .cnt .a{color:var(--new)} .cnt .b{color:var(--due)} .cnt .c{color:var(--ok)}
   .modechip{font-size:11px;font-weight:800;color:var(--mute);border:1px solid var(--line);background:var(--soft);padding:4px 9px;border-radius:999px}
-  .prog{height:5px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 12px;border:1px solid var(--line)}
+  .prog{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 12px;border:1px solid var(--line)}
   .prog i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .25s ease}
   .kcard{position:relative;flex:1;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
   .kcard.out{transform:rotateY(90deg);transition:transform .12s ease-in}
@@ -198,7 +261,7 @@ window.__dtApplyTheme=apply;})();</script>
   .lkta{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600;resize:vertical}
   .lkchips2{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}.lkcat{border:1px solid var(--line);background:var(--soft);color:var(--ink2);font:inherit;font-size:11.5px;font-weight:700;border-radius:9px;padding:7px 10px}.lkcat:disabled{opacity:.5}
   .lkhero{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--soft);border:1px solid var(--line)}.lkhero p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2);font-weight:600}
-  .lkload{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 10px;text-align:center}.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc,#4f46e5);animation:gspin .9s linear infinite}@keyframes gspin{to{transform:rotate(360deg)}}
+  .lkload{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 10px;text-align:center}.spin{width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc,#4f46e5);animation:gspin .9s linear infinite}@keyframes gspin{to{transform:rotate(360deg)}}
   .gtile.lkbox{display:block;cursor:default}.lkrow{display:flex;gap:8px;margin-top:10px}.lkrow input{flex:1;min-width:0}.lkrow .btn{margin:0;flex:0 0 auto;padding-left:14px;padding-right:14px}
   .lkwrap{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:640px;margin:0 auto}
   .lktext{flex:0 0 42%;overflow:auto;padding:6px 18px 10px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}.lktext h2{font-size:18px;margin:8px 0}.lktext p{font-family:Georgia,"Times New Roman",serif;font-size:16.5px;line-height:1.95;margin:0 0 12px;color:var(--ink)}
@@ -235,13 +298,23 @@ window.__dtApplyTheme=apply;})();</script>
   .pv{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left}
   .pv-m{font-size:18px;font-weight:800}
   .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:12px;font-size:12.5px;font-weight:700;z-index:60;max-width:88vw;text-align:center}
+
+  /* ortak uygulama ölçüleri (Okuma / Yazma / Hören / Grammatik ile aynı) */
+  h1{font-size:1.15rem}
+  .btn{border-radius:.75rem;padding:.7rem 1rem;font-size:.85rem}
+  .btn.sm{border-radius:.75rem;padding:.4rem .8rem;font-size:.75rem}
+  .seg{border-radius:12px;padding:4px;gap:4px}
+  .seg button{font-size:.8rem;padding:.42rem .85rem;border-radius:.6rem}
+  .seg button.on{box-shadow:0 1px 2px rgba(15,23,42,.06)}
+  html:not(.dt-dark) .seg button.on{color:#4338ca}
+  .panel{border-radius:16px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
   /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
-  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
+  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
   const dtTtsMem = new Map();
   const dtTtsPending = new Map();
   function dtTtsDb() {
@@ -270,13 +343,16 @@ window.__dtApplyTheme=apply;})();</script>
       const tx = db.transaction("a", "readwrite");
       const st = tx.objectStore("a");
       st.put({ blob, t: Date.now() }, k);
-      const all = st.getAll(), keys = st.getAllKeys();
-      tx.oncomplete = null;
-      all.onsuccess = () => {
-        keys.onsuccess = () => {
-          if (keys.result.length <= 250) return;
-          const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0 })).sort((a, b) => a.t - b.t);
-          try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, keys.result.length - 200).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+      const cnt = st.count();
+      cnt.onsuccess = () => {
+        if (cnt.result <= 600) return;
+        const all = st.getAll(), keys = st.getAllKeys();
+        all.onsuccess = () => {
+          keys.onsuccess = () => {
+            const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0, pin: !!(all.result[i] || {}).pin })).filter(r => !r.pin).sort((a, b) => a.t - b.t);
+            const drop = Math.max(0, keys.result.length - 500);
+            try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, drop).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+          };
         };
       };
     } catch {}
@@ -916,7 +992,7 @@ function undo() {
 function leave() { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } stopSay(); session = null; view = screen; flipped = false; revealed = false; render(); }
 
 /* ---- Eksik bilgileri Gemini ile tamamla ---- */
-const ENRICH_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash", "gemini-2.5-flash"];
+const ENRICH_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
 async function enrichBatch(items, key) {
   const list = items.map((c, i) => `${i + 1}. ${shortWord(c.word)} | Türkisch: ${c.tr || "-"} | Info: ${c.gram || "-"}`).join("\n");
   const prompt = `Du bist ein Deutsch-Wörterbuch für türkischsprachige Lerner. Ergänze für jedes Wort die Felder. Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array, ein Objekt pro Wort, gleiche Reihenfolge:
@@ -1267,7 +1343,7 @@ function renderGame() {
 }
 
 /* ---- Lückentext (Goethe B2 Lesen Teil 2): cümle yerleştirme ---- */
-const GEN_MODELS = ["gemini-3-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const GEN_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 const LK_TOPICS = ["Fahrrad und E-Bike in der Stadt", "Homeoffice und Work-Life-Balance", "Mehrsprachigkeit in der Familie", "Nachhaltiger Tourismus", "Das Ehrenamt in Deutschland", "Digitale Medien im Schulalltag", "Wohnungsnot in Großstädten", "Ernährung und Fast Food", "Die Geschichte des Kaffees", "Gesundheit durch Bewegung im Alltag", "Müllvermeidung und Recycling", "Leben auf dem Land oder in der Stadt", "Die Zukunft des Autos", "Lebenslanges Lernen", "Schlaf und Leistungsfähigkeit", "Soziale Netzwerke und Freundschaft", "Das Bibliothekssterben", "Urlaub zu Hause: Balkonien", "Haustiere in der Mietwohnung", "Das Studium im Ausland"];
   const LK_CATS = [
     { id: "job",     icon: "💼", tr: "İş ve Kariyer",          de: "Arbeit & Karriere",          subs: ["Homeoffice und mobiles Arbeiten", "Bewerbung und Vorstellungsgespräch", "Fachkräftemangel", "Work-Life-Balance", "Selbstständigkeit und Start-ups"] },

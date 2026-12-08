@@ -1,6 +1,69 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<script>
+/* Ortak kota kapısı: Gemini isteklerini sayar; dolan / kapalı modele gereksiz istek göndermez (tüm modüllerde aynı) */
+(function () {
+  if (window.DTQ || !window.fetch) return;
+  var KEY = "dt_quota_v2";
+  var LIM = { "gemini-3.8-flash-lite-tts": [3, 10], "gemini-3.8-flash-tts": [3, 10], "gemini-3.1-flash-tts-preview": [3, 10],
+    "gemini-4-hydrogen": [5, 20], "gemini-3.8-flash": [5, 20], "gemini-3.6-flash": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
+  function pac(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
+  function rd() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    var d = pac(Date.now());
+    if (!o || o.day !== d) o = { day: d, n: {}, hist: {}, cool: {}, dead: (o && o.dead) || {} };
+    o.n = o.n || {}; o.hist = o.hist || {}; o.cool = o.cool || {}; o.dead = o.dead || {};
+    return o;
+  }
+  function wr(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function wait(m) {
+    var now = Date.now(), o = rd(), w = 0;
+    if ((o.dead[m] || 0) > now) return o.dead[m] - now;
+    var L = LIM[m];
+    if (L && (o.n[m] || 0) >= L[1]) return 6 * 3600e3 + 1;
+    if ((o.cool[m] || 0) > now) w = o.cool[m] - now;
+    if (L) { var h = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }); if (h.length >= L[0]) w = Math.max(w, h[0] + 60500 - now); }
+    return w;
+  }
+  function used(m) { return rd().n[m] || 0; }
+  function resetText() {
+    var now = Date.now(), lo = now, hi = now + 26 * 3600e3, d0 = pac(now);
+    for (var i = 0; i < 22; i++) { var mid = Math.floor((lo + hi) / 2); if (pac(mid) === d0) lo = mid; else hi = mid; }
+    var t = new Date(hi), same = t.toDateString() === new Date().toDateString();
+    return (same ? "bugün" : "yarın") + " saat " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+  }
+  function reserve(m) { var o = rd(), now = Date.now(); o.n[m] = (o.n[m] || 0) + 1; o.hist[m] = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }).concat([now]); wr(o); }
+  function learn(m, status, text) {
+    var o = rd(), now = Date.now();
+    if (status === 404) { o.dead[m] = now + 24 * 3600e3; o.n[m] = Math.max(0, (o.n[m] || 1) - 1); }
+    else if (status === 429) {
+      if (/limit:\s*0\b/i.test(text)) o.dead[m] = now + 24 * 3600e3;
+      else if (/per ?day|per_day|daily|\bRPD\b/i.test(text)) { o.cool[m] = now + 26 * 3600e3; if (LIM[m]) o.n[m] = Math.max(o.n[m] || 0, LIM[m][1]); }
+      else { var r = /retry in ([\d.]+)\s*s/i.exec(text) || /"retryDelay"\s*:\s*"([\d.]+)s"/i.exec(text); var ms = r ? Math.ceil(parseFloat(r[1]) * 1000) + 1000 : 65000; o.cool[m] = now + Math.min(125000, Math.max(5000, ms)); }
+    } else return;
+    wr(o);
+  }
+  var of = window.fetch.bind(window), RE = /\/models\/([^\/:?]+):(?:stream)?generateContent/i;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : ((input && input.url) || "");
+    var mm = url.indexOf("generativelanguage.googleapis.com") >= 0 ? RE.exec(url) : null;
+    if (!mm) return of(input, init);
+    var model = decodeURIComponent(mm[1]), w = wait(model);
+    if (w > 0) {
+      var day = w > 3600e3 && !(rd().dead[model] > Date.now());
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: 429, status: "RESOURCE_EXHAUSTED", message: day ? "Quota exceeded for metric generate_requests_per_model_per_day (local)" : "Rate limit: per minute (local), retry in " + Math.ceil(w / 1000) + "s" } }), { status: 429, headers: { "Content-Type": "application/json" } }));
+    }
+    reserve(model);
+    return of(input, init).then(function (res) {
+      if (res.status === 429 || res.status === 404) { try { res.clone().text().then(function (t) { learn(model, res.status, t); }, function () { learn(model, res.status, ""); }); } catch (e) {} }
+      return res;
+    });
+  };
+  window.DTQ = { wait: wait, used: used, resetText: resetText, limits: LIM };
+})();
+</script>
+
 <script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
 function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
@@ -1712,9 +1775,6 @@ window.__dtApplyTheme=apply;})();</script>
 .dlg-sc{border:1px solid #e2e8f0;background:#f8fafc;color:#334155;border-radius:999px;padding:5px 10px;font-size:.76rem;font-weight:600;cursor:pointer}
 .dlg-sc:hover{background:#eef2ff;border-color:#c7d2fe;color:#4338ca}
 .dlg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:4px}
-.dlg-seg{display:flex;gap:4px;background:#f1f5f9;border-radius:10px;padding:3px}
-.dlg-seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px 4px;font-weight:700;font-size:.8rem;color:#475569;cursor:pointer}
-.dlg-seg button.on{background:#4f46e5;color:#fff}
 .dlg-go{width:100%;margin-top:14px;padding:11px;font-size:.95rem}
 .dlg-note{font-size:.76rem;color:#64748b;margin:8px 0 0;line-height:1.45}
 .dlg-err{font-size:.8rem;color:#b91c1c;font-weight:600;margin:0 0 8px}
@@ -1723,9 +1783,6 @@ window.__dtApplyTheme=apply;})();</script>
 .dlg-open b{font-size:.9rem}.dlg-open small{color:#64748b;font-size:.74rem}
 .dlg-toprow{display:flex;gap:8px;align-items:center}
 .dlg-title{font-weight:800;font-size:1rem;overflow:hidden;text-overflow:ellipsis}
-.dlg-tabs{display:flex;gap:4px;margin-top:10px;background:#f1f5f9;border-radius:12px;padding:3px;overflow-x:auto}
-.dlg-tab{flex:1;white-space:nowrap;border:0;background:transparent;border-radius:9px;padding:8px 10px;font-weight:700;font-size:.82rem;color:#475569;cursor:pointer}
-.dlg-tab.on{background:#4f46e5;color:#fff}
 .dlg-chips-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
 .dlg-chip{display:flex;flex-direction:column;border-radius:12px;padding:7px 12px;border:2px solid transparent;min-width:90px;transition:transform .15s}
 .dlg-chip small{font-size:.68rem;opacity:.8}
@@ -1755,9 +1812,6 @@ window.__dtApplyTheme=apply;})();</script>
 .dlg-ph:last-child{border-bottom:0}.dlg-tr2{font-size:.84rem;color:#475569}.dlg-ph small{color:#64748b;font-size:.74rem}
 html.dt-dark .dlg-sub,html.dt-dark .dlg-sub2,html.dt-dark .dlg-lab,html.dt-dark .dlg-note,html.dt-dark .dlg-why,html.dt-dark .dlg-tr,html.dt-dark .dlg-tr2,html.dt-dark .dlg-ph small,html.dt-dark .dlg-time{color:#94a3b8!important}
 html.dt-dark .dlg-sc{background:#1e2536!important;border-color:#2d3750!important;color:#cbd5e1!important}
-html.dt-dark .dlg-seg,html.dt-dark .dlg-tabs{background:#1b2232!important}
-html.dt-dark .dlg-seg button,html.dt-dark .dlg-tab{color:#cbd5e1!important}
-html.dt-dark .dlg-seg button.on,html.dt-dark .dlg-tab.on{background:#5b5bd6!important;color:#fff!important}
 html.dt-dark .dlg-open,html.dt-dark .dlg-opt{background:#1b2232!important;border-color:#2d3750!important;color:#e5e9f5!important}
 html.dt-dark .dlg-opt.ok{background:#12351f!important;border-color:#22c55e!important;color:#bbf7d0!important}
 html.dt-dark .dlg-opt.bad{background:#3b1717!important;border-color:#ef4444!important;color:#fecaca!important}
@@ -1770,6 +1824,45 @@ html.dt-dark .dlg-ph{border-color:#2d3750!important}
 html.dt-dark .dlg-who.c0,html.dt-dark .dlg-chip.c0{background:#2b2f66!important;color:#c7d2fe!important}html.dt-dark .dlg-who.c1,html.dt-dark .dlg-chip.c1{background:#124a46!important;color:#99f6e4!important}html.dt-dark .dlg-who.c2,html.dt-dark .dlg-chip.c2{background:#4a3511!important;color:#fde68a!important}html.dt-dark .dlg-who.c3,html.dt-dark .dlg-chip.c3{background:#4a1a27!important;color:#fecdd3!important}
 html.dt-dark .dlg-line.c0,html.dt-dark .dlg-line.c1,html.dt-dark .dlg-line.c2,html.dt-dark .dlg-line.c3{background:#1b2232!important}
 html.dt-dark .dlg-line.on{background:#26305a!important}
+/* ===== Ortak standart: yükleme göstergesi, ilerleme çubuğu, ses çubuğu, oynat düğmeleri ===== */
+.spinner-circle,.dt-spin{width:24px;height:24px;border:3px solid var(--line,#e2e8f0);border-top-color:var(--accent,#4f46e5);border-radius:50%;animation:spinAnim .8s linear infinite;flex-shrink:0;display:inline-block;box-sizing:border-box}
+.dt-spin.sm{width:16px;height:16px;border-width:2px;vertical-align:-3px}
+.pbar-track,.dlg-bar{height:8px;background:var(--line,#e2e8f0);border-radius:999px;overflow:hidden;margin:8px 0}
+.pbar-fill,.dlg-bar i{background:var(--accent,#4f46e5)!important;border-radius:999px}
+.dlg-bar i{display:block;height:100%;transition:width .3s}
+input[type=range].seek-bar{-webkit-appearance:none;appearance:none;flex:1;width:100%;height:22px;background:transparent;cursor:pointer;margin:0;--p:0%}
+input[type=range].seek-bar::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(to right,var(--accent,#4f46e5) var(--p),var(--line,#e2e8f0) var(--p))}
+input[type=range].seek-bar::-moz-range-track{height:8px;border-radius:999px;background:var(--line,#e2e8f0)}
+input[type=range].seek-bar::-moz-range-progress{height:8px;border-radius:999px;background:var(--accent,#4f46e5)}
+input[type=range].seek-bar::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent,#4f46e5);border:2px solid var(--card,#fff);margin-top:-5px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+input[type=range].seek-bar::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent,#4f46e5);border:2px solid var(--card,#fff)}
+.play-btn svg,.dlg-pb svg,.dlg-ibtn svg{fill:currentColor;display:block}
+.play-btn svg{width:20px;height:20px}
+.dlg-ibtn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.dlg-ibtn svg{width:15px;height:15px}
+.dlg-go{width:auto;margin:0;padding:10px 22px;font-size:.95rem}
+.dlg-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.dlg-busy{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:.82rem;color:var(--muted,#64748b)}
+.dlg-player .dlg-prow{display:flex;align-items:center;justify-content:center;gap:18px;margin:2px 0 10px}
+.dlg-pb{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line,#cbd5e1);background:var(--card,#fff);color:var(--ink,#0f172a);display:grid;place-items:center;cursor:pointer}
+.dlg-pb svg{width:18px;height:18px}
+.dlg-pb.big{width:56px;height:56px;background:#4f46e5;border-color:#4f46e5;color:#fff}
+.dlg-pb.big svg{width:26px;height:26px}
+.dlg-pcard{margin:0}.dlg-pcard .player-top{flex-wrap:wrap;gap:10px}.dlg-pb.sm{width:36px;height:36px}.dlg-pb.sm svg{width:15px;height:15px}.dlg-pcard .player-meta{min-width:120px}
+.dlg-seekrow{display:flex;align-items:center;gap:10px}
+.dlg-seekrow span{font-size:.76rem;color:#64748b;font-variant-numeric:tabular-nums;min-width:36px;text-align:center}
+.dlg-ratebar{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:.78rem;color:#64748b}
+.dlg-live{position:relative;max-height:46vh;overflow-y:auto;margin-top:10px;padding-right:2px;-webkit-overflow-scrolling:touch}
+html.dt-dark .dlg-seekrow span,html.dt-dark .dlg-ratebar{color:#94a3b8!important}
+html.dt-dark .dlg-pb.big{background:#5b5bd6!important;border-color:#5b5bd6!important}
+/* Diyalog: ortak segment/sekme, kutucuk ve ana düğme ölçüleri */
+.dlg-seg,.dlg-tabs{display:flex;width:100%;box-sizing:border-box;overflow-x:auto}
+.dlg-seg .hoeren-mode-btn,.dlg-tabs .hoeren-mode-btn{flex:1}
+.dlg-sc{border-radius:.5rem!important;font-size:.79rem!important;font-weight:600;padding:.42rem .7rem!important}
+.btn.dlg-go{font-size:.85rem!important;font-weight:800!important;padding:.6rem 1.25rem!important;border-radius:.75rem!important}
+#dlgRand.dlg-go{background:#eef2ff;border-color:#c7d2fe;color:#4338ca}
+html.dt-dark #dlgRand.dlg-go{background:rgba(139,140,255,.14)!important;border-color:rgba(139,140,255,.3)!important;color:#c7c8ff!important}
+
 </style>
 
 
@@ -2048,6 +2141,10 @@ html.dt-dark [style^="color:#78350f"],html.dt-dark [style*=";color:#78350f"],htm
 html.dt-dark [style^="background:#fef2f2"],html.dt-dark [style*=";background:#fef2f2"],html.dt-dark [style*=" background:#fef2f2"]{background-color:rgb(228 88 88 / 0.097)!important}
 html.dt-dark [style^="color:#312e81"],html.dt-dark [style*=";color:#312e81"],html.dt-dark [style*=" color:#312e81"]{color:rgb(203 209 224)!important}
 </style><!--DT-DARK-END-->
+<script>
+window.DT_ICO={play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',prev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg>',next:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg>'};
+(function(){function f(){try{document.querySelectorAll('input[type=range].seek-bar').forEach(function(r){var mx=parseFloat(r.max)||1,v=parseFloat(r.value)||0;r.style.setProperty('--p',Math.max(0,Math.min(100,v/mx*100))+'%');});}catch(e){}}setInterval(f,200);document.addEventListener('input',f,true);})();
+</script>
 </head>
 <body>
 
@@ -2227,8 +2324,8 @@ html.dt-dark [style^="color:#312e81"],html.dt-dark [style*=";color:#312e81"],htm
     </div>
     <p style="margin:0 0 12px 0;font-size:0.85rem;color:var(--muted);">
       <strong>Otomatik Yedekli Yönlendirme (Her istekte 12 sn zaman aşımı korumalı):</strong><br />
-      • <strong>Transkript &amp; Soru/Diktat/Gölgeleme Metni:</strong> <code>gemini-4-hydrogen</code> &rarr; <code>gemini-3.5-flash-lite</code> &rarr; <code>gemini-3.1-flash-lite</code> &rarr; <code>gemini-3-flash</code><br />
-      • <strong>Doğal Almanca Seslendirme (3. ve 6. Adımlar):</strong> <code>gemini-3.8-flash-lite-tts</code> &rarr; <code>gemini-3.8-flash-tts</code> &rarr; <code>gemini-3.1-flash-tts</code> &rarr; <code>gemini-2.5-flash-tts</code> (ek talimat okumadan doğrudan ham cümle seslendirilir; kota/hata durumunda yerel <code>de-DE</code> TTS yedeği)
+      • <strong>Transkript &amp; Soru/Diktat/Gölgeleme Metni:</strong> <code>gemini-4-hydrogen</code> &rarr; <code>gemini-3.8-flash</code> &rarr; <code>gemini-3.6-flash</code> &rarr; <code>gemini-3.5-flash-lite</code> &rarr; <code>gemini-3.1-flash-lite</code> (kısa sözlük/çeviri işlerinde önce lite)<br />
+      • <strong>Doğal Almanca Seslendirme (3. ve 6. Adımlar):</strong> <code>gemini-3.8-flash-lite-tts</code> &rarr; <code>gemini-3.8-flash-tts</code> &rarr; <code>gemini-3.1-flash-tts-preview</code> (ek talimat okumadan doğrudan ham cümle seslendirilir; kota/hata durumunda yerel <code>de-DE</code> TTS yedeği)
     </p>
     <div class="field">
       <label for="apiKeyInput">Gemini API Anahtarı</label>
@@ -2667,7 +2764,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   const API_KEY_STORAGE = "deutsch_trainer_gemini_key_v5";
 
   /* ---- Model zinciri + kota/erişim soğuma süresi (kota biten modeli bir süre atla) ---- */
-  const EXAM_MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  const EXAM_MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   const EXAM_TIMEOUT_MS = 60000;
   const MODEL_COOL_KEY = "portal_model_cooldown_v1";
   function modelCoolMap() { try { return JSON.parse(localStorage.getItem(MODEL_COOL_KEY) || "{}") || {}; } catch { return {}; } }
@@ -2690,18 +2787,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
 
   // Otomatik yedekli görev bazlı model zincirleri
-  const TEXT_MODELS = [
-    "gemini-4-hydrogen",
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-3-flash"
-  ];
+  const TEXT_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   const TTS_MODELS = [
     "gemini-3.8-flash-lite-tts",
     "gemini-3.8-flash-tts",
-    "gemini-3.1-flash-tts-preview",
-    "gemini-2.5-pro-preview-tts"
-  ];
+    "gemini-3.1-flash-tts-preview"];
   const API_TIMEOUT_MS = 30000;
 
   const STEPS = [
@@ -3195,7 +3285,7 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
   /* Step 3 & Step 6 Audio Synthesis: Automatic TTS Fallback Chain with raw text ONLY */
   // TTS zinciri tamamen başarısız olursa (kota vb.) kısa süre denemeyi bırak; her cümlede 4x12 sn beklemesin
   /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
-  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
+  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
   const dtTtsMem = new Map();
   const dtTtsPending = new Map();
   function dtTtsDb() {
@@ -3218,19 +3308,40 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
       });
     } catch { return null; }
   }
+  async function dtTtsIdbHas(k) {
+    try {
+      const db = await dtTtsDb();
+      return await new Promise((res) => { const g = db.transaction("a", "readonly").objectStore("a").getKey(k); g.onsuccess = () => res(g.result !== undefined); g.onerror = () => res(false); });
+    } catch { return false; }
+  }
+  async function dtTtsIdbPin(keys, flag) {
+    try {
+      const db = await dtTtsDb();
+      for (const k of keys) {
+        await new Promise((res) => {
+          const tx = db.transaction("a", "readwrite"), st = tx.objectStore("a"), g = st.get(k);
+          g.onsuccess = () => { const r = g.result; if (r) { r.pin = !!flag; st.put(r, k); } };
+          tx.oncomplete = () => res(); tx.onerror = () => res(); tx.onabort = () => res();
+        });
+      }
+    } catch {}
+  }
   async function dtTtsIdbPut(k, blob) {
     try {
       const db = await dtTtsDb();
       const tx = db.transaction("a", "readwrite");
       const st = tx.objectStore("a");
       st.put({ blob, t: Date.now() }, k);
-      const all = st.getAll(), keys = st.getAllKeys();
-      tx.oncomplete = null;
-      all.onsuccess = () => {
-        keys.onsuccess = () => {
-          if (keys.result.length <= 250) return;
-          const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0 })).sort((a, b) => a.t - b.t);
-          try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, keys.result.length - 200).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+      const cnt = st.count();
+      cnt.onsuccess = () => {
+        if (cnt.result <= 600) return;
+        const all = st.getAll(), keys = st.getAllKeys();
+        all.onsuccess = () => {
+          keys.onsuccess = () => {
+            const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0, pin: !!(all.result[i] || {}).pin })).filter(r => !r.pin).sort((a, b) => a.t - b.t);
+            const drop = Math.max(0, keys.result.length - 500);
+            try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, drop).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+          };
         };
       };
     } catch {}
@@ -3252,18 +3363,23 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
   }
   /* tek parça: { bytes(PCM), rate, mime, model } */
   let dtTtsRR = 0;
+  const dtTtsLast = { status: 0 };
   const dtTtsCool = {};
-  function dtTtsNextFree() { const now = Date.now(); let best = Infinity; for (const m of DT_TTS_MODELS) { const t = dtTtsCool[m] || 0; if (t <= now) return 0; best = Math.min(best, t - now); } return best; }
+  /* Kota takibi ortak kapıda (DTQ): sayaç, dakika sınırı, kapalı model hafızası */
+  function dtTtsWait(model) { try { return window.DTQ.wait(model); } catch (e) { return 0; } }
+  function dtTtsNextFree() { let best = Infinity; for (const m of DT_TTS_MODELS) { const w = dtTtsWait(m); if (w <= 0) return 0; best = Math.min(best, w); } return best; }
+  function dtTtsResetText() { try { return window.DTQ.resetText(); } catch (e) { return "yarın"; } }
   async function dtTtsFetchPiece(clean, key, onReason, voice, cfg, spread) {
     const errors = [];
     const attempts = clean.length < 14 ? [clean, "Sage deutlich auf Deutsch: " + clean] : [clean];
     let models = DT_TTS_MODELS.slice();
     if (spread) { const k = (dtTtsRR++) % models.length; models = models.slice(k).concat(models.slice(0, k)); }
     for (const model of models) {
-      if ((dtTtsCool[model] || 0) > Date.now()) { errors.push(`${model} beklemede`); continue; }
+      if (dtTtsWait(model) > 0) { errors.push(`${model} beklemede`); continue; }
       for (const txt of attempts) {
+        if (dtTtsWait(model) > 0) { errors.push(`${model} beklemede`); break; }
         const ctl = new AbortController();
-        const to = setTimeout(() => ctl.abort(), clean.length > 300 ? 90000 : 28000);
+        const to = setTimeout(() => ctl.abort(), clean.length > 1200 ? 150000 : (clean.length > 300 ? 90000 : 28000));
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
             method: "POST", signal: ctl.signal,
@@ -3277,7 +3393,7 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
           if (!res.ok) {
             let detail = "", dayHit = false;
             try { const j = await res.json(); detail = String((j && j.error && j.error.message) || "").slice(0, 90); dayHit = /perday|per day|per_day|daily|\bRPD\b/i.test(JSON.stringify(j && j.error || "")); } catch {}
-            if (res.status === 429) dtTtsCool[model] = Date.now() + (dayHit ? 6 * 3600e3 : 65e3);
+            dtTtsLast.status = res.status;
             errors.push(`${model} HTTP ${res.status}${detail ? " – " + detail : ""}`);
             if (res.status === 429 || res.status === 404 || res.status === 403 || res.status === 400) break;
             continue;
@@ -3302,6 +3418,7 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
             bytes = bytes.subarray(dataStart, dataStart + dataLen);
             outMime = "audio/pcm";
           }
+          dtTtsLast.status = 0;
           return { bytes, rate, mime: outMime, model };
         } catch (e) {
           clearTimeout(to);
@@ -4058,7 +4175,7 @@ ${transcript.slice(0, 9000)}`;
     return `
       <div class="player-card" id="mainPlayerCard">
         <div class="player-top">
-          <button type="button" id="playerToggleBtn" class="play-btn" aria-label="Oynat / Duraklat">&#9654;</button>
+          <button type="button" id="playerToggleBtn" class="play-btn" aria-label="Oynat / Duraklat">${DT_ICO.play}</button>
           <div class="player-meta">
             <div class="player-title">${escapeHtml(title)}</div>
             <div id="playerSourceText" class="player-source">${escapeHtml(sourceLabel)}</div>
@@ -5278,7 +5395,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON (alle Erklärungen auf Türkisch, gr
   "keyGrammar": ["Wichtige Strukturen kurz auf Türkisch erklärt"]
 }
 Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des Satzes. Keine erfundenen Satzteile. Kein HTML.`;
-      const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
+      const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
       const a = hxJson(res);
       hxSentCache.set(sentence, a);
       const h = document.getElementById("hxSentHost");
@@ -5417,7 +5534,7 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
       try {
         const texts = paras.map(p => p.textContent);
         const prompt = `Übersetze jeden der folgenden deutschen Absätze natürlich ins Türkische. Antworte AUSSCHLIESSLICH mit gültigem JSON {"paragraphs":["...","..."]} mit GENAU ${texts.length} Einträgen in derselben Reihenfolge.\n\n` + texts.map((t, i) => `[${i + 1}] ${t}`).join("\n\n");
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen"], timeoutMs: 40000, generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"], timeoutMs: 40000, generationConfig: { responseMimeType: "application/json" } });
         const j = hxJson(res);
         if (!(Array.isArray(j.paragraphs) && j.paragraphs.length)) throw new Error("Çeviri biçimi geçersiz");
         const arr = j.paragraphs.map(String);
@@ -5461,7 +5578,7 @@ ${String(lesson.transcript || "").slice(0, 6000)}
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbegriffe auf Deutsch):
 {"notes":[{"title":"Struktur (z. B. Passiv Präteritum)","level":"B1|B2|C1","explanation":"2-3 Sätze auf Türkisch: Bildung und Verwendung","example":"EXAKTER Satz aus dem Text","tip":"kurzer Merksatz auf Türkisch"}]}`;
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen"], timeoutMs: 40000, generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"], timeoutMs: 40000, generationConfig: { responseMimeType: "application/json" } });
         const j = hxJson(res);
         lesson.grammarNotes = (Array.isArray(j.notes) ? j.notes : []).filter(n => n && n.title).slice(0, 8);
         saveState();
@@ -5602,7 +5719,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       dtWordCardBind(body, {
         word, sentence, spoken: hxCleanSpeech(lemma), conjWord: lemma || word,
         getKey: getApiKey,
-        callAi: async (pr) => hxJson(await callGeminiTextWithFallback([{ text: pr }], { models: ["gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })),
+        callAi: async (pr) => hxJson(await callGeminiTextWithFallback([{ text: pr }], { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })),
         toast: (m, tone) => showToast(m, 4500, tone || "info"),
         onRemove: () => {
           const lib = readLib(LIB_WORDS_KEY);
@@ -5719,7 +5836,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     const startPlaybackFromCurrentSeek = async () => {
       const token = ++activeRunToken;
       isSequenceRunning = true;
-      if (toggleBtn) toggleBtn.innerHTML = "&#10074;&#10074;";
+      if (toggleBtn) toggleBtn.innerHTML = DT_ICO.pause;
 
       if (mp3Url) {
         if (srcText) srcText.textContent = `Oynatılıyor · ${lesson.audioName || "Ses"}`;
@@ -5761,7 +5878,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
             isSequenceRunning = false;
             activeAudioEl = null;
             updateSeekUI(0);
-            if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+            if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
             if (hooks.onComplete) hooks.onComplete();
           }
         };
@@ -5771,7 +5888,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
             persistentAudioEl = null;
             activeAudioEl = null;
             isSequenceRunning = false;
-            if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+            if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
             if (srcText) srcText.textContent = "Ses dosyası açılamadı.";
             showToast("Ses dosyası oynatılamadı. Yapay zekâ ile yeniden oluşturabilirsin.", 4000, "warn");
           }
@@ -5781,11 +5898,11 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         } catch {
           clearInterval(tick);
           isSequenceRunning = false;
-          if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+          if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
         }
       } else {
         isSequenceRunning = false;
-        if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+        if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
         if (!String(lesson.transcript || "").trim()) { showToast("Bu derste metin yok.", 2500, "warn"); return; }
         if (srcText) srcText.textContent = "Ses hazırlanıyor…";
         try { if (typeof dtUnlockAudio === "function") dtUnlockAudio(); } catch {}
@@ -5842,7 +5959,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           seekRatio = persistentAudioEl.currentTime / persistentAudioEl.duration;
         }
         stopAllPlayback();
-        toggleBtn.innerHTML = "&#9654;";
+        toggleBtn.innerHTML = DT_ICO.play;
         return;
       }
       await startPlaybackFromCurrentSeek();
@@ -6456,7 +6573,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     if (d.type === "deutsch-stop") {
       stopAllPlayback();
       const btn = document.getElementById("playerToggleBtn");
-      if (btn) btn.innerHTML = "&#9654;";
+      if (btn) btn.innerHTML = DT_ICO.play;
       return;
     }
     if (d.type === "open-hoeren-lesson") {
@@ -7307,7 +7424,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
     const onPassFinished = () => {
       isSequenceRunning = false;
-      if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+      if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
       updateSeekUI(0);
       if (hexState.currentPass === 1) {
         hexState.pass1Done = true;
@@ -7387,7 +7504,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     const startExamPlayback = async () => {
       const token = ++activeRunToken;
       isSequenceRunning = true;
-      if (toggleBtn) toggleBtn.innerHTML = "&#10074;&#10074;";
+      if (toggleBtn) toggleBtn.innerHTML = DT_ICO.pause;
 
       // 1) Uploaded MP3
       if (exam.hasUploadedMp3 && exam.mp3Url) {
@@ -7420,7 +7537,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         onPassFinished();
       } else if (token === activeRunToken) {
         isSequenceRunning = false;
-        if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+        if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
       }
     };
 
@@ -7428,7 +7545,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       if (isSequenceRunning) {
         stopHexExamAudio(false);
         isSequenceRunning = false;
-        if (toggleBtn) toggleBtn.innerHTML = "&#9654;";
+        if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
       } else {
         startExamPlayback();
       }
@@ -7671,7 +7788,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       ${ex ? `
         <div class="player-card" id="hexPlayerCard">
           <div class="player-top">
-            <button type="button" id="hexPlayerToggleBtn" class="play-btn" aria-label="Oynat / Duraklat">&#9654;</button>
+            <button type="button" id="hexPlayerToggleBtn" class="play-btn" aria-label="Oynat / Duraklat">${DT_ICO.play}</button>
             <div class="player-meta">
               <div class="player-title">${escapeHtml(ex.title)} · ${hexState.currentPass}. Okuma</div>
               <div id="hexPlayerSourceText" class="player-source">${escapeHtml(hexState.examTtsSourceLabel)}</div>
@@ -7922,7 +8039,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   const dlgS = {
     view: "form", tab: "listen", rec: null, saved: false,
     topic: "", level: "B2", people: "auto", length: "mid",
-    busy: false, genMsg: "", showTr: false,
+    busy: false, genMsg: "", showTr: false, live: (function(){ try { return localStorage.getItem("dt_dlg_live") !== "0"; } catch (e) { return true; } })(),
     sugg: null,
     au: dlgNewAu()
   };
@@ -7947,9 +8064,11 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       } else localStorage.setItem(DLG_DRAFT_KEY, JSON.stringify(dlgS.rec));
     } catch (e) {}
   }
+  function dlgKeys(rec) { try { return dlgPlan(rec).map(c => dlgChunkReq(rec, c).key); } catch (e) { return []; } }
   function dlgSave() {
     if (!dlgS.rec) { showToast("Önce bir diyalog üret.", 2400, "warn"); return; }
     dlgS.saved = true;
+    dtTtsIdbPin(dlgKeys(dlgS.rec), true);
     dlgPersist();
     try { const d = dlgReadDraft(); if (d && d.id === dlgS.rec.id) localStorage.removeItem(DLG_DRAFT_KEY); } catch (e) {}
     try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
@@ -7985,7 +8104,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       for (let a = 0; a < 2 && !j; a++) {
         try {
           const res = await callGeminiTextWithFallback([{ text: dlgPrompt(topic, dlgS.people, DLG_LEN[dlgS.length] || 68, dlgS.level, (DLG_MIN[dlgS.length] || "5–6").replace("–", " bis "), DLG_Q[dlgS.length] || 8) }], {
-            models: ["gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-hydrogen"], timeoutMs: 170000,
+            models: ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], timeoutMs: 170000,
             generationConfig: { responseMimeType: "application/json", temperature: 1, maxOutputTokens: 12000 }
           });
           const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
@@ -8040,7 +8159,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     const plan = []; let cur = null;
     rec.lines.forEach((l, i) => {
       const len = l.de.length + 8;
-      if (cur && (cur.set.has(l.s) || cur.set.size < 2) && cur.chars + len <= 1300) { cur.b = i; cur.set.add(l.s); cur.chars += len; }
+      if (cur && (cur.set.has(l.s) || cur.set.size < 2) && cur.chars + len <= 2200) { cur.b = i; cur.set.add(l.s); cur.chars += len; }
       else { cur = { a: i, b: i, set: new Set([l.s]), chars: len }; plan.push(cur); }
     });
     plan.forEach(c => {
@@ -8073,7 +8192,8 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     if (!split) {
       const piece = await dtTtsFetchPiece(rq.text, apiKey, () => {}, null, rq.cfg, true);
       if (!piece || !/pcm|L16/i.test(piece.mime)) return null;
-      dtTtsIdbPut(rq.key, dtPcmToWav(piece.bytes, piece.rate));
+      await dtTtsIdbPut(rq.key, dtPcmToWav(piece.bytes, piece.rate));
+      if (dlgS.saved && dlgS.rec === rec) dtTtsIdbPin([rq.key], true);
       return { bytes: piece.bytes, rate: piece.rate };
     }
     /* son çare: blok içi her replik tek sesle ayrı istenir */
@@ -8118,8 +8238,8 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
         if (nf > 3600e3) { au.dayDead = true; return; }
         if (nf > 0) { if (waited > 240000) return; const w = Math.min(nf + 800, 70000); waited += w; await dlgSleep(w); continue; }
         fails++;
-        if (fails === 2 && c.b > c.a) split = true;
-        if (fails >= 4) return;
+        if (fails === 2 && c.b > c.a && dtTtsLast.status === 400) split = true;
+        if (fails >= 3) return;
         await dlgSleep(1500);
       }
     };
@@ -8136,8 +8256,9 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     if (dlgS.rec !== rec) { au.building = false; return; }
     au.building = false;
     if (!plan.every(c => c.status === "ok")) {
-      au.err = au.dayDead ? "Bugünkü ses hakkı doldu. Hazır olan kısmı dinleyebilirsin, kalanı için daha sonra “Tekrar dene”ye bas."
+      au.err = au.dayDead ? "Bugünkü ses hakkı doldu; " + dtTtsResetText() + " yenilenir. Hazır olan kısmı dinleyebilirsin, kalanı için daha sonra “Tekrar dene”ye bas."
         : "Ses şu an tamamlanamadı, servis yoğun olabilir. “Tekrar dene” ile kaldığı yerden devam eder.";
+      if (au.dayDead) showToast("Bugünkü ses hakkı doldu; " + dtTtsResetText() + " yenilenir.", 6000, "warn");
       dlgRender(); return;
     }
     const rate = plan[0].rate;
@@ -8208,8 +8329,8 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     if (!au.el) return;
     const t = au.el.currentTime || 0;
     const seek = root.querySelector("#dlgSeek"); if (seek && !seek._drag) { seek.max = String(au.dur || 1); seek.value = String(t); }
-    const tt = root.querySelector("#dlgTime"); if (tt) tt.textContent = `${dlgFmt(t)} / ${dlgFmt(au.dur)}`;
-    const pb = root.querySelector("#dlgPlay"); if (pb) pb.textContent = au.el.paused ? "▶" : "⏸";
+    const tt = root.querySelector("#dlgTimeCur"); if (tt && !(seek && seek._drag)) tt.textContent = "-" + dlgFmt(Math.max(0, (au.dur || 0) - t));
+    const pb = root.querySelector("#dlgPlay"); if (pb) { const st = au.el.paused ? "p" : "a"; if (pb._st !== st) { pb._st = st; pb.innerHTML = au.el.paused ? DT_ICO.play : DT_ICO.pause; } }
     dlgApplyCur(dlgCurIdx(t));
   }
   function dlgApplyCur(ci) {
@@ -8217,7 +8338,16 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     au.cur = ci;
     root.querySelectorAll(".dlg-line").forEach(n => n.classList.toggle("on", Number(n.getAttribute("data-i")) === ci));
     root.querySelectorAll(".dlg-chip").forEach(n => n.classList.toggle("on", ci >= 0 && !!dlgS.rec.lines[ci] && Number(n.getAttribute("data-s")) === dlgS.rec.lines[ci].s));
-    const cl = root.querySelector(".dlg-line.on"); if (cl && dlgS.tab === "text") { try { cl.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} }
+    dlgScrollLive(true);
+  }
+  function dlgScrollLive(smooth) {
+    const root = dlgEl(); if (!root) return;
+    const cl = root.querySelector(".dlg-line.on"); if (!cl) return;
+    try {
+      const box = cl.closest(".dlg-live");
+      if (box) box.scrollTo({ top: Math.max(0, cl.offsetTop - (box.clientHeight - cl.offsetHeight) / 2), behavior: smooth ? "smooth" : "auto" });
+      else if (dlgS.tab === "text" && smooth) cl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    } catch (e) {}
   }
   function dlgSeekLine(i) {
     const au = dlgS.au;
@@ -8228,7 +8358,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   /* ---------- görünüm ---------- */
   function dlgHeadTabs() {
     const tabs = [["listen", "🎧 Dinle"], ["quiz", "📝 Sorular"], ["text", "📄 Transkript"], ["phrases", "💬 Kalıplar"]];
-    return `<div class="dlg-tabs">${tabs.map(([k, l]) => `<button type="button" class="dlg-tab${dlgS.tab === k ? " on" : ""}" data-dlg-tab="${k}">${l}</button>`).join("")}</div>`;
+    return `<div class="hoeren-mode-tabs dlg-tabs" style="margin-top:10px">${tabs.map(([k, l]) => `<button type="button" class="hoeren-mode-btn${dlgS.tab === k ? " active" : ""}" data-dlg-tab="${k}">${l}</button>`).join("")}</div>`;
   }
   function dlgRender() {
     const root = dlgEl(); if (!root) return;
@@ -8236,24 +8366,26 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     else root.innerHTML = dlgFormHtml();
     dlgBind(root);
     dlgTick();
+    dlgScrollLive(false);
     if (window.__dtTranslateNow) window.__dtTranslateNow();
   }
   function dlgFormHtml() {
     const draft = dlgReadDraft();
     const lib = readLib(DLG_LIB_KEY);
-    const seg = (name, val, items) => `<div class="dlg-seg">${items.map(([v, l]) => `<button type="button" data-dlg-set="${name}" data-v="${v}" class="${String(val) === String(v) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    const seg = (name, val, items) => `<div class="hoeren-mode-tabs dlg-seg">${items.map(([v, l]) => `<button type="button" data-dlg-set="${name}" data-v="${v}" class="hoeren-mode-btn${String(val) === String(v) ? " active" : ""}">${l}</button>`).join("")}</div>`;
     return `<div class="hex-card dlg-card">
       <h2 class="dlg-h">💬 Diyalog Modu</h2>
       <p class="dlg-sub">İnsanların konuştuğu günlük sahneler: 2-4 kişi, her kişinin kendi sesi. Önerilerle sınırlı değilsin: hayatın içinden istediğin durumu yaz, ya da boş bırak, yapay zeka her seferinde farklı bir günlük sahne seçsin.</p>
       <label class="dlg-lab">Konu / sahne</label>
-      <div class="dlg-row"><input id="dlgTopic" class="hex-input" style="flex:1;min-width:0" placeholder="Her şey olabilir: örn. kuaförde randevu karışıklığı… Boş bırak → yapay zeka seçsin" value="${dlgEsc(dlgS.topic)}" />
-        <button type="button" class="btn btn-sm" id="dlgRand" title="Yapay zeka günlük hayattan bir sahne seçsin">🎲 Sürpriz</button></div>
+      <div class="dlg-row"><input id="dlgTopic" class="hex-input" style="flex:1;min-width:0" placeholder="Her şey olabilir: örn. kuaförde randevu karışıklığı… Boş bırak → yapay zeka seçsin" value="${dlgEsc(dlgS.topic)}" /></div>
       <div class="dlg-chips">${(dlgS.sugg || (dlgShuffleSugg(), dlgS.sugg)).map(s => `<button type="button" class="dlg-sc" data-dlg-sc="${dlgEsc(s)}">${dlgEsc(s)}</button>`).join("")}<button type="button" class="dlg-sc" id="dlgMore">🔄 Başka öneriler</button></div>
       <div class="dlg-grid">
         <div><label class="dlg-lab">Kişi sayısı</label>${seg("people", dlgS.people, [["auto", "Otomatik"], [2, "2"], [3, "3"], [4, "4"]])}</div>
         <div><label class="dlg-lab">Uzunluk</label>${seg("length", dlgS.length, [["short", "Kısa · 3–4 dk"], ["mid", "Orta · 5–6 dk"], ["long", "Uzun · 7–8 dk"]])}</div>
       </div>
-      <button type="button" class="btn btn-primary dlg-go" id="dlgGen" ${dlgS.busy ? "disabled" : ""}>${dlgS.busy ? "⏳ " + dlgEsc(dlgS.genMsg) : "✨ Diyalog üret"}</button>
+      <div class="dlg-actions"><button type="button" class="btn btn-primary dlg-go dlg-ibtn" id="dlgGen" ${dlgS.busy ? "disabled" : ""}>${dlgS.busy ? `<span class="dt-spin sm"></span>Yazılıyor…` : "✨ Diyalog üret"}</button>
+        <button type="button" class="btn dlg-go dlg-ibtn" id="dlgRand" ${dlgS.busy ? "disabled" : ""} title="Yapay zeka günlük hayattan bir sahne seçsin">🎲 Sürpriz</button></div>
+      ${dlgS.busy ? `<p class="dlg-busy"><span class="dt-spin"></span><span>${dlgEsc(dlgS.genMsg)}</span></p>` : ""}
       <p class="dlg-note">Üretilen diyalog, sen Kaydet'e basana kadar kütüphaneye girmez; son üretim geçici olarak durur.</p>
     </div>
     ${draft ? `<div class="hex-card dlg-card"><div class="dlg-lab">Kaydedilmemiş son diyalog</div>${dlgItemHtml(draft, true)}</div>` : ""}
@@ -8278,23 +8410,26 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     const chips = r.speakers.map((s, i) => `<span class="dlg-chip c${i}" data-s="${i}"><b>${dlgEsc(s.name)}</b><small>${dlgEsc(s.role)} · ${s.gender === "m" ? "♂" : "♀"}</small></span>`).join("");
     let player;
     if (au.ready && au.el) {
-      player = `<div class="dlg-player"><div class="dlg-prow"><button type="button" class="dlg-pb" id="dlgPrev" title="Önceki replik">⏮</button><button type="button" class="dlg-pb big" id="dlgPlay">${au.el.paused ? "▶" : "⏸"}</button><button type="button" class="dlg-pb" id="dlgNext" title="Sonraki replik">⏭</button>
-        <select id="dlgRate" class="hex-select" style="width:auto">${[0.75, 0.9, 1, 1.15, 1.3].map(v => `<option value="${v}" ${Number(au.rate) === v ? "selected" : ""}>${v}×</option>`).join("")}</select></div>
-        <input type="range" id="dlgSeek" min="0" max="${au.dur || 1}" step="0.1" value="0" style="width:100%"><div class="dlg-time" id="dlgTime">0:00 / ${dlgFmt(au.dur)}</div></div>`;
+      player = `<div class="player-card dlg-pcard"><div class="player-top"><button type="button" class="dlg-pb sm" id="dlgPrev" title="Önceki replik">${DT_ICO.prev}</button><button type="button" id="dlgPlay" class="play-btn" aria-label="Oynat / Duraklat">${au.el.paused ? DT_ICO.play : DT_ICO.pause}</button><button type="button" class="dlg-pb sm" id="dlgNext" title="Sonraki replik">${DT_ICO.next}</button>
+        <div class="player-meta"><div class="player-title">${dlgEsc(r.title)}</div><div class="player-source">${r.speakers.length} kişi · ${r.lines.length} replik</div></div>
+        <div id="dlgTimeCur" class="player-time">-${dlgFmt(au.dur)}</div>
+        <select id="dlgRate" class="speed-select" aria-label="Hız seç">${[0.75, 0.9, 1, 1.15, 1.3].map(v => `<option value="${v}" ${Number(au.rate) === v ? "selected" : ""}>${v}x</option>`).join("")}</select></div>
+        <div class="seek-wrap"><input type="range" id="dlgSeek" class="seek-bar" min="0" max="${au.dur || 1}" step="0.1" value="0"></div></div>`;
     } else if (au.building) {
       const rc = dlgReadyCount(); const sq = au.seq; const can = rc >= Math.ceil(r.lines.length / 2);
       player = `<div class="dlg-player"><div class="dlg-note" id="dlgAudProg" style="margin-top:0">Diyalog hazırlanıyor… %${Math.round(100 * au.done / Math.max(1, au.total))}</div><div class="dlg-bar"><i style="width:${Math.round(100 * au.done / Math.max(1, au.total))}%"></i></div>
-        <div style="text-align:center;margin-top:12px"><button type="button" class="btn btn-primary" id="dlgSeqBtn" ${can ? "" : "disabled"}>${!can ? "⏳ Hazırlanıyor…" : (sq && sq.playing ? "⏸ Duraklat" : "▶ Dinle")}</button>
+        <div style="text-align:center;margin-top:12px"><button type="button" class="btn btn-primary dlg-ibtn" id="dlgSeqBtn" ${can ? "" : "disabled"}>${!can ? `<span class="dt-spin sm"></span>Hazırlanıyor…` : (sq && sq.playing ? `${DT_ICO.pause}Duraklat` : `${DT_ICO.play}Dinle`)}</button>
         ${sq && (sq.playing || sq.idx > 0) ? `<div class="dlg-note">${sq.waiting >= 0 ? "Devamı hazırlanıyor, birazdan sürecek…" : "Dinliyorsun…"}</div>` : ""}</div>
         <p class="dlg-note">Hazır olunca dinlemeye başlayabilirsin, kalan kısım sen dinlerken hazırlanır.</p></div>`;
     } else {
       const part = au.plan && au.plan.some(c => c.status === "ok"); const sq = au.seq;
       player = `<div class="dlg-player">${au.err ? `<p class="dlg-err">${dlgEsc(au.err)}</p>` : ""}
-        ${part ? `<div style="text-align:center;margin-bottom:10px"><button type="button" class="btn btn-primary" id="dlgSeqBtn">${sq && sq.playing ? "⏸ Duraklat" : "▶ Hazır kısmı dinle"}</button></div>` : ""}
+        ${part ? `<div style="text-align:center;margin-bottom:10px"><button type="button" class="btn btn-primary dlg-ibtn" id="dlgSeqBtn">${sq && sq.playing ? `${DT_ICO.pause}Duraklat` : `${DT_ICO.play}Hazır kısmı dinle`}</button></div>` : ""}
         <div style="text-align:center"><button type="button" class="btn ${part ? "" : "btn-primary"}" id="dlgBuild">🔊 ${au.err ? "Tekrar dene" : "Sesi hazırla"}</button></div></div>`;
     }
     return `<div class="hex-card dlg-card"><p class="dlg-sub" style="margin-top:0">${dlgEsc(r.setting)}</p><div class="dlg-chips-row">${chips}</div>${player}
-      <p class="dlg-note">İpucu: önce transkripte bakmadan dinle, sonra “Sorular”a geç, en son “Transkript” ile kontrol et.</p></div>`;
+      <div class="dlg-row" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn btn-sm" id="dlgLiveBtn">${dlgS.live ? "📄 Transkripti gizle" : "📄 Transkripti göster"}</button>${dlgS.live ? `<button type="button" class="btn btn-sm" id="dlgTrBtn">${dlgS.showTr ? "🇩🇪 Türkçeyi gizle" : "🇹🇷 Türkçeyi göster"}</button>` : ""}</div>
+      ${dlgS.live ? `<div class="dlg-live text-reader dlg-reader" data-dlg="1">${dlgLinesHtml(r)}</div>` : `<p class="dlg-note">İpucu: önce transkript kapalıyken dinle, sonra “Sorular”a geç, en son transkriptle kontrol et.</p>`}</div>`;
   }
   function dlgQuizHtml(r) {
     if (!r.questions.length) return `<div class="hex-card dlg-card"><p class="dlg-note">Bu diyalog için soru üretilmedi.</p></div>`;
@@ -8312,11 +8447,14 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   function dlgTokenize(par) {
     return String(par).split(/([A-Za-zÄÖÜäöüß-]+)/).map(tok => (/^[A-Za-zÄÖÜäöüß-]+$/.test(tok) && tok.replace(/-/g, "").length >= 2) ? `<span class="word-token" data-word="${dlgEsc(tok)}">${dlgEsc(tok)}</span>` : dlgEsc(tok)).join("");
   }
-  function dlgTextHtml(r) {
-    const lines = r.lines.map((l, i) => {
+  function dlgLinesHtml(r) {
+    return r.lines.map((l, i) => {
       const s = r.speakers[l.s];
       return `<div class="dlg-line c${l.s}${dlgS.au.cur === i ? " on" : ""}" data-i="${i}"><span class="dlg-who c${l.s}">${dlgEsc(s.name)}</span><p>${dlgTokenize(l.de)}</p>${dlgS.showTr && l.tr ? `<div class="dlg-tr">${dlgEsc(l.tr)}</div>` : ""}</div>`;
     }).join("");
+  }
+  function dlgTextHtml(r) {
+    const lines = dlgLinesHtml(r);
     return `<div class="hex-card dlg-card"><div class="dlg-row" style="flex-wrap:wrap"><button type="button" class="btn btn-sm" id="dlgTrBtn">${dlgS.showTr ? "🇩🇪 Türkçeyi gizle" : "🇹🇷 Türkçeyi göster"}</button>
       <button type="button" class="btn btn-sm" id="dlgTxtDl">📄 Transkripti indir</button><button type="button" class="btn btn-sm" id="dlgWavDl" ${dlgS.au.blob ? "" : "disabled"}>🔊 Sesi indir</button></div>
       <p class="dlg-note">Bir kelimeye dokun → sözlük kartı, kaydedersen Wortschatz'a eklenir. Bir replik satırına dokun → o repliği dinle.</p>
@@ -8326,7 +8464,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     if (!r.phrases.length) return `<div class="hex-card dlg-card"><p class="dlg-note">Kalıp üretilmedi.</p></div>`;
     const have = new Set(readLib(LIB_WORDS_KEY).map(w => String(w.word || "").toLowerCase()));
     return `<div class="hex-card dlg-card"><p class="dlg-note" style="margin-top:0">Günlük konuşmada işine yarayacak ifadeler. “＋ Wortschatz” ile kelime çalışmana ekle.</p>${r.phrases.map((p, i) => `<div class="dlg-ph"><div style="flex:1;min-width:0"><b>${dlgEsc(p.de)}</b><div class="dlg-tr2">${dlgEsc(p.tr)}</div>${p.note ? `<small>${dlgEsc(p.note)}</small>` : ""}</div>
-      ${dlgPhraseLine(p) >= 0 ? `<button type="button" class="btn btn-sm" data-dlg-say="${i}" title="Diyalogda dinle">▶</button>` : ""}
+      ${dlgPhraseLine(p) >= 0 ? `<button type="button" class="btn btn-sm" data-dlg-say="${i}" title="Diyalogda dinle">${DT_ICO.play}</button>` : ""}
       <button type="button" class="btn btn-sm ${have.has(p.de.toLowerCase()) ? "btn-success" : "btn-primary"}" data-dlg-addph="${i}" ${have.has(p.de.toLowerCase()) ? "disabled" : ""}>${have.has(p.de.toLowerCase()) ? "✓ Eklendi" : "＋ Wortschatz"}</button></div>`).join("")}</div>`;
   }
   async function dlgDownload(kind) {
@@ -8359,11 +8497,14 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       if (!rec) return;
       dlgStop(); dlgS.au = dlgNewAu();
       dlgS.rec = JSON.parse(JSON.stringify(rec)); dlgS.rec.answers = dlgS.rec.answers || {}; dlgS.saved = !isD; dlgS.view = "study"; dlgS.tab = "listen";
-      dlgRender(); dlgBuildAudio();
+      dlgRender();
+      /* kütüphaneden/taslaktan açınca ses yalnızca önbellekte tamamen varsa otomatik gelir (istek harcamaz); yoksa "Sesi hazırla" düğmesi görünür */
+      (async () => { const rec2 = dlgS.rec; const ks = dlgKeys(rec2); let all = ks.length > 0; for (const k of ks) { if (!(await dtTtsIdbHas(k))) { all = false; break; } } if (all && dlgS.rec === rec2) dlgBuildAudio(); })();
     });
     on("[data-dlg-del]", (e) => {
       const id = e.currentTarget.getAttribute("data-dlg-del");
       if (!confirm("Bu diyalog kütüphaneden silinsin mi?")) return;
+      try { const gone = readLib(DLG_LIB_KEY).find(x => x.id === id); if (gone) dtTtsIdbPin(dlgKeys(gone), false); } catch (er) {}
       writeLib(DLG_LIB_KEY, readLib(DLG_LIB_KEY).filter(x => x.id !== id));
       try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
       dlgRender();
@@ -8376,10 +8517,11 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     root.querySelector("#dlgPlay")?.addEventListener("click", () => { const el = dlgS.au.el; if (!el) return; if (el.paused) el.play().catch(() => {}); else el.pause(); });
     root.querySelector("#dlgPrev")?.addEventListener("click", () => { const au = dlgS.au; const t = au.el.currentTime; const c = dlgCurIdx(t); dlgSeekLine(t - au.marks[Math.max(0, c)] > 1.5 ? c : c - 1); });
     root.querySelector("#dlgNext")?.addEventListener("click", () => dlgSeekLine(dlgCurIdx(dlgS.au.el.currentTime) + 1));
+    root.querySelector("#dlgLiveBtn")?.addEventListener("click", () => { dlgS.live = !dlgS.live; try { localStorage.setItem("dt_dlg_live", dlgS.live ? "1" : "0"); } catch (e) {} dlgRender(); });
     root.querySelector("#dlgRate")?.addEventListener("change", (e) => { dlgS.au.rate = Number(e.target.value) || 1; if (dlgS.au.el) dlgS.au.el.playbackRate = dlgS.au.rate; });
     const seek = root.querySelector("#dlgSeek");
     if (seek) {
-      seek.addEventListener("input", () => { seek._drag = true; const tt = root.querySelector("#dlgTime"); if (tt) tt.textContent = `${dlgFmt(Number(seek.value))} / ${dlgFmt(dlgS.au.dur)}`; });
+      seek.addEventListener("input", () => { seek._drag = true; const tt = root.querySelector("#dlgTimeCur"); if (tt) tt.textContent = "-" + dlgFmt(Math.max(0, (dlgS.au.dur || 0) - Number(seek.value))); });
       seek.addEventListener("change", () => { seek._drag = false; if (dlgS.au.el) dlgS.au.el.currentTime = Number(seek.value); });
     }
     on("[data-dlg-ans]", (e) => {

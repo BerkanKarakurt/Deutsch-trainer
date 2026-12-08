@@ -1,6 +1,69 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>
+/* Ortak kota kapısı: Gemini isteklerini sayar; dolan / kapalı modele gereksiz istek göndermez (tüm modüllerde aynı) */
+(function () {
+  if (window.DTQ || !window.fetch) return;
+  var KEY = "dt_quota_v2";
+  var LIM = { "gemini-3.8-flash-lite-tts": [3, 10], "gemini-3.8-flash-tts": [3, 10], "gemini-3.1-flash-tts-preview": [3, 10],
+    "gemini-4-hydrogen": [5, 20], "gemini-3.8-flash": [5, 20], "gemini-3.6-flash": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
+  function pac(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
+  function rd() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    var d = pac(Date.now());
+    if (!o || o.day !== d) o = { day: d, n: {}, hist: {}, cool: {}, dead: (o && o.dead) || {} };
+    o.n = o.n || {}; o.hist = o.hist || {}; o.cool = o.cool || {}; o.dead = o.dead || {};
+    return o;
+  }
+  function wr(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function wait(m) {
+    var now = Date.now(), o = rd(), w = 0;
+    if ((o.dead[m] || 0) > now) return o.dead[m] - now;
+    var L = LIM[m];
+    if (L && (o.n[m] || 0) >= L[1]) return 6 * 3600e3 + 1;
+    if ((o.cool[m] || 0) > now) w = o.cool[m] - now;
+    if (L) { var h = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }); if (h.length >= L[0]) w = Math.max(w, h[0] + 60500 - now); }
+    return w;
+  }
+  function used(m) { return rd().n[m] || 0; }
+  function resetText() {
+    var now = Date.now(), lo = now, hi = now + 26 * 3600e3, d0 = pac(now);
+    for (var i = 0; i < 22; i++) { var mid = Math.floor((lo + hi) / 2); if (pac(mid) === d0) lo = mid; else hi = mid; }
+    var t = new Date(hi), same = t.toDateString() === new Date().toDateString();
+    return (same ? "bugün" : "yarın") + " saat " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+  }
+  function reserve(m) { var o = rd(), now = Date.now(); o.n[m] = (o.n[m] || 0) + 1; o.hist[m] = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }).concat([now]); wr(o); }
+  function learn(m, status, text) {
+    var o = rd(), now = Date.now();
+    if (status === 404) { o.dead[m] = now + 24 * 3600e3; o.n[m] = Math.max(0, (o.n[m] || 1) - 1); }
+    else if (status === 429) {
+      if (/limit:\s*0\b/i.test(text)) o.dead[m] = now + 24 * 3600e3;
+      else if (/per ?day|per_day|daily|\bRPD\b/i.test(text)) { o.cool[m] = now + 26 * 3600e3; if (LIM[m]) o.n[m] = Math.max(o.n[m] || 0, LIM[m][1]); }
+      else { var r = /retry in ([\d.]+)\s*s/i.exec(text) || /"retryDelay"\s*:\s*"([\d.]+)s"/i.exec(text); var ms = r ? Math.ceil(parseFloat(r[1]) * 1000) + 1000 : 65000; o.cool[m] = now + Math.min(125000, Math.max(5000, ms)); }
+    } else return;
+    wr(o);
+  }
+  var of = window.fetch.bind(window), RE = /\/models\/([^\/:?]+):(?:stream)?generateContent/i;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : ((input && input.url) || "");
+    var mm = url.indexOf("generativelanguage.googleapis.com") >= 0 ? RE.exec(url) : null;
+    if (!mm) return of(input, init);
+    var model = decodeURIComponent(mm[1]), w = wait(model);
+    if (w > 0) {
+      var day = w > 3600e3 && !(rd().dead[model] > Date.now());
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: 429, status: "RESOURCE_EXHAUSTED", message: day ? "Quota exceeded for metric generate_requests_per_model_per_day (local)" : "Rate limit: per minute (local), retry in " + Math.ceil(w / 1000) + "s" } }), { status: 429, headers: { "Content-Type": "application/json" } }));
+    }
+    reserve(model);
+    return of(input, init).then(function (res) {
+      if (res.status === 429 || res.status === 404) { try { res.clone().text().then(function (t) { learn(model, res.status, t); }, function () { learn(model, res.status, ""); }); } catch (e) {} }
+      return res;
+    });
+  };
+  window.DTQ = { wait: wait, used: used, resetText: resetText, limits: LIM };
+})();
+</script>
+
 <script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
 function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
@@ -233,6 +296,10 @@ window.__dtApplyTheme=apply;})();</script>
   button, input, select, textarea { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
   /* v22: Lesen taban yazı boyutu diğer modüllerle (Schreiben/Hören) aynı */
   html { font-size: 14.5px; }
+
+/* ortak yükleme göstergesi */
+.dt-spin{width:24px;height:24px;box-sizing:border-box;border:3px solid var(--line,#e2e8f0);border-top-color:var(--accent,#4f46e5);border-radius:50%;animation:dtSpinA .8s linear infinite;flex-shrink:0;display:inline-block}
+@keyframes dtSpinA{to{transform:rotate(360deg)}}
 </style>
 <style id="dict-acc-style">
 details.dict-acc > summary { list-style: none; display: flex; align-items: center; gap: 6px; }
@@ -496,15 +563,16 @@ html.dt-dark [style^="color:#78350f"],html.dt-dark [style*=";color:#78350f"],htm
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
           <div>
             <strong>Flash:</strong>
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-indigo-700">gemini-3-flash</code> &rarr;
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-indigo-700">gemini-2.5-flash</code> &rarr;
+            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-indigo-700">gemini-4-hydrogen</code> &rarr;
+            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-indigo-700">gemini-3.8-flash</code> &rarr;
+            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">gemini-3.6-flash</code> &rarr;
             <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">gemini-3.5-flash-lite</code> (30s)
           </div>
           <div>
             <strong>Lite:</strong>
             <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3.5</code> &rarr;
             <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3.1</code> &rarr;
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3-flash</code> (15s)
+            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3.6-flash</code> (15s)
           </div>
         </div>
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -1002,7 +1070,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   };
 
   /* ---- Model zinciri + kota/erişim soğuma süresi (kota biten modeli bir süre atla) ---- */
-  const EXAM_MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  const EXAM_MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   const EXAM_TIMEOUT_MS = 60000;
   const MODEL_COOL_KEY = "portal_model_cooldown_v1";
   function modelCoolMap() { try { return JSON.parse(localStorage.getItem(MODEL_COOL_KEY) || "{}") || {}; } catch { return {}; } }
@@ -1027,7 +1095,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   const MODEL_TIERS = {
     flash: {
       label: "Flash",
-      models: ["gemini-3-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"],
+      models: ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
       timeoutMs: 30000
     },
     exam: {
@@ -1037,7 +1105,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     },
     lite: {
       label: "Lite",
-      models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash", "gemini-4-hydrogen"],
+      models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"],
       timeoutMs: 15000
     }
   };
@@ -1387,7 +1455,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   ["pointerdown", "touchstart", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlockSharedAudio, { passive: true }));
 
   /* ---- APK/WebView yedeği: telefonun TTS motoru çalışmazsa Gemini sesi ---- */
-  const GEMINI_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts", "gemini-2.5-flash-tts"];
+  const GEMINI_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
   const ttsAudioCache = new Map();
   let ttsAudioEl = null;
   let nativeTtsBroken = false;
@@ -1408,7 +1476,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
 
   /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
-  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
+  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
   const dtTtsMem = new Map();
   const dtTtsPending = new Map();
   function dtTtsDb() {
@@ -1437,13 +1505,16 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const tx = db.transaction("a", "readwrite");
       const st = tx.objectStore("a");
       st.put({ blob, t: Date.now() }, k);
-      const all = st.getAll(), keys = st.getAllKeys();
-      tx.oncomplete = null;
-      all.onsuccess = () => {
-        keys.onsuccess = () => {
-          if (keys.result.length <= 250) return;
-          const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0 })).sort((a, b) => a.t - b.t);
-          try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, keys.result.length - 200).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+      const cnt = st.count();
+      cnt.onsuccess = () => {
+        if (cnt.result <= 600) return;
+        const all = st.getAll(), keys = st.getAllKeys();
+        all.onsuccess = () => {
+          keys.onsuccess = () => {
+            const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0, pin: !!(all.result[i] || {}).pin })).filter(r => !r.pin).sort((a, b) => a.t - b.t);
+            const drop = Math.max(0, keys.result.length - 500);
+            try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, drop).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+          };
         };
       };
     } catch {}
@@ -2052,7 +2123,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           <p class="italic leading-relaxed text-slate-900">„${esc(contextSentence)}“</p>
         </div>
         <div class="py-1.5 flex items-center gap-2">
-          <div class="w-4 h-4 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></div>
+          <div class="dt-spin"></div>
           <div class="text-xs font-bold text-slate-700">"${esc(word)}" çözümleniyor...</div>
         </div>
       </div>
@@ -2455,7 +2526,7 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
   async function runSentenceAnalysis(word, sentence) {
     const host = document.getElementById("sentAnalysisHost");
     if (!host) return;
-    host.innerHTML = `<div class="py-1.5 flex items-center gap-2"><div class="w-4 h-4 border-2 border-violet-200 border-t-violet-600 rounded-full animate-spin shrink-0"></div><div class="text-xs font-bold text-slate-700">Cümle çözümleniyor...</div></div>`;
+    host.innerHTML = `<div class="py-1.5 flex items-center gap-2"><div class="dt-spin"></div><div class="text-xs font-bold text-slate-700">Cümle çözümleniyor...</div></div>`;
     try {
       const prompt = `Du bist ein erfahrener DaF-Grammatiklehrer. Analysiere diesen deutschen Satz für einen türkischsprachigen Lerner (Niveau B1-C1).
 Satz: "${sentence}"
@@ -2498,7 +2569,7 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     popover.classList.remove("hidden");
     content.innerHTML = `
       <div class="py-2 flex items-center gap-2.5">
-        <div class="w-4 h-4 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></div>
+        <div class="dt-spin"></div>
         <div class="text-xs font-bold text-slate-700">Paragraf çözümleniyor...</div>
       </div>
     `;
@@ -2811,7 +2882,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
         ${state.isGeneratingDaily ? `
           <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-2.5">
-            <div class="w-4 h-4 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></div>
+            <div class="dt-spin"></div>
             <div class="text-xs font-bold text-indigo-950">
               ${state.textLevel} / ${state.vocabLevel} seviyesinde özgün okuma metni hazırlanıyor...
             </div>
@@ -3858,7 +3929,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
         ${state.isGeneratingExam ? `
           <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-2.5">
-            <div class="w-4 h-4 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></div>
+            <div class="dt-spin"></div>
             <div class="text-xs font-bold text-indigo-950">
               Seçili sınav modelinin yapısına sadık kalarak sorumlu konu alanında %100 özgün A4 sınav kâğıdı hazırlanıyor...
             </div>
@@ -4669,8 +4740,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       updateHeaderStatus();
       showToast(
         state.modelTier === "flash"
-          ? "Flash modu seçildi (gemini-3-flash / 2.5-flash)."
-          : "Lite modu seçildi (gemini-3.5 / 3.1-flash-lite, 3-flash, hydrogen).",
+          ? "Flash modu seçildi (hydrogen / 3.8-flash / 3.6-flash)."
+          : "Lite modu seçildi (3.5-flash-lite / 3.6-flash / 3.8-flash, hydrogen).",
         2400,
         "info"
       );

@@ -1,6 +1,69 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>
+/* Ortak kota kapısı: Gemini isteklerini sayar; dolan / kapalı modele gereksiz istek göndermez (tüm modüllerde aynı) */
+(function () {
+  if (window.DTQ || !window.fetch) return;
+  var KEY = "dt_quota_v2";
+  var LIM = { "gemini-3.8-flash-lite-tts": [3, 10], "gemini-3.8-flash-tts": [3, 10], "gemini-3.1-flash-tts-preview": [3, 10],
+    "gemini-4-hydrogen": [5, 20], "gemini-3.8-flash": [5, 20], "gemini-3.6-flash": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
+  function pac(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
+  function rd() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    var d = pac(Date.now());
+    if (!o || o.day !== d) o = { day: d, n: {}, hist: {}, cool: {}, dead: (o && o.dead) || {} };
+    o.n = o.n || {}; o.hist = o.hist || {}; o.cool = o.cool || {}; o.dead = o.dead || {};
+    return o;
+  }
+  function wr(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function wait(m) {
+    var now = Date.now(), o = rd(), w = 0;
+    if ((o.dead[m] || 0) > now) return o.dead[m] - now;
+    var L = LIM[m];
+    if (L && (o.n[m] || 0) >= L[1]) return 6 * 3600e3 + 1;
+    if ((o.cool[m] || 0) > now) w = o.cool[m] - now;
+    if (L) { var h = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }); if (h.length >= L[0]) w = Math.max(w, h[0] + 60500 - now); }
+    return w;
+  }
+  function used(m) { return rd().n[m] || 0; }
+  function resetText() {
+    var now = Date.now(), lo = now, hi = now + 26 * 3600e3, d0 = pac(now);
+    for (var i = 0; i < 22; i++) { var mid = Math.floor((lo + hi) / 2); if (pac(mid) === d0) lo = mid; else hi = mid; }
+    var t = new Date(hi), same = t.toDateString() === new Date().toDateString();
+    return (same ? "bugün" : "yarın") + " saat " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+  }
+  function reserve(m) { var o = rd(), now = Date.now(); o.n[m] = (o.n[m] || 0) + 1; o.hist[m] = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }).concat([now]); wr(o); }
+  function learn(m, status, text) {
+    var o = rd(), now = Date.now();
+    if (status === 404) { o.dead[m] = now + 24 * 3600e3; o.n[m] = Math.max(0, (o.n[m] || 1) - 1); }
+    else if (status === 429) {
+      if (/limit:\s*0\b/i.test(text)) o.dead[m] = now + 24 * 3600e3;
+      else if (/per ?day|per_day|daily|\bRPD\b/i.test(text)) { o.cool[m] = now + 26 * 3600e3; if (LIM[m]) o.n[m] = Math.max(o.n[m] || 0, LIM[m][1]); }
+      else { var r = /retry in ([\d.]+)\s*s/i.exec(text) || /"retryDelay"\s*:\s*"([\d.]+)s"/i.exec(text); var ms = r ? Math.ceil(parseFloat(r[1]) * 1000) + 1000 : 65000; o.cool[m] = now + Math.min(125000, Math.max(5000, ms)); }
+    } else return;
+    wr(o);
+  }
+  var of = window.fetch.bind(window), RE = /\/models\/([^\/:?]+):(?:stream)?generateContent/i;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : ((input && input.url) || "");
+    var mm = url.indexOf("generativelanguage.googleapis.com") >= 0 ? RE.exec(url) : null;
+    if (!mm) return of(input, init);
+    var model = decodeURIComponent(mm[1]), w = wait(model);
+    if (w > 0) {
+      var day = w > 3600e3 && !(rd().dead[model] > Date.now());
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: 429, status: "RESOURCE_EXHAUSTED", message: day ? "Quota exceeded for metric generate_requests_per_model_per_day (local)" : "Rate limit: per minute (local), retry in " + Math.ceil(w / 1000) + "s" } }), { status: 429, headers: { "Content-Type": "application/json" } }));
+    }
+    reserve(model);
+    return of(input, init).then(function (res) {
+      if (res.status === 429 || res.status === 404) { try { res.clone().text().then(function (t) { learn(model, res.status, t); }, function () { learn(model, res.status, ""); }); } catch (e) {} }
+      return res;
+    });
+  };
+  window.DTQ = { wait: wait, used: used, resetText: resetText, limits: LIM };
+})();
+</script>
+
 <script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
 function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
@@ -254,6 +317,10 @@ window.__dtApplyTheme=apply;})();</script>
 
   /* v22: ortak tipografi - tüm form/buton öğeleri sayfa fontunu kullanır */
   button, input, select, textarea { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+/* ortak yükleme göstergesi */
+.dt-spin{width:24px;height:24px;box-sizing:border-box;border:3px solid var(--line,#e2e8f0);border-top-color:var(--accent,#4f46e5);border-radius:50%;animation:dtSpinA .8s linear infinite;flex-shrink:0;display:inline-block}
+@keyframes dtSpinA{to{transform:rotate(360deg)}}
 </style>
 <style id="portal-standard">
 /* ===== Ortak tasarım standardı (Lesen · Schreiben · Hören aynı) ===== */
@@ -417,6 +484,15 @@ html.dt-dark [style^="color:#0369a1"],html.dt-dark [style*=";color:#0369a1"],htm
 html.dt-dark [style^="color:#047857"],html.dt-dark [style*=";color:#047857"],html.dt-dark [style*=" color:#047857"]{color:rgb(132 245 213)!important}
 html.dt-dark [style^="color:#c2410c"],html.dt-dark [style*=";color:#c2410c"],html.dt-dark [style*=" color:#c2410c"]{color:rgb(245 165 132)!important}
 </style><!--DT-DARK-END-->
+<style id="ant-css">
+.ant-mark{color:inherit;background:#dcfce7;border-radius:4px;padding:0 2px}
+html.dt-dark .ant-mark{background:rgba(34,197,94,.24)}
+#mainContainer textarea{line-height:1.6}
+.ant-paper{touch-action:none;background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 41px,#e5e7eb 41px,#e5e7eb 42px)}
+html.dt-dark .ant-paper{background-color:#171a23;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 41px,#2c3246 41px,#2c3246 42px)}
+.ant-done{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+html.dt-dark .ant-done{background:rgba(34,197,94,.14);color:#6ee7b7;border-color:rgba(34,197,94,.35)}
+</style>
 </head>
 <body class="min-h-screen pb-16">
 
@@ -443,6 +519,9 @@ html.dt-dark [style^="color:#c2410c"],html.dt-dark [style*=";color:#c2410c"],htm
           </button>
           <button type="button" data-nav-tab="analysis" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition text-gray-600 hover:bg-gray-100 border border-transparent">
             Analiz
+          </button>
+          <button type="button" data-nav-tab="antrenman" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition text-gray-600 hover:bg-gray-100 border border-transparent">
+            Antrenman
           </button>
           <button type="button" data-nav-tab="redemittel" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition text-gray-600 hover:bg-gray-100 border border-transparent">
             Redemittel
@@ -496,9 +575,10 @@ html.dt-dark [style^="color:#c2410c"],html.dt-dark [style*=";color:#c2410c"],htm
       <p class="text-xs text-gray-600 leading-relaxed mb-4">
         Her istekte <strong>45 saniye</strong> zaman aşımı koruması ile otomatik yedekli zincir kullanılır:<br />
         <code class="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">gemini-4-hydrogen</code> &rarr;
+        <code class="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">gemini-3.8-flash</code> &rarr;
+        <code class="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">gemini-3.6-flash</code> &rarr;
         <code class="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">gemini-3.5-flash-lite</code> &rarr;
-        <code class="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">gemini-3.1-flash-lite</code> &rarr;
-        <code class="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">gemini-3-flash</code>
+        <code class="bg-gray-100 px-1.5 py-0.5 rounded text-gray-800">gemini-3.1-flash-lite</code>
       </p>
       <div class="mb-4">
         <label for="apiKeyField" class="block text-xs font-bold text-gray-700 mb-1.5">Gemini API Anahtarı</label>
@@ -665,12 +745,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     REDEMITTEL: "schreiben_redemittel_v1"
   };
 
-  const GEMINI_MODELS = [
-    "gemini-4-hydrogen",
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-3-flash"
-  ];
+  const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   const REQUEST_TIMEOUT_MS = 45000;
   /* Model bekleme (cooldown) listesi: 429/503/zaman aşımı veren model kısa süre atlanır; portalın diğer modülleriyle ortak. */
   const MODEL_COOL_KEY = "portal_model_cooldown_v1";
@@ -1716,11 +1791,12 @@ REGELN:
 - "wrong" MUSS eine exakte, zusammenhängende Zeichenfolge aus dem Abschnitt sein, so kurz wie möglich (bei Formfehlern nur das betroffene Wort bzw. die betroffene Wortgruppe, z. B. "eine alte Gebäude"). Bei fehlendem Komma die Wörter um die Stelle angeben (z. B. "Tag und" -> "Tag, und").
 - "correct" ist die korrigierte Form genau dieser Stelle.
 - "category" exakt eine von: "Satzbau & Verbstellung", "Kasus & Präpositionen", "Verben & Konjugation", "Artikel, Genus & Adjektivdeklination", "Rechtschreibung & Groß-/Kleinschreibung", "Zeichensetzung", "Wortschatz & Ausdruck"
+- - "rule": exakt eine ID aus dieser Liste: artikel_genus (falsches Genus bzw. falscher Artikel), kasus_artikel (falscher Kasus bei Artikel/Pronomen/Possessivwort), adj_ending (Adjektivendung), dativ_plural_n (fehlendes oder überflüssiges -n im Dativ Plural), plural_form (falsche Pluralform), subj_verb (Subjekt-Verb-Kongruenz, Singular/Plural), modal_conj (Modalverb-Konjugation, z. B. "möchtet" statt "möchte"), verb_conj (sonstige Konjugation), verb_position (Verbstellung), prep_case (falsche Präposition oder falscher Kasus nach Präposition), verb_prep (feste Verb-Präposition-Verbindung), tense_form (Partizip/Tempus/Hilfsverb), passiv_konj (Passiv/Konjunktiv), negation (kein/nicht), caps (Groß-/Kleinschreibung), compound (Zusammensetzung/Komposita), spelling (Rechtschreibung), comma (Komma), word_choice (falsches oder unpassendes Wort), other. Passt keine ID, schreibe "neu:<kurzer türkischer Name>".
 - "kind": "small" wenn die Korrektur ein rein lokaler Eingriff ist: nur EIN Wort ändert sich (Form, Endung, Artikel, Kasus, Plural, Konjugation, Schreibung, Groß-/Kleinschreibung ODER Austausch durch ein anderes einzelnes Wort, eine Präposition oder Konjunktion) bzw. ein Satzzeichen, und Satzbau, Wortstellung und Satzlänge bleiben unverändert. "structure" nur wenn die Wortstellung geändert, mehrere Wörter ergänzt/gestrichen/ersetzt, ein Satz oder Nebensatz neu gebildet werden muss oder der Satz unverständlich ist. Im Zweifel "small".
 - "explanation": auf Türkisch in 2-3 Sätzen: warum falsch, welche Regel gilt, wie die richtige Form gebildet wird.
 - "suggestions": "original" MUSS exakt im Abschnitt stehen; "natural" ist die natürlichere Formulierung; "reasonTr" kurz auf Türkisch.
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON: {"errors":[{"wrong":"","correct":"","category":"","kind":"small","explanation":""}],"suggestions":[{"original":"","natural":"","reasonTr":""}]}
+Antworte AUSSCHLIESSLICH mit gültigem JSON: {"errors":[{"wrong":"","correct":"","category":"","rule":"","kind":"small","explanation":""}],"suggestions":[{"original":"","natural":"","reasonTr":""}]}
 
 Abschnitt:
 ${chunk}`;
@@ -1764,6 +1840,7 @@ ${chunk}`;
       clean.push({
         wrong, correct,
         category: normalizeGrammarCategory(e?.category),
+        rule: antNormRule(e?.rule, e?.category),
         kind: e?.kind === "structure" ? "structure" : "small",
         explanation: String(e?.explanation || "").trim()
       });
@@ -1982,12 +2059,15 @@ ${essay}`;
         panel6_natural: false
       };
 
+      let antAdded = 0;
+      try { antAdded = antSaveFromAnalysis(state.analysisResult); } catch (e) {}
+
       /* Kütüphaneye yalnızca "Kaydet" ile yazılır; son analiz geçici taslak (persistActiveDraft) olarak durur */
       state.currentSavedId = null;
       persistActiveDraft();
       state.activeTab = "analysis";
       window.scrollTo({ top: 0, behavior: "smooth" });
-      showToast(`Analiz tamamlandı: ${cleanErrors.length} hata bulundu${collected.failedChunks ? ` (${collected.failedChunks} parça taranamadı, tekrar dene)` : ""}.`, 4500, collected.failedChunks ? "warn" : "info");
+      showToast(`Analiz tamamlandı: ${cleanErrors.length} hata bulundu${antAdded ? `, ${antAdded} tanesi Antrenman'a eklendi` : ""}${collected.failedChunks ? ` (${collected.failedChunks} parça taranamadı, tekrar dene)` : ""}.`, 4500, collected.failedChunks ? "warn" : "info");
     } catch (err) {
       showToast(`Analiz Hatası: ${err.message || err}`, 5500, "err");
     } finally {
@@ -2158,7 +2238,7 @@ ${essay}`;
 
         ${state.isAnalyzing ? `
           <div class="mt-3 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-3">
-            <div class="w-5 h-5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin shrink-0"></div>
+            <div class="dt-spin"></div>
             <div class="text-xs sm:text-sm font-bold text-indigo-900">
               ${esc(state.analyzeProgress || "Metin parça parça taranıyor, ardından puanlama hazırlanıyor...")}
             </div>
@@ -3256,6 +3336,522 @@ ${essay}`;
     document.querySelectorAll(".dt-select-trigger.open").forEach(t => t.classList.remove("open"));
   });
 
+  /* =========================================================================
+     ANTREMAN: yazılan hatalardan çalışma (kayıt, tekrar, kural çalışması, odaklı yazma)
+     ========================================================================= */
+  const ANT_KEY = "dt_antrenman_v1";
+  const ANT_RULES = {
+    artikel_genus: { tr: "Artikel ve cinsiyet (der/die/das)", tip: "Her ismi artikeliyle birlikte öğren. Cümlede önce 'bu ismin cinsiyeti ne?' diye sor. Sıfat ve zamir ona uyar." },
+    kasus_artikel: { tr: "Hal ekleri (Nominativ / Akkusativ / Dativ)", tip: "Fiile sor: özne kim (Nominativ)? Neyi (Akkusativ)? Kime (Dativ)? Artikeli buna göre seç: der → den (Akkusativ, eril), dem (Dativ)." },
+    adj_ending: { tr: "Sıfat ekleri", tip: "Artikel hali göstermiyorsa sıfat gösterir: ein gutes Haus, ein guter Mann. Dativ ve çoğulda çoğu zaman -en olur: mit dem guten Freund." },
+    dativ_plural_n: { tr: "Dativ çoğulda -n", tip: "İsim sadece Dativ çoğulda -n alır: mit den Freunden. Nominativ ve Akkusativ çoğulda yok: die Schüler. Zaten -n veya -s ile biten çoğula ekleme: den Frauen, den Autos." },
+    plural_form: { tr: "Çoğul biçimi", tip: "Çoğulu isimle birlikte öğren: das Gebäude → die Gebäude, das Problem → die Probleme." },
+    subj_verb: { tr: "Özne ile fiil uyumu", tip: "Önce özneyi bul: tekil mi çoğul mu? Fiil ona uyar: der Autor hat, die Leute sind. 'Leute' çoğuldur." },
+    modal_conj: { tr: "möchte, kann, muss çekimi", tip: "er/sie/man/es ile sonda -t yok: er möchte, man kann, sie muss. -t sadece ihr ile gelir: ihr möchtet." },
+    verb_conj: { tr: "Fiil çekimi", tip: "Fiilin sonu özneye göre değişir: ich mache, er macht, wir machen. Düzensizlerde kök değişir: er gibt, er liest." },
+    verb_position: { tr: "Fiil yeri", tip: "Ana cümlede çekimli fiil 2. sıradadır. dass / weil / wenn / ob cümlesinde çekimli fiil en sondadır: ..., dass sie mit anderen sprechen können." },
+    prep_case: { tr: "Edat ve hal", tip: "mit / von / bei / aus / zu / nach / seit → Dativ. für / durch / gegen / ohne / um → Akkusativ. in / an / auf / vor: nerede? Dativ, nereye? Akkusativ." },
+    verb_prep: { tr: "Fiil + edat kalıpları", tip: "Fiili edatıyla birlikte öğren: sich gewöhnen an + Akk., sich freuen über + Akk., warten auf + Akk., teilnehmen an + Dativ." },
+    tense_form: { tr: "Partizip ve zamanlar", tip: "Partizip II: geschrieben (düzensiz), gemacht (düzenli). Yardımcı fiil: çoğu fiil hat ile, hareket ve durum değişimi ist ile." },
+    passiv_konj: { tr: "Passiv ve Konjunktiv", tip: "Passiv: werden + Partizip II (Das Haus wird gebaut; çoğul: Häuser werden gebaut). Konjunktiv II: würde + mastar ya da hätte / wäre." },
+    negation: { tr: "Olumsuzlama (kein / nicht)", tip: "İsimle kein: kein Geld. Fiil ve sıfatla nicht: nicht gut. Çift olumsuzlama yok: niemand antwortet." },
+    caps: { tr: "Büyük / küçük harf", tip: "Almancada bütün isimler büyük harfle başlar: die Schüler, der Vorteil. Fiil ve sıfat küçük başlar." },
+    compound: { tr: "Bileşik kelime", tip: "Bileşik kelime bitişik yazılır, artikeli son kelime belirler, araya bağ harfi girebilir: Verbrennungsmotor, Studentenwohnheim." },
+    spelling: { tr: "Yazım", tip: "Kelimeyi doğru yazılışıyla öğren: ß / ss, ä ö ü, çift ünsüz." },
+    comma: { tr: "Virgül", tip: "dass / weil / wenn / ob ve Relativsatz'dan önce virgül gelir. zu + mastar gruplarında çoğu zaman virgül gerekir." },
+    word_choice: { tr: "Kelime seçimi", tip: "Kelimeyi örnek cümleyle öğren. Yanında kullanılan fiil ve edatla birlikte al." },
+    other: { tr: "Diğer", tip: "Düzeltmeyi oku, doğru cümleyi bir kez kendin yaz." }
+  };
+  const ANT_CAT_RULE = {
+    "Satzbau & Verbstellung": "verb_position",
+    "Kasus & Präpositionen": "prep_case",
+    "Verben & Konjugation": "verb_conj",
+    "Artikel, Genus & Adjektivdeklination": "artikel_genus",
+    "Rechtschreibung & Groß-/Kleinschreibung": "spelling",
+    "Zeichensetzung": "comma",
+    "Wortschatz & Ausdruck": "word_choice"
+  };
+  const ANT_LV = ["Yaz", "Cümle kur", "Gerçek yazı"];
+  const ANT_IV = [1, 3, 6, 14, 30, 60];
+  const ANT_TOPICS = [
+    "Bir arkadaşına nasıl yardım ettiğini anlat.",
+    "Son tatilini anlat.",
+    "Yaşadığın şehrin iyi ve kötü yanlarını yaz.",
+    "Verdiğin bir kararı ve sebeplerini açıkla.",
+    "Nasıl ders çalıştığını anlat.",
+    "Çocukluğundan bir anıyı anlat.",
+    "Gelecek planlarını yaz.",
+    "Değiştirmek istediğin bir alışkanlığını ve nedenini yaz.",
+    "İdeal bir gününü anlat.",
+    "Yapay zekâ hakkındaki fikrini yaz.",
+    "Bir lokantaya ya da bir yere gittiğin günü anlat.",
+    "Yaşadığın bir sorunu ve çözümünü anlat."
+  ];
+
+  function antLoad() {
+    try {
+      const d = JSON.parse(localStorage.getItem(ANT_KEY) || "null");
+      if (d && d.v === 1 && Array.isArray(d.items)) { d.essays = d.essays || []; d.rs = d.rs || {}; return d; }
+    } catch (e) {}
+    return { v: 1, items: [], essays: [], rs: {} };
+  }
+  function antSave(d) { try { localStorage.setItem(ANT_KEY, JSON.stringify(d)); } catch (e) {} }
+  function antHash(s) { let h = 5381; s = String(s); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function antNorm(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+  function antRuleLabel(id) { return String(id).startsWith("x:") ? id.slice(2) : ((ANT_RULES[id] || ANT_RULES.other).tr); }
+  function antRuleTip(id) { return (ANT_RULES[id] || ANT_RULES.other).tip; }
+  function antNormRule(raw, cat) {
+    const r = String(raw || "").trim();
+    if (ANT_RULES[r]) return r;
+    const m = r.match(/^(?:neu|yeni)\s*:\s*(.+)$/i);
+    if (m) { const name = m[1].trim().slice(0, 40); if (name) return "x:" + name; }
+    return ANT_CAT_RULE[normalizeGrammarCategory(cat)] || "other";
+  }
+  function antRs(d, id) { return d.rs[id] || (d.rs[id] = { lvl: 1, ok: 0, streak: 0, done: false }); }
+  function antSentenceOf(essay, wrong) {
+    const parts = String(essay || "").split(/(?<=[.!?])\s+|\n+/);
+    const s = parts.find(x => x.includes(wrong));
+    return s ? s.trim() : "";
+  }
+  function antScores(d, days) {
+    const cut = Date.now() - days * 864e5, sc = {};
+    d.items.forEach(it => { if (it.t >= cut) sc[it.rule] = (sc[it.rule] || 0) + 1; });
+    return sc;
+  }
+  function antActive(d) {
+    const sc = antScores(d, 45);
+    return Object.keys(sc).filter(r => !(d.rs[r] && d.rs[r].done)).sort((a, b) => sc[b] - sc[a]).slice(0, 3).map(r => ({ id: r, n: sc[r] }));
+  }
+  function antRate(d) {
+    const es = d.essays.filter(e => e.words >= 40).sort((a, b) => a.t - b.t);
+    if (!es.length) return null;
+    const f = a => { const w = a.reduce((s, e) => s + e.words, 0); const n = a.reduce((s, e) => s + e.total, 0); return w ? n * 100 / w : 0; };
+    const last = es.slice(-3), prev = es.slice(-6, -3);
+    return { now: f(last), prev: prev.length ? f(prev) : null };
+  }
+  function antDueItems(d) { const n = Date.now(); return d.items.filter(it => !it.due || it.due <= n).sort((a, b) => (a.due || 0) - (b.due || 0)); }
+
+  function antSaveFromAnalysis(res) {
+    const d = antLoad();
+    const essay = String(res.originalText || "");
+    const errs = Array.isArray(res.errors) ? res.errors : [];
+    let added = 0;
+    errs.forEach(e => {
+      const wrong = String(e.wrong || "").trim(), correct = String(e.correct || "").trim();
+      if (!wrong || !correct) return;
+      let sentence = antSentenceOf(essay, wrong);
+      if (!sentence || sentence.length > 320) sentence = wrong;
+      const fixed = sentence.includes(wrong) ? sentence.replace(wrong, correct) : correct;
+      const id = antHash(sentence + "|" + wrong);
+      if (d.items.some(x => x.id === id)) return;
+      d.items.push({ id, rule: e.rule || antNormRule("", e.category), cat: e.category || "", wrong, correct, sentence, fixed, expl: String(e.explanation || ""), t: Date.now(), due: 0, reps: 0, lapses: 0 });
+      added++;
+    });
+    const words = (essay.match(/\S+/g) || []).length;
+    const counts = {};
+    errs.forEach(e => { const r = e.rule || antNormRule("", e.category); counts[r] = (counts[r] || 0) + 1; });
+    const eid = antHash(essay.slice(0, 200) + "|" + words);
+    const old = d.essays.find(x => x.id === eid);
+    if (old) { old.counts = counts; old.total = errs.length; old.t = Date.now(); }
+    else {
+      d.essays.push({ id: eid, t: Date.now(), words, total: errs.length, counts });
+      if (words >= 60) {
+        Object.keys(d.rs).forEach(r => {
+          const s = d.rs[r];
+          if (s.lvl === 3 && !s.done) {
+            if ((counts[r] || 0) <= 1) s.streak = (s.streak || 0) + 1; else s.streak = 0;
+            if (s.streak >= 3) { s.done = true; }
+          } else if (s.done && (counts[r] || 0) >= 2) { s.done = false; s.lvl = 1; s.ok = 0; s.streak = 0; }
+        });
+      }
+    }
+    if (d.items.length > 600) { d.items.sort((a, b) => b.t - a.t); d.items.length = 600; }
+    if (d.essays.length > 80) d.essays = d.essays.slice(-80);
+    antSave(d);
+    return added;
+  }
+
+  function antGrade(it, g) {
+    it.reps = (it.reps || 0) + 1;
+    let k = it.k === undefined ? -1 : it.k;
+    if (g === "again") { it.k = -1; it.lapses = (it.lapses || 0) + 1; it.due = Date.now() + 10 * 60000; return; }
+    if (g === "good") k += 1; else if (g === "easy") k += 2;
+    k = Math.max(0, Math.min(ANT_IV.length - 1, k));
+    it.k = k;
+    it.due = Date.now() + ANT_IV[k] * 864e5 * (g === "hard" ? 0.7 : 1);
+  }
+  function antRuleOk(d, rule) {
+    const s = antRs(d, rule);
+    s.ok = (s.ok || 0) + 1;
+    if (s.lvl === 1 && s.ok >= 5) { s.lvl = 2; s.ok = 0; showToast(`Kademe atladın: ${ANT_LV[1]}`, 3000); }
+  }
+  function antMark(sentence, part) {
+    const i = part ? sentence.indexOf(part) : -1;
+    if (i < 0) return esc(sentence);
+    return esc(sentence.slice(0, i)) + `<mark class="ant-mark">${esc(part)}</mark>` + esc(sentence.slice(i + part.length));
+  }
+
+  const ant = { cvH: 460, input: "type", strokes: [], penSeen: false, ocrBusy: false, dayMode: false, view: "home", q: [], i: 0, phase: "ask", scope: "due", rule: "", ans: "", ok: null, again: [], focus: "", topic: "", text: "", busy: false, result: null };
+
+  const ANT_STEPS = ["Tekrar", "Kural", "Yazı"];
+  function antToday() { const t = new Date(); return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate(); }
+  function antDay(d) { if (!d.day || d.day.date !== antToday()) d.day = { date: antToday(), s: [false, false, false] }; return d.day; }
+  function antDayStep(d) { const day = antDay(d); const i = day.s.indexOf(false); return i; }
+  function antDayMark(i, also) { const d = antLoad(); const day = antDay(d); day.s[i] = true; (also || []).forEach(k => day.s[k] = true); antSave(d); }
+  function antDayStart() { ant.dayMode = true; antDayNext(); }
+  function antDayNext() {
+    const d = antLoad(); const day = antDay(d);
+    if (!day.s[0]) {
+      if (antDueItems(d).length) { antSave(d); antStartReview("due"); return; }
+      day.s[0] = true;
+    }
+    const act = antActive(d)[0];
+    if (!day.s[1]) {
+      if (act) { antSave(d); antStartRule(act.id); return; }
+      day.s[1] = true;
+    }
+    if (!day.s[2]) {
+      antSave(d);
+      ant.view = "write"; ant.result = null; ant.text = ""; ant.topic = ""; ant.focus = act ? act.id : "";
+      renderApp(); return;
+    }
+    antSave(d); ant.view = "done"; renderApp();
+  }
+  function antStrip(d) {
+    if (!ant.dayMode) return "";
+    const day = antDay(d); const cur = day.s.indexOf(false);
+    return `<div class="flex gap-1.5 mb-3">${ANT_STEPS.map((n, i) => `<div class="flex-1 rounded-lg px-2 py-1.5 text-center text-[11px] font-extrabold ${day.s[i] ? "ant-done" : i === cur ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-500"}">${i + 1}. ${esc(n)}${day.s[i] ? " ✓" : ""}</div>`).join("")}</div>`;
+  }
+
+  function antGoHome() { ant.dayMode = false; ant.view = "home"; ant.q = []; ant.i = 0; ant.phase = "ask"; ant.result = null; renderApp(); }
+
+  function antStartReview(scope) {
+    const d = antLoad();
+    let pool = scope === "due" ? antDueItems(d) : d.items.filter(it => it.rule === scope);
+    if (scope !== "due") pool.sort((a, b) => (a.due || 0) - (b.due || 0));
+    pool = pool.slice(0, 10);
+    if (!pool.length) { showToast("Şu an tekrar edecek hata yok.", 2500); return; }
+    ant.view = "review"; ant.scope = scope; ant.q = pool.map(x => x.id); ant.i = 0; ant.phase = "ask"; ant.again = [];
+    ant.ans = pool[0].sentence; ant.ok = null;
+    renderApp();
+  }
+  function antCurItem(d) { return d.items.find(x => x.id === ant.q[ant.i]); }
+  function antNextCard() {
+    ant.i += 1;
+    if (ant.i >= ant.q.length && ant.again.length) { ant.q = ant.q.concat(ant.again); ant.again = []; }
+    if (ant.i >= ant.q.length) {
+      if (ant.dayMode) { antDayMark(ant.scope === "due" ? 0 : 1); antDayNext(); return; }
+      ant.view = "done"; renderApp(); return;
+    }
+    const d = antLoad(); const it = antCurItem(d);
+    ant.phase = "ask"; ant.ok = null; ant.ans = it ? it.sentence : "";
+    renderApp();
+  }
+
+  function antRuleItems(d, rule) { return d.items.filter(it => it.rule === rule); }
+  function antStartRule(rule) {
+    const d = antLoad(); antRs(d, rule); antSave(d);
+    ant.view = "rule"; ant.rule = rule;
+    renderApp();
+  }
+
+  function antCardShell(inner, top) {
+    return `<section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 max-w-2xl mx-auto">${top || ""}${inner}</section>`;
+  }
+  function antBackBtn(label) { return `<button type="button" data-ant="home" class="text-xs font-extrabold text-gray-500 hover:text-gray-800">← ${esc(label || "Geri")}</button>`; }
+  function antBtn(attr, label, kind, extra) {
+    const cls = kind === "ghost"
+      ? "px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-sm font-extrabold text-gray-700"
+      : "px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-extrabold text-white";
+    return `<button type="button" ${attr} class="${cls} disabled:opacity-40" ${extra || ""}>${esc(label)}</button>`;
+  }
+
+  function renderAntrenmanView(root) {
+    const d = antLoad();
+    let html = "";
+    if (ant.view === "home") html = antHomeHtml(d);
+    else if (ant.view === "review") html = antReviewHtml(d);
+    else if (ant.view === "rule") html = antRuleHtml(d);
+    else if (ant.view === "write") html = antWriteHtml(d);
+    else html = antCardShell(`<div class="text-center py-6"><div class="text-lg font-extrabold text-gray-900">${ant.dayMode ? "Bugünkü çalışma tamam ✓" : "Tekrar bitti"}</div><p class="text-sm text-gray-500 mt-1">${ant.dayMode ? "Yarın yeni tekrarlar seni bekliyor." : "Hatalarını doğru yazdıkça kartlar daha seyrek gelir."}</p><div class="mt-4">${antBtn('data-ant="home"', "Başa dön")}</div></div>`);
+    if (ant.dayMode && ant.view !== "home") html = html.replace(/(<section[^>]*>)/, "$1" + antStrip(d));
+    root.innerHTML = html;
+    antBind(root, d);
+  }
+
+  function antHomeHtml(d) {
+    const due = antDueItems(d).length;
+    const rate = antRate(d);
+    const act = antActive(d);
+    const trend = rate && rate.prev !== null ? (rate.now < rate.prev ? " ↓" : rate.now > rate.prev ? " ↑" : "") : "";
+    const tile = (n, l) => `<div class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-center"><div class="text-xl font-extrabold text-gray-900">${n}</div><div class="text-[11px] font-bold text-gray-500 mt-0.5">${esc(l)}</div></div>`;
+    if (!d.items.length) {
+      return antCardShell(`
+        <h1 class="text-lg font-extrabold text-gray-900">Antrenman</h1>
+        <p class="text-sm text-gray-600 mt-1">Yazdığın hatalardan çalışırsın. Schreiben'de bir yazıyı analiz ettirince hataların buraya otomatik eklenir.</p>
+        <div class="mt-4 flex flex-wrap gap-2">${antBtn('data-ant="write"', "Kısa bir yazı yaz")}</div>`);
+    }
+    return antCardShell(`
+      <h1 class="text-lg font-extrabold text-gray-900">Antrenman</h1>
+      <div class="grid grid-cols-2 gap-2.5 mt-4">
+        ${tile(due, "Bekleyen tekrar")}
+        ${tile(rate ? rate.now.toFixed(1) + trend : "–", "100 kelimede hata")}
+      </div>
+      ${(() => { const day = antDay(d); const left = day.s.filter(x => !x).length; const act1 = act[0];
+        const desc = [due ? `${Math.min(due, 10)} hatalı cümleni düzelt` : "Bekleyen tekrar yok", act1 ? `${antRuleLabel(act1.id)}` : "Aktif kural yok", "Kısa bir yazı yaz"];
+        return `<div class="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
+          <div class="text-sm font-extrabold text-gray-900 mb-2">Bugünkü çalışma</div>
+          <div class="space-y-1.5">${ANT_STEPS.map((n, i) => `<div class="flex items-center gap-2 text-sm"><span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center ${day.s[i] ? "bg-emerald-500 text-white" : "bg-gray-200 text-gray-600"}">${day.s[i] ? "✓" : i + 1}</span><span class="font-bold text-gray-900">${esc(n)}</span><span class="text-gray-500 truncate">· ${esc(desc[i])}</span></div>`).join("")}</div>
+          <div class="mt-3">${left ? antBtn('data-ant="day"', left === 3 ? "Başla" : "Devam et") : '<span class="text-sm font-extrabold text-emerald-600">Bugün tamam ✓</span>'}</div>
+        </div>`; })()}
+      <div class="mt-3 flex flex-wrap gap-2">${antBtn('data-ant="write"', "Serbest yazı", "ghost")}</div>
+      <h2 class="text-sm font-extrabold text-gray-900 mt-6 mb-2">Şu an çalıştığın kurallar</h2>
+      <div class="space-y-2">
+        ${act.map(a => { const s = d.rs[a.id] || { lvl: 1 }; return `
+          <div class="rounded-xl border border-gray-200 p-3 flex items-center gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-extrabold text-gray-900 truncate">${esc(antRuleLabel(a.id))}</div>
+              <div class="text-xs text-gray-500 mt-0.5">${a.n} hata · Kademe ${s.lvl}/3 · ${esc(ANT_LV[s.lvl - 1])}</div>
+            </div>
+            ${antBtn(`data-ant-rule="${esc(a.id)}"`, "Çalış")}
+          </div>`; }).join("") || '<div class="text-xs text-gray-500">Henüz aktif kural yok.</div>'}
+      </div>`);
+  }
+
+  function antReviewHtml(d) {
+    const it = antCurItem(d);
+    if (!it) { return antCardShell(`<div class="text-sm text-gray-600">Kart bulunamadı.</div><div class="mt-3">${antBtn('data-ant="home"', "Başa dön")}</div>`); }
+    const top = `<div class="flex items-center justify-between mb-3">${antBackBtn("Antrenman")}<span class="text-xs font-bold text-gray-500">${Math.min(ant.i + 1, ant.q.length)} / ${ant.q.length}</span></div>`;
+    if (ant.phase === "ask") {
+      return antCardShell(`
+        <div class="text-xs font-bold text-gray-500 mb-2">Bu cümlede hata var. Düzelt:</div>
+        <textarea id="antAns" rows="3" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(ant.ans)}</textarea>
+        <div class="mt-3">${antBtn('data-ant="check"', "Kontrol et")}</div>`, top);
+    }
+    const right = ant.ok === true;
+    return antCardShell(`
+      <div class="text-sm font-extrabold ${right ? "text-emerald-600" : "text-red-600"}">${right ? "Doğru" : "Doğrusu şu:"}</div>
+      <div class="mt-2 rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm text-gray-900 leading-relaxed">${antMark(it.fixed, it.correct)}</div>
+      ${!right && antNorm(ant.ans) !== antNorm(it.sentence) ? `<div class="text-xs text-gray-500 mt-2">Senin cümlen: ${esc(ant.ans)}</div>` : ""}
+      <div class="mt-3 text-sm text-gray-700">${esc(it.expl || "")}</div>
+      <div class="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-xs text-gray-700"><strong class="text-gray-900">${esc(antRuleLabel(it.rule))}:</strong> ${esc(antRuleTip(it.rule))}</div>
+      <div class="mt-4 flex flex-wrap gap-2">
+        ${ant.ok === null ? "" : right
+          ? antBtn('data-ant-grade="hard"', "Zor", "ghost") + antBtn('data-ant-grade="good"', "İyi") + antBtn('data-ant-grade="easy"', "Kolay", "ghost")
+          : ant.ok === false
+            ? antBtn('data-ant-grade="again"', "Tekrar") + antBtn('data-ant-grade="good"', "Benimki de doğru", "ghost")
+            : ""}
+      </div>`, top);
+  }
+
+  function antRuleHtml(d) {
+    const id = ant.rule, s = antRs(d, id), items = antRuleItems(d, id);
+    const head = `<div class="flex items-center justify-between mb-3">${antBackBtn("Antrenman")}<span class="text-xs font-bold text-gray-500">Kademe ${s.lvl}/3 · ${esc(ANT_LV[s.lvl - 1])}</span></div>
+      <h1 class="text-base font-extrabold text-gray-900">${esc(antRuleLabel(id))}</h1>
+      <div class="mt-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-gray-700">${esc(antRuleTip(id))}</div>`;
+    const lvbar = `<div class="flex gap-1 mt-3">${ANT_LV.map((n, i) => `<div class="flex-1 h-2 rounded-full ${i < s.lvl - 1 || s.done ? "bg-emerald-500" : i === s.lvl - 1 ? "bg-indigo-600" : "bg-gray-200"}"></div>`).join("")}</div>`;
+    let body = "";
+    if (s.lvl === 1) {
+      body = `<p class="text-sm text-gray-600 mt-4">Bu kuralla yaptığın hatalı cümleleri kendin düzeltirsin. Doğru: ${s.ok}/5</p><div class="mt-3">${antBtn('data-ant="rreview"', items.length ? "Yazmaya başla" : "Kayıtlı hata yok", "", items.length ? "" : "disabled")}</div>`;
+    } else if (s.lvl === 2) {
+      body = `<p class="text-sm text-gray-600 mt-4">Bu kuralı kullanarak kısa bir paragraf yaz (en az 25 kelime). Bu kuralda en fazla 1 hata yaparsan sonraki kademeye geçersin.</p><div class="mt-3">${antBtn('data-ant="rwrite"', "Paragraf yaz")}</div>`;
+    } else {
+      body = `<p class="text-sm text-gray-600 mt-4">${s.done ? "Bu kural yerleşti." : `Gerçek yazılarında sınanıyor. Art arda 3 yazıda (en az 60 kelime) bu kuralda en fazla 1 hata yap. Şu an: ${s.streak || 0}/3`}</p><div class="mt-3">${antBtn('data-ant="rwrite"', "Yazı yaz")}</div>`;
+    }
+    return antCardShell(head + lvbar + body);
+  }
+
+  function antWriteHtml(d) {
+    const act = antActive(d);
+    const focusId = ant.focus;
+    const topic = ant.topic || (ant.topic = ANT_TOPICS[Math.floor(Math.random() * ANT_TOPICS.length)]);
+    const top = `<div class="flex items-center justify-between mb-3">${antBackBtn("Antrenman")}</div>`;
+    if (ant.result) {
+      const r = ant.result;
+      return antCardShell(`
+        <h1 class="text-base font-extrabold text-gray-900">${r.n} hata · 100 kelimede ${r.rate.toFixed(1)}</h1>
+        ${r.focusLine ? `<p class="text-sm text-gray-700 mt-1">${esc(r.focusLine)}</p>` : ""}
+        <div class="mt-3 space-y-2">${r.errors.map(e => `
+          <div class="rounded-xl border border-gray-200 p-3">
+            <div class="text-sm"><span class="text-red-600 font-bold line-through">${esc(e.wrong)}</span> → <span class="text-emerald-700 font-extrabold">${esc(e.correct)}</span></div>
+            <div class="text-[11px] font-bold text-indigo-600 mt-1">${esc(antRuleLabel(e.rule))}</div>
+            <div class="text-xs text-gray-600 mt-1">${esc(e.explanation || "")}</div>
+          </div>`).join("") || '<div class="text-sm text-emerald-700 font-bold">Hata bulunamadı.</div>'}</div>
+        <p class="text-xs text-gray-500 mt-3">Hataların Antrenman'a eklendi.</p>
+        <div class="mt-3 flex gap-2">${ant.dayMode ? antBtn('data-ant="dnext"', "Bitir") : antBtn('data-ant="wnew"', "Yeni yazı") + antBtn('data-ant="home"', "Başa dön", "ghost")}</div>`, top);
+    }
+    const sel = `<select id="antFocus" class="px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold w-full"><option value="">Serbest (kural seçme)</option>${act.map(a => `<option value="${esc(a.id)}" ${a.id === focusId ? "selected" : ""}>${esc(antRuleLabel(a.id))}</option>`).join("")}</select>`;
+    return antCardShell(`
+      <h1 class="text-base font-extrabold text-gray-900">Yazı yaz</h1>
+      <p class="text-xs text-gray-500 mt-0.5">Almanca yaz. Bitince hataların bulunur ve Antrenman'a eklenir.</p>
+      <div class="mt-3 text-xs font-bold text-gray-500">Odaklanacağın kural</div><div class="mt-1">${sel}</div>
+      ${focusId ? `<div class="mt-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-xs text-gray-700">${esc(antRuleTip(focusId))}</div>` : ""}
+      <div class="mt-3 rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm text-gray-900"><strong>Konu:</strong> ${esc(topic)} <button type="button" data-ant="topic" class="ml-1 text-xs font-extrabold text-indigo-600">Başka konu</button></div>
+      <div class="mt-3 flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 w-fit">
+        <button type="button" data-ant-input="type" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold ${ant.input === "type" ? "bg-white text-indigo-700 shadow-sm" : "text-gray-600"}">Klavye</button>
+        <button type="button" data-ant-input="pen" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold ${ant.input === "pen" ? "bg-white text-indigo-700 shadow-sm" : "text-gray-600"}">Kalem</button>
+      </div>
+      ${ant.input === "pen" ? `
+        <canvas id="antCv" class="ant-paper w-full mt-3 rounded-xl border border-gray-300" style="height:${ant.cvH}px"></canvas>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          ${antBtn('data-ant="undo"', "Geri al", "ghost", ant.ocrBusy ? "disabled" : "")}
+          ${antBtn('data-ant="clear"', "Temizle", "ghost", ant.ocrBusy ? "disabled" : "")}
+          ${antBtn('data-ant="ocr"', ant.ocrBusy ? "Okunuyor…" : "Yazıyı metne çevir", "", ant.ocrBusy ? "disabled" : "")}
+          ${ant.ocrBusy ? '<span class="dt-spin sm"></span>' : ""}
+        </div>
+        <div class="text-xs font-bold text-gray-500 mt-3">Okunan metin (yanlış okunan yeri düzeltebilirsin)</div>` : ""}
+      <textarea id="antText" rows="${ant.input === "pen" ? 4 : 8}" class="w-full mt-2 px-3 py-2.5 rounded-xl border border-gray-300 text-sm" placeholder="${ant.input === "pen" ? "Kalemle yazdığın metin burada görünür" : "Almanca yaz…"}" spellcheck="false" ${ant.busy ? "disabled" : ""}>${esc(ant.text)}</textarea>
+      <div class="mt-3 flex items-center gap-3">${antBtn('data-ant="submit"', ant.busy ? "Kontrol ediliyor…" : "Kontrol et", "", ant.busy ? "disabled" : "")}${ant.busy ? '<span class="dt-spin sm"></span>' : ""}</div>`, top);
+  }
+
+  async function antSubmitWrite() {
+    const text = String(ant.text || "").trim();
+    const words = (text.match(/\S+/g) || []).length;
+    if (words < 15) { showToast("En az 15 kelime yaz.", 3000, "warn"); return; }
+    ant.busy = true; renderApp();
+    try {
+      const out = await collectErrorsChunked(text);
+      const errs = out.errors || [];
+      const res = { originalText: text, errors: errs };
+      antSaveFromAnalysis(res);
+      const d = antLoad();
+      const counts = {}; errs.forEach(e => { counts[e.rule] = (counts[e.rule] || 0) + 1; });
+      let focusLine = "";
+      const f = ant.focus;
+      if (f) {
+        const n = counts[f] || 0;
+        const s = antRs(d, f);
+        focusLine = `${antRuleLabel(f)} kuralında ${n} hata.`;
+        if (s.lvl === 2 && words >= 25 && n <= 1) { s.lvl = 3; s.ok = 0; s.streak = 0; focusLine += " Sonraki kademeye geçtin."; }
+        antSave(d);
+      }
+      if (ant.dayMode) { const dd = antLoad(); const lv = ant.focus ? antRs(dd, ant.focus).lvl : 1; antDayMark(2, lv >= 2 ? [1] : []); }
+      ant.result = { n: errs.length, rate: errs.length * 100 / Math.max(words, 1), errors: errs, focusLine };
+    } catch (err) {
+      showToast(`Kontrol edilemedi: ${err.message || err}`, 5000, "err");
+    } finally {
+      ant.busy = false; renderApp();
+    }
+  }
+
+  function antCanvasInit(root) {
+    const cv = root.querySelector("#antCv"); if (!cv) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    const g = cv.getContext("2d");
+    const dark = document.documentElement.classList.contains("dt-dark");
+    /* Koordinatlar genişliğe göre saklanır: sayfa uzayınca çizimler yerinde kalır */
+    const paint = () => {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h); g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 2.4; g.strokeStyle = dark ? "#e7e9f0" : "#111827";
+      ant.strokes.forEach(st => {
+        g.beginPath();
+        st.forEach((pt, i) => { const x = pt[0] * w, y = pt[1] * w; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+        if (st.length === 1) g.lineTo(st[0][0] * w + 0.1, st[0][1] * w);
+        g.stroke();
+      });
+    };
+    const size = () => { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); paint(); };
+    size();
+    let cur = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.width]; };
+    const blocked = e => e.pointerType === "touch" && ant.penSeen;
+    const grow = () => { ant.cvH += 300; cv.style.height = ant.cvH + "px"; h = ant.cvH; size(); };
+    cv.addEventListener("pointerdown", e => {
+      if (e.pointerType === "pen") ant.penSeen = true;
+      if (blocked(e) || ant.ocrBusy) return;
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+      const p0 = pos(e);
+      if (p0[1] * w > h - 120) grow();
+      cur = [p0]; ant.strokes.push(cur); paint();
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!cur || blocked(e)) return; e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      (evs.length ? evs : [e]).forEach(ev => cur.push(pos(ev)));
+      const last = cur[cur.length - 1];
+      if (last[1] * w > h - 80) grow(); else paint();
+    });
+    const end = () => { cur = null; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  }
+
+  async function antOcr() {
+    const cv = document.getElementById("antCv");
+    if (!cv || !ant.strokes.length) { showToast("Önce kalemle bir şeyler yaz.", 2500, "warn"); return; }
+    ant.text = (document.getElementById("antText") || {}).value || ant.text;
+    const W = 1600; let maxY = 0.2; ant.strokes.forEach(st => st.forEach(pt => { if (pt[1] > maxY) maxY = pt[1]; })); const H = Math.round(W * (maxY + 0.06));
+    const ex = document.createElement("canvas"); ex.width = W; ex.height = H;
+    const g = ex.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 5; g.strokeStyle = "#000";
+    ant.strokes.forEach(st => {
+      g.beginPath();
+      st.forEach((pt, i) => { const x = pt[0] * W, y = pt[1] * W; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      if (st.length === 1) g.lineTo(st[0][0] * W + 0.1, st[0][1] * W);
+      g.stroke();
+    });
+    const b64 = ex.toDataURL("image/jpeg", 0.92).split(",")[1];
+    ant.ocrBusy = true; renderApp();
+    try {
+      const res = await callGeminiWithFallback([
+        { inlineData: { mimeType: "image/jpeg", data: b64 } },
+        { text: "Dies ist eine handschriftliche deutsche Textseite (mit dem Stift auf einem Tablet geschrieben). Transkribiere den Text exakt, Zeile für Zeile. Korrigiere KEINE Fehler (Rechtschreibung, Grammatik, Zeichensetzung, Groß-/Kleinschreibung): Übernimm jedes Wort genau so, wie es geschrieben wurde, auch falsche Formen. Gib ausschließlich den transkribierten Text aus, ohne Einleitung oder Kommentar." }
+      ]);
+      const out = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("\n").trim();
+      if (!out) { showToast("Yazı okunamadı. Daha büyük ve net yazmayı dene.", 4000, "warn"); }
+      else { ant.text = ant.text.trim() ? ant.text.trim() + "\n" + out : out; ant.strokes = []; ant.cvH = 460; }
+    } catch (err) {
+      showToast(`Yazı okunamadı: ${err.message || err}`, 5000, "err");
+    } finally {
+      ant.ocrBusy = false; renderApp();
+    }
+  }
+
+  function antBind(root, d) {
+    antCanvasInit(root);
+    root.querySelectorAll("[data-ant-input]").forEach(b => b.addEventListener("click", () => {
+      ant.text = (document.getElementById("antText") || {}).value || ant.text;
+      ant.input = b.getAttribute("data-ant-input"); renderApp();
+    }));
+    root.querySelectorAll("[data-ant]").forEach(b => b.addEventListener("click", () => {
+      const a = b.getAttribute("data-ant");
+      if (a === "home") antGoHome();
+      else if (a === "day") antDayStart();
+      else if (a === "review") antStartReview("due");
+      else if (a === "write") { ant.view = "write"; ant.result = null; ant.text = ""; ant.topic = ""; ant.focus = ""; renderApp(); }
+      else if (a === "dnext") antDayNext();
+      else if (a === "undo") { ant.text = (document.getElementById("antText") || {}).value || ant.text; ant.strokes.pop(); renderApp(); }
+      else if (a === "clear") { ant.text = (document.getElementById("antText") || {}).value || ant.text; ant.strokes = []; ant.cvH = 460; renderApp(); }
+      else if (a === "ocr") antOcr();
+      else if (a === "wnew") { ant.result = null; ant.text = ""; ant.topic = ""; renderApp(); }
+      else if (a === "topic") { ant.topic = ANT_TOPICS[Math.floor(Math.random() * ANT_TOPICS.length)]; ant.text = (document.getElementById("antText") || {}).value || ant.text; renderApp(); }
+      else if (a === "submit") { ant.text = (document.getElementById("antText") || {}).value || ""; antSubmitWrite(); }
+      else if (a === "check") {
+        const dd = antLoad(); const it = antCurItem(dd); if (!it) return;
+        ant.ans = (document.getElementById("antAns") || {}).value || "";
+        const same = antNorm(ant.ans) === antNorm(it.fixed);
+        ant.ok = same ? true : false; ant.phase = "back"; renderApp();
+      }
+      else if (a === "rreview") antStartReview(ant.rule);
+      else if (a === "rwrite") { ant.view = "write"; ant.result = null; ant.text = ""; ant.topic = ""; ant.focus = ant.rule; renderApp(); }
+    }));
+    root.querySelectorAll("[data-ant-rule]").forEach(b => b.addEventListener("click", () => antStartRule(b.getAttribute("data-ant-rule"))));
+    root.querySelectorAll("[data-ant-grade]").forEach(b => b.addEventListener("click", () => {
+      const g = b.getAttribute("data-ant-grade");
+      const dd = antLoad(); const it = antCurItem(dd); if (!it) return;
+      const wasRight = ant.ok === true || g === "good" && ant.ok === false;
+      antGrade(it, g);
+      if (wasRight) { const s = antRs(dd, it.rule); if (s.lvl === 1 && !s.done) antRuleOk(dd, it.rule); }
+      antSave(dd);
+      if (g === "again") ant.again.push(it.id);
+      antNextCard();
+    }));
+    const foc = root.querySelector("#antFocus");
+    if (foc) foc.addEventListener("change", () => { ant.focus = foc.value; ant.text = (document.getElementById("antText") || {}).value || ant.text; renderApp(); });
+    const ta = root.querySelector("#antText");
+    if (ta) ta.addEventListener("input", () => { ant.text = ta.value; });
+  }
+
   function renderApp() {
     syncTopSchreibenActionBar();
     document.querySelectorAll(".nav-tab-btn").forEach(btn => {
@@ -3272,6 +3868,7 @@ ${essay}`;
 
     if (state.activeTab === "workspace") renderWorkspaceView(root);
     else if (state.activeTab === "analysis") renderAnalysisView(root);
+    else if (state.activeTab === "antrenman") renderAntrenmanView(root);
     else if (state.activeTab === "redemittel") renderRedemittelView(root);
     else renderLibraryView(root);
 
@@ -3327,7 +3924,7 @@ ${essay}`;
   function syncTopSchreibenActionBar() {
     const wrap = document.getElementById("topSchreibenActions");
     const btn = document.getElementById("topSaveSchreibenBtn");
-    if (wrap) wrap.style.display = state.activeTab === "redemittel" ? "none" : "flex";
+    if (wrap) wrap.style.display = (state.activeTab === "redemittel" || state.activeTab === "antrenman") ? "none" : "flex";
     if (!btn) return;
     const isSaved = Boolean(state.currentSavedId);
     btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white shadow-xs transition " +

@@ -1,6 +1,69 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>
+/* Ortak kota kapısı: Gemini isteklerini sayar; dolan / kapalı modele gereksiz istek göndermez (tüm modüllerde aynı) */
+(function () {
+  if (window.DTQ || !window.fetch) return;
+  var KEY = "dt_quota_v2";
+  var LIM = { "gemini-3.8-flash-lite-tts": [3, 10], "gemini-3.8-flash-tts": [3, 10], "gemini-3.1-flash-tts-preview": [3, 10],
+    "gemini-4-hydrogen": [5, 20], "gemini-3.8-flash": [5, 20], "gemini-3.6-flash": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
+  function pac(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
+  function rd() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    var d = pac(Date.now());
+    if (!o || o.day !== d) o = { day: d, n: {}, hist: {}, cool: {}, dead: (o && o.dead) || {} };
+    o.n = o.n || {}; o.hist = o.hist || {}; o.cool = o.cool || {}; o.dead = o.dead || {};
+    return o;
+  }
+  function wr(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function wait(m) {
+    var now = Date.now(), o = rd(), w = 0;
+    if ((o.dead[m] || 0) > now) return o.dead[m] - now;
+    var L = LIM[m];
+    if (L && (o.n[m] || 0) >= L[1]) return 6 * 3600e3 + 1;
+    if ((o.cool[m] || 0) > now) w = o.cool[m] - now;
+    if (L) { var h = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }); if (h.length >= L[0]) w = Math.max(w, h[0] + 60500 - now); }
+    return w;
+  }
+  function used(m) { return rd().n[m] || 0; }
+  function resetText() {
+    var now = Date.now(), lo = now, hi = now + 26 * 3600e3, d0 = pac(now);
+    for (var i = 0; i < 22; i++) { var mid = Math.floor((lo + hi) / 2); if (pac(mid) === d0) lo = mid; else hi = mid; }
+    var t = new Date(hi), same = t.toDateString() === new Date().toDateString();
+    return (same ? "bugün" : "yarın") + " saat " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+  }
+  function reserve(m) { var o = rd(), now = Date.now(); o.n[m] = (o.n[m] || 0) + 1; o.hist[m] = (o.hist[m] || []).filter(function (t) { return now - t < 60500; }).concat([now]); wr(o); }
+  function learn(m, status, text) {
+    var o = rd(), now = Date.now();
+    if (status === 404) { o.dead[m] = now + 24 * 3600e3; o.n[m] = Math.max(0, (o.n[m] || 1) - 1); }
+    else if (status === 429) {
+      if (/limit:\s*0\b/i.test(text)) o.dead[m] = now + 24 * 3600e3;
+      else if (/per ?day|per_day|daily|\bRPD\b/i.test(text)) { o.cool[m] = now + 26 * 3600e3; if (LIM[m]) o.n[m] = Math.max(o.n[m] || 0, LIM[m][1]); }
+      else { var r = /retry in ([\d.]+)\s*s/i.exec(text) || /"retryDelay"\s*:\s*"([\d.]+)s"/i.exec(text); var ms = r ? Math.ceil(parseFloat(r[1]) * 1000) + 1000 : 65000; o.cool[m] = now + Math.min(125000, Math.max(5000, ms)); }
+    } else return;
+    wr(o);
+  }
+  var of = window.fetch.bind(window), RE = /\/models\/([^\/:?]+):(?:stream)?generateContent/i;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : ((input && input.url) || "");
+    var mm = url.indexOf("generativelanguage.googleapis.com") >= 0 ? RE.exec(url) : null;
+    if (!mm) return of(input, init);
+    var model = decodeURIComponent(mm[1]), w = wait(model);
+    if (w > 0) {
+      var day = w > 3600e3 && !(rd().dead[model] > Date.now());
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: 429, status: "RESOURCE_EXHAUSTED", message: day ? "Quota exceeded for metric generate_requests_per_model_per_day (local)" : "Rate limit: per minute (local), retry in " + Math.ceil(w / 1000) + "s" } }), { status: 429, headers: { "Content-Type": "application/json" } }));
+    }
+    reserve(model);
+    return of(input, init).then(function (res) {
+      if (res.status === 429 || res.status === 404) { try { res.clone().text().then(function (t) { learn(model, res.status, t); }, function () { learn(model, res.status, ""); }); } catch (e) {} }
+      return res;
+    });
+  };
+  window.DTQ = { wait: wait, used: used, resetText: resetText, limits: LIM };
+})();
+</script>
+
 <script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
 function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
@@ -1065,7 +1128,7 @@ window.__dtApplyTheme=apply;})();</script>
     }
     .err-bar-track {
       width: 100%;
-      height: 7px;
+      height: 8px;
       background: #e2e8f0;
       border-radius: 999px;
       overflow: hidden;
@@ -1569,7 +1632,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeSystem: "Sistem",
         guideTitle: "Kullanım Kılavuzu",
         guideHtml: "<div class=\"g-quick\"><b>Hızlı başlangıç</b><ol><li>Menüden <b>API anahtarını</b> bir kez gir (Ayarlar).</li><li>Ana ekrandan bir modül seç: Lesen, Schreiben, Hören, Grammatik, Wortschatz ya da Oyunlar.</li><li>Beğendiğin içeriği <b>kaydet</b>; kaydettiklerin Kütüphane'de toplanır.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\">📖</span><span class=\"g-t\"><b>Lesen</b><small>Okuma metni üretir, sorularla sınar.</small></span></summary><ul><li>Bir konu seç ya da kendi konunu yaz; <b>kısa, orta, uzun</b> günlük metin üret.</li><li>Bilmediğin <b>kelimeye dokun</b>: anlam, gramer analizi ve çekimler gelir. Sağ üstten bir listeye kaydet; ✓ düğmesine dokunarak kaydı geri alabilirsin.</li><li>Kaydettiğin kelimelerin altı çizilir (çekimli halleri de).</li><li>Sınav simülasyonu: A4 sınav kâğıdı ve cevap anahtarı, PDF olarak kaydedilir.</li><li>Metni Gemini sesiyle dinleyebilirsin.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\">✍️</span><span class=\"g-t\"><b>Schreiben</b><small>Yazını yapay zekâ ile öğretmen gibi düzelttirirsin.</small></span></summary><ul><li><b>Yazı</b> sekmesi: yazı türünü seç, soru metnini ve kriterini ekle, metnini yaz ya da fotoğrafla yükle.</li><li><b>Analiz</b> sekmesi: düzeltilmiş metin, hata haritası, puan tablosu, yapı kontrolü. Küçük hatalar metinde doğrusuyla yazılır, dokununca açıklama çıkar; çizili ifade yapı hatasıdır.</li><li>Her analiz <b>otomatik olarak Kayıt Kütüphanesine</b> da yazılır; istersen yeniden adlandır ya da sil.</li><li><b>Redemittel</b> sekmesi: hazır kalıplar.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\">🎧</span><span class=\"g-t\"><b>Hören</b><small>Dinleme, telaffuz ve gölgeleme için 7 adımlı ders.</small></span></summary><ul><li>Yapay zekâ ile ders oluştur ya da kendi sesini ekle.</li><li>Adımlar: dinle, test, diktat, okuyarak dinle, orijinal metin, telaffuz, son dinleme.</li><li>Testin altındaki <b>＋ Soru Ekle</b> ile her dokunuşta bir soru eklenir. Çok şıklı sorularda her doğru şık puan getirir.</li><li>Metindeki kelimeye dokununca sözlük kartı açılır.</li><li>Dersi <b>Kaydet</b> ile kütüphaneye al; kaydetmediğin ders yeni ders oluşturunca silinir.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\">🧩</span><span class=\"g-t\"><b>Grammatik</b><small>Gramer sınavı üretir, çözümlerini analiz eder.</small></span></summary><ul><li>Örnek sınav yükle; aynı yapıda yeni sınav üret.</li><li>A4 sınav kâğıdını ve cevap anahtarını PDF olarak kaydet.</li><li>Çözümlerini yaz ya da fotoğraf/PDF yükle, hata analizini gör.</li><li><b>Konu Çalışması</b> sekmesi: konu seç ya da yaz, yapay zeka özel ders gibi bölüm bölüm anlatsın, ardından puanlı alıştırmalar gelsin. Kütüphaneler &gt; Grammatik &gt; Konu Çalışmaları altında saklanır.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\">🗂️</span><span class=\"g-t\"><b>Wortschatz</b><small>Kelimeleri Anki mantığıyla çalıştırır (SM-2).</small></span></summary><ul><li><b>Önce bir liste seç</b> (ikinci dokunuş liste ayrıntısını açar), sonra alttaki <b>Çalışmaya Başla</b>'ya bas.</li><li>Sayaç renkleri Anki gibi: <span class=\"gc b\">mavi</span> yeni · <span class=\"gc r\">kırmızı</span> öğrenme aşamasında (bugün tekrar) · <span class=\"gc g\">yeşil</span> tekrar zamanı gelen.</li><li>Karta dokun, cevabı gör, <b>Yeniden · Zor · İyi · Kolay</b> seç. Butonların altındaki süre bir sonraki gösterim zamanıdır.</li><li>Yeni kartlar önce 1 dk ve 10 dk adımlarından geçer; sonra günlere yayılır (1 g, 3 g, ... aylar). Çok unutulan kart <b>leech</b> uyarısı verir.</li><li><b>⚙ Ayarlar → Anki ayarları</b>: günlük yeni/tekrar sınırı, adımlar, kolaylık ve aralık çarpanları değiştirilebilir.</li><li><b>＋</b> ile kendi kelimeni ekle, listeler ve alt listeler oluştur; <b>Eksik bilgileri tamamla</b> ile yapay zekâ kart bilgilerini doldurur.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\">🎮</span><span class=\"g-t\"><b>Oyunlar</b><small>Kelimelerini oyunla pekiştirir; çalışma ilerlemene dokunmaz.</small></span></summary><ul><li><b>Dinle ve yaz</b>, <b>Kelime yaz</b>, <b>Eşleştirme</b> ve <b>Cümle yerleştirme</b> (Goethe Lesen Teil 2 tarzı).</li><li>Cümle yerleştirmede metindeki kelimelere dokunarak anlamına bakıp kaydedebilirsin; alttaki cümle çubuğunu <b>▼ ile aşağı indir</b>, ▲ ile geri çek.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\">📚</span><span class=\"g-t\"><b>Kütüphane</b><small>Kaydettiklerin burada toplanır.</small></span></summary><ul><li>Lesen, Hören, Schreiben ve Grammatik kayıtlarını yeniden aç. Kelimelerin <b>Wortschatz</b> bölümündedir.</li><li><b>Hata haritası</b>: Schreiben analizlerinden biriken hata dağılımı.</li><li><b>Yedek:</b> JSON dışa/içe aktar. Ayrıca uygulama veriyi <b>otomatik yedekler</b> (menüde Otomatik yedekler); kaybolan kayıtlar için <b>➕ Eksikleri ekle</b> ile yedekten geri getirebilirsin.</li><li>Menüden API anahtarını, dili ve temayı ayarla.</li></ul></details>",
-        infoHtml: `<div><strong>Model Zincirleri &amp; Çalışma Yapısı</strong><ul><li><strong>Lesen:</strong> Flash (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) ve Lite zinciri; yerel <code>de-DE</code> + Gemini TTS seslendirme.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> ile OCR ve telc/DSH değerlendirme.</li><li><strong>Hören:</strong> Lite metin/soru zinciri + <code>gemini-3.8-flash-lite-tts</code> doğal Almanca seslendirme.</li></ul><div><strong>Veri &amp; Gizlilik:</strong> API anahtarınız ve kayıtlı kütüphaneleriniz yalnızca cihazınızın tarayıcı belleğinde (<code>localStorage</code>) saklanır.</div></div>`,
+        infoHtml: `<div><strong>Model Zincirleri &amp; Çalışma Yapısı</strong><ul><li><strong>Lesen:</strong> güçlü zincir (<code>gemini-4-hydrogen</code> → <code>3.8-flash</code> → <code>3.6-flash</code> → <code>3.5-flash-lite</code> → <code>3.1-flash-lite</code>) ve hafif işler için Lite zinciri (önce <code>3.5-flash-lite</code>); yerel <code>de-DE</code> + Gemini TTS seslendirme.</li><li><strong>Schreiben:</strong> <code>gemini-4-hydrogen</code> → <code>3.8-flash</code> → <code>3.6-flash</code> → <code>3.5-flash-lite</code> → <code>3.1-flash-lite</code> ile OCR ve telc/DSH değerlendirme.</li><li><strong>Hören:</strong> Lite metin/soru zinciri + <code>gemini-3.8-flash-lite-tts</code> doğal Almanca seslendirme.</li></ul><div><strong>Veri &amp; Gizlilik:</strong> API anahtarınız ve kayıtlı kütüphaneleriniz yalnızca cihazınızın tarayıcı belleğinde (<code>localStorage</code>) saklanır.</div></div>`,
         apiTitle: "Ortak Gemini API Anahtarı",
         apiDesc: "Buraya girdiğiniz API anahtarı tüm modüllere (Lesen, Schreiben, Hören) otomatik uygulanır.",
         clear: "Temizle",
@@ -1676,7 +1739,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeSystem: "System",
         guideTitle: "Anleitung",
         guideHtml: "<div class=\"g-quick\"><b>Schnellstart</b><ol><li>Trage im Menü einmal deinen <b>API-Schlüssel</b> ein.</li><li>Wähle auf dem Startbildschirm ein Modul: Lesen, Schreiben, Hören, Grammatik, Wortschatz oder Spiele.</li><li><b>Speichere</b> Inhalte, die du behalten willst – sie landen in der Bibliothek.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\">📖</span><span class=\"g-t\"><b>Lesen</b><small>Erstellt Lesetexte und prüft dich mit Fragen.</small></span></summary><ul><li>Thema wählen oder eigenes eingeben; <b>kurze, mittlere oder lange</b> Texte erzeugen.</li><li><b>Wort antippen</b>: Bedeutung, Grammatik und Formen. Oben rechts in eine Liste speichern; mit ✓ wieder rückgängig machen.</li><li>Gespeicherte Wörter werden unterstrichen (auch gebeugte Formen).</li><li>Prüfungssimulation: A4-Blatt mit Lösungen als PDF.</li><li>Text mit Gemini-Stimme anhören.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\">✍️</span><span class=\"g-t\"><b>Schreiben</b><small>Dein Text wird von der KI wie von einer Lehrkraft korrigiert.</small></span></summary><ul><li><b>Schreiben</b>: Texttyp, Aufgabe und Kriterien angeben, Text tippen oder fotografieren.</li><li><b>Analyse</b>: korrigierter Text, Fehlerkarte, Punkte, Gliederung. Kleine Fehler antippen für Erklärungen; Durchgestrichenes ist ein Strukturfehler.</li><li>Jede Analyse wird <b>automatisch auch in der Bibliothek</b> gespeichert; umbenennen oder löschen ist möglich.</li><li><b>Redemittel</b>: fertige Wendungen.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\">🎧</span><span class=\"g-t\"><b>Hören</b><small>7-Schritte-Lektion für Hören, Aussprache und Shadowing.</small></span></summary><ul><li>Lektion per KI erstellen oder eigene Audiodatei hinzufügen.</li><li>Schritte: Hören, Test, Diktat, Lesen & Hören, Originaltext, Aussprache, Schlusshören.</li><li>Unter dem Test fügt <b>＋ Soru Ekle</b> pro Tipp eine Frage hinzu. Bei Mehrfachauswahl zählt jede richtige Option.</li><li>Wort antippen öffnet die Wörterbuchkarte.</li><li>Lektion mit <b>Speichern</b> sichern; ungespeicherte Lektionen werden beim Erstellen einer neuen ersetzt.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\">🧩</span><span class=\"g-t\"><b>Grammatik</b><small>Erstellt Grammatiktests und analysiert deine Lösungen.</small></span></summary><ul><li>Beispielprüfung hochladen und neue Aufgaben im gleichen Aufbau erzeugen.</li><li>Prüfungsblatt und Lösungen als PDF speichern.</li><li>Lösungen tippen oder als Foto/PDF hochladen – Fehleranalyse ansehen.</li><li>Tab <b>Themenstudium</b>: Thema wählen oder tippen, die KI erklärt Abschnitt für Abschnitt wie im Einzelunterricht, danach Übungen mit Punkten. Gespeichert unter Bibliotheken &gt; Grammatik &gt; Themenstudium.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\">🗂️</span><span class=\"g-t\"><b>Wortschatz</b><small>Lernt Wörter nach Anki-Prinzip (SM-2).</small></span></summary><ul><li><b>Zuerst eine Liste wählen</b> (zweites Antippen öffnet die Details), dann unten <b>Lernen starten</b>.</li><li>Zählerfarben wie in Anki: <span class=\"gc b\">blau</span> neu · <span class=\"gc r\">rot</span> in der Lernphase · <span class=\"gc g\">grün</span> fällige Wiederholung.</li><li>Karte antippen, Antwort ansehen, <b>Nochmal · Schwer · Gut · Einfach</b> wählen. Die Zeit unter den Knöpfen ist das nächste Intervall.</li><li>Neue Karten durchlaufen 1 Min. und 10 Min., danach Tage und Monate. Oft vergessene Karten melden einen <b>Leech</b>.</li><li><b>⚙ Einstellungen → Anki-Einstellungen</b>: Tageslimits, Schritte, Leichtigkeit und Intervall-Faktoren.</li><li>Mit <b>＋</b> eigene Wörter und (Unter-)Listen anlegen; <b>Eksik bilgileri tamamla</b> ergänzt Kartendaten per KI.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\">🎮</span><span class=\"g-t\"><b>Spiele</b><small>Festigt Wörter spielerisch; der Lernfortschritt bleibt unberührt.</small></span></summary><ul><li><b>Hören & Schreiben</b>, <b>Wort schreiben</b>, <b>Zuordnen</b> und <b>Sätze einordnen</b> (wie Goethe Lesen Teil 2).</li><li>Beim Sätze-Einordnen kannst du Wörter antippen, nachschlagen und speichern; die Satzleiste lässt sich mit <b>▼ ausblenden</b> und mit ▲ wieder holen.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\">📚</span><span class=\"g-t\"><b>Bibliothek</b><small>Alles Gespeicherte an einem Ort.</small></span></summary><ul><li>Lesen-, Hören-, Schreiben- und Grammatik-Einträge wieder öffnen. Deine Wörter findest du im <b>Wortschatz</b>.</li><li><b>Fehlerkarte</b>: gesammelte Fehler aus deinen Schreiben-Analysen.</li><li><b>Backup:</b> JSON Export/Import. Die App sichert außerdem <b>automatisch</b> (Menü: Automatische Backups); mit <b>➕ Fehlende hinzufügen</b> holst du verlorene Einträge zurück.</li><li>API-Schlüssel, Sprache und Design im Menü.</li></ul></details>",
-        infoHtml: `<div><strong>Modellketten &amp; Aufbau</strong><ul><li><strong>Lesen:</strong> Flash- (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) &amp; Lite-Kette; <code>de-DE</code> + Gemini-TTS.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> für OCR &amp; telc/DSH-Bewertung.</li><li><strong>Hören:</strong> Lite-Kette + <code>gemini-3.8-flash-lite-tts</code> Sprachausgabe.</li></ul><div><strong>Speicherung:</strong> API-Schlüssel und gespeicherte Inhalte bleiben lokal in Ihrem Browser (<code>localStorage</code>).</div></div>`,
+        infoHtml: `<div><strong>Modellketten &amp; Aufbau</strong><ul><li><strong>Lesen:</strong> starke Kette (<code>gemini-4-hydrogen</code> → <code>3.8-flash</code> → <code>3.6-flash</code> → <code>3.5-flash-lite</code> → <code>3.1-flash-lite</code>) &amp; Lite-Kette (zuerst <code>3.5-flash-lite</code>); <code>de-DE</code> + Gemini-TTS.</li><li><strong>Schreiben:</strong> <code>gemini-4-hydrogen</code> → <code>3.8-flash</code> → <code>3.6-flash</code> → <code>3.5-flash-lite</code> → <code>3.1-flash-lite</code> für OCR &amp; telc/DSH-Bewertung.</li><li><strong>Hören:</strong> Lite-Kette + <code>gemini-3.8-flash-lite-tts</code> Sprachausgabe.</li></ul><div><strong>Speicherung:</strong> API-Schlüssel und gespeicherte Inhalte bleiben lokal in Ihrem Browser (<code>localStorage</code>).</div></div>`,
         apiTitle: "Gemeinsamer Gemini-API-Schlüssel",
         apiDesc: "Der hier eingegebene API-Schlüssel gilt automatisch für alle Module (Lesen, Schreiben, Hören).",
         clear: "Löschen",
@@ -1772,7 +1835,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeSystem: "System",
         guideTitle: "User guide",
         guideHtml: "<div class=\"g-quick\"><b>Quick start</b><ol><li>Enter your <b>API key</b> once in the menu.</li><li>Pick a module on the home screen: Lesen, Schreiben, Hören, Grammatik, Wortschatz or Games.</li><li><b>Save</b> what you want to keep; it is collected in the Library.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\">📖</span><span class=\"g-t\"><b>Lesen</b><small>Creates reading texts and tests you with questions.</small></span></summary><ul><li>Pick a topic or type your own; generate <b>short, medium or long</b> texts.</li><li><b>Tap a word</b>: meaning, grammar and forms. Save it to a list at the top right; tap ✓ to undo.</li><li>Saved words are underlined (inflected forms too).</li><li>Exam simulation: an A4 paper with answer key as PDF.</li><li>Listen to the text with a Gemini voice.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\">✍️</span><span class=\"g-t\"><b>Schreiben</b><small>The AI corrects your writing like a teacher.</small></span></summary><ul><li><b>Write</b> tab: choose the text type, add the task and criteria, type or photograph your text.</li><li><b>Analysis</b> tab: corrected text, error map, score table, structure check. Tap small errors for explanations; struck-through text is a structure error.</li><li>Every analysis is <b>also saved automatically to the Saved Library</b>; rename or delete it any time.</li><li><b>Redemittel</b> tab: ready-made phrases.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\">🎧</span><span class=\"g-t\"><b>Hören</b><small>A 7-step lesson for listening, pronunciation and shadowing.</small></span></summary><ul><li>Create a lesson with AI or add your own audio.</li><li>Steps: listen, test, dictation, read & listen, original text, pronunciation, final listen.</li><li>Below the test, <b>＋ Soru Ekle</b> adds one question per tap. In multi-select questions every correct option scores.</li><li>Tap a word to open the dictionary card.</li><li>Use <b>Save</b> to keep a lesson; an unsaved lesson is replaced when you create a new one.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\">🧩</span><span class=\"g-t\"><b>Grammatik</b><small>Creates grammar tests and analyses your answers.</small></span></summary><ul><li>Upload a sample exam and generate new tasks with the same structure.</li><li>Save the exam sheet and answer key as PDF.</li><li>Type your answers or upload a photo/PDF to see the error analysis.</li><li><b>Topic Study</b> tab: pick or type a topic, the AI teaches it section by section like a private tutor, then scored exercises. Saved under Libraries &gt; Grammatik &gt; Topic Studies.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\">🗂️</span><span class=\"g-t\"><b>Wortschatz</b><small>Studies words the Anki way (SM-2).</small></span></summary><ul><li><b>Pick a list first</b> (a second tap opens its details), then press <b>Start studying</b> below.</li><li>Counter colours as in Anki: <span class=\"gc b\">blue</span> new · <span class=\"gc r\">red</span> in learning · <span class=\"gc g\">green</span> review due.</li><li>Tap the card, see the answer, choose <b>Again · Hard · Good · Easy</b>. The time under each button is the next interval.</li><li>New cards go through 1 min and 10 min steps, then days and months. Cards you forget often raise a <b>leech</b> warning.</li><li><b>⚙ Settings → Anki settings</b>: daily limits, steps, ease and interval factors.</li><li>Add your own words with <b>＋</b>, create lists and sub-lists; <b>Eksik bilgileri tamamla</b> fills card details with AI.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\">🎮</span><span class=\"g-t\"><b>Games</b><small>Reinforces words playfully; your study progress is untouched.</small></span></summary><ul><li><b>Listen & write</b>, <b>Write the word</b>, <b>Matching</b> and <b>Sentence placement</b> (Goethe Lesen Teil 2 style).</li><li>In sentence placement you can tap words in the text, look them up and save them; <b>pull the sentence bar down with ▼</b> and back up with ▲.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\">📚</span><span class=\"g-t\"><b>Library</b><small>Everything you saved in one place.</small></span></summary><ul><li>Reopen your Lesen, Hören, Schreiben and Grammatik items. Your words live in <b>Wortschatz</b>.</li><li><b>Error map</b>: errors collected from your Schreiben analyses.</li><li><b>Backup:</b> JSON export/import. The app also <b>backs up automatically</b> (menu: Auto backups); use <b>➕ Add missing</b> to bring back lost items.</li><li>API key, language and theme are in the menu.</li></ul></details>",
-        infoHtml: `<div><strong>Model Chains &amp; Architecture</strong><ul><li><strong>Lesen:</strong> Flash (<code>gemini-3-flash</code> → <code>2.5-flash</code> → <code>3.5-flash-lite</code>) &amp; Lite chains; <code>de-DE</code> + Gemini TTS.</li><li><strong>Schreiben:</strong> <code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code> → <code>gemini-3-flash</code> for OCR &amp; telc/DSH grading.</li><li><strong>Hören:</strong> Lite chain + <code>gemini-3.8-flash-lite-tts</code> German audio.</li></ul><div><strong>Storage:</strong> Your API key and saved libraries stay locally in your browser (<code>localStorage</code>).</div></div>`,
+        infoHtml: `<div><strong>Model Chains &amp; Architecture</strong><ul><li><strong>Lesen:</strong> strong chain (<code>gemini-4-hydrogen</code> → <code>3.8-flash</code> → <code>3.6-flash</code> → <code>3.5-flash-lite</code> → <code>3.1-flash-lite</code>) &amp; Lite chain (<code>3.5-flash-lite</code> first); <code>de-DE</code> + Gemini TTS.</li><li><strong>Schreiben:</strong> <code>gemini-4-hydrogen</code> → <code>3.8-flash</code> → <code>3.6-flash</code> → <code>3.5-flash-lite</code> → <code>3.1-flash-lite</code> for OCR &amp; telc/DSH grading.</li><li><strong>Hören:</strong> Lite chain + <code>gemini-3.8-flash-lite-tts</code> German audio.</li></ul><div><strong>Storage:</strong> Your API key and saved libraries stay locally in your browser (<code>localStorage</code>).</div></div>`,
         apiTitle: "Shared Gemini API Key",
         apiDesc: "The API key entered here applies automatically to all modules (Lesen, Schreiben, Hören).",
         clear: "Clear",
@@ -2135,7 +2198,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         box.textContent = t("empty");
         return;
       }
-      const models = ["gemini-3-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"];
+      const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
       box.style.display = "block";
       box.style.borderColor = "#c7d2fe";
       box.style.background = "#eef2ff";
@@ -2474,7 +2537,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
   /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
-  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
+  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
   const dtTtsMem = new Map();
   const dtTtsPending = new Map();
   function dtTtsDb() {
@@ -2503,13 +2566,16 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const tx = db.transaction("a", "readwrite");
       const st = tx.objectStore("a");
       st.put({ blob, t: Date.now() }, k);
-      const all = st.getAll(), keys = st.getAllKeys();
-      tx.oncomplete = null;
-      all.onsuccess = () => {
-        keys.onsuccess = () => {
-          if (keys.result.length <= 250) return;
-          const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0 })).sort((a, b) => a.t - b.t);
-          try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, keys.result.length - 200).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+      const cnt = st.count();
+      cnt.onsuccess = () => {
+        if (cnt.result <= 600) return;
+        const all = st.getAll(), keys = st.getAllKeys();
+        all.onsuccess = () => {
+          keys.onsuccess = () => {
+            const rows = keys.result.map((kk, i) => ({ k: kk, t: (all.result[i] || {}).t || 0, pin: !!(all.result[i] || {}).pin })).filter(r => !r.pin).sort((a, b) => a.t - b.t);
+            const drop = Math.max(0, keys.result.length - 500);
+            try { const tx2 = db.transaction("a", "readwrite"); rows.slice(0, drop).forEach(r => tx2.objectStore("a").delete(r.k)); } catch {}
+          };
         };
       };
     } catch {}
