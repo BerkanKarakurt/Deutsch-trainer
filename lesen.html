@@ -916,7 +916,10 @@ function __dtPlug(C, n) {
   try { const P = window.parent && window.parent !== window && window.parent.Capacitor; if (P) { if (typeof P.registerPlugin === "function") return P.registerPlugin(n); if (P.Plugins && P.Plugins[n]) return P.Plugins[n]; } } catch (e) {}
   throw new Error("Eklenti bulunamadi: " + n);
 }
+function __dtTO(p, ms, msg) { return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error(msg || "zaman asimi")), ms); Promise.resolve(p).then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); }); }); }
 async function dtNativeSave(filename, blob) {
+    /* iframe icinden: kaydi ana pencereye devret (otomatik yedek de oradan calisiyor) */
+    try { const P = window.parent; if (P && P !== window && typeof P.dtNativeSave === "function") { const pr = await P.dtNativeSave(filename, blob); if (pr) { window.__dtSavedPath = P.__dtSavedPath; window.__dtSaveErr = P.__dtSaveErr; return pr; } } } catch (eP) {}
   const cands = [];
   try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
   try { if (window.parent && window.parent !== window && window.parent.Capacitor) cands.push(window.parent.Capacitor); } catch (e) {}
@@ -929,10 +932,10 @@ async function dtNativeSave(filename, blob) {
     const buf = new Uint8Array(await blob.arrayBuffer());
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const b64 = btoa(bin);
-    try { const D = __dtPlug(C, "Downloads"); const rr = await D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
+    try { const D = __dtPlug(C, "Downloads"); const rr = await __dtTO(D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }), 8000, "Indirilenler zaman asimi"); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
     const FS = __dtPlug(C, "Filesystem"), SH = __dtPlug(C, "Share");
     try {
-      const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
+      const w = await __dtTO(FS.writeFile({ path: safe, data: b64, directory: "CACHE" }), 10000, "Gecici dosya zaman asimi");
       await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
       return "native";
     } catch (e) {
@@ -2960,6 +2963,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       if (existingIdx >= 0) textLibrary[existingIdx] = entry;
       else textLibrary.unshift(entry);
       saveJson(STORAGE_KEYS.TEXTS, textLibrary);
+      try { localStorage.removeItem("dt_draft_lesen_daily_v1"); } catch (e2) {}
       state.dailySaved = true;
       showToast(`"${title}" oturum durumuyla birlikte kaydedildi.`, 2800, "info");
       renderApp();
@@ -4069,6 +4073,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       if (existingIdx >= 0) examLibrary[existingIdx] = entry;
       else examLibrary.unshift(entry);
       saveJson(STORAGE_KEYS.EXAMS, examLibrary);
+      try { localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
       state.examSaved = true;
       showToast(`"${title}" Sınav Kütüphanesine kaydedildi.`, 2800, "info");
       renderApp();
@@ -4965,7 +4970,12 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         const entry = { ...JSON.parse(JSON.stringify(state.activeExam)), id: recId, title: state.examSaveName || state.activeExam.title, savedAt: new Date().toLocaleString("tr-TR") };
         examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
         const i = examLibrary.findIndex(x => x.id === recId);
-        if (i >= 0) examLibrary[i] = entry; else examLibrary.unshift(entry);
+        if (i < 0) { /* Kaydet'e basılmadı: kütüphaneye yazma, geçici taslak olarak tut */
+          try { localStorage.setItem("dt_draft_lesen_exam_v1", JSON.stringify(entry)); } catch (e2) {}
+          state.examSaved = false;
+          return;
+        }
+        examLibrary[i] = entry;
         saveJson(STORAGE_KEYS.EXAMS, examLibrary);
         state.examSaved = true;
       } else {
@@ -4976,7 +4986,12 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           savedAnswers: JSON.parse(JSON.stringify(state.dailyAnswers || {})), savedResult: state.dailyResult ? JSON.parse(JSON.stringify(state.dailyResult)) : null, savedAt: new Date().toLocaleString("tr-TR") };
         textLibrary = loadJson(STORAGE_KEYS.TEXTS, []);
         const i = textLibrary.findIndex(x => x.id === recId);
-        if (i >= 0) textLibrary[i] = entry; else textLibrary.unshift(entry);
+        if (i < 0) {
+          try { localStorage.setItem("dt_draft_lesen_daily_v1", JSON.stringify(entry)); } catch (e2) {}
+          state.dailySaved = false;
+          return;
+        }
+        textLibrary[i] = entry;
         saveJson(STORAGE_KEYS.TEXTS, textLibrary);
         state.dailySaved = true;
       }
@@ -5010,6 +5025,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       if (existingIdx >= 0) examLibrary[existingIdx] = entry;
       else examLibrary.unshift(entry);
       saveJson(STORAGE_KEYS.EXAMS, examLibrary);
+      try { localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
       state.examSaved = true;
       closeLesenSaveModal();
       showToast(`"${title}" Sınav Kütüphanesine kaydedildi.`, 2800, "info");
@@ -5031,6 +5047,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       if (existingIdx >= 0) textLibrary[existingIdx] = entry;
       else textLibrary.unshift(entry);
       saveJson(STORAGE_KEYS.TEXTS, textLibrary);
+      try { localStorage.removeItem("dt_draft_lesen_daily_v1"); } catch (e2) {}
       state.dailySaved = true;
       closeLesenSaveModal();
       showToast(`"${title}" oturum durumuyla birlikte kaydedildi.`, 2800, "info");
@@ -5064,6 +5081,13 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     else if (e.key === "Escape") closeLesenSaveModal();
   });
 
+  /* uygulama yeniden açılınca: kaydedilmemiş son metin / sınav geri gelsin */
+  try {
+    const dd = JSON.parse(localStorage.getItem("dt_draft_lesen_daily_v1") || "null");
+    if (dd && dd.id && !state.dailyPassage) { state.dailyPassage = dd; state.dailySaveName = dd.title || ""; state.dailySaved = false; state.dailyTopic = dd.topic || ""; }
+    const de = JSON.parse(localStorage.getItem("dt_draft_lesen_exam_v1") || "null");
+    if (de && de.id && !state.activeExam) { state.activeExam = de; state.examSaveName = de.title || ""; state.examSaved = false; }
+  } catch (e) {}
   renderApp();
 })();
 </script>

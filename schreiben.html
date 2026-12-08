@@ -587,7 +587,10 @@ function __dtPlug(C, n) {
   try { const P = window.parent && window.parent !== window && window.parent.Capacitor; if (P) { if (typeof P.registerPlugin === "function") return P.registerPlugin(n); if (P.Plugins && P.Plugins[n]) return P.Plugins[n]; } } catch (e) {}
   throw new Error("Eklenti bulunamadi: " + n);
 }
+function __dtTO(p, ms, msg) { return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error(msg || "zaman asimi")), ms); Promise.resolve(p).then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); }); }); }
 async function dtNativeSave(filename, blob) {
+    /* iframe icinden: kaydi ana pencereye devret (otomatik yedek de oradan calisiyor) */
+    try { const P = window.parent; if (P && P !== window && typeof P.dtNativeSave === "function") { const pr = await P.dtNativeSave(filename, blob); if (pr) { window.__dtSavedPath = P.__dtSavedPath; window.__dtSaveErr = P.__dtSaveErr; return pr; } } } catch (eP) {}
   const cands = [];
   try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
   try { if (window.parent && window.parent !== window && window.parent.Capacitor) cands.push(window.parent.Capacitor); } catch (e) {}
@@ -600,10 +603,10 @@ async function dtNativeSave(filename, blob) {
     const buf = new Uint8Array(await blob.arrayBuffer());
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const b64 = btoa(bin);
-    try { const D = __dtPlug(C, "Downloads"); const rr = await D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
+    try { const D = __dtPlug(C, "Downloads"); const rr = await __dtTO(D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }), 8000, "Indirilenler zaman asimi"); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
     const FS = __dtPlug(C, "Filesystem"), SH = __dtPlug(C, "Share");
     try {
-      const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
+      const w = await __dtTO(FS.writeFile({ path: safe, data: b64, directory: "CACHE" }), 10000, "Gecici dosya zaman asimi");
       await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
       return "native";
     } catch (e) {
@@ -1979,17 +1982,8 @@ ${essay}`;
         panel6_natural: false
       };
 
-      /* Rapor asla kaybolmasın: her analiz otomatik olarak Kayıt Kütüphanesine de yazılır (sonradan yeniden adlandırılabilir/silinebilir) */
-      try {
-        const autoId = `rec_${Date.now()}`;
-        const autoRec = { id: autoId, title: `${state.textType} – ${new Date().toLocaleString("tr-TR")}`, savedAt: new Date().toLocaleString("tr-TR"), auto: true, ...JSON.parse(JSON.stringify(state.analysisResult)) };
-        const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []);
-        savedLibrary = Array.isArray(cur) ? cur : [];
-        savedLibrary.unshift(autoRec);
-        saveJsonStorage(STORAGE_KEYS.LIBRARY, savedLibrary);
-        state.currentSavedId = autoId;
-        state.saveTitleDraft = autoRec.title;
-      } catch (e) { console.error(e); }
+      /* Kütüphaneye yalnızca "Kaydet" ile yazılır; son analiz geçici taslak (persistActiveDraft) olarak durur */
+      state.currentSavedId = null;
       persistActiveDraft();
       state.activeTab = "analysis";
       window.scrollTo({ top: 0, behavior: "smooth" });

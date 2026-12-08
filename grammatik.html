@@ -412,6 +412,8 @@ html.dt-dark .kb:not(.kb-print) .kb-tb td:first-child{background:rgba(139,100,18
 html.dt-dark .kn:not(.kb-print){--n-ink:#e4e8f7;--n-red:#a5b4fc;--n-warn:#ff8a8a;--n-paper:#181b27;--n-line:#2d3350}
 .kn.kb-print{--n-ink:#1f2544;--n-red:#4f46e5;--n-warn:#c62828;--n-paper:#fff;--n-line:#d9def0}
 .kn *{box-sizing:border-box}
+.kn.kn-plain{font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif)}
+.kn.kn-plain .kn-page{font-size:1rem;line-height:1.65;font-weight:500;aspect-ratio:auto;letter-spacing:0}
 .kn-page{background:var(--n-paper);border:1px solid var(--n-line);border-radius:6px;padding:26px 24px 30px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.08);font-size:1.22rem;line-height:1.45;font-weight:600;aspect-ratio:210/297;max-width:780px;margin:0 auto}
 .kn-head{font-size:1.5rem;font-weight:700;margin:2px 0 12px;line-height:1.3;padding-bottom:6px;border-bottom:2px solid var(--n-red)}
 .kn-sub{font-weight:700;margin-top:14px;color:var(--n-red);font-size:1.3rem}
@@ -750,7 +752,10 @@ window.__dtSaveErr = "";
   try { const P = window.parent && window.parent !== window && window.parent.Capacitor; if (P) { if (typeof P.registerPlugin === "function") return P.registerPlugin(n); if (P.Plugins && P.Plugins[n]) return P.Plugins[n]; } } catch (e) {}
   throw new Error("Eklenti bulunamadi: " + n);
 }
+function __dtTO(p, ms, msg) { return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error(msg || "zaman asimi")), ms); Promise.resolve(p).then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); }); }); }
 async function dtNativeSave(filename, blob) {
+    /* iframe icinden: kaydi ana pencereye devret (otomatik yedek de oradan calisiyor) */
+    try { const P = window.parent; if (P && P !== window && typeof P.dtNativeSave === "function") { const pr = await P.dtNativeSave(filename, blob); if (pr) { window.__dtSavedPath = P.__dtSavedPath; window.__dtSaveErr = P.__dtSaveErr; return pr; } } } catch (eP) {}
     const cands = [];
     try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
     try { if (window.parent && window.parent !== window && window.parent.Capacitor) cands.push(window.parent.Capacitor); } catch (e) {}
@@ -763,10 +768,10 @@ async function dtNativeSave(filename, blob) {
       const buf = new Uint8Array(await blob.arrayBuffer());
       let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
       const b64 = btoa(bin);
-      try { const D = __dtPlug(C, "Downloads"); const rr = await D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
+      try { const D = __dtPlug(C, "Downloads"); const rr = await __dtTO(D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }), 8000, "Indirilenler zaman asimi"); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
       const FS = __dtPlug(C, "Filesystem"), SH = __dtPlug(C, "Share");
       try {
-        const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
+        const w = await __dtTO(FS.writeFile({ path: safe, data: b64, directory: "CACHE" }), 10000, "Gecici dosya zaman asimi");
         await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
         return "native";
       } catch (e) {
@@ -1691,6 +1696,14 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     };
 
     examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
+    /* Kaydet'e basılmadıysa kütüphaneye yazma: tek slotluk geçici taslak */
+    if (silent && !examLibrary.some(x => x.id === record.id)) {
+      try { localStorage.setItem("dt_draft_gexam_v1", JSON.stringify(record)); } catch (e) {}
+      state.examSaved = false;
+      syncTopSaveButton();
+      return;
+    }
+    try { const dd = JSON.parse(localStorage.getItem("dt_draft_gexam_v1") || "null"); if (dd && dd.id === record.id) localStorage.removeItem("dt_draft_gexam_v1"); } catch (e) {}
     const existingIdx = examLibrary.findIndex(x => x.id === record.id);
     if (existingIdx >= 0) {
       examLibrary[existingIdx] = record;
@@ -1717,6 +1730,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     state.answerFiles = [];
     state.answerText = "";
     state.activeAnalysis = null;
+    try { localStorage.removeItem("dt_draft_gexam_v1"); } catch (e) {}
     syncTopSaveButton();
     renderApp();
     showToast(trMsg("Grammatik oturumu temizlendi.", "Grammatik-Sitzung zurückgesetzt.", "Grammar session reset."), 2200, "info");
@@ -2468,6 +2482,18 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   const obs = new MutationObserver(() => translateTree(document.body));
   obs.observe(document.body, { childList: true, subtree: true });
 
+  /* uygulama yeniden açılınca: kaydedilmemiş son sınavı geri getir */
+  try {
+    const dd = JSON.parse(localStorage.getItem("dt_draft_gexam_v1") || "null");
+    if (dd && dd.id && !state.activeExam && Array.isArray(dd.sections)) {
+      state.activeExam = dd;
+      if (dd.modelSnapshot) { state.activeModelDraft = JSON.parse(JSON.stringify(dd.modelSnapshot)); state.modelSaveName = dd.modelSnapshot.name || ""; state.selectedModelId = "draft"; }
+      state.itemCountMode = dd.itemCountMode || "same";
+      state.extraCriteria = dd.extraCriteria || "";
+      state.activeAnalysis = dd.savedAnalysis ? JSON.parse(JSON.stringify(dd.savedAnalysis)) : null;
+      state.examSaved = false;
+    }
+  } catch (e) {}
   renderApp();
   translateTree(document.body);
 })();
@@ -2514,8 +2540,11 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   const TYPE_LBL = { gap: ["Ergänzen", "Lückentext", "Fill in"], choice: ["Seçme", "Auswahl", "Choose"], match: ["Eşleştirme", "Zuordnen", "Match"], sort: ["Sıralama", "Sortieren", "Sort"], order: ["Cümle kur", "Satzbau", "Word order"], error: ["Hata bul", "Fehlersuche", "Find error"], write: ["Yazma", "Schreiben", "Writing"] };
 
   function readLib() { try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } }
+  const DKEY = "dt_draft_konu_v1"; /* kaydedilmemiş son üretim (tek slot, kütüphanede görünmez) */
+  function readDraft() { try { const d = JSON.parse(localStorage.getItem(DKEY) || "null"); return d && d.id ? d : null; } catch { return null; } }
   function writeLib(rec) {
     if (!rec) return;
+    if (rec.draft) { try { localStorage.setItem(DKEY, JSON.stringify(rec)); } catch (e) {} return; }
     const a = readLib(); /* her yazmadan önce yeniden oku */
     const i = a.findIndex((x) => x.id === rec.id);
     const copy = JSON.parse(JSON.stringify(rec));
@@ -2701,7 +2730,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
     const topic = str(K.topic);
     if (!topic) { G.toast(L("Önce bir konu adı yaz veya listeden seç.", "Bitte zuerst ein Thema eingeben oder wählen.", "Type or pick a topic first."), 2800, "err"); return; }
     try { localStorage.setItem(LAST, K.level); } catch {}
-    const rec = { id: "gkonu_" + Date.now(), topic, title: topic, level: K.level, note: str(K.note), savedAt: new Date().toLocaleString("tr-TR"), expl: K.explain, lesson: null, exercises: null, exSets: 0, lastScore: null, ui: { read: 1, ans: {}, res: {} } };
+    const rec = { id: "gkonu_" + Date.now(), draft: true, topic, title: topic, level: K.level, note: str(K.note), savedAt: new Date().toLocaleString("tr-TR"), expl: K.explain, lesson: null, exercises: null, exSets: 0, lastScore: null, ui: { read: 1, ans: {}, res: {} } };
     K.rec = rec; K.screen = "study"; K.tab = "lesson"; K.err = { l: "", e: "" }; K.confirmNew = false;
     render(); window.scrollTo({ top: 0 });
     genLesson(rec); genEx(rec, false);
@@ -2815,7 +2844,8 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
       if (!r.lesson) return `<div class="kc-card kc-sub">${esc(L("Özet not, dersten sonra hazırlanır. Önce dersin gelmesini bekle.", "Die Zusammenfassung entsteht nach der Lektion.", "The summary note is made after the lesson."))}</div>`;
       return `${K.err.n ? `<div class="kc-err">${esc(K.err.n)}</div>` : ""}<div class="kc-card"><h1 class="kc-h1">🗒️ ${esc(L("Özet Not", "Zusammenfassung", "Summary note"))}</h1><p class="kc-sub">${esc(L("Dersi bitirdikten sonra her şeyi tek sayfada toplayan, el yazısı tarzında bir ders notu: formüller, örnekler, tablolar ve dikkat edilecek noktalar. Sınavdan önce tek bakışta hatırlamak için.", "Eine Seite im Handschrift-Stil: Formeln, Beispiele, Tabellen und Fallen auf einen Blick.", "A one-page handwritten-style note: formulas, examples, tables and pitfalls at a glance."))}</p><button type="button" class="kc-btn block" data-act="gennotes">🗒️ ${esc(L("Özet notu hazırla", "Zusammenfassung erstellen", "Create summary note"))}</button></div>`;
     }
-    return `<div class="kn"><div class="kn-page">${r.notes.blocks.map(knBlock).join("")}</div></div><div class="kb-actions"><button type="button" class="kc-btn ghost" data-act="pdf" data-v="notes">📄 PDF</button><button type="button" class="kc-btn ghost" data-act="gennotes">↻ ${esc(L("Özeti yeniden hazırla", "Neu erstellen", "Regenerate"))}</button></div>`;
+    const plainN = (() => { try { return localStorage.getItem("dt_gk_notefont") === "plain"; } catch { return false; } })();
+    return `<div class="kn${plainN ? " kn-plain" : ""}"><div class="kn-page">${r.notes.blocks.map(knBlock).join("")}</div></div><div class="kb-actions"><button type="button" class="kc-btn ghost" data-act="nfont">${plainN ? "✍️ " + esc(L("El yazısı", "Handschrift", "Handwriting")) : "Aa " + esc(L("Okunaklı yazı", "Gut lesbar", "Easy to read"))}</button><button type="button" class="kc-btn ghost" data-act="pdf" data-v="notes">📄 PDF</button><button type="button" class="kc-btn ghost" data-act="gennotes">↻ ${esc(L("Özeti yeniden hazırla", "Neu erstellen", "Regenerate"))}</button></div>`;
   }
 
   /* ---------- grading ---------- */
@@ -2894,6 +2924,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
       <textarea id="kcNote" class="kc-note" rows="2" placeholder="${esc(L("ör. daha çok örnek ver, yazılı sınav için…", "z. B. mehr Beispiele …", "e.g. more examples …"))}">${esc(K.note)}</textarea>
       <button type="button" class="kc-btn block" style="margin-top:14px" data-act="gen">✨ ${esc(L("Dersi Hazırla", "Lektion erstellen", "Create lesson"))}</button>
     </div>
+    ${(() => { const d = readDraft(); return d && (d.lesson || d.exercises) ? `<div class="kc-lab" style="margin-top:16px">${esc(L("Kaydedilmemiş son ders", "Nicht gespeicherte letzte Lektion", "Unsaved last lesson"))}</div><button type="button" class="kc-recent" data-act="openrec" data-id="${esc(d.id)}"><span style="flex:1;min-width:0"><b>${esc(d.topic || d.title)}</b><small>${esc(L("Kütüphanede değil · Kaydet'e basarsan eklenir", "Nicht in der Bibliothek", "Not in library"))}</small></span><span class="kc-pill">${esc(d.level || "")}</span></button>` : ""; })()}
     ${recents.length ? `<div class="kc-lab" style="margin-top:16px">${esc(L("Son çalışmalar", "Zuletzt", "Recent"))}</div>
       ${recents.map((r) => `<button type="button" class="kc-recent" data-act="openrec" data-id="${esc(r.id)}"><span style="flex:1;min-width:0"><b>${esc(r.topic || r.title)}</b><small>${esc(r.savedAt || "")}</small></span><span class="kc-pill">${esc(r.level || "")}${r.lastScore != null ? " · " + esc(String(r.lastScore)) + "/100" : ""}</span></button>`).join("")}` : ""}`;
   }
@@ -2907,7 +2938,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
   function structHtml(st) {
     const map = {}; 
     const roles = []; st.rows.forEach((r) => r.forEach((p) => { if (p.r && !roles.includes(p.r)) roles.push(p.r); }));
-    return `${st.title ? `<div class="kb-tt">${fmt(st.title)}</div>` : ""}${st.read ? `<div class="kb-rd">${fmt(st.read)}</div>` : ""}<div class="kb-st">${roles.length ? `<div class="kb-legend">${roles.map((r) => `<span class="kb-rl ${roleCls(map, r)}">${esc(r)}</span>`).join("")}</div>` : ""}${st.rows.map((row) => `<div class="kb-srow">${row.map((p) => `<span class="kb-sp ${p.r ? roleCls(map, p.r) : "r9"}"><small>${esc(p.r || "")}</small><b>${fmt(p.t)}</b></span>`).join("")}</div>`).join("")}</div>${st.note ? `<div class="kb-tn">${fmt(st.note)}</div>` : ""}`;
+    return `${st.title ? `<div class="kb-tt">${fmt(st.title)}</div>` : ""}${st.read ? `<div class="kb-rd">${fmt(st.read)}</div>` : ""}<div class="kb-st">${st.rows.map((row) => `<div class="kb-srow">${row.map((p) => `<span class="kb-sp ${p.r ? roleCls(map, p.r) : "r9"}"><small>${esc(p.r || "")}</small><b>${fmt(p.t)}</b></span>`).join("")}</div>`).join("")}</div>${st.note ? `<div class="kb-tn">${fmt(st.note)}</div>` : ""}`;
   }
   function flowHtml(f) {
     return `${f.title ? `<div class="kb-tt">${fmt(f.title)}</div>` : ""}<div class="kb-flow">${f.steps.map((s, i) => `${i ? `<span class="kb-ar">➜</span>` : ""}<div class="kb-fs"><span class="kb-fn">${i + 1}</span><b>${fmt(s.label)}</b>${s.sub ? `<small>${fmt(s.sub)}</small>` : ""}</div>`).join("")}</div>`;
@@ -3054,7 +3085,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
   }
   function viewStudy() {
     const r = K.rec, les = r.lesson;
-    return `<div class="kc-top"><div class="kc-toprow"><button type="button" class="kc-back" data-act="back" aria-label="Back">←</button><div class="kc-ttl">${esc(r.title || r.topic)}</div><span class="kc-pill">${esc(r.level)}</span>${(r.lesson || r.exercises) ? `<button type="button" class="kc-save" data-act="save">💾 ${esc(L("Kaydet", "Speichern", "Save"))}</button>` : ""}</div>
+    return `<div class="kc-top"><div class="kc-toprow"><button type="button" class="kc-back" data-act="back" aria-label="Back">←</button><div class="kc-ttl">${esc(r.title || r.topic)}</div><span class="kc-pill">${esc(r.level)}</span>${(r.lesson || r.exercises) ? `<button type="button" class="kc-save" data-act="save">${r.draft ? "💾 " + esc(L("Kaydet", "Speichern", "Save")) : "✓ " + esc(L("Kayıtlı", "Gespeichert", "Saved"))}</button>` : ""}</div>
       <div class="kc-tabs"><button type="button" class="kc-tab ${K.tab === "lesson" ? "on" : ""}" data-act="tab" data-v="lesson">📖 ${esc(L("Ders", "Lektion", "Lesson"))}</button><button type="button" class="kc-tab ${K.tab === "ex" ? "on" : ""}" data-act="tab" data-v="ex">📝 ${esc(L("Alıştırmalar", "Übungen", "Exercises"))} <span id="kcChip">${esc(chipText())}</span></button><button type="button" class="kc-tab ${K.tab === "notes" ? "on" : ""}" data-act="tab" data-v="notes">🗒️ ${esc(L("Özet", "Notiz", "Notes"))}</button></div></div>
       ${K.tab === "lesson" ? viewLesson() : K.tab === "ex" ? viewEx() : viewNotes()}`;
   }
@@ -3090,12 +3121,13 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     else if (act === "goto") { const el = document.getElementById("kcSec" + v); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (act === "exmode") { K.exMode = v; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); }
     else if (act === "pdf") exportPdf(v);
+    else if (act === "nfont") { try { localStorage.setItem("dt_gk_notefont", localStorage.getItem("dt_gk_notefont") === "plain" ? "hand" : "plain"); } catch {} render(); }
     else if (act === "next") { const u = K.rec.ui; u.read = Math.min((u.read || 1) + 1, K.rec.lesson.sections.length); persist(); render(); const el = document.getElementById("kcSec" + (u.read - 1)); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (act === "all") { K.rec.ui.read = K.rec.lesson.sections.length; persist(); render(); }
     else if (act === "gennotes") genNotes(K.rec);
     else if (act === "expl") { K.explain = v === "de" ? "de" : "tr"; try { localStorage.setItem("dt_gk_expl_v1", K.explain); } catch {} render(); }
     else if (act === "swapL") { K.rec.expl = (K.rec.expl || "de") === "de" ? "tr" : "de"; K.explain = K.rec.expl; try { localStorage.setItem("dt_gk_expl_v1", K.explain); } catch {} genLesson(K.rec); }
-    else if (act === "save") { flush(); G.toast(L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); render(); }
+    else if (act === "save") { if (K.rec) { const wasDraft = !!K.rec.draft; K.rec.draft = false; if (wasDraft) { try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); G.toast(L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); render(); } }
     else if (act === "retryL") genLesson(K.rec);
     else if (act === "retryE") genEx(K.rec, false);
     else if (act === "newset") { if (!K.confirmNew) { K.confirmNew = true; render(); } else genEx(K.rec, true); }
@@ -3124,14 +3156,14 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
   root.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "kcTopic") startGen(); });
 
   function openRec(id) {
-    const rec = readLib().find((x) => x.id === id);
+    const rec = readLib().find((x) => x.id === id) || (readDraft() && readDraft().id === id ? readDraft() : null);
     if (!rec) { G.toast(L("Kayıt bulunamadı.", "Eintrag nicht gefunden.", "Record not found."), 2500, "err"); return; }
     rec.ui = rec.ui || { read: 1, ans: {}, res: {} }; rec.ui.ans = rec.ui.ans || {}; rec.ui.res = rec.ui.res || {};
     if (rec.lesson) rec.lesson = sanLesson(rec.lesson) || rec.lesson;
     K.rec = rec; K.screen = "study"; K.tab = "lesson"; K.err = { l: "", e: "", n: "" }; K.confirmNew = false; K.busy = { l: false, e: false, n: false, w: {} };
     render(); window.scrollTo({ top: 0 });
   }
-  window.__konu = { reset() { flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.note = ""; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); G.toast(L("Yeni ders için hazır. Önceki çalışman Kütüphane'de kayıtlı.", "Bereit für ein neues Thema. Das vorherige ist gespeichert.", "Ready for a new topic. Your previous study is saved."), 2600, "info"); }, save() { if (K.rec && (K.rec.lesson || K.rec.exercises)) { flush(); G.toast(L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); } else G.toast(L("Kaydedilecek bir ders yok.", "Nichts zu speichern.", "Nothing to save."), 2200, "err"); }, 
+  window.__konu = { reset() { flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.note = ""; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); G.toast(L("Yeni ders için hazır. Kaydetmediğin son ders, kaydedilmemiş olarak durur.", "Bereit für ein neues Thema. Die nicht gespeicherte Lektion bleibt als Entwurf.", "Ready for a new topic. An unsaved lesson stays as a draft."), 2800, "info"); }, save() { if (K.rec && (K.rec.lesson || K.rec.exercises)) { if (K.rec.draft) { K.rec.draft = false; try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); G.toast(L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); } else G.toast(L("Kaydedilecek bir ders yok.", "Nichts zu speichern.", "Nothing to save."), 2200, "err"); }, 
     open(id) { if (window.__grShowTab) window.__grShowTab("konu"); openRec(id); },
     sync() { if (K.screen === "pick") render(); },
     render

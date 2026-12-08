@@ -1444,6 +1444,7 @@ function __dtPlug(C, n) {
   try { const P = window.parent && window.parent !== window && window.parent.Capacitor; if (P) { if (typeof P.registerPlugin === "function") return P.registerPlugin(n); if (P.Plugins && P.Plugins[n]) return P.Plugins[n]; } } catch (e) {}
   throw new Error("Eklenti bulunamadi: " + n);
 }
+function __dtTO(p, ms, msg) { return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error(msg || "zaman asimi")), ms); Promise.resolve(p).then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); }); }); }
 async function dtNativeSave(filename, blob) {
   const cands = [];
   try { if (window.Capacitor) cands.push(window.Capacitor); } catch (e) {}
@@ -1457,10 +1458,10 @@ async function dtNativeSave(filename, blob) {
     const buf = new Uint8Array(await blob.arrayBuffer());
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
     const b64 = btoa(bin);
-    try { const D = __dtPlug(C, "Downloads"); const rr = await D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
+    try { const D = __dtPlug(C, "Downloads"); const rr = await __dtTO(D.save({ name: safe, data: b64, mime: (blob && blob.type) || "application/octet-stream" }), 8000, "Indirilenler zaman asimi"); window.__dtSavedPath = "İndirilenler/" + ((rr && rr.name) || safe); return "documents"; } catch (eD) { err = "Indirilenler: " + String((eD && eD.message) || eD || ""); }
     const FS = __dtPlug(C, "Filesystem"), SH = __dtPlug(C, "Share");
     try {
-      const w = await FS.writeFile({ path: safe, data: b64, directory: "CACHE" });
+      const w = await __dtTO(FS.writeFile({ path: safe, data: b64, directory: "CACHE" }), 10000, "Gecici dosya zaman asimi");
       await SH.share({ title: safe, text: safe, url: w.uri, dialogTitle: safe });
       return "native";
     } catch (e) {
@@ -2310,6 +2311,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       hoerenLessons: "hoeren_library_lessons_v1",
       hoerenExams: "hoeren_library_exams_v1",
       hoerenWords: "hoeren_library_words_v1",
+      hoerenDialogs: "hoeren_library_dialogs_v1",
       grammatikExams: "grammatik_exam_library_v1",
       grammatikModels: "grammatik_exam_models_v1",
       grammatikKonu: "grammatik_konu_library_v1",
@@ -2865,6 +2867,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         schreibenErrorArchive: getPreservedSchreibenErrors(),
         hoerenLessons: readJsonArr(LIB_HUB_KEYS.hoerenLessons),
         hoerenExams: readJsonArr(LIB_HUB_KEYS.hoerenExams),
+        hoerenDialogs: readJsonArr(LIB_HUB_KEYS.hoerenDialogs),
         grammatikExams: readJsonArr(LIB_HUB_KEYS.grammatikExams),
         grammatikModels: readJsonArr(LIB_HUB_KEYS.grammatikModels),
         grammatikKonu: readJsonArr(LIB_HUB_KEYS.grammatikKonu),
@@ -2953,7 +2956,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         try { localStorage.setItem("dt_autobackup_file", "err:" + String((e && e.message) || e).slice(0, 80)); } catch (e3) {}
       }
     }
-    /* İndirilenler/DeutschTrainer-yedek.json: her zaman en güncel yedek (üzerine yazılır) + haftada bir tarihli kopya */
+    /* İndirilenler/DeutschTrainer-yedek.json: her zaman en güncel yedek (üzerine yazılır) (tek dosya) */
     let abDlPending = null, abDlLast = 0, abDlBusy = false;
     function abB64(str) { const buf = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(bin); }
     async function abDlFlush(force) {
@@ -2963,11 +2966,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       try {
         const D = __dtPlug(window.Capacitor, "Downloads"), b64 = abB64(str);
         await D.save({ name: "DeutschTrainer-yedek.json", data: b64, mime: "application/json", replace: true });
-        let lastDated = 0; try { lastDated = Number(localStorage.getItem("dt_autobackup_dl_dated") || 0); } catch (e) {}
-        if (Date.now() - lastDated > 7 * 86400000) {
-          await D.save({ name: "DeutschTrainer-yedek-" + new Date().toISOString().slice(0, 10) + ".json", data: b64, mime: "application/json", replace: true });
-          try { localStorage.setItem("dt_autobackup_dl_dated", String(Date.now())); } catch (e) {}
-        }
         abDlLast = Date.now(); try { localStorage.setItem("dt_autobackup_dl", "ok:" + abDlLast); } catch (e) {}
       } catch (e) {
         abDlPending = abDlPending || str;
@@ -2995,7 +2993,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const p = JSON.parse(str), map = {
           lesenVocab: LIB_HUB_KEYS.lesenVocab, vocabTopics: LIB_HUB_KEYS.vocabTopics, hoerenWords: LIB_HUB_KEYS.hoerenWords, lesenTexts: LIB_HUB_KEYS.lesenTexts, lesenExams: LIB_HUB_KEYS.lesenExams,
           lesenModels: LIB_HUB_KEYS.lesenModels, lesenTopics: LIB_HUB_KEYS.lesenTopics, schreibenSavedLibrary: LIB_HUB_KEYS.schreibenLib, schreibenErrorArchive: LIB_HUB_KEYS.schreibenErrorArchive,
-          hoerenLessons: LIB_HUB_KEYS.hoerenLessons, hoerenExams: LIB_HUB_KEYS.hoerenExams, grammatikExams: LIB_HUB_KEYS.grammatikExams, grammatikModels: LIB_HUB_KEYS.grammatikModels, grammatikKonu: LIB_HUB_KEYS.grammatikKonu, grammatikErrorArchive: LIB_HUB_KEYS.grammatikErrorArchive
+          hoerenLessons: LIB_HUB_KEYS.hoerenLessons, hoerenExams: LIB_HUB_KEYS.hoerenExams, hoerenDialogs: LIB_HUB_KEYS.hoerenDialogs, grammatikExams: LIB_HUB_KEYS.grammatikExams, grammatikModels: LIB_HUB_KEYS.grammatikModels, grammatikKonu: LIB_HUB_KEYS.grammatikKonu, grammatikErrorArchive: LIB_HUB_KEYS.grammatikErrorArchive
         };
         let added = 0, failed = 0;
         Object.entries(map).forEach(([field, key]) => {
@@ -3079,7 +3077,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           lesenTexts: LIB_HUB_KEYS.lesenTexts, lesenExams: LIB_HUB_KEYS.lesenExams,
           lesenModels: LIB_HUB_KEYS.lesenModels, lesenTopics: LIB_HUB_KEYS.lesenTopics,
           schreibenSavedLibrary: LIB_HUB_KEYS.schreibenLib, schreibenErrorArchive: LIB_HUB_KEYS.schreibenErrorArchive,
-          hoerenLessons: LIB_HUB_KEYS.hoerenLessons, hoerenExams: LIB_HUB_KEYS.hoerenExams,
+          hoerenLessons: LIB_HUB_KEYS.hoerenLessons, hoerenExams: LIB_HUB_KEYS.hoerenExams, hoerenDialogs: LIB_HUB_KEYS.hoerenDialogs,
           grammatikExams: LIB_HUB_KEYS.grammatikExams, grammatikModels: LIB_HUB_KEYS.grammatikModels, grammatikKonu: LIB_HUB_KEYS.grammatikKonu,
           grammatikErrorArchive: LIB_HUB_KEYS.grammatikErrorArchive
         };
