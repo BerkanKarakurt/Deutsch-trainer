@@ -8038,7 +8038,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   const DLG_Q = { short: 6, mid: 8, long: 10 };
   const dlgS = {
     view: "form", tab: "listen", rec: null, saved: false,
-    topic: "", level: "B2", people: "auto", length: "mid",
+    topic: "", level: "mid", people: "auto", length: "mid",
     busy: false, genMsg: "", showTr: false, live: (function(){ try { return localStorage.getItem("dt_dlg_live") !== "0"; } catch (e) { return true; } })(),
     sugg: null,
     au: dlgNewAu()
@@ -8086,10 +8086,26 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
   /* ---------- üretim ---------- */
   function dlgPrompt(topic, n, lines, level, mins, nq) {
-    return `Du schreibst ein authentisches, natürlich gesprochenes deutsches ALLTAGSGESPRÄCH für ein Hörverstehen-Training (Deutschlernende, die echtes Alltagsdeutsch verstehen wollen). Kein Niveau-Training: es soll genau so klingen, wie Menschen im Alltag wirklich reden.
+    const lv = level === "easy" || level === "real" ? level : "mid";
+    const introTxt = lv === "real"
+      ? "Kein Niveau-Training: es soll genau so klingen, wie Menschen im Alltag wirklich reden."
+      : lv === "easy"
+        ? "Niveau: LEICHT (B1). Das Gespräch muss für Lernende auf B1-Niveau gut verständlich sein, aber trotzdem natürlich und nicht kindisch klingen."
+        : "Niveau: MITTEL (B2). Das Gespräch klingt nach echtem Alltag, ist aber für Lernende auf B2-Niveau gut verständlich.";
+    const styleTxt = lv === "real"
+      ? "So sprechen echte Menschen im Alltag: kurze Sätze, Einwürfe, Rückfragen, Zögern (ähm, äh, also, na ja, hm), Modalpartikeln (doch, mal, halt, eben, ja, denn), Verschleifungen (hab's, gibt's, ist's, 'nen), Reaktionen (echt?, wirklich?, stimmt!, Ach so!)."
+      : lv === "easy"
+        ? "Kurze, klare, vollständige Sätze; einfache Satzstrukturen (Hauptsätze, einfache Nebensätze mit weil/dass/wenn); ruhiger Gesprächsverlauf; KEINE Verschleifungen (nicht hab's/gibt's/'nen, sondern habe es/gibt es/einen); höchstens ganz selten ein Füllwort (also, na ja); einfache Reaktionen (echt?, stimmt!, Ach so!); keine schwer erschließbaren Redewendungen."
+        : "Natürliche, aber gut verständliche Alltagssprache: überwiegend vollständige, klare Sätze; nur wenige Füllwörter (gelegentlich also, na ja, ähm) und kaum Verschleifungen (höchstens ab und zu hab's/gibt's); einige Modalpartikeln (doch, mal, ja) und kurze Reaktionen (echt?, stimmt!, Ach so!).";
+    const vocabTxt = lv === "real"
+      ? "Normaler, häufiger Alltagswortschatz (kein künstlich vereinfachtes „Lehrbuchdeutsch“, aber auch keine Fachsprache), so natürlich wie im echten Leben."
+      : lv === "easy"
+        ? "Sehr häufiger Grundwortschatz (B1), keine Fachsprache, keine seltenen Wörter; nützliche feste Wendungen einfach halten."
+        : "Häufiger Alltagswortschatz (B2), keine Fachsprache; einzelne nützliche Wendungen sind erwünscht.";
+    return `Du schreibst ein authentisches, natürlich gesprochenes deutsches ALLTAGSGESPRÄCH für ein Hörverstehen-Training (Deutschlernende, die echtes Alltagsdeutsch verstehen wollen). ${introTxt}
 ${topic ? "Szenario/Thema: " + topic : "Szenario: FREIE WAHL. Erfinde selbst eine realistische, konkrete Alltagssituation aus dem Leben in Deutschland (Beruf, Familie, Freunde, Ämter, Gesundheit, Einkaufen, Wohnen, Freizeit, Reisen, Nachbarn, Schule/Uni, Dienstleistungen usw.). Sei kreativ und überrasche; wähle NICHT immer die naheliegendsten Klassiker (Arzt, Café, Supermarkt) und wiederhole diese kürzlich verwendeten Szenarien nicht: " + (dlgRecent().join("; ") || "–")}
 ${n === "auto" ? "Sprecheranzahl: Entscheide selbst, was zur Situation passt: 2, 3 oder 4 Sprecher (z. B. Arzt-Termin oder Telefonat meist 2, Familie/Freunde am Tisch oder Behörde mit Begleitung oft 3, Teamrunde/Party/Stammtisch eher 4); wähle nicht immer dieselbe Zahl." : "Genau " + n + " Sprecher."} Länge: etwa ${lines} Redebeiträge (lines) – das ergibt gesprochen ca. ${mins} Minuten Gespräch. Halte diese Länge wirklich ein (nicht kürzen!) und lass das Gespräch sich entwickeln (Themenwechsel, Nebenbemerkungen, kleine Missverständnisse, Lösung/Abschluss).
-STIL: So sprechen echte Menschen im Alltag: kurze Sätze, Einwürfe, Rückfragen, Zögern (ähm, äh, also, na ja, hm), Modalpartikeln (doch, mal, halt, eben, ja, denn), Verschleifungen (hab's, gibt's, ist's, 'nen), Reaktionen (echt?, wirklich?, stimmt!, Ach so!). Die Personen stehen im Vordergrund: sie reden miteinander, fragen, widersprechen, lachen, unterbrechen sich. KEINE Erzählung, KEIN Erzähler, KEINE Regieanweisungen, keine Klammern, keine Emojis, Sprechernamen NICHT in den Text schreiben. Jeder Sprecher spricht mehrmals; Sprecherwechsel natürlich. WICHTIG zur Struktur: Das Gespräch läuft in Phasen von mehreren Redebeiträgen am Stück, in denen sich überwiegend nur 2 der Personen im Wechsel unterhalten (dritte/vierte Person steigt zwischen den Phasen ein, kommentiert oder übernimmt das Thema) – so wie echte Gruppengespräche oft in Zweier-Wortwechseln verlaufen; vermeide ständig wechselnde Dreier-/Vierer-Reihenfolgen. Realistischer Alltagswortschatz und nützliche feste Wendungen passend zum Szenario. Normaler, häufiger Alltagswortschatz (kein künstlich vereinfachtes „Lehrbuchdeutsch“, aber auch keine Fachsprache), so natürlich wie im echten Leben.
+STIL: ${styleTxt} Die Personen stehen im Vordergrund: sie reden miteinander, fragen, widersprechen, lachen, unterbrechen sich. KEINE Erzählung, KEIN Erzähler, KEINE Regieanweisungen, keine Klammern, keine Emojis, Sprechernamen NICHT in den Text schreiben. Jeder Sprecher spricht mehrmals; Sprecherwechsel natürlich. WICHTIG zur Struktur: Das Gespräch läuft in Phasen von mehreren Redebeiträgen am Stück, in denen sich überwiegend nur 2 der Personen im Wechsel unterhalten (dritte/vierte Person steigt zwischen den Phasen ein, kommentiert oder übernimmt das Thema) – so wie echte Gruppengespräche oft in Zweier-Wortwechseln verlaufen; vermeide ständig wechselnde Dreier-/Vierer-Reihenfolgen. Realistischer Alltagswortschatz und nützliche feste Wendungen passend zum Szenario. ${vocabTxt}
 Antworte AUSSCHLIESSLICH mit gültigem JSON (keine Erklärung, kein Markdown):
 {"title":"kurzer deutscher Titel","titleTr":"Türkçe başlık","setting":"Türkçe 1-2 cümle: kimler, nerede, ne oluyor","speakers":[{"name":"Vorname","role":"Türkçe rol (ör. Doktor, Hasta, Arkadaş)","gender":"f"}],"lines":[{"s":0,"de":"gesprochener Satz","tr":"doğal Türkçe çeviri"}],"questions":[{"q":"Frage auf Deutsch","options":["A","B","C"],"answer":0,"why":"Türkçe kısa açıklama (cevap konuşmanın neresinde geçiyor)"}],"phrases":[{"de":"Alltagsausdruck genau aus dem Gespräch","tr":"Türkçe karşılığı","note":"Türkçe, ne zaman kullanılır (kısa)"}]}
 Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1); gender nur "f" oder "m", gemischt wenn möglich; unterschiedliche Vornamen. "questions": genau ${nq} (Mischung aus Detailfragen, Wer-sagt-was, Absicht/Stimmung und 2 Richtig/Falsch-Fragen mit options ["Richtig","Falsch"]); bei normalen Fragen genau 3 Optionen; "answer" ist der 0-basierte Index der richtigen Option, gleichmäßig verteilt. "phrases": genau 8 typische Alltagsausdrücke/Wendungen aus dem Gespräch. Alle Felder "tr", "why", "note", "setting", "role", "titleTr" auf TÜRKISCH.`;
@@ -8382,6 +8398,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       <div class="dlg-grid">
         <div><label class="dlg-lab">Kişi sayısı</label>${seg("people", dlgS.people, [["auto", "Otomatik"], [2, "2"], [3, "3"], [4, "4"]])}</div>
         <div><label class="dlg-lab">Uzunluk</label>${seg("length", dlgS.length, [["short", "Kısa · 3–4 dk"], ["mid", "Orta · 5–6 dk"], ["long", "Uzun · 7–8 dk"]])}</div>
+        <div><label class="dlg-lab">Seviye</label>${seg("level", dlgS.level, [["easy", "Kolay"], ["mid", "Orta"], ["real", "Gerçek"]])}</div>
       </div>
       <div class="dlg-actions"><button type="button" class="btn btn-primary dlg-go dlg-ibtn" id="dlgGen" ${dlgS.busy ? "disabled" : ""}>${dlgS.busy ? `<span class="dt-spin sm"></span>Yazılıyor…` : "✨ Diyalog üret"}</button>
         <button type="button" class="btn dlg-go dlg-ibtn" id="dlgRand" ${dlgS.busy ? "disabled" : ""} title="Yapay zeka günlük hayattan bir sahne seçsin">🎲 Sürpriz</button></div>
