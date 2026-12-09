@@ -166,7 +166,7 @@ window.__dtApplyTheme=apply;})();</script>
 <!--DT-DARK-START--><style id="dt-dark-css">
 html.dt-dark{color-scheme:dark;--bg:#0f1117;--card:#171a23;--card-soft:#1b1f2b;--ink:#e7e9f0;--muted:#9aa3b5;--line:#232838;--accent:#8b8cff;--accent-hover:#a0a1ff;--accent-soft:rgba(139,140,255,.14);--ok:#4ade80;--ok-soft:rgba(34,197,94,.13);--warn:#fbbf24;--warn-soft:rgba(245,158,11,.14);--err:#f87171;--err-soft:rgba(239,68,68,.14);--shadow:0 1px 3px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.25)}
 html.dt-dark,html.dt-dark body{background:#0f1117!important;color:#e7e9f0}
-html.dt-dark .bg-indigo-600,html.dt-dark .bg-indigo-500,html.dt-dark .bg-indigo-700{background-color:#8b8cff!important}
+html.dt-dark .bg-indigo-600,html.dt-dark .bg-indigo-500,html.dt-dark .bg-indigo-700{background-color:#5b57e6!important;color:#fff!important}
 html.dt-dark .hover\:bg-indigo-700:hover,html.dt-dark .hover\:bg-indigo-600:hover{background-color:#a0a1ff!important}
 html.dt-dark .border-indigo-600,html.dt-dark .border-indigo-500{border-color:#8b8cff!important}
 html.dt-dark .focus\:border-indigo-600:focus{border-color:#8b8cff!important}
@@ -239,13 +239,17 @@ html.dt-dark #konuContainer{--k-ink:#e7e9f0;--k-mut:#9aa3b5;--k-card:#171a23;--k
 #konuContainer{color:var(--k-ink);max-width:46rem;margin:0 auto;padding-bottom:5rem}
 #konuContainer *{box-sizing:border-box}
 .kc-card{background:var(--k-card);border:1px solid var(--k-line);border-radius:16px;padding:14px 14px}
-.kc-h1{font-size:1.25rem;font-weight:800;margin:0 0 2px}
+.kc-h1{font-size:1.125rem;font-weight:800;margin:0 0 2px}
 .kc-sub{font-size:.8rem;color:var(--k-mut);margin:0 0 10px}
 .kc-lab{font-size:.72rem;font-weight:800;color:var(--k-mut);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
 .kc-topic{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--k-line);font-size:1rem;font-weight:600;background:var(--k-soft);color:var(--k-ink)}
 .kc-topic:focus{outline:none;box-shadow:0 0 0 2px var(--k-acc)}
 .kc-note{width:100%;padding:9px 11px;border-radius:12px;border:1.5px solid var(--k-line);font-size:.85rem;background:var(--k-soft);color:var(--k-ink);resize:vertical}
 .kc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.kc-chips.kc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.kc-chips.kc-grid .kc-chip{width:100%;text-align:center;border-radius:14px;padding:10px 8px}
+.kc-chips.kc-lvrow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.kc-chips.kc-lvrow .kc-chip{width:100%;text-align:center}
 .kc-chip{padding:7px 11px;border-radius:999px;border:1.5px solid var(--k-line);background:var(--k-card);font-size:.8rem;font-weight:700;color:var(--k-ink);cursor:pointer}
 .kc-chip.on{background:var(--k-acc);color:#fff;box-shadow:0 0 0 1px var(--k-acc)}
 html.dt-dark .kc-chip.on{color:#10121a}
@@ -498,6 +502,77 @@ html.dt-dark .kn:not(.kb-print){--n-ink:#e4e8f7;--n-red:#a5b4fc;--n-warn:#ff8a8a
 .kn b.kc-hl,.kn .kc-hl{color:var(--n-red);font-weight:700}
 </style>
 
+<style id="dt-polish">
+.kn.kn-plain .kn-page{padding:20px 18px 24px;border-radius:16px;box-shadow:none;border:1px solid var(--n-line);font-weight:400;font-size:.97rem;line-height:1.6}
+.kn.kn-plain .kn-head{font-size:1.2rem;font-weight:800;border-bottom:0;padding-bottom:0;margin:0 0 10px}
+.kn.kn-plain .kn-sub{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-top:18px;margin-bottom:4px}
+.kn.kn-plain .kn-pt{margin:5px 0;padding-left:1.2em;text-indent:-1.2em}
+.kn.kn-plain .kn-dash{display:none}
+.kn.kn-plain .kn-pt:not(.kn-nt)::before{content:"";display:inline-block;width:1.2em;height:.5em;vertical-align:middle;background:radial-gradient(circle at 40% 50%,var(--n-red) 0 2.5px,transparent 3px);opacity:.75;text-indent:0}
+.kn.kn-plain .kn-star{display:none}
+.kn.kn-plain .kn-pt:has(.kn-star) {font-weight:600}
+.kn.kn-plain .kn-lab{font-weight:700}
+.kn.kn-plain .kn-fm>div{font-weight:600;border:1px solid var(--n-line);background:rgba(79,70,229,.05);border-radius:12px;padding:10px}
+.kn.kn-plain .kn-ex{margin-top:8px;padding:8px 12px;text-indent:0;border-left:3px solid var(--n-red);background:rgba(79,70,229,.04);border-radius:0 10px 10px 0}
+.kn.kn-plain .kn-plus{display:none}
+.kn.kn-plain .kn-tr{padding-left:0;font-size:.9rem;opacity:.75;margin:2px 0 0}
+.kn.kn-plain .kn-tb{font-size:.92rem}
+.kn.kn-plain .kn-tb th{font-weight:700}
+.kn.kn-plain .kn-warn{border-width:1px;border-radius:12px;font-weight:500;padding:10px 12px}
+.kn.kn-plain .kn-warn b{display:none}
+.kb-actions .kc-btn.ghost{background:#fff!important;color:#4338ca!important;border:1px solid #c7d2fe!important;font-weight:700;min-height:40px}
+html.dt-dark .kb-actions .kc-btn.ghost{background:#1b1f2e!important;color:#a5b4fc!important;border-color:#2d3350!important}
+.kn{--n-warn:#9f1239}
+html.dt-dark .kn:not(.kb-print){--n-warn:#fda4af}
+.kn-warn{background:rgba(190,18,60,.05);border-width:1px;border-color:rgba(190,18,60,.35)}
+html.dt-dark .kn:not(.kb-print) .kn-warn{background:rgba(251,113,133,.08);border-color:rgba(251,113,133,.35)}
+.kn-star{display:inline-block;width:1em;text-align:center;margin-right:2px}
+.kc-it.ok{background:var(--k-okbg);box-shadow:inset 3px 0 0 var(--k-acc)}
+.kc-it.bad{background:#fff7f8;box-shadow:inset 3px 0 0 #be123c}
+html.dt-dark .kc-it.bad{background:rgba(244,63,94,.10)}
+.kc-it.ok .kc-in{border-bottom-color:var(--k-acc)}.kc-it.bad .kc-in{border-bottom-color:#be123c}
+.kc-score{box-shadow:inset 5px 0 0 var(--k-acc)}.kc-score b{color:var(--k-acc)}
+.kc-res.g{background:var(--k-accbg);color:var(--k-acc)}.kc-res.m{background:var(--k-soft);color:var(--k-mut)}.kc-res.r{background:var(--k-badbg);color:var(--k-bad)}
+.kc-fb .a{color:var(--k-acc)}
+.kc-opt,.kc-w,.kc-tok{border-radius:10px}
+
+#konuContainer{--k-hl:#4338ca;--k-ok:#4f46e5;--k-okbg:#eef2ff;--k-bad:#be123c;--k-badbg:#fff1f3;--k-warn:#475569;--k-warnbg:#f1f5f9;--k-tip:#4338ca;--k-tipbg:#eef2ff;--k-panel:#f5f6ff;--k-lilac:#eef2ff;--k-lilacink:#4338ca}
+html.dt-dark #konuContainer{--k-hl:#c7c5ff;--k-ok:#a5a6ff;--k-okbg:rgba(139,140,255,.14);--k-bad:#fda4af;--k-badbg:rgba(244,63,94,.12);--k-warn:#cbd5e1;--k-warnbg:rgba(255,255,255,.06);--k-tip:#c7c5ff;--k-tipbg:rgba(139,140,255,.14);--k-panel:#1b1f2b;--k-lilac:rgba(139,140,255,.14);--k-lilacink:#c7c5ff}
+.kb:not(.kb-print){--r0:#e0e7ff;--r0i:#3730a3;--r1:#eef2ff;--r1i:#4338ca;--r2:#f1f5f9;--r2i:#334155;--r3:#f8fafc;--r3i:#475569;--r4:#e0e7ff;--r4i:#3730a3;--r5:#eef2ff;--r5i:#4338ca;--r9:#f1f5f9;--r9i:#475569}
+html.dt-dark .kb:not(.kb-print){--r0:rgba(139,140,255,.22);--r0i:#d6d5ff;--r1:rgba(139,140,255,.14);--r1i:#c7c5ff;--r2:rgba(255,255,255,.08);--r2i:#cbd5e1;--r3:rgba(255,255,255,.05);--r3i:#cbd5e1;--r4:rgba(139,140,255,.22);--r4i:#d6d5ff;--r5:rgba(139,140,255,.14);--r5i:#c7c5ff;--r9:rgba(255,255,255,.08);--r9i:#cbd5e1}
+.kc-sec.k-idea,.kc-sec.k-ex,.kc-sec.k-cmp,.kc-sec.k-mis,.kc-sec.k-trick,.kc-sec.k-sum{box-shadow:inset 5px 0 0 var(--k-acc)}
+.kc-no{background:var(--k-acc)!important}
+.kb-cc.a .kb-ch{background:var(--r1);color:var(--r1i)}.kb-cc.b .kb-ch{background:var(--r2);color:var(--r2i)}
+
+html.dt-dark button:not([class*="bg-indigo"]):not(.btn-primary):not(.on):not(.active):not(.kc-btn):not([class*="text-red"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not(.danger):not(.module-tab){color:#a9a6ff!important}
+html.dt-dark button:disabled{opacity:.5}
+
+html.dt-dark .kc-chip.on,html.dt-dark .kc-tab.on,html.dt-dark .kc-opt.on,html.dt-dark .kc-w.on,html.dt-dark .kc-btn,html.dt-dark .kc-exno{background:#5b57e6!important;color:#fff!important;border-color:#5b57e6!important}html.dt-dark .kc-steps li:before{background:#5b57e6!important;color:#fff!important}
+
+@media (max-width:520px){.dt-chipgrid>:last-child:nth-child(odd),.kc-grid>:last-child:nth-child(odd),.dlg-chips>:last-child:nth-child(odd),[data-dtfit="2"]>:last-child:nth-child(odd){grid-column:1/-1}}
+button:focus-visible{outline:2px solid #6366f1;outline-offset:2px}
+button:focus:not(:focus-visible){outline:none}
+.kc-chip.on{box-shadow:none!important}.kc-chip:focus{outline:none}
+
+.acc-head > span:first-child,[data-gr-acc] span.font-extrabold:first-child{font-size:1rem!important;letter-spacing:-.01em}
+#dailyOpts>summary{font-size:.95rem!important}
+#dailyOpts>summary #dailyOptsLab{font-size:.75rem!important}
+#dailyOpts label,#dailyOpts .uppercase{font-size:.6875rem!important}
+
+@keyframes dtToastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+#toastBanner,#toastBox,#toastBar,#toast{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:auto!important;min-width:220px;max-width:min(440px,calc(100% - 28px))!important;box-sizing:border-box;background:#fff!important;color:#1f2328!important;border:1px solid #e6e6ee!important;border-radius:16px!important;padding:13px 18px 13px 48px!important;box-shadow:0 16px 36px -14px rgba(67,56,202,.38),0 2px 6px rgba(15,23,42,.06)!important;font-size:13.5px!important;font-weight:600!important;line-height:1.4!important;text-align:left!important;z-index:9999!important;animation:dtToastIn .22s ease-out}
+#toastBanner::before,#toastBox::before,#toastBar::before,#toast::before{content:"";position:absolute;left:16px;top:50%;width:22px;height:22px;margin-top:-11px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 11v5M12 8h.01'/></svg>") center/contain no-repeat}
+#toastBanner[class*="bg-emerald"]::before,#toastBox[class*="bg-emerald"]::before,#toastBar[class*="bg-emerald"]::before,#toast[class*="bg-emerald"]::before,#toastBar.ok::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M8 12l3 3 5-6'/></svg>")}
+#toastBanner[class*="bg-amber"]::before,#toastBox[class*="bg-amber"]::before,#toastBar.warn::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d97706' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l10 18H2z'/><path d='M12 10v5M12 18h.01'/></svg>")}
+#toastBanner[class*="bg-red"]::before,#toastBox[class*="bg-red"]::before,#toastBar.err::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M9 9l6 6M15 9l-6 6'/></svg>")}
+html.dt-dark #toastBanner,html.dt-dark #toastBox,html.dt-dark #toastBar,html.dt-dark #toast{background:#1a1b20!important;color:#eceef2!important;border-color:#2c2f45!important;box-shadow:0 16px 36px -14px rgba(0,0,0,.7)!important}
+
+.acc-head{background:linear-gradient(90deg,#f1f2ff,rgba(241,242,255,0) 70%)!important}
+.acc-head > span:first-child::before{content:"";display:inline-block;width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#6366f1,#4338ca);margin-right:10px;vertical-align:-3px}
+[data-gr-acc]{background:linear-gradient(90deg,#f1f2ff,rgba(241,242,255,0) 70%)}
+[data-gr-acc] span.font-extrabold:first-child::before{content:"";display:inline-block;width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#6366f1,#4338ca);margin-right:10px;vertical-align:-3px}
+html.dt-dark .acc-head,html.dt-dark [data-gr-acc]{background:linear-gradient(90deg,#23244a,rgba(35,36,74,0) 70%)!important}
+</style>
 </head>
 <body class="min-h-screen pb-24">
 <div id="grPrintHost"></div>
@@ -1005,7 +1080,7 @@ function diversityBlock(mod, opts) {
   }
 
   let __wfAt = 0;
-  function warnWriteFail(why) { const n = Date.now(); if (n - __wfAt < 4000) return; __wfAt = n; try { showToast("⚠ Kayıt telefona yazılamadı" + (why ? " (" + why + ")" : "") + ". Veri kaybolabilir: JSON yedeği al.", 8000, "err"); } catch {} }
+  function warnWriteFail(why) { const n = Date.now(); if (n - __wfAt < 4000) return; __wfAt = n; try { showToast("⚠ Kayıt telefona yazılamadı" + (why ? " (" + why + ")" : "") + ". Veri kaybolabilir: yedek al.", 8000, "err"); } catch {} }
   function saveJson(key, data) {
     try {
       const value = JSON.stringify(data);
@@ -1107,7 +1182,7 @@ function diversityBlock(mod, opts) {
 
     const shareBtn = document.createElement("button");
     shareBtn.type = "button";
-    shareBtn.textContent = trMsg("📤 HTML'i Paylaş", "📤 HTML teilen", "📤 Share HTML");
+    shareBtn.textContent = trMsg("HTML'i Paylaş", "HTML teilen", "Share HTML");
     shareBtn.style.cssText = "border:none;background:#4f46e5;color:#ffffff;font-weight:800;font-size:12px;padding:8px 14px;border-radius:10px;cursor:pointer;";
     shareBtn.onclick = async () => {
       try {
@@ -1130,13 +1205,13 @@ function diversityBlock(mod, opts) {
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.textContent = trMsg("📋 Kopyala", "📋 Kopieren", "📋 Copy");
+    copyBtn.textContent = trMsg("Kopyala", "Kopieren", "Copy");
     copyBtn.style.cssText = "border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-weight:800;font-size:12px;padding:8px 14px;border-radius:10px;cursor:pointer;";
     copyBtn.onclick = async () => {
       try {
         await navigator.clipboard.writeText(htmlContent);
         copyBtn.textContent = trMsg("✓ Kopyalandı", "✓ Kopiert", "✓ Copied");
-        setTimeout(() => { copyBtn.textContent = trMsg("📋 Kopyala", "📋 Kopieren", "📋 Copy"); }, 2000);
+        setTimeout(() => { copyBtn.textContent = trMsg("Kopyala", "Kopieren", "Copy"); }, 2000);
       } catch {
         ta.focus();
         ta.select();
@@ -1259,7 +1334,7 @@ function diversityBlock(mod, opts) {
 
   async function callSingleModel(model, parts, generationConfig) {
     const apiKey = getApiKey();
-    if (!apiKey) throw new Error(trMsg("API anahtarı bulunamadı. Menü > API Ayarları kısmından girin.", "API-Schlüssel nicht gefunden. Bitte unter Menü > API-Einstellungen eingeben.", "API key not found. Please enter it under Menu > API Settings."));
+    if (!apiKey) throw new Error(trMsg("Yapay zekâ anahtarı bulunamadı. Menü > Yapay zekâ bağlantısı kısmından girin.", "API-Schlüssel nicht gefunden. Bitte unter Menü > KI-Verbindung eingeben.", "API key not found. Please enter it under Menu > AI connection."));
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const controller = new AbortController();
@@ -1290,7 +1365,7 @@ function diversityBlock(mod, opts) {
     } catch (err) {
       if (timedOut) {
         modelCoolDown(model, 408, "");
-        throw new Error(`${model}: ${Math.round(REQUEST_TIMEOUT_MS / 1000)}s zaman aşımı`);
+        throw new Error(`Yanıt zamanında gelmedi`);
       }
       throw err;
     } finally {
@@ -1385,7 +1460,7 @@ Görevlerin:
 
 SADECE aşağıdaki JSON şemasında yanıt ver:
 {
-  "suggestedName": "Kısa ve açıklayıcı model adı",
+  "suggestedName": "Kısa ve açıklayıcı bir ad",
   "detectedLevel": "B2",
   "scopeType": "single_uebung | full_exam",
   "totalPointsLabel": "30 Punkte",
@@ -1430,7 +1505,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       state.activeModelDraft = draft;
       state.modelSaveName = draft.name;
       state.selectedModelId = "draft";
-      showToast(trMsg("Örnek materyal analiz edildi; soru yapısı ve zorluk düzeyi çıkarıldı.", "Beispielmaterial analysiert; Struktur und Niveau erkannt.", "Sample material analyzed; structure and level detected."), 3200, "ok");
+      showToast(trMsg("Örnek analiz edildi.", "Beispielmaterial analysiert; Struktur und Niveau erkannt.", "Sample material analyzed; structure and level detected."), 3200, "ok");
     } catch (err) {
       showToast(`${trMsg("Analiz Hatası", "Analysefehler", "Analysis Error")}: ${err.message || err}`, 4200, "err");
     } finally {
@@ -1452,7 +1527,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     examModels = [savedObj, ...examModels];
     saveJson(STORAGE_KEYS.MODELS, examModels);
     state.selectedModelId = savedObj.id;
-    showToast(trMsg("Grammatik modeli Kütüphaneler > Grammatik Kayıtları altına kaydedildi.", "Grammatikmodell unter Bibliotheken > Grammatik gespeichert.", "Grammar model saved under Libraries > Grammatik Records."), 3000, "ok");
+    showToast(trMsg("Kütüphane'ye kaydedildi.", "Grammatikmodell unter Bibliotheken > Grammatik gespeichert.", "Grammar model saved under Libraries > Grammatik Records."), 3000, "ok");
     renderApp();
   }
 
@@ -1473,7 +1548,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     const hasCriteria = Boolean((state.extraCriteria || "").trim());
 
     if (!modelObj && !hasFiles && !hasText && !hasCriteria) {
-      showToast(trMsg("Lütfen önce bir örnek Übung/sınav yükleyin, yapıştırın veya Ekstra Kriter yazın.", "Bitte laden Sie zuerst eine Übung/Prüfung hoch, fügen Sie Text ein oder geben Sie Zusatzkriterien an.", "Please upload a sample exercise/exam, paste text, or enter extra criteria first."), 3600, "err");
+      showToast(trMsg("Lütfen önce bir örnek Übung/sınav yükleyin, yapıştırın veya Ek istek yazın.", "Bitte laden Sie zuerst eine Übung/Prüfung hoch, fügen Sie Text ein oder geben Sie Zusatzkriterien an.", "Please upload a sample exercise/exam, paste text, or enter extra criteria first."), 3600, "err");
       return;
     }
 
@@ -1495,7 +1570,7 @@ KRİTİK SINAV YAZIM KURALLARI:
 2. Gerçek telc / DSH gramer sınavlarında olduğu gibi boşluk doldurma ve cümle dönüştürme sorularında parantez içinde YALNIZCA yalın kök kelime veya bağlaç ipucu ver (örn. "(werden / gestern)", "(obwohl)", "(neu)"). Asla ekstra gramer açıklaması veya Türkçe ipucu yazma!
 3. Çoktan seçmeli sorularda tam 4 şık ("a) ...", "b) ...", "c) ...", "d) ...") sun.
 4. ${countRule}
-5. Ekstra Kriter varsa mutlaka uygula: ${hasCriteria ? state.extraCriteria.trim() : "Yok"}
+5. Ek istek varsa mutlaka uygula: ${hasCriteria ? state.extraCriteria.trim() : "Yok"}
 
 SADECE aşağıdaki JSON şemasında yanıt ver:
 {
@@ -1547,10 +1622,10 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
       const resolvedSections = Array.isArray(data.sections) ? data.sections : [];
       const validSections = resolvedSections.filter(section => section && Array.isArray(section.items) && section.items.length > 0 && section.items.every(item => item && String(item.prompt || "").trim() && String(item.answer || "").trim()));
-      if (!validSections.length || validSections.length !== resolvedSections.length) throw new Error("AI yanıtı geçersiz: sınav bölümleri veya soru/cevap alanları eksik. Yeniden deneyin.");
+      if (!validSections.length || validSections.length !== resolvedSections.length) throw new Error("Yapay zekâ yanıtı geçersiz: sınav bölümleri veya soru/cevap alanları eksik. Yeniden deneyin.");
       for (const section of validSections) {
         const labels = section.items.map(item => String(item.itemLabel || "").trim()).filter(Boolean);
-        if (labels.length !== section.items.length || new Set(labels).size !== labels.length) throw new Error("AI yanıtında soru numaraları eksik veya tekrarlı.");
+        if (labels.length !== section.items.length || new Set(labels).size !== labels.length) throw new Error("Yapay zekâ yanıtında soru numaraları eksik veya tekrarlı.");
       }
       const fallbackBlueprint = resolvedSections.map(s => ({
         sectionTitle: s.sectionTitle || "",
@@ -1984,10 +2059,10 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     const sourceBodyHtml = `
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-slate-600">
-          Tek bir Übung sayfası veya çok konulu komple bir sınav (fotoğraf, PDF veya metin) yükleyin; sistem yapıyı ve zorluğu analiz edip aynı formatta yeni sorular üretir.
+          Örnek ekle, aynı formatta yenisini oluşturalım.
         </p>
         <label class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs sm:text-sm font-extrabold text-indigo-700 cursor-pointer shrink-0 transition">
-          &#128247; Übung / Sınav Ekle
+          Örnek Ekle
           <input type="file" id="grSourceFileInput" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
         </label>
       </div>
@@ -2005,7 +2080,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
       <div>
         <textarea id="grSourcePasteInput" rows="3"
-                  placeholder="Örnek Übung veya sınav metnini buraya yapıştırabilirsiniz..."
+                  placeholder="Örnek alıştırmayı veya sınavı yapıştır…"
                   class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm resize-y focus:outline-none focus:border-indigo-600">${esc(state.sourcePaste)}</textarea>
       </div>
 
@@ -2013,13 +2088,13 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         <div class="flex-1 min-w-[200px]">
           <select id="grModelSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800">
             ${draft ? `<option value="draft" ${state.selectedModelId === "draft" ? "selected" : ""}>Aktif Analiz: ${esc(draft.name)} (${esc(draft.detectedLevel)})</option>` : ""}
-            ${examModels.map(m => `<option value="${esc(m.id)}" ${state.selectedModelId === m.id ? "selected" : ""}>Kayıtlı Model: ${esc(m.name)} (${esc(m.detectedLevel || "")})</option>`).join("")}
-            ${!draft && !examModels.length ? `<option value="none">Henüz analiz edilmiş model yok</option>` : ""}
+            ${examModels.map(m => `<option value="${esc(m.id)}" ${state.selectedModelId === m.id ? "selected" : ""}>Kayıtlı örnek: ${esc(m.name)} (${esc(m.detectedLevel || "")})</option>`).join("")}
+            ${!draft && !examModels.length ? `<option value="none">Henüz kayıtlı örnek yok</option>` : ""}
           </select>
         </div>
         <button type="button" id="grAnalyzeSourceBtn" ${state.isAnalyzingSource ? "disabled" : ""}
                 class="px-4 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-indigo-800 transition">
-          ${state.isAnalyzingSource ? "Analiz Ediliyor..." : "Yapıyı & Zorluğu Analiz Et"}
+          ${state.isAnalyzingSource ? "Analiz Ediliyor..." : "Analiz Et"}
         </button>
       </div>
 
@@ -2052,10 +2127,10 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
         <div>
           <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
-            Soru / Madde Sayısı
+            Soru sayısı
           </label>
           <select id="grItemCountSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800">
-            <option value="same" ${state.itemCountMode === "same" ? "selected" : ""}>Örnekle Aynı Yapı</option>
+            <option value="same" ${state.itemCountMode === "same" ? "selected" : ""}>Örnekteki gibi</option>
             <option value="10" ${state.itemCountMode === "10" ? "selected" : ""}>~10 Soru / Madde</option>
             <option value="15" ${state.itemCountMode === "15" ? "selected" : ""}>~15 Soru / Madde</option>
             <option value="20" ${state.itemCountMode === "20" ? "selected" : ""}>~20 Soru / Madde</option>
@@ -2065,10 +2140,10 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
         <div class="md:col-span-2">
           <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
-            Ekstra Kriter
+            Ek istek
           </label>
           <textarea id="grExtraCriteriaInput" rows="3"
-                    placeholder="Örn. Sadece sıfat çekimi olsun, boşluk doldurma ve cümle dönüştürme karışık verilsin..."
+                    placeholder="Örn. yalnızca sıfat çekimi"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm resize-y focus:outline-none focus:border-indigo-600">${esc(state.extraCriteria)}</textarea>
         </div>
       </div>
@@ -2082,7 +2157,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         ` : ""}
         <button type="button" id="grGenerateExamBtn" ${state.isGeneratingExam ? "disabled" : ""}
                 class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-white shadow-xs transition">
-          ${state.isGeneratingExam ? "Üretiliyor..." : "Grammatik Sınavı Üret"}
+          ${state.isGeneratingExam ? "Üretiliyor..." : "Sınavı Oluştur"}
         </button>
       </div>
     `;
@@ -2122,7 +2197,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
           Çözümlerinizi madde numaralarıyla aşağıya yazın veya kâğıt üzerinde çözdüğünüz sınavın fotoğrafını ya da PDF'ini yükleyin.
         </p>
         <label class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs sm:text-sm font-extrabold text-indigo-700 cursor-pointer shrink-0 transition">
-          &#128247; Cevap Kâğıdı Ekle
+          Cevap Kâğıdı Ekle
           <input type="file" id="grAnswerFileInput" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
         </label>
       </div>
@@ -2213,7 +2288,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     ` : "";
 
     root.innerHTML = `
-      ${renderAccordion("source", "Örnek Übung / Sınav Modeli & Ayarlar", sourceBadge, sourceBodyHtml)}
+      ${renderAccordion("source", "Örnek ve Ayarlar", sourceBadge, sourceBodyHtml)}
       ${ex ? renderAccordion("a4sheet", "A4 Grammatik Sınav Kâğıdı & Cevap Anahtarı", a4Badge, a4BodyHtml) : ""}
       ${ex ? renderAccordion("check", "Cevap Kontrolü & Hata Analizi", checkBadge, checkBodyHtml) : ""}
     `;
@@ -2360,6 +2435,10 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     if (ev.source !== window.parent || ev.origin !== window.location.origin) return;
     if (!d || typeof d !== "object") return;
 
+    if (d.type === "dt-section") {
+      if ((d.section === "exam" || d.section === "konu") && window.__grShowTab) window.__grShowTab(d.section);
+      return;
+    }
     if (d.type === "deutsch-lang" && d.lang) {
       try { localStorage.setItem("deutsch_portal_lang", d.lang); } catch {}
       translateTree(document.body);
@@ -2428,61 +2507,177 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
   const I18N_MAP = {
     de: {
+      "Okuma Metni": "Lesetext",
+      "Metin Oluştur": "Text erstellen",
+      "Seviye, uzunluk, konu": "Niveau, Länge, Thema",
+      "Örnek sınav formatı ekle": "Prüfungsformat hinzufügen",
+      "Örnek Ekle": "Beispiel hinzufügen",
+      "Analiz Et": "Analysieren",
+      "Konu Kapsamı": "Themenbereich",
+      "Ders notu veya konu metni ekle": "Notiz oder Thementext hinzufügen",
+      "Ek istek (isteğe bağlı)": "Zusatzwunsch (optional)",
+      "Sınavı Oluştur": "Prüfung erstellen",
+      "Standart B2.1 modeli": "Standard-B2.1-Modell",
+      "Metin Seviyesi": "Textniveau",
+      "Kelime Seviyesi": "Wortschatzniveau",
+      "Tez, gerekçe, görüş": "These, Begründung, Meinung",
+      "Artı–eksi ve sonuç": "Pro, Contra und Fazit",
+      "İstersen kendi kriterini ekle": "Optional: eigene Kriterien hinzufügen",
+      "Fotoğraftan ekle:": "Per Foto hinzufügen:",
+      "Birden fazla sayfa ekleyebilirsin; tek metinde birleştirilir.": "Mehrere Seiten möglich; sie werden zu einem Text zusammengefügt.",
+      "Metnin": "Dein Text",
+      "Redemittel'e Göz At": "Redemittel ansehen",
+      "Temizle": "Leeren",
+      "Analiz Et ve Puanla": "Analysieren und bewerten",
+      "Konu veya Soru": "Thema oder Aufgabe",
+      "Yazıya Git": "Zum Schreiben",
+      "Yazını analiz ettirdiğinde sonuç burada görünür.": "Das Ergebnis erscheint hier, sobald du deinen Text analysieren lässt.",
+      "Analiz ettirdiğin yazılardaki hatalar burada alıştırmaya dönüşür.": "Fehler aus deinen analysierten Texten werden hier zu Übungen.",
+      "Yazı Yaz": "Text schreiben",
+      "Kalıpları incele, düzenle ya da kendi kalıplarını ekle.": "Redemittel ansehen, bearbeiten oder eigene hinzufügen.",
+      "Başlangıç Haline Dön": "Auf Standard zurücksetzen",
+      "Bölüm": "Abschnitt",
+      "Yeni kalıp (Almanca)": "Neue Wendung (Deutsch)",
+      "Türkçe karşılığı": "Türkische Entsprechung",
+      "Metne bakmadan dinle, ana fikri yakala.": "Höre ohne Text und erfasse die Hauptaussage.",
+      "Oynat'a basınca ses hazırlanır.": "Der Ton wird beim Abspielen vorbereitet.",
+      "Dinleme Kaynağı": "Hörquelle",
+      "Konudan Üret": "Aus Thema erstellen",
+      "Metin Yapıştır": "Text einfügen",
+      "Ses Dosyası": "Audiodatei",
+      "Metin Süresi": "Textdauer",
+      "Standart B2 modeli": "Standard-B2-Modell",
+      "Günlük hayattan diyaloglar dinle. Konu yaz ya da boş bırak.": "Höre Alltagsdialoge. Gib ein Thema ein oder lass es leer.",
+      "Kaydedene kadar kütüphaneye eklenmez.": "Wird erst beim Speichern zur Bibliothek hinzugefügt.",
+      "Konu": "Thema",
+      "Diyalog Üret": "Dialog erstellen",
+      "Konu Önerileri": "Themenvorschläge",
+      "Başka Öneriler": "Weitere Vorschläge",
+      "Yeni Ders": "Neue Lektion",
+      "Dosya Yükle": "Datei hochladen",
+      "Örnek ekle, aynı formatta yenisini oluşturalım.": "Beispiel hinzufügen; wir erstellen ein neues im gleichen Format.",
+      "Soru sayısı": "Anzahl der Fragen",
+      "Ek istek": "Zusatzwunsch",
+      "Örnekteki gibi": "Wie im Beispiel",
+      "Örnek ve Ayarlar": "Beispiel und Einstellungen",
+      "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Wähle ein Thema oder tippe es ein. Erst Erklärung, dann Übungen.",
+      "Notun (isteğe bağlı)": "Deine Notiz (optional)",
       "Sınav & Übung Stüdyosu": "Prüfungs- & Übungsstudio",
       "Oturumu Yenile": "Sitzung zurücksetzen",
       "Kaydet": "Speichern",
       "Kaydedildi ✓": "Gespeichert ✓",
       "Grammatik": "Grammatik",
-      "Örnek Übung / Sınav Modeli & Ayarlar": "Übungs- / Prüfungsmodell & Einstellungen",
+      "Örnek ve Ayarlar": "Übungs- / Prüfungsmodell & Einstellungen",
       "A4 Grammatik Sınav Kâğıdı & Cevap Anahtarı": "A4-Grammatikprüfungsblatt & Lösungsschlüssel",
       "Cevap Kontrolü & Hata Analizi": "Antwortkontrolle & Fehleranalyse",
       "Aç ▼": "Öffnen ▼",
       "Gizle ▲": "Ausblenden ▲",
-      "Tek bir Übung sayfası veya çok konulu komple bir sınav (fotoğraf, PDF veya metin) yükleyin; sistem yapıyı ve zorluğu analiz edip aynı formatta yeni sorular üretir.": "Laden Sie eine einzelne Übung oder eine mehrteilige Prüfung (Foto, PDF oder Text) hoch; Struktur und Niveau werden erkannt und neue Aufgaben im selben Format erstellt.",
-      "📷 Übung / Sınav Ekle": "📷 Übung / Prüfung hinzufügen",
-      "Yapıyı & Zorluğu Analiz Et": "Struktur & Niveau analysieren",
-      "Henüz analiz edilmiş model yok": "Noch kein analysiertes Modell",
+      "Örnek ekle, aynı formatta yenisini oluşturalım.": "Beispielübung oder Prüfung hinzufügen; eine neue im gleichen Format wird erstellt.",
+      "📷 Örnek Ekle": "📷 Übung / Prüfung hinzufügen",
+      "Örnek Ekle": "Übung / Prüfung hinzufügen",
+      "Analiz Et": "Struktur & Niveau analysieren",
+      "Henüz kayıtlı örnek yok": "Noch kein analysiertes Modell",
       "Modeli Kaydet": "Modell speichern",
-      "Soru / Madde Sayısı": "Anzahl der Aufgaben / Items",
-      "Örnekle Aynı Yapı": "Wie Vorlage",
-      "Ekstra Kriter": "Zusatzkriterien",
+      "Soru sayısı": "Anzahl der Aufgaben / Items",
+      "Örnekteki gibi": "Wie Vorlage",
+      "Ek istek": "Zusatzkriterien",
       "↻ Tekrar Üret": "↻ Erneut erstellen",
-      "Grammatik Sınavı Üret": "Grammatikprüfung erstellen",
+      "Sınavı Oluştur": "Grammatikprüfung erstellen",
       "Cevap Anahtarı: Açık ✓": "Lösungsschlüssel: Ein ✓",
       "Cevap Anahtarı: Gizli": "Lösungsschlüssel: Aus",
       "🖨 Yazdır / PDF Kaydet": "🖨 Drucken / PDF speichern",
+      "Yazdır / PDF Kaydet": "Drucken / PDF speichern",
       "Çözümlerinizi madde numaralarıyla aşağıya yazın veya kâğıt üzerinde çözdüğünüz sınavın fotoğrafını ya da PDF'ini yükleyin.": "Schreiben Sie Ihre Lösungen mit Nummern unten oder laden Sie ein Foto bzw. PDF des bearbeiteten Blattes hoch.",
       "📷 Cevap Kâğıdı Ekle": "📷 Antwortblatt hinzufügen",
+      "Cevap Kâğıdı Ekle": "Antwortblatt hinzufügen",
       "Cevapları Kontrol Et & Hata Analizi Yap": "Antworten prüfen & Fehler analysieren",
       "Cevap Üzerinde Düzeltmeler": "Korrekturen in der Antwort",
       "Hata Nedenleri ve Dilbilgisi Kuralları": "Fehlerursachen & Grammatikregeln"
     },
     en: {
+      "Okuma Metni": "Reading text",
+      "Metin Oluştur": "Create text",
+      "Seviye, uzunluk, konu": "Level, length, topic",
+      "Örnek sınav formatı ekle": "Add exam format",
+      "Örnek Ekle": "Add example",
+      "Analiz Et": "Analyze",
+      "Konu Kapsamı": "Topic scope",
+      "Ders notu veya konu metni ekle": "Add a note or topic text",
+      "Ek istek (isteğe bağlı)": "Extra request (optional)",
+      "Sınavı Oluştur": "Create exam",
+      "Standart B2.1 modeli": "Standard B2.1 model",
+      "Metin Seviyesi": "Text level",
+      "Kelime Seviyesi": "Vocabulary level",
+      "Tez, gerekçe, görüş": "Thesis, reasons, opinion",
+      "Artı–eksi ve sonuç": "Pros, cons and conclusion",
+      "İstersen kendi kriterini ekle": "Add your own criteria if you like",
+      "Fotoğraftan ekle:": "Add from photo:",
+      "Birden fazla sayfa ekleyebilirsin; tek metinde birleştirilir.": "You can add several pages; they are merged into one text.",
+      "Metnin": "Your text",
+      "Redemittel'e Göz At": "Browse Redemittel",
+      "Temizle": "Clear",
+      "Analiz Et ve Puanla": "Analyze and score",
+      "Konu veya Soru": "Topic or question",
+      "Yazıya Git": "Go to writing",
+      "Yazını analiz ettirdiğinde sonuç burada görünür.": "Results appear here once you analyze your text.",
+      "Analiz ettirdiğin yazılardaki hatalar burada alıştırmaya dönüşür.": "Mistakes from analyzed texts turn into exercises here.",
+      "Yazı Yaz": "Write a text",
+      "Kalıpları incele, düzenle ya da kendi kalıplarını ekle.": "Review, edit or add your own phrases.",
+      "Başlangıç Haline Dön": "Restore defaults",
+      "Bölüm": "Section",
+      "Yeni kalıp (Almanca)": "New phrase (German)",
+      "Türkçe karşılığı": "Turkish meaning",
+      "Metne bakmadan dinle, ana fikri yakala.": "Listen without the text and catch the main idea.",
+      "Oynat'a basınca ses hazırlanır.": "Audio is prepared when you press Play.",
+      "Dinleme Kaynağı": "Listening source",
+      "Konudan Üret": "From topic",
+      "Metin Yapıştır": "Paste text",
+      "Ses Dosyası": "Audio file",
+      "Metin Süresi": "Text length",
+      "Standart B2 modeli": "Standard B2 model",
+      "Günlük hayattan diyaloglar dinle. Konu yaz ya da boş bırak.": "Listen to everyday dialogues. Enter a topic or leave it blank.",
+      "Kaydedene kadar kütüphaneye eklenmez.": "Not added to the library until you save.",
+      "Konu": "Topic",
+      "Diyalog Üret": "Create dialog",
+      "Konu Önerileri": "Topic ideas",
+      "Başka Öneriler": "More ideas",
+      "Yeni Ders": "New lesson",
+      "Dosya Yükle": "Upload file",
+      "Örnek ekle, aynı formatta yenisini oluşturalım.": "Add an example and we'll create a new one in the same format.",
+      "Soru sayısı": "Number of questions",
+      "Ek istek": "Extra request",
+      "Örnekteki gibi": "Same as example",
+      "Örnek ve Ayarlar": "Example and settings",
+      "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Pick or type a topic. Explanation first, then exercises.",
+      "Notun (isteğe bağlı)": "Your note (optional)",
       "Sınav & Übung Stüdyosu": "Exam & Exercise Studio",
       "Oturumu Yenile": "Reset Session",
       "Kaydet": "Save",
       "Kaydedildi ✓": "Saved ✓",
       "Grammatik": "Grammatik",
-      "Örnek Übung / Sınav Modeli & Ayarlar": "Sample Exercise / Exam Model & Settings",
+      "Örnek ve Ayarlar": "Sample Exercise / Exam Model & Settings",
       "A4 Grammatik Sınav Kâğıdı & Cevap Anahtarı": "A4 Grammar Exam Sheet & Answer Key",
       "Cevap Kontrolü & Hata Analizi": "Answer Check & Error Analysis",
       "Aç ▼": "Open ▼",
       "Gizle ▲": "Hide ▲",
-      "Tek bir Übung sayfası veya çok konulu komple bir sınav (fotoğraf, PDF veya metin) yükleyin; sistem yapıyı ve zorluğu analiz edip aynı formatta yeni sorular üretir.": "Upload a single exercise page or a full multi-topic exam (photo, PDF, or text); structure and difficulty are analyzed to generate new items in the same format.",
-      "📷 Übung / Sınav Ekle": "📷 Add Exercise / Exam",
-      "Yapıyı & Zorluğu Analiz Et": "Analyze Structure & Level",
-      "Henüz analiz edilmiş model yok": "No analyzed model yet",
+      "Örnek ekle, aynı formatta yenisini oluşturalım.": "Add a sample exercise or exam; a new one in the same format is created.",
+      "📷 Örnek Ekle": "📷 Add Exercise / Exam",
+      "Örnek Ekle": "Add Exercise / Exam",
+      "Analiz Et": "Analyze Structure & Level",
+      "Henüz kayıtlı örnek yok": "No analyzed model yet",
       "Modeli Kaydet": "Save Model",
-      "Soru / Madde Sayısı": "Number of Questions / Items",
-      "Örnekle Aynı Yapı": "Same as Sample",
-      "Ekstra Kriter": "Extra Criteria",
+      "Soru sayısı": "Number of Questions / Items",
+      "Örnekteki gibi": "Same as Sample",
+      "Ek istek": "Extra Criteria",
       "↻ Tekrar Üret": "↻ Regenerate",
-      "Grammatik Sınavı Üret": "Generate Grammar Exam",
+      "Sınavı Oluştur": "Generate Grammar Exam",
       "Cevap Anahtarı: Açık ✓": "Answer Key: On ✓",
       "Cevap Anahtarı: Gizli": "Answer Key: Off",
       "🖨 Yazdır / PDF Kaydet": "🖨 Print / Save PDF",
+      "Yazdır / PDF Kaydet": "Print / Save PDF",
       "Çözümlerinizi madde numaralarıyla aşağıya yazın veya kâğıt üzerinde çözdüğünüz sınavın fotoğrafını ya da PDF'ini yükleyin.": "Write your answers with item numbers below or upload a photo or PDF of your completed sheet.",
       "📷 Cevap Kâğıdı Ekle": "📷 Add Answer Sheet",
+      "Cevap Kâğıdı Ekle": "Add Answer Sheet",
       "Cevapları Kontrol Et & Hata Analizi Yap": "Check Answers & Analyze Errors",
       "Cevap Üzerinde Düzeltmeler": "Inline Answer Corrections",
       "Hata Nedenleri ve Dilbilgisi Kuralları": "Error Causes & Grammar Rules"
@@ -2491,13 +2686,13 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
   const PLACEHOLDER_MAP = {
     de: {
-      "Örnek Übung veya sınav metnini buraya yapıştırabilirsiniz...": "Beispiel-Übung oder Prüfungstext hier einfügen...",
-      "Örn. Sadece sıfat çekimi olsun, boşluk doldurma ve cümle dönüştürme karışık verilsin...": "z. B. Nur Adjektivdeklination, Lückentext und Umformung gemischt...",
+      "Örnek alıştırmayı veya sınavı yapıştır…": "Beispiel-Übung oder Prüfungstext hier einfügen...",
+      "Örn. yalnızca sıfat çekimi": "z. B. Nur Adjektivdeklination, Lückentext und Umformung gemischt...",
       "Örn. 1.1: starken / 1.2: dem neuen / 2.1: Obwohl es stark regnete...": "z. B. 1.1: starken / 1.2: dem neuen / 2.1: Obwohl es stark regnete..."
     },
     en: {
-      "Örnek Übung veya sınav metnini buraya yapıştırabilirsiniz...": "Paste a sample exercise or exam text here...",
-      "Örn. Sadece sıfat çekimi olsun, boşluk doldurma ve cümle dönüştürme karışık verilsin...": "e.g. Only adjective declension, mix gap-fill and sentence transformation...",
+      "Örnek alıştırmayı veya sınavı yapıştır…": "Paste a sample exercise or exam text here...",
+      "Örn. yalnızca sıfat çekimi": "e.g. Only adjective declension, mix gap-fill and sentence transformation...",
       "Örn. 1.1: starken / 1.2: dem neuen / 2.1: Obwohl es stark regnete...": "e.g. 1.1: starken / 1.2: dem neuen / 2.1: Obwohl es stark regnete..."
     }
   };
@@ -2776,7 +2971,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
   function errMsg(e) {
     const raw = String((e && e.message) || e || "");
     let f = "";
-    if (/high demand|overload|unavailable|503|429|quota|rate/i.test(raw)) f = L("Gemini şu an çok yoğun. Birkaç dakika sonra aşağıdaki düğmeyle tekrar dene.", "Gemini ist gerade überlastet. Versuche es in ein paar Minuten erneut.", "Gemini is busy right now. Try again in a few minutes.");
+    if (/high demand|overload|unavailable|503|429|quota|rate/i.test(raw)) f = L("Yapay zekâ şu an çok yoğun. Birkaç dakika sonra aşağıdaki düğmeyle tekrar dene.", "Gemini ist gerade überlastet. Versuche es in ein paar Minuten erneut.", "Gemini is busy right now. Try again in a few minutes.");
     else if (/failed to fetch|network|load failed/i.test(raw)) f = L("İnternet bağlantısı kurulamadı. Wi-Fi/mobil veriyi kontrol et, uygulamayı açık tut (pil tasarrufu arka planda bağlantıyı keser) ve tekrar dene.", "Keine Internetverbindung. Prüfe das Netz, lass die App geöffnet und versuche es erneut.", "No connection. Check your network, keep the app open and try again.");
     else if (/zaman aşımı|timeout|abort/i.test(raw)) f = L("Yanıt çok geç geldi. Tekrar dene; yoğun saatlerde birkaç deneme gerekebilir.", "Die Antwort kam zu spät. Bitte erneut versuchen.", "The reply took too long. Please try again.");
     return f ? f + "\n(" + raw.slice(0, 140) + ")" : raw.slice(0, 300);
@@ -2808,16 +3003,41 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
         }
         return r;
       };
-      const [ra, rb] = await Promise.allSettled([part(lessonPromptA), part(lessonPromptB)]);
-      const A = ra.status === "fulfilled" ? sanLesson(ra.value) : null, B = rb.status === "fulfilled" ? sanLesson(rb.value) : null;
-      if (!A && !B) throw new Error((ra.reason && ra.reason.message) || (rb.reason && rb.reason.message) || L("Ders içeriği beklenen biçimde gelmedi.", "Lektion hatte kein erwartetes Format.", "Lesson came back in an unexpected format."));
-      const les = { title: (A && A.title) || (B && B.title) || rec.topic, tagline: (A && A.tagline) || (B && B.tagline) || "", category: (A && A.category) || (B && B.category) || "", sections: [].concat(A ? A.sections : [], B ? B.sections : []), partial: !(A && B) };
+      let A = null, B = null, aDone = false, bDone = false, errA, errB;
+      const build = () => ({ title: (A && A.title) || (B && B.title) || rec.topic, tagline: (A && A.tagline) || (B && B.tagline) || "", category: (A && A.category) || (B && B.category) || "", sections: [].concat(A ? A.sections : [], B ? B.sections : []), nA: A ? A.sections.length : 0, why: (aDone && bDone && !(A && B)) ? errMsg(A ? errB : errA) : "", partial: aDone && bDone && !(A && B), pending: !(aDone && bDone) });
+      const publish = () => {
+        if (!aDone || (!A && !bDone)) return;
+        if (!A && !B) return;
+        const prev = rec.lesson ? rec.lesson.sections.length : 0, wasAll = !rec.lesson || (rec.ui.read || 0) >= prev;
+        const les = build(); rec.lesson = les; rec.title = les.title || rec.topic;
+        if (wasAll) rec.ui.read = les.sections.length;
+        K.busy.l = false; if (K.rec === rec) render();
+      };
+      const tryPart = async (fn) => { try { return sanLesson(await part(fn)); } catch (e1) { try { return sanLesson(await part(fn)); } catch (e2) { throw e2; } } };
+      const pa = tryPart(lessonPromptA).then((r) => { A = r; }).catch((e) => { errA = e; }).then(() => { aDone = true; publish(); });
+      const pb = tryPart(lessonPromptB).then((r) => { B = r; }).catch((e) => { errB = e; }).then(() => { bDone = true; publish(); });
+      await Promise.all([pa, pb]);
+      if (!A && !B) throw new Error((errA && errA.message) || (errB && errB.message) || L("Ders içeriği beklenen biçimde gelmedi.", "Lektion hatte kein erwartetes Format.", "Lesson came back in an unexpected format."));
+      const les = build(); les.pending = false;
       rec.lesson = les; rec.title = les.title || rec.topic; rec.ui.read = les.sections.length;
       writeLib(rec);
       if (!les.partial) G.toast(L("Ders hazır ve kütüphaneye kaydedildi ✓", "Lektion fertig und gespeichert ✓", "Lesson ready and saved ✓"), 2600, "info");
-      if (les.partial) G.toast(L("Dersin bir kısmı gelmedi. Eksik kısım için 'Dersi yeniden hazırla'yı kullanabilirsin.", "Ein Teil der Lektion fehlt. Du kannst sie neu erstellen.", "Part of the lesson is missing. You can regenerate it."), 6000, "err");
     } catch (e) { K.err.l = errMsg(e); }
     K.busy.l = false; if (K.rec === rec) render();
+  }
+  async function genMissing(rec) {
+    const les = rec.lesson; if (!les) return genLesson(rec);
+    const missA = !les.nA;
+    les.partial = false; les.pending = true; K.err.l = ""; if (K.rec === rec) render();
+    try {
+      let r = sanLesson(await aiJson((missA ? lessonPromptA : lessonPromptB)(rec.topic, rec.level, rec.note), 30000, 0.45));
+      if (!r) throw new Error("x");
+      const old = les.sections;
+      les.sections = missA ? [].concat(r.sections, old) : [].concat(old.slice(0, les.nA), r.sections);
+      if (missA) { les.nA = r.sections.length; les.title = r.title || les.title; les.tagline = r.tagline || les.tagline; les.category = r.category || les.category; }
+      les.pending = false; rec.ui.read = les.sections.length; writeLib(rec);
+    } catch (e) { les.pending = false; les.partial = true; les.why = errMsg(e); }
+    if (K.rec === rec) render();
   }
   async function genEx(rec, extra) {
     K.busy.e = true; K.t0.e = Date.now(); K.err.e = ""; if (K.rec === rec) render();
@@ -2855,7 +3075,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
     return `Du bist ein Lernender, der nach dem Unterricht eine EINSEITIGE handschriftliche Zusammenfassung (Spickzettel) zum Thema "${rec.topic}" (Niveau ${rec.level}) schreibt. Dieser Zettel soll später ALLES Wichtige auf einen Blick liefern, damit man sich vor einer Prüfung in Minuten alles wieder ins Gedächtnis ruft.
 Schreibe den Zettel in ${explLang()} (Erklärungen kurz, in der Ich-Notizsprache eines Studenten). Deutsche Formen und Beispiele bleiben Deutsch.
 STIL DES ZETTELS (genau so):
-- Überschrift im Format "KAP: <Thema>".
+- Überschrift: nur das Thema, ohne Präfix wie "KAP:".
 - Kurze Strich-Zeilen ("point"): ein Gedanke pro Zeile, knapp und verständlich, wie "Almanca'da ... anlamına gelir", Funktion/Bedeutung zuerst, danach Regel.
 - "formula": Bildungsformeln mit Abkürzungen (HS = Hauptsatz, NS = Nebensatz, V = Verb, Part II, Inf, Pr, Akk, Dat, Gen) z.B. "Je + Adj(Komp) + NS (Verb am Ende), desto + Adj(Komp) + HS (V)". "label" z.B. "Formül".
 - "note": wichtige Zusatzregel mit "Not:", "star": true markiert besonders wichtige/kritische Punkte (rote ★).
@@ -2865,7 +3085,7 @@ STIL DES ZETTELS (genau so):
 - "sub": Zwischenüberschrift (optional).
 Umfang: 22-34 Blöcke, dicht, aber lesbar, alles Wichtige des Kapitels, nichts Überflüssiges. Beginne mit "head", dann Bedeutung/Funktion, dann Bildung/Formel, Beispiele, Tabellen, Sonderfälle, Fallen.
 Grundlage ist dieses Kapitel (Kurzfassung): ${digest(rec)}
-Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."},{"type":"point","text":"...","star":false},{"type":"formula","label":"Formül","text":"..."},{"type":"example","de":"...","tr":"..."},{"type":"table","title":"","head":["..."],"rows":[["..."]]},{"type":"note","text":"...","star":true},{"type":"warn","text":"..."}]}`;
+Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"type":"point","text":"...","star":false},{"type":"formula","label":"Formül","text":"..."},{"type":"example","de":"...","tr":"..."},{"type":"table","title":"","head":["..."],"rows":[["..."]]},{"type":"note","text":"...","star":true},{"type":"warn","text":"..."}]}`;
   }
   async function genNotes(rec) {
     K.busy.n = true; K.t0.n = Date.now(); K.err.n = ""; if (K.rec === rec) render();
@@ -2878,7 +3098,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
   }
   function knBlock(b) {
     const star = b.star ? `<span class="kn-star">★</span>` : "";
-    if (b.type === "head") return `<div class="kn-head">${fmt(b.text)}</div>`;
+    if (b.type === "head") return `<div class="kn-head">${fmt(String(b.text).replace(/^\s*KAP\s*[:.\-–]\s*/i, ""))}</div>`;
     if (b.type === "sub") return `<div class="kn-sub">${fmt(b.text)}</div>`;
     if (b.type === "point") return `<div class="kn-pt">${star}<span class="kn-dash">–</span>${fmt(b.text)}</div>`;
     if (b.type === "note") return `<div class="kn-pt kn-nt">${star}<span class="kn-lab">Not:</span> ${fmt(b.text)}</div>`;
@@ -2904,11 +3124,10 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     const r = K.rec;
     if (K.busy.n) return loadHtml("n", L("Özet not yazılıyor…", "Zusammenfassung wird geschrieben …", "Writing summary note …"));
     if (!r.notes) {
-      if (!r.lesson) return `<div class="kc-card kc-sub">${esc(L("Özet not, dersten sonra hazırlanır. Önce dersin gelmesini bekle.", "Die Zusammenfassung entsteht nach der Lektion.", "The summary note is made after the lesson."))}</div>`;
-      return `${K.err.n ? `<div class="kc-err">${esc(K.err.n)}</div>` : ""}<div class="kc-card"><h1 class="kc-h1">🗒️ ${esc(L("Özet Not", "Zusammenfassung", "Summary note"))}</h1><p class="kc-sub">${esc(L("Dersi bitirdikten sonra her şeyi tek sayfada toplayan, el yazısı tarzında bir ders notu: formüller, örnekler, tablolar ve dikkat edilecek noktalar. Sınavdan önce tek bakışta hatırlamak için.", "Eine Seite im Handschrift-Stil: Formeln, Beispiele, Tabellen und Fallen auf einen Blick.", "A one-page handwritten-style note: formulas, examples, tables and pitfalls at a glance."))}</p><button type="button" class="kc-btn block" data-act="gennotes">🗒️ ${esc(L("Özet notu hazırla", "Zusammenfassung erstellen", "Create summary note"))}</button></div>`;
+      return `${K.err.n ? `<div class="kc-err">${esc(K.err.n)}</div>` : ""}<div class="kc-card"><h1 class="kc-h1">${esc(L("Özet Not", "Zusammenfassung", "Summary note"))}</h1><p class="kc-sub">${esc(L("Konuyu tek sayfada toplayan kısa bir ders notu: formüller, örnekler, tablolar ve dikkat edilecek noktalar. Ders hazır olmasa da hemen oluşturabilirsin.", "Eine Seite im Handschrift-Stil: Formeln, Beispiele, Tabellen und Fallen auf einen Blick.", "A one-page handwritten-style note: formulas, examples, tables and pitfalls at a glance."))}</p><button type="button" class="kc-btn block" data-act="gennotes">${esc(L("Özet notu hazırla", "Zusammenfassung erstellen", "Create summary note"))}</button></div>`;
     }
-    const plainN = (() => { try { return localStorage.getItem("dt_gk_notefont") === "plain"; } catch { return false; } })();
-    return `<div class="kn${plainN ? " kn-plain" : ""}"><div class="kn-page">${r.notes.blocks.map(knBlock).join("")}</div></div><div class="kb-actions"><button type="button" class="kc-btn ghost" data-act="nfont">${plainN ? "✍️ " + esc(L("El yazısı", "Handschrift", "Handwriting")) : "Aa " + esc(L("Okunaklı yazı", "Gut lesbar", "Easy to read"))}</button><button type="button" class="kc-btn ghost" data-act="pdf" data-v="notes">📄 PDF</button><button type="button" class="kc-btn ghost" data-act="gennotes">↻ ${esc(L("Özeti yeniden hazırla", "Neu erstellen", "Regenerate"))}</button></div>`;
+    const plainN = true;
+    return `<div class="kn${plainN ? " kn-plain" : ""}"><div class="kn-page">${r.notes.blocks.map(knBlock).join("")}</div></div><div class="kb-actions"><button type="button" class="kc-btn ghost" data-act="pdf" data-v="notes">PDF</button><button type="button" class="kc-btn ghost" data-act="gennotes">↻ ${esc(L("Özeti yeniden hazırla", "Neu erstellen", "Regenerate"))}</button></div>`;
   }
 
   /* ---------- grading ---------- */
@@ -2973,17 +3192,17 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     const recents = readLib().slice(0, 5);
     const lv = Object.keys(PRESETS);
     return `<div class="kc-card">
-      <h1 class="kc-h1">📖 ${esc(L("Konu Çalışması", "Themenstudium", "Topic Study"))}</h1>
-      <p class="kc-sub">${esc(L("Bir konu seç ya da adını yaz. Önce kitap bölümü gibi baştan anlatılır, sonra alıştırmalar gelir.", "Wähle ein Thema oder tippe den Namen. Erst ein Buchkapitel, dann Übungen.", "Pick a topic or type its name. First a book-style chapter, then exercises."))}</p>
+      <h1 class="kc-h1">${esc(L("Konu Çalışması", "Themenstudium", "Topic Study"))}</h1>
+      <p class="kc-sub">${esc(L("Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.", "Wähle ein Thema oder tippe den Namen. Erst ein Buchkapitel, dann Übungen.", "Pick a topic or type its name. First a book-style chapter, then exercises."))}</p>
       <div class="kc-lab">${esc(L("Konu adı", "Thema", "Topic"))}</div>
       <input id="kcTopic" class="kc-topic" type="text" maxlength="120" autocomplete="off" placeholder="${esc(L("ör. Konjunktiv II, Passiv, weil / dass …", "z. B. Konjunktiv II, Passiv …", "e.g. Konjunktiv II, Passive …"))}" value="${esc(K.topic)}">
       <div class="kc-lab">${esc(L("Seviye", "Niveau", "Level"))}</div>
-      <div class="kc-chips">${lv.map((l) => `<button type="button" class="kc-chip kc-lv ${K.level === l ? "on" : ""}" data-act="lvl" data-v="${l}">${l}</button>`).join("")}</div>
+      <div class="kc-chips kc-lvrow">${lv.map((l) => `<button type="button" class="kc-chip kc-lv ${K.level === l ? "on" : ""}" data-act="lvl" data-v="${l}">${l}</button>`).join("")}</div>
       <div class="kc-lab">${esc(L("Anlatım dili", "Sprache der Erklärung", "Explanation language"))}</div>
-      <div class="kc-chips"><button type="button" class="kc-chip ${K.explain === "tr" ? "on" : ""}" data-act="expl" data-v="tr">🇹🇷 Türkçe</button><button type="button" class="kc-chip ${K.explain === "de" ? "on" : ""}" data-act="expl" data-v="de">🇩🇪 Deutsch</button></div>
+      <div class="kc-chips"><button type="button" class="kc-chip ${K.explain === "tr" ? "on" : ""}" data-act="expl" data-v="tr">Türkçe</button><button type="button" class="kc-chip ${K.explain === "de" ? "on" : ""}" data-act="expl" data-v="de">Deutsch</button></div>
       <div class="kc-lab">${esc(L("Önerilen konular", "Vorschläge", "Suggestions"))} · ${esc(K.level)}</div>
-      <div class="kc-chips">${PRESETS[K.level].map((p) => `<button type="button" class="kc-chip ${norm(K.topic) === norm(p) ? "on" : ""}" data-act="preset" data-v="${esc(p)}">${esc(p)}</button>`).join("")}</div>
-      <div class="kc-lab">${esc(L("Özel not (isteğe bağlı)", "Wunsch (optional)", "Note (optional)"))}</div>
+      <div class="kc-chips kc-grid">${PRESETS[K.level].map((p) => `<button type="button" class="kc-chip ${norm(K.topic) === norm(p) ? "on" : ""}" data-act="preset" data-v="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+      <div class="kc-lab">${esc(L("Notun (isteğe bağlı)", "Wunsch (optional)", "Note (optional)"))}</div>
       <textarea id="kcNote" class="kc-note" rows="2" placeholder="${esc(L("ör. daha çok örnek ver, yazılı sınav için…", "z. B. mehr Beispiele …", "e.g. more examples …"))}">${esc(K.note)}</textarea>
       <button type="button" class="kc-btn block" style="margin-top:14px" data-act="gen">✨ ${esc(L("Dersi Hazırla", "Lektion erstellen", "Create lesson"))}</button>
     </div>
@@ -3010,7 +3229,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     const col = (x, cl) => `<div class="kb-cc ${cl}"><div class="kb-ch">${fmt(x.head)}</div><ul>${x.items.map((i) => `<li>${fmt(i)}</li>`).join("")}</ul></div>`;
     return `${c.title ? `<div class="kb-tt">${fmt(c.title)}</div>` : ""}<div class="kb-cmp">${col(c.left, "a")}${col(c.right, "b")}</div>`;
   }
-  function kindIco(k) { return { intro: "👋", idea: "💡", rule: "📐", table: "📊", examples: "🗣️", compare: "🇹🇷", mistakes: "⚠️", trick: "🧠", extra: "➕", summary: "📌" }[k] || "📐"; }
+  function kindIco(k) { return ""; }
   function secHtml(s, i) {
     let h = `<section class="kb-sec" id="kcSec${i}"><div class="kb-h"><span class="kb-n">${i + 1}</span><span class="kb-t">${kindIco(s.kind)} ${esc(s.title)}</span></div>`;
     s.paras.forEach((p) => { h += `<p>${fmt(p)}</p>`; });
@@ -3022,7 +3241,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     if (s.flow) h += flowHtml(s.flow);
     if (s.cmp) h += cmpHtml(s.cmp);
     if (s.bullets.length) h += `<ul class="kb-ul">${s.bullets.map((x) => `<li>${fmt(x)}</li>`).join("")}</ul>`;
-    if (s.tip) h += `<div class="kb-call tip">💡 ${fmt(s.tip)}</div>`;
+    if (s.tip) h += `<div class="kb-call tip">${fmt(s.tip)}</div>`;
     if (s.warn) h += `<div class="kb-call warn">⚠️ ${fmt(s.warn)}</div>`;
     return h + `</section>`;
   }
@@ -3037,7 +3256,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     const r = K.rec;
     if (K.busy.l) return loadHtml("l", L("Ders yazılıyor…", "Lektion wird geschrieben …", "Writing your lesson …"));
     if (!r.lesson) return `${K.err.l ? `<div class="kc-err">${esc(K.err.l)}</div>` : ""}<button type="button" class="kc-btn block" data-act="retryL">↻ ${esc(L("Dersi tekrar hazırla", "Lektion erneut erstellen", "Try lesson again"))}</button>`;
-    return bookLesson() + `<div class="kb-actions"><button type="button" class="kc-btn ghost" data-act="swapL">🔁 ${esc((r.expl || "de") === "de" ? "Türkçe yeniden yaz" : "Auf Deutsch neu schreiben")}</button><button type="button" class="kc-btn" data-act="toex">📝 ${esc(L("Alıştırmalara geç", "Weiter zu den Übungen", "Go to exercises"))}</button><button type="button" class="kc-btn ghost" data-act="pdf" data-v="lesson">📄 PDF</button><button type="button" class="kc-btn ghost" data-act="retryL">↻ ${esc(L("Dersi yeniden hazırla", "Neu erstellen", "Regenerate"))}</button></div>`;
+    return bookLesson() + (r.lesson.pending ? loadHtml("l", L("Devamı hazırlanıyor…", "Der Rest wird geschrieben …", "Writing the rest …")) : r.lesson.partial ? `<div class="kc-card" style="text-align:center"><p class="kc-sub" style="margin:0 0 6px"><b>${esc(L("Dersin bir bölümü yüklenemedi.", "Ein Teil der Lektion konnte nicht geladen werden.", "One part of the lesson could not be loaded."))}</b></p>${r.lesson.why ? `<p class="kc-sub" style="margin:0 0 10px;white-space:pre-line">${esc(r.lesson.why)}</p>` : ""}<button type="button" class="kc-btn" data-act="retryPart">↻ ${esc(L("Eksik bölümü yükle", "Fehlenden Teil laden", "Load missing part"))}</button></div>` : "") + `<div class="kb-actions"><button type="button" class="kc-btn ghost" data-act="swapL">${esc((r.expl || "de") === "de" ? "Türkçe yeniden yaz" : "Auf Deutsch neu schreiben")}</button><button type="button" class="kc-btn" data-act="toex">${esc(L("Alıştırmalara geç", "Weiter zu den Übungen", "Go to exercises"))}</button><button type="button" class="kc-btn ghost" data-act="pdf" data-v="lesson">PDF</button><button type="button" class="kc-btn ghost" data-act="retryL">↻ ${esc(L("Dersi yeniden hazırla", "Neu erstellen", "Regenerate"))}</button></div>`;
   }
 
   /* --- kitap sayfası: alıştırmalar (basılı görünüm) + cevap anahtarı --- */
@@ -3099,7 +3318,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     if (K.busy.e) return loadHtml("e", L("Alıştırmalar hazırlanıyor…", "Übungen werden erstellt …", "Preparing exercises …"));
     if (!r.exercises) return `${K.err.e ? `<div class="kc-err">${esc(K.err.e)}</div>` : ""}<button type="button" class="kc-btn block" data-act="retryE">↻ ${esc(L("Alıştırmaları üret", "Übungen erstellen", "Create exercises"))}</button>`;
     const live = K.exMode === "live";
-    let h = `<div class="kb-modes"><button type="button" class="kc-chip ${live ? "" : "on"}" data-act="exmode" data-v="book">📖 ${esc(L("Kitap görünümü", "Buchansicht", "Book view"))}</button><button type="button" class="kc-chip ${live ? "on" : ""}" data-act="exmode" data-v="live">✏️ ${esc(L("Uygulamada çöz (puanlı)", "In der App lösen", "Solve in app"))}</button>${live ? "" : `<button type="button" class="kc-chip" data-act="pdf" data-v="ex">📄 PDF</button>`}</div>`;
+    let h = `<div class="kb-modes"><button type="button" class="kc-chip ${live ? "" : "on"}" data-act="exmode" data-v="book">${esc(L("Kitap görünümü", "Buchansicht", "Book view"))}</button><button type="button" class="kc-chip ${live ? "on" : ""}" data-act="exmode" data-v="live">${esc(L("Uygulamada çöz (puanlı)", "In der App lösen", "Solve in app"))}</button>${live ? "" : `<button type="button" class="kc-chip" data-act="pdf" data-v="ex">PDF</button>`}</div>`;
     if (!live) h += bookExercises();
     else { h += `<div id="kcScore">${scoreHtml(totals())}</div>`; r.exercises.forEach((ex, i) => { h += exHtml(ex, i); }); }
     h += `<div style="text-align:center;margin-top:10px"><button type="button" class="kc-btn ghost" data-act="newset">${K.confirmNew ? esc(L("Emin misin? Mevcut cevaplar silinir – tekrar dokun", "Sicher? Antworten gehen verloren – nochmal tippen", "Sure? Answers are lost – tap again")) : "🔄 " + esc(L("Yeni alıştırma seti üret", "Neues Übungsset", "New exercise set"))}</button></div>`;
@@ -3149,7 +3368,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
   function viewStudy() {
     const r = K.rec, les = r.lesson;
     return `<div class="kc-top"><div class="kc-toprow"><button type="button" class="kc-back" data-act="back" aria-label="Back">←</button><div class="kc-ttl">${esc(r.title || r.topic)}</div><span class="kc-pill">${esc(r.level)}</span>${(r.lesson || r.exercises) ? `<button type="button" class="kc-save" data-act="save">${r.draft ? "💾 " + esc(L("Kaydet", "Speichern", "Save")) : "✓ " + esc(L("Kayıtlı", "Gespeichert", "Saved"))}</button>` : ""}</div>
-      <div class="kc-tabs"><button type="button" class="kc-tab ${K.tab === "lesson" ? "on" : ""}" data-act="tab" data-v="lesson">📖 ${esc(L("Ders", "Lektion", "Lesson"))}</button><button type="button" class="kc-tab ${K.tab === "ex" ? "on" : ""}" data-act="tab" data-v="ex">📝 ${esc(L("Alıştırmalar", "Übungen", "Exercises"))} <span id="kcChip">${esc(chipText())}</span></button><button type="button" class="kc-tab ${K.tab === "notes" ? "on" : ""}" data-act="tab" data-v="notes">🗒️ ${esc(L("Özet", "Notiz", "Notes"))}</button></div></div>
+      <div class="kc-tabs"><button type="button" class="kc-tab ${K.tab === "lesson" ? "on" : ""}" data-act="tab" data-v="lesson">${esc(L("Ders", "Lektion", "Lesson"))}</button><button type="button" class="kc-tab ${K.tab === "ex" ? "on" : ""}" data-act="tab" data-v="ex">${esc(L("Alıştırmalar", "Übungen", "Exercises"))} <span id="kcChip">${esc(chipText())}</span></button><button type="button" class="kc-tab ${K.tab === "notes" ? "on" : ""}" data-act="tab" data-v="notes">${esc(L("Özet", "Notiz", "Notes"))}</button></div></div>
       ${K.tab === "lesson" ? viewLesson() : K.tab === "ex" ? viewEx() : viewNotes()}`;
   }
   async function exportPdf(kind) {
@@ -3157,7 +3376,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     const clone = host.cloneNode(true); clone.classList.add("kb-print");
     clone.querySelectorAll(".kb-toc,button").forEach((x) => x.remove()); clone.querySelectorAll("details").forEach((d) => { d.open = true; });
     const name = (K.rec.topic || "Konu") + (kind === "ex" ? " - Übungen" : kind === "notes" ? " - Zusammenfassung" : " - Lektion");
-    if (G.pdf) await G.pdf(clone, name); else G.toast("PDF modülü yok", 3000, "err");
+    if (G.pdf) await G.pdf(clone, name); else G.toast("PDF oluşturulamadı", 3000, "err");
   }
     function render() { root.innerHTML = K.screen === "pick" ? viewPick() : viewStudy(); }
   function rerenderEx(id) {
@@ -3192,6 +3411,7 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     else if (act === "swapL") { K.rec.expl = (K.rec.expl || "de") === "de" ? "tr" : "de"; K.explain = K.rec.expl; try { localStorage.setItem("dt_gk_expl_v1", K.explain); } catch {} genLesson(K.rec); }
     else if (act === "save") { if (K.rec) { const wasDraft = !!K.rec.draft; K.rec.draft = false; if (wasDraft) { try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); G.toast(L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); render(); } }
     else if (act === "retryL") genLesson(K.rec);
+    else if (act === "retryPart") genMissing(K.rec);
     else if (act === "retryE") genEx(K.rec, false);
     else if (act === "newset") { if (!K.confirmNew) { K.confirmNew = true; render(); } else genEx(K.rec, true); }
     else if (act === "bank") { const t = K.lastInput; if (t && document.body.contains(t) && !t.disabled) { t.value = v; t.dispatchEvent(new Event("input", { bubbles: true })); } }
@@ -3253,8 +3473,241 @@ Gib NUR JSON zurück: {"title":"KAP: ...","blocks":[{"type":"head","text":"..."}
     cur=t;
     window.scrollTo({top:0});
   };
+  if (window.parent !== window) { var gt=document.getElementById("grTabExam"); if (gt && gt.parentElement) gt.parentElement.style.display="none"; }
   document.getElementById("grTabExam").addEventListener("click",function(){window.__grShowTab("exam")});
   document.getElementById("grTabKonu").addEventListener("click",function(){window.__grShowTab("konu")});
+})();
+</script>
+<script>
+/* dt-icons: renkli emojileri tek stil çizgi simgelere çevirir */
+(function(){
+  var P={
+   cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+   bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+   note:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h8"/>',
+   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+   star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+   spk:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
+   dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="12" cy="12" r="1"/>',
+   timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
+   folder:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
+   pen:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
+   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+   flag:'<path d="M5 21V4M5 5h12l-2 4 2 4H5"/>',
+   stack:'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 6h10M9 3h6"/>',
+   cycle:'<path d="M20 11a8 8 0 0 0-14-4M4 4v4h4M4 13a8 8 0 0 0 14 4M20 20v-4h-4"/>',
+   pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+   play:'<path d="M7 4.5v15l12-7.5z"/>',
+   head:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+   puzzle:'<path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4H4a2 2 0 1 1 0-4h2V6h4z"/>',
+   trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8M10 17h4"/>',
+   brief:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/>',
+   home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+   laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
+   pulse:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M7 12h3l1.5-3 2 5 1.5-2h2"/>',
+   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+   ball:'<circle cx="12" cy="12" r="9"/><path d="m12 8 3.5 2.5-1.3 4h-4.4l-1.3-4zM12 3v5M20 10l-4.5.5M17 19l-2.8-4.5M7 19l2.8-4.5M4 10l4.5.5"/>',
+   cols:'<path d="M3 9 12 4l9 5zM5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18"/>',
+   flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/>',
+   spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+   news:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+   plane:'<path d="M3 13l18-8-6 15-3-6z"/><path d="M12 14l9-9"/>',
+   cap:'<path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/>',
+   flame:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.2 1 2 2 2 0-3-1-5 1-8z"/>',
+   bars:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+   book:'<path d="M4 5.5C6 4.5 9 4.5 12 6c3-1.500 6-1.500 8-.5V19c-2-1-5-1-8 .5-3-1.500-6-1.500-8-.5z"/><path d="M12 6v13.500"/>',
+   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+   search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+   sliders:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+   up:'<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+   moon:'<path d="M20 14.5A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/>',
+   alert:'<path d="M12 4 2.500 20h19z"/><path d="M12 10v4.500M12 17.500v.1"/>'
+  };
+  var M={'📷':'cam','💡':'bulb','📝':'note','⚙':'gear','⭐':'star','🔊':'spk','🎲':'dice','⏱':'timer','📁':'folder','✏':'pen','✍':'pen','🗑':'trash','🚩':'flag','🗂':'stack','♻':'cycle','⏸':'pause','▶':'play','🎧':'head','🧩':'puzzle','🏆':'trophy','💼':'brief','🏠':'home','💻':'laptop','🩺':'pulse','🌍':'globe','⚽':'ball','🏛':'cols','🔬':'flask','🎭':'spark','🔮':'spark','📰':'news','✈':'plane','🎓':'cap','🔥':'flame','📊':'bars','📖':'book','🎯':'target','🔎':'search','🎚':'sliders','📤':'up','😴':'moon','🔁':'cycle','🐢':'timer','⚠':'alert','🎉':''};
+  var RE=/(?:[\u{1F300}-\u{1FAFF}⚙⭐⏱⏸✨⚽✈✏✍♻⚠]️?|▶️)/gu;
+  var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,OPTION:1,TITLE:1,SELECT:1,NOSCRIPT:1};
+  function ico(k){return '<svg class="dti" viewBox="0 0 24 24" aria-hidden="true">'+P[k]+'</svg>';}
+  window.__dtIco=function(k){return P[k]?ico(k):'';};
+  function key(e){var c=e.replace(/️/g,'');return M.hasOwnProperty(c)?M[c]:(c==='✨'?'spark':'');}
+  function fix(t){
+    var s=t.nodeValue;if(!s||!RE.test(s)){RE.lastIndex=0;return;}RE.lastIndex=0;
+    var p=t.parentNode;if(!p||SKIP[p.nodeName]||(p.closest&&p.closest('[contenteditable="true"]')))return;
+    var h=s.replace(/[<&>]/g,function(c){return c==='<'?'&lt;':c==='>'?'&gt;':'&amp;';});
+    h=h.replace(RE,function(e){var k=key(e);return k&&P[k]?ico(k):'';});
+    h=h.replace(/^\s+(?=<svg)/,'');
+    var sp=document.createElement('span');sp.className='dti-w';sp.style.display='contents';sp.innerHTML=h;
+    p.replaceChild(sp,t);
+  }
+  function scan(n){
+    if(n.nodeType===3){fix(n);return;}
+    if(n.nodeType!==1||SKIP[n.nodeName])return;
+    var w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),a=[],x;
+    while((x=w.nextNode()))a.push(x);
+    a.forEach(fix);
+  }
+  var st=document.createElement('style');
+  st.textContent='.dti{width:1.1em;height:1.1em;vertical-align:-.2em;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round;stroke-linejoin:round;margin-right:.35em;flex:none}.dti-w>.dti:last-child{margin-right:0}.dti:only-child{margin-right:0}';
+  document.head.appendChild(st);
+  new MutationObserver(function(ms){
+    ms.forEach(function(m){
+      if(m.type==='characterData')fix(m.target);
+      else m.addedNodes.forEach(scan);
+    });
+  }).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  if(document.body)scan(document.body);else document.addEventListener('DOMContentLoaded',function(){scan(document.body);});
+})();
+/* dt-fit: kısa seçenek düğmelerini eşit genişlikli ızgaraya, uzun öneri etiketlerini 2 sütuna dizer */
+(function(){
+  function ok(el){
+    if(el.dataset.dtfit)return;
+    var k=el.children;if(k.length<2||k.length>12)return;
+    var cs=getComputedStyle(el);if(cs.display!=='flex'&&cs.display!=='block'&&cs.display!=='inline-flex')return;
+    var maxL=0,i;
+    for(i=0;i<k.length;i++){
+      var c=k[i];if(c.tagName!=='BUTTON'||c.offsetParent===null)return;
+      if(c.querySelector('button,input,select,textarea'))return;
+      maxL=Math.max(maxL,(c.textContent||'').trim().length);
+    }
+    var cl=(el.className||'')+'';
+    if(/tab|seg|nav|bar|menu|toggle|dlg-sc|chipgrid|kc-grid|kc-lvrow/i.test(cl))return;
+    if(el.closest('.module-tabs,.hoeren-mode-tabs,.hoeren-nav-wrap,nav,[role="tablist"],header,.dt-nofit'))return;
+    var n=k.length,cols;
+    if(maxL<=14&&n<=6)cols=n;
+    else if(maxL>14&&n>=3&&maxL<=70)cols=2;
+    else return;
+    el.dataset.dtfit=String(cols);
+    el.style.display='grid';el.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';el.style.gap='8px';
+    for(i=0;i<k.length;i++){var s=k[i].style;s.width='auto';s.minWidth='0';s.textAlign='center';s.justifyContent='center';if(cols===2){s.whiteSpace='normal';}}
+    if(cols===2&&n%2===1){/* tek kalan son düğme sola yaslı kalmasın */}
+  }
+  var t;
+  function run(){clearTimeout(t);t=setTimeout(function(){
+    document.querySelectorAll('div,span,section').forEach(function(e){if(e.firstElementChild&&e.firstElementChild.tagName==='BUTTON')ok(e);});
+  },60);}
+  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
+  run();
+})();
+</script>
+<script>
+/* dt-type: uygulama genelinde tek yazı ölçeği (başlık 15 / alt başlık 13.5 / metin 12.5 / düğme 12 / etiket 10.5) */
+(function(){
+  var TITLE='.acc-head>span:first-child,[data-toggle-drawer] span.font-extrabold:first-child,.hex-acc-title,.dlg-h,.kc-h1,[data-gr-acc] span.font-extrabold:first-child,.dt-title';
+  var SUB='#dailyOpts>summary,.dlg-more-sugg>summary';
+  var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,svg:1,SVG:1};
+  function prim(cs){var m=(cs.backgroundColor||'').match(/\d+/g);if(!m||m.length<3)return false;var r=+m[0],g=+m[1],b=+m[2],a=m[3]===undefined?1:+m[3];return a>.5&&b>150&&r<120&&g<120;}
+  function set(e,px,w,ls){var s=e.style;s.setProperty('font-size',px+'px','important');if(w)s.setProperty('font-weight',w,'important');if(ls)s.setProperty('letter-spacing',ls,'important');e.dataset.dtt='1';}
+
+  var BI=[[/^(Metin Oluştur|Sınavı Oluştur|Dersi Hazırla|Diyalog Üret|Yeni Ders|Analiz Et ve Puanla|Analiz Et)$/,'spark'],[/^Rastgele( Konu)?$/,'dice'],[/^(Dosya Yükle)$/,'up'],[/^Örnek Ekle$/,'cam']];
+  function iconize(b){
+    if(b.dataset.dti||!window.__dtIco||b.querySelector('svg'))return;
+    var t=(b.textContent||'').trim();
+    for(var i=0;i<BI.length;i++){if(BI[i][0].test(t)){b.dataset.dti='1';b.insertAdjacentHTML('afterbegin',window.__dtIco(BI[i][1]));var v=b.firstChild;if(v&&v.style){v.style.marginRight='6px';}if(b.tagName==='LABEL'){b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('flex-direction','row','important');}return;}}
+  }
+  function one(e){
+    if(e.tagName==='BUTTON'||e.tagName==='LABEL')iconize(e);
+    if(e.dataset.dtt||SKIP[e.nodeName])return;
+    var has=false,n=e.firstChild;while(n){if(n.nodeType===3&&n.nodeValue.trim()){has=true;break;}n=n.nextSibling;}
+    if(!has)return;
+    if(e.closest('.module-tabs,.hoeren-mode-tabs,[data-nav-tab],[data-main-tab]'))return;
+    var cs=getComputedStyle(e),fs=parseFloat(cs.fontSize);
+    if(e.matches(TITLE)||(/^H[1-3]$/.test(e.nodeName)&&fs<=20&&!e.closest('.passage,[data-passage],.exam-sheet,.hex-sheet'))){set(e,15,800,'-.01em');return;}
+    if(e.matches(SUB)){set(e,13.5,700);return;}
+    if(cs.textTransform==='uppercase'&&fs<=12.5){set(e,10.5,700,'.04em');return;}
+    if(fs>13.6)return;
+    var btn=e.closest('button,.btn,summary,label.chip');
+    if(btn&&btn.tagName!=='SUMMARY'){
+      var t=(btn.textContent||'').trim();if(t.length>60)return;
+      var pr=prim(getComputedStyle(btn))&&t.length>=8;
+      if(e===btn||btn.contains(e)){set(e,pr?13:12,pr?800:700);}
+      if(!btn.dataset.dtb&&parseFloat(getComputedStyle(btn).flexGrow)===0&&btn.parentElement&&!btn.parentElement.dataset.dtfit&&!btn.closest('[data-toggle-drawer],.deck,.gtile,.tile,.menuitem')&&t.length>=6&&t.length<=30&&!btn.querySelector('div,p,small,br,span+span')&&btn.getBoundingClientRect().height<56){
+        btn.dataset.dtb='1';var bs=btn.style;bs.setProperty('border-radius','12px','important');bs.setProperty('min-height',pr?'40px':'36px','important');
+        bs.setProperty('padding-left','16px','important');bs.setProperty('padding-right','16px','important');bs.setProperty('white-space','nowrap','important');
+        bs.setProperty('display','inline-flex','important');bs.setProperty('align-items','center','important');bs.setProperty('justify-content','center','important');bs.setProperty('gap','6px','important');bs.setProperty('line-height','1.2','important');
+      }
+      return;
+    }
+    var w=+cs.fontWeight,txt=(e.textContent||'').trim();
+    if(e.tagName==='LABEL'&&fs<=12.5&&w>=600&&txt.length<=50){set(e,10.5,700,'.04em');return;}
+    if(fs>=10.3&&fs<=13.2&&w<=600&&!(parseFloat(cs.borderTopLeftRadius)>=8&&cs.backgroundColor!=='rgba(0, 0, 0, 0)')){set(e,12.5,w<=500?400:600);return;}
+    if(fs<=12.5&&w>=600){var pill=cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&parseFloat(cs.borderTopLeftRadius)>=8;set(e,pill?11:11.5,700);return;}
+    if(fs>12.5&&fs<=13.2&&w>=700&&txt.length<=30){set(e,12,700);}
+  }
+
+  /* light-theme tutarlılığı: ikincil düğme / seçenek kutusu / seçili kutu */
+  (function(){var st=document.createElement('style');st.id='dt-light';st.textContent=
+  'html:not(.dt-dark) [data-dtk="sec"]{background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important;border-radius:12px!important}'+
+  'html:not(.dt-dark) [data-dtk="chip"]{background:#f8fafc!important;color:#334155!important;border:1px solid #e2e8f0!important;border-radius:10px!important}'+
+  'html:not(.dt-dark) [data-dtk="chipsel"]{background:#4f46e5!important;color:#fff!important;border:1px solid #4f46e5!important;border-radius:10px!important}'+
+  'html:not(.dt-dark) [data-dtk="tilesel"],html:not(.dt-dark) [data-dtk="tilesel"] *{background-color:#4f46e5;color:#fff!important}html:not(.dt-dark) [data-dtk="tilesel"]{border-color:#4f46e5!important}'+
+  'html:not(.dt-dark) [data-dtk="hd"]{color:#0f172a!important}';
+  document.head.appendChild(st);})();
+
+  /* durum renkleri: temaya uyumlu, hafif degrade + ikonlu */
+  (function(){var s=document.createElement('style');s.id='dt-status';
+  var RED='button.bg-red-600,button.bg-red-500,button.bg-red-50,button.bg-red-100,.btn-danger,.btn.danger';
+  var OK='.btn-success,.btn-success:hover,button.bg-emerald-50,button.bg-green-50,button.bg-emerald-100,button.bg-green-100';
+  var SEL='button.bg-emerald-600,button.bg-emerald-500,button.bg-green-600,button.bg-green-500';
+  var ICO=function(d){return "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E"+d+"%3C/svg%3E\")";};
+  var TRASH=ICO("%3Cpath d='M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5'/%3E"),CHECK=ICO("%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E");
+  var pre=function(sel,u){return sel.split(',').map(function(x){return x+'::before'}).join(',')+'{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;background:currentColor;-webkit-mask:'+u+' center/contain no-repeat;mask:'+u+' center/contain no-repeat}';};
+  s.textContent=
+  RED+'{background:linear-gradient(180deg,#fff3f5,#ffe3e8)!important;color:#be123c!important;border:1px solid #fbc9d2!important;box-shadow:0 1px 2px rgba(190,18,60,.10)!important}'+
+  'button.bg-red-50:hover,button.hover\\:bg-red-100:hover,.btn-danger:hover{background:linear-gradient(180deg,#ffe9ed,#ffd6de)!important}'+
+  OK+'{background:linear-gradient(180deg,#eef2ff,#e0e7ff)!important;color:#4338ca!important;border:1px solid #c7d2fe!important;box-shadow:0 1px 2px rgba(79,70,229,.12)!important}'+
+  SEL+'{background:#4f46e5!important;color:#fff!important;border-color:#4f46e5!important}'+
+  '.btn-warn,.btn-warn:hover{background:linear-gradient(180deg,#fff,#f1f5f9)!important;color:#334155!important;border:1px solid #cbd5e1!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important}'+
+  'html.dt-dark '+RED.split(',').join(',html.dt-dark ')+'{background:linear-gradient(180deg,rgba(244,63,94,.18),rgba(244,63,94,.10))!important;color:#fda4af!important;border-color:rgba(244,63,94,.38)!important;box-shadow:none!important}'+
+  'html.dt-dark .btn-success,html.dt-dark .btn-success:hover,html.dt-dark button.bg-emerald-50,html.dt-dark button.bg-green-50{background:linear-gradient(180deg,rgba(99,102,241,.28),rgba(99,102,241,.16))!important;color:#c7c5ff!important;border-color:rgba(129,140,248,.45)!important;box-shadow:none!important}'+
+  'html.dt-dark '+SEL.split(',').join(',html.dt-dark ')+'{background:#5b57e6!important;border-color:#5b57e6!important;color:#fff!important}'+
+  'html.dt-dark .btn-warn,html.dt-dark .btn-warn:hover{background:rgba(255,255,255,.06)!important;color:#cbd5e1!important;border-color:rgba(255,255,255,.2)!important;box-shadow:none!important}'+
+  'html body button[data-dtk2="del"][data-dtk2="del"]{background:linear-gradient(180deg,#fff3f5,#ffe3e8)!important;color:#be123c!important;border:1px solid #fbc9d2!important;box-shadow:0 1px 2px rgba(190,18,60,.10)!important}'+
+  'html.dt-dark body button[data-dtk2="del"][data-dtk2="del"]{background:linear-gradient(180deg,rgba(244,63,94,.18),rgba(244,63,94,.10))!important;color:#fda4af!important;border-color:rgba(244,63,94,.38)!important;box-shadow:none!important}'+
+  pre('[data-dtk2="del"]',TRASH)+':root{--dt-del:#be123c}html.dt-dark{--dt-del:#fda4af}'+'html body button[data-dtk2="del"]::before{background:#be123c!important}html.dt-dark body button[data-dtk2="del"]::before{background:#fda4af!important}'+pre('.btn-success[data-dtk2="ok"]',CHECK);
+  document.head.appendChild(s);})();
+
+  /* durum rozetleri ve kutular: yeşil/sarı/kırmızı yerine indigo / gri / mat gül */
+  (function(){var s=document.createElement('style');s.id='dt-status2';var G='green',E='emerald';
+  function L(c,sh){return sh.map(function(n){return '[class~="'+c+'-'+n+'"]'}).join(',')}
+  var OKbg=L('bg',['green-50','green-100','emerald-50','emerald-100','lime-50']),OKbd=L('border',['green-200','green-300','emerald-200','emerald-300']),OKtx=L('text',['green-600','green-700','green-800','green-900','emerald-600','emerald-700','emerald-800','emerald-900']),OKsol=L('bg',['green-500','green-600','emerald-500','emerald-600']);
+  var AMbg=L('bg',['amber-50','amber-100','yellow-50','yellow-100','orange-50','orange-100']),AMbd=L('border',['amber-200','amber-300','yellow-200','orange-200']),AMtx=L('text',['amber-700','amber-800','amber-900','amber-950','yellow-700','yellow-800','orange-700','orange-800','orange-900','orange-950']);
+  var RDbg=L('bg',['red-50','red-100','rose-50']),RDbd=L('border',['red-200','red-300','rose-200']),RDtx=L('text',['red-500','red-600','red-700','red-800','red-900','rose-600','rose-700']);
+  s.textContent=
+  OKbg+'{background-color:#eef2ff!important}'+OKbd+'{border-color:#c7d2fe!important}'+OKtx+'{color:#4338ca!important}'+OKsol+'{background-color:#4f46e5!important}'+
+  AMbg+'{background-color:#f1f5f9!important}'+AMbd+'{border-color:#cbd5e1!important}'+AMtx+'{color:#475569!important}'+
+  '[class~="bg-red-500"]:not(button),[class~="bg-red-600"]:not(button){background-color:#be123c!important}'+RDbg+'{background-color:#fff1f3!important}'+RDbd+'{border-color:#fecdd3!important}'+RDtx+'{color:#be123c!important}'+
+  'html.dt-dark '+OKbg.split(',').join(',html.dt-dark ')+'{background-color:rgba(139,140,255,.16)!important}'+
+  'html.dt-dark '+OKbd.split(',').join(',html.dt-dark ')+'{border-color:rgba(139,140,255,.4)!important}'+
+  'html.dt-dark '+OKtx.split(',').join(',html.dt-dark ')+'{color:#c7c5ff!important}'+
+  'html.dt-dark '+AMbg.split(',').join(',html.dt-dark ')+'{background-color:rgba(255,255,255,.07)!important}'+
+  'html.dt-dark '+AMbd.split(',').join(',html.dt-dark ')+'{border-color:rgba(255,255,255,.2)!important}'+
+  'html.dt-dark '+AMtx.split(',').join(',html.dt-dark ')+'{color:#cbd5e1!important}'+
+  'html.dt-dark '+RDbg.split(',').join(',html.dt-dark ')+'{background-color:rgba(244,63,94,.12)!important}'+
+  'html.dt-dark '+RDbd.split(',').join(',html.dt-dark ')+'{border-color:rgba(244,63,94,.35)!important}'+
+  'html.dt-dark '+RDtx.split(',').join(',html.dt-dark ')+'{color:#fda4af!important}';
+  document.head.appendChild(s);})();
+  function rgb(s){var m=(s||'').match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0];}
+  function classify(b){
+    if(b.tagName!=='BUTTON')return;
+    if(!b.dataset.dtmain&&b.offsetParent&&/^[✓✔\s]*(Sınavı Oluştur|Dersi Hazırla|Metin Oluştur|Diyalog Üret|Sınav Kâğıdı Oluştur|Cevapları Kontrol Et & Hata Analizi Yap)$/.test((b.textContent||'').trim())){b.dataset.dtmain='1';var pp=b.parentElement,pd=pp?getComputedStyle(pp).display:'';b.style.setProperty('flex','1 1 0','important');b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('justify-content','center','important');b.style.setProperty('gap','6px','important');b.style.setProperty('min-width','0','important');if(pd.indexOf('flex')<0){b.style.setProperty('width','100%','important');}else{pp.style.setProperty('flex-wrap','nowrap','important');pp.style.setProperty('justify-content','stretch','important');}}
+    if(b.classList.contains('btn-sm')&&!b.dataset.dtsm&&b.offsetParent){b.dataset.dtsm='1';var T=(b.textContent||'').trim(),st=b.style;st.setProperty('border-radius','12px','important');st.setProperty('padding-left','16px','important');st.setProperty('padding-right','16px','important');st.setProperty('min-height',(b.classList.contains('btn-primary')&&T.length>=8)?'40px':'36px','important');st.setProperty('display','inline-flex','important');st.setProperty('align-items','center','important');st.setProperty('justify-content','center','important');}
+    if(!b.dataset.dtk2&&b.offsetParent){var tx=(b.textContent||'').trim();if(tx.length>=3&&!b.querySelector('svg')){if(((b.matches('.btn-danger,.btn.danger,button.bg-red-600,button.bg-red-50')&&/(^|\s)(Sil|Kaldır)\b/i.test(tx))||/^(Sil|Anahtarı Sil|Evet, sil|Kalıbı Sil|Dersi Sil|Hepsini Sil)$/i.test(tx))&&!/^[✕×]/.test(tx)){b.dataset.dtk2='del';b.style.setProperty('color','var(--dt-del)','important');}else if(b.matches('.btn-success')&&/Kay[ıi]tl|Eklendi/.test(tx))b.dataset.dtk2='ok';}}
+    if(!b.dataset.dtk&&/Tekrar Üret$|Yeniden Üret$/.test((b.textContent||'').trim())&&b.offsetParent){b.dataset.dtk='sec';}
+    if(b.dataset.dtk)return;
+    var cs=getComputedStyle(b),bg=rgb(cs.backgroundColor),bd=rgb(cs.borderTopColor),c=rgb(cs.color),t=(b.textContent||'').trim();if(!t||!b.offsetParent)return;
+    var a=bg.length>3?bg[3]:1,bw=parseFloat(cs.borderTopWidth)||0,rad=parseFloat(cs.borderTopLeftRadius)||0,par=b.parentElement;
+    var inGrid=par&&(par.dataset.dtfit||/dt-chipgrid|kc-grid|dlg-chips/.test(par.className||''));
+    if(bg[0]===238&&bg[1]===242&&bg[2]===255&&bd[0]===79&&bd[1]===70){b.dataset.dtk='tilesel';return;}
+    if(a===0&&c[0]===0&&c[1]===0&&c[2]===0&&rad===0){b.dataset.dtk='hd';return;}
+    if(inGrid&&rad<100||inGrid&&rad>=100&&t.length<=3){
+      if(a>.5&&bg[2]>200&&bg[0]<120){b.dataset.dtk='chipsel';return;}
+      if(bg[0]>=245&&a>.5&&bw>0){b.dataset.dtk='chip';return;}
+      return;}
+    if(bg[0]>=245&&bg[1]>=245&&bg[2]>=245&&bg[0]-bg[1]<4&&a>.5&&bw>0&&rad<100&&!b.closest('[data-dtfit],.module-tabs,.hoeren-mode-tabs,[data-nav-tab],[data-main-tab]')&&(bd[0]>=190)&&t.length>=4){b.dataset.dtk='sec';}
+  }
+  var t;function run(){clearTimeout(t);t=setTimeout(function(){
+    var all=document.body.querySelectorAll('*');for(var i=0;i<all.length;i++){one(all[i]);classify(all[i]);}},90);}
+  new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){if(ms[i].type==='childList'){run();return;}}}).observe(document.documentElement,{childList:true,subtree:true});
+  run();
 })();
 </script>
 </body>
