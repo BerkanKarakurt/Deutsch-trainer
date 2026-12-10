@@ -2197,20 +2197,6 @@ html.dt-dark #toastBanner,html.dt-dark #toastBox,html.dt-dark #toastBar,html.dt-
 .hex-acc-head{background:linear-gradient(90deg,#f1f2ff,rgba(241,242,255,0) 70%)!important}
 .hex-acc-title::before{content:"";display:inline-block;width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#6366f1,#4338ca);margin-right:10px;vertical-align:-3px}
 html.dt-dark .hex-acc-head{background:linear-gradient(90deg,#23244a,rgba(35,36,74,0) 70%)!important}
-
-/* dt-chip: seçim düğmeleri uygulama genelinde aynı */
-.hex-lvl-btn,.dlg-seg .hoeren-mode-btn{padding:6px 12px!important;border-radius:10px!important;border:1px solid #e2e8f0!important;background:#f8fafc!important;color:#334155!important;font-size:12px!important;font-weight:800!important;box-shadow:none!important}
-.hex-lvl-btn.active,.dlg-seg .hoeren-mode-btn.active{background:#4f46e5!important;border-color:#4f46e5!important;color:#fff!important}
-.dlg-seg{background:none!important;border:0!important;padding:0!important;gap:6px!important;box-shadow:none!important;border-radius:0!important}
-html.dt-dark .hex-lvl-btn,html.dt-dark .dlg-seg .hoeren-mode-btn{background:#0f1117!important;border-color:#2a3042!important;color:#a9a6ff!important}
-html.dt-dark .hex-lvl-btn.active,html.dt-dark .dlg-seg .hoeren-mode-btn.active{background:#4f46e5!important;border-color:#4f46e5!important;color:#fff!important}
-
-/* dt-file: dosya seçme alanı uygulama genelinde aynı */
-input[type=file]{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;font-weight:600;color:#64748b;border:1px dashed #cbd5e1;background:#f8fafc;border-radius:12px;padding:8px}
-input[type=file]::file-selector-button{margin-right:12px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font-family:inherit;font-weight:800;font-size:12px;padding:7px 12px;border-radius:10px;cursor:pointer}
-input[type=file]:active::file-selector-button{background:#e0e7ff}
-html.dt-dark input[type=file]{background:#0f1117;border-color:#2a3042;color:#94a3b8}
-html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.2);border-color:rgba(129,140,248,.35);color:#c7d2fe}
 </style>
 </head>
 <body>
@@ -2254,7 +2240,7 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
   <div id="lessonToolbar"></div>
   <div class="step-header">
     <h1 id="stepTitle" class="step-title">1. Audio hören (2x)</h1>
-    <p id="stepSubtitle" class="step-subtitle">Ses kaydını dikkatlice 2 kez dinle!</p>
+    <p id="stepSubtitle" class="step-subtitle">Ses kaydını dikkatlice 2 kez dinle! (2.0x hıza kadar ayarlanabilir)</p>
   </div>
   <div id="stepBody"></div>
 </main>
@@ -2295,12 +2281,12 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     <form id="newLessonForm">
       <div class="field">
         <label for="newLessonTitle">Ders Adı</label>
-        <input type="text" id="newLessonTitle" placeholder="Ders adı" />
+        <input type="text" id="newLessonTitle" placeholder="Ders adı (boş bırakırsan otomatik verilir)" />
       </div>
       <div class="field" id="aiGenBox">
-        <label>Konu, seviye ve süre</label>
+        <label>Konu, seviye ve süre <span style="font-weight:500;color:var(--muted);">(ya da hazır metnin varsa aşağıdaki kutuya yapıştır, bunu atla)</span></label>
         <div class="rng-card">
-          <input type="text" id="aiGenTopic" placeholder="Konu" style="margin-bottom:8px;" />
+          <input type="text" id="aiGenTopic" placeholder="Konu (boş bırakırsan rastgele bir konu seçilir)" style="margin-bottom:8px;" />
           <div class="rng-row" style="gap:8px;">
             <div class="rng-col">
               <span class="rng-cap">Seviye</span>
@@ -2318,11 +2304,11 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
         </div>
       </div>
       <div class="field" id="fieldMp3">
-        <label for="newLessonAudio">MP3 / Ses Dosyası</label>
+        <label for="newLessonAudio">MP3 / Ses Dosyası (dosya seçince dakika aralığını seçebilirsin)</label>
         <input type="file" id="newLessonAudio" accept="audio/*" />
       </div>
       <div class="field" id="audioRangeBox" style="display:none;">
-        <label>Dakika Aralığı</label>
+        <label>Dakika Aralığı (kullanılacak bölüm)</label>
         <div class="rng-card">
           <div class="rng-bar"><div class="rng-fill" id="audioRangeFill"></div></div>
           <div class="rng-row">
@@ -2353,11 +2339,11 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
         <input type="hidden" id="audioEndMin" value="" />
       </div>
       <div class="field">
-        <label for="newLessonTranscript" id="newLessonTrLabel">Almanca metin</label>
+        <label for="newLessonTranscript" id="newLessonTrLabel">Almanca metin (isteğe bağlı)</label>
         <textarea id="newLessonTranscript" placeholder="Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur."></textarea>
       </div>
       <div id="transcriptHelpBanner" class="test-result-box warn" style="margin-bottom:12px;">
-        Ses yazıya çevrilemedi. Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar <strong>Dersi Oluştur</strong> butonuna bas.
+        Ses yazıya çevrilemedi (yapay zekâ şu an yoğun olabilir). Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar <strong>Dersi Oluştur</strong> butonuna bas.
       </div>
       <div id="createProgressBox" class="progress-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -2859,7 +2845,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
   const STEPS = [
     { num: 1, title: "Audio Hören", short: "Audio", sub: "Metne bakmadan dinle, ana fikri yakala." },
-    { num: 2, title: "Verständnistest", short: "Verständnis", sub: "Metindeki somut detayları ölçen tek soruluk sınav maddeleri" },
+    { num: 2, title: "Verständnistest", short: "Verständnis", sub: "Metindeki somut detayları ölçen tek soruluk sınav maddeleri (En az %60 gerekli)" },
     { num: 3, title: "Diktat", short: "Diktat", sub: "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al." },
     { num: 4, title: "Lesen & Hören Gleichzeitig", short: "Mitlesen", sub: "Transkripti ekrandan takip ederken aynı anda dinle." },
     { num: 5, title: "Originaltext Lesen", short: "Originaltext", sub: "Orijinal transkripti PDF olarak indirip kendi başına analiz et." },
@@ -4375,7 +4361,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
     const m = document.getElementById("newLessonModal");
     if (m) m.setAttribute("data-mode", mode === "mp3" ? "mp3" : "ai");
     const tl = document.getElementById("newLessonTrLabel");
-    if (tl) tl.textContent = mode === "mp3" ? "Almanca metin" : "Almanca metin";
+    if (tl) tl.textContent = mode === "mp3" ? "Almanca metin (isteğe bağlı: yapıştırırsan sesten yazıya çevirme atlanır)" : "Almanca metin: kendi metnini yapıştır ya da yukarıdan üret (ses yapay zekayla oluşturulur)";
     const h = document.getElementById("newLessonHead");
     if (h) h.textContent = mode === "mp3" ? "Dosya Yükle" : "Yeni Ders";
     openModal("newLessonModal");
@@ -4757,7 +4743,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
       <div class="file-chip" style="margin-top:0;margin-bottom:12px;">
         <div>
           <div class="file-chip-name">${escapeHtml(prettyName)}</div>
-          <div class="file-chip-sub">PDF olarak indir</div>
+          <div class="file-chip-sub">PDF olarak indir (ä, ö, ü, ß destekli)</div>
         </div>
         <button type="button" id="downloadPdfBtn" class="btn btn-primary btn-sm">PDF İndir</button>
       </div>
@@ -5187,7 +5173,7 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
           (d.rows || []).map(r => `<tr><td style="${td}font-weight:700;">${e(r.case)}</td><td style="${td}">${e(r.m)}</td><td style="${td}">${e(r.f)}</td><td style="${td}">${e(r.n)}</td><td style="${td}">${e(r.pl)}</td></tr>`).join("") + `</table></div>`;
       });
     } else {
-      h += `<div style="font-size:.85em;color:#64748b;">Bu sözcük çekimlenmez.</div>`;
+      h += `<div style="font-size:.85em;color:#64748b;">Bu sözcük çekimlenmez (değişmez sözcük).</div>`;
     }
     return h;
   }
@@ -5316,7 +5302,7 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
       <div class="dtw-pick" data-dtw-pick ${d.savedTopic ? `data-saved="${e(d.savedTopic)}"` : ""} hidden>
         ${(d.topics || []).map(t => `<button type="button" class="dtw-opt ${t === d.pickTopic ? "cur" : ""}" data-dtw-list="${e(t)}">${e(t)}</button>`).join("")}
         <button type="button" class="dtw-opt dtw-opt-new" data-dtw-newbtn>+ Yeni liste…</button>
-        <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="Yeni liste adı" /><button type="button" class="dtw-savebtn" data-dtw="save">Oluştur ve kaydet</button></div>
+        <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="Yeni liste adı (örn. Landwirtschaft)" /><button type="button" class="dtw-savebtn" data-dtw="save">Oluştur ve kaydet</button></div>
       </div>
       <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
       <div class="dtw-snd">
@@ -5414,7 +5400,7 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
       if (!topic) { if (o.toast) o.toast("Yeni liste için bir ad yaz.", "warn"); if (inp) inp.focus(); return; }
       if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
       markSaved(topic);
-      if (o.toast) o.toast("Kaydedildi ✓ · " + topic + "", "info");
+      if (o.toast) o.toast("Kaydedildi ✓ · " + topic + " (geri almak için ✓ butonuna dokun)", "info");
     };
     root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
     const nb = q("[data-dtw-newbtn]");
@@ -6645,7 +6631,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       return;
     }
     if (d.type === "dt-section") {
-      if (["daily", "exam", "dialog"].includes(d.section) && hexState.mode !== d.section) { try { switchHoerenTopMode(d.section); } catch (err) {} }
+      if (["daily", "exam", "dialog"].includes(d.section)) { try { switchHoerenTopMode(d.section); } catch (err) {} }
       return;
     }
     if (d.type === "open-hoeren-lesson") {
@@ -7828,7 +7814,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       </div>
 
       <div>
-        <label class="hex-label" for="hexExtraCriteriaInput">Ek istek</label>
+        <label class="hex-label" for="hexExtraCriteriaInput">Ek istek (isteğe bağlı)</label>
         <textarea id="hexExtraCriteriaInput" rows="3" class="hex-textarea hex-textarea-resizable"
                   placeholder="Örn. yalnızca doğru/yanlış soruları">${escapeHtml(hexState.extraCriteria)}</textarea>
       </div>
@@ -8474,7 +8460,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       <h2 class="dlg-h">Diyalog</h2>
       <p class="dlg-sub">Günlük hayattan diyaloglar dinle. Konu yaz ya da boş bırak.</p>
       <label class="dlg-lab">Konu</label>
-      <div class="dlg-row"><input id="dlgTopic" class="hex-input" style="flex:1;min-width:0" placeholder="Örn: kuaförde randevu" value="${dlgEsc(dlgS.topic)}" /></div>
+      <div class="dlg-row"><input id="dlgTopic" class="hex-input" style="flex:1;min-width:0" placeholder="Örn: kuaförde randevu (boşsa biz seçeriz)" value="${dlgEsc(dlgS.topic)}" /></div>
       <details class="dlg-more-sugg"><summary>Konu Önerileri</summary>      <div class="dlg-chips">${(dlgS.sugg || (dlgShuffleSugg(), dlgS.sugg)).map(s => `<button type="button" class="dlg-sc" data-dlg-sc="${dlgEsc(s)}">${dlgEsc(s)}</button>`).join("")}<button type="button" class="dlg-sc" id="dlgMore">Başka Öneriler</button></div></details>
       <div class="dlg-grid">
         <div><label class="dlg-lab">Kişi sayısı</label>${seg("people", dlgS.people, [["auto", "Otomatik"], [2, "2"], [3, "3"], [4, "4"]])}</div>
@@ -8901,7 +8887,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Analiz Et": "Analysieren",
       "Konu Kapsamı": "Themenbereich",
       "Ders notu veya konu metni ekle": "Notiz oder Thementext hinzufügen",
-      "Ek istek": "Zusatzwunsch",
+      "Ek istek (isteğe bağlı)": "Zusatzwunsch (optional)",
       "Sınavı Oluştur": "Prüfung erstellen",
       "Standart B2.1 modeli": "Standard-B2.1-Modell",
       "Metin Seviyesi": "Textniveau",
@@ -8947,7 +8933,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Örnekteki gibi": "Wie im Beispiel",
       "Örnek ve Ayarlar": "Beispiel und Einstellungen",
       "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Wähle ein Thema oder tippe es ein. Erst Erklärung, dann Übungen.",
-      "Notun": "Deine Notiz",
+      "Notun (isteğe bağlı)": "Deine Notiz (optional)",
       // Top bars, common modals & actions
       "Kaydet": "Speichern",
       "Kaydedildi ✓": "Gespeichert ✓",
@@ -9083,7 +9069,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Artı–eksi ve sonuç": "Pro- & Contra-Abwägung & Fazit",
       "Değerlendirme Kriterleri": "Bewertungskriterien",
       "Özel Kriter Aktif": "Eigene Kriterien aktiv",
-      "İstersen kendi kriterini ekle": "Eigene Kriterien eingeben oder per Foto hinzufügen",
+      "İstersen kendi kriterini ekle (açmak için dokun)": "Eigene Kriterien eingeben oder per Foto hinzufügen (zum Öffnen tippen)",
       "Buraya kendi kriterini ekleyebilirsin.": "Hier können Sie eigene Bewertungskriterien hinzufügen.",
       "Aşağıdan kriter sayfalarının fotoğrafını ekle ya da kutuya yaz. Boş bırakırsan resmi telc ölçeği kullanılır.": "Laden Sie Kriterienseiten per Foto (OCR) hoch oder geben Sie sie unten ein. Ohne Eingabe gilt die offizielle telc-Skala.",
       "Kriter Sayfası Ekle": "Kriterienseite hinzufügen",
@@ -9102,7 +9088,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Kırmızı düzeltme": "Rote Korrektur",
       "Üstü çizili": "Durchgestrichen",
       "2. Sınıflandırılmış Dilbilgisi Hata Haritası (Bu Metin)": "2. Klassifizierte Grammatik-Fehlerkarte (Dieser Text)",
-      "3. Detaylı Öğretmen Hata Açıklamaları": "3. Detaillierte Lehrer-Fehlererklärungen",
+      "3. Detaylı Öğretmen Hata Açıklamaları (Neden Hatalı & Doğrusu)": "3. Detaillierte Lehrer-Fehlererklärungen (Warum falsch & Korrektur)",
       "4. Puan Tablosu & Kırılan Puan Gerekçeleri": "4. Punktetabelle & Begründung der Punktabzüge",
       "6. Doğallık Önerileri & Öğretmen Tavsiyesi": "6. Natürlichkeitsvorschläge & Lehrerempfehlung",
       "Öğretmen Değerlendirmesi:": "Lehrerbewertung:",
@@ -9153,7 +9139,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "MP3 / Ses Dosyası Seç": "MP3 / Audiodatei auswählen",
       "Yüklenen MP3 otomatik yazıya dökülür ve buna göre A4 sınav kâğıdı üretilir.": "Hochgeladene MP3-Dateien werden automatisch transkribiert und als A4-Prüfungsblatt erstellt.",
       "Soru Sayısı": "Fragenanzahl",
-      "Ek istek": "Zusätzliche Kriterien (Optional)",
+      "Ek istek (isteğe bağlı)": "Zusätzliche Kriterien (Optional)",
       "Standart B2 modeli": "Standard B2 Hörverstehen Modell",
       "1. Okuma": "1. Hördurchgang",
       "2. Okuma": "2. Hördurchgang",
@@ -9174,7 +9160,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Yerleşik Almanca Ses Okuyucu": "Integrierte deutsche Sprachausgabe",
       "Almanca sesli okuma": "Integrierter deutscher TTS-Vorleser",
       "Metne bakmadan dinle, ana fikri yakala.": "Hören Sie die Audiodatei ohne Text und erfassen Sie den Hauptinhalt.",
-      "Metindeki somut detayları ölçen tek soruluk sınav maddeleri": "Prüfungsfragen zu konkreten Textdetails",
+      "Metindeki somut detayları ölçen tek soruluk sınav maddeleri (En az %60 gerekli)": "Prüfungsfragen zu konkreten Textdetails (mindestens 60 % erforderlich)",
       "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Hören Sie die ausgewählten Sätze und notieren Sie sie auf Papier.",
       "Transkripti ekrandan takip ederken aynı anda dinle.": "Lesen Sie das Transkript mit, während Sie gleichzeitig zuhören.",
       "Orijinal transkripti PDF olarak indirip kendi başına analiz et.": "Laden Sie das Originaltranskript als PDF herunter und analysieren Sie es selbstständig.",
@@ -9199,7 +9185,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "< Önceki": "< Zurück",
       "Sonraki >": "Weiter >",
       "PDF İndir": "PDF herunterladen",
-      "PDF olarak indir": "Als PDF herunterladen",
+      "PDF olarak indir (ä, ö, ü, ß destekli)": "Als PDF herunterladen (ä, ö, ü, ß unterstützt)",
       "LAUTSPRACHE (GÜNLÜK KONUŞMA TELAFFUZU):": "LAUTSPRACHE (ALLTAGSAUSSPRACHE):",
       "Virgülden Parçalar + Tam Cümle": "Komma-Abschnitte + Ganzer Satz",
       "Tam Cümle 2x": "Ganzer Satz 2x",
@@ -9284,7 +9270,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Analiz Et": "Analyze",
       "Konu Kapsamı": "Topic scope",
       "Ders notu veya konu metni ekle": "Add a note or topic text",
-      "Ek istek": "Extra request",
+      "Ek istek (isteğe bağlı)": "Extra request (optional)",
       "Sınavı Oluştur": "Create exam",
       "Standart B2.1 modeli": "Standard B2.1 model",
       "Metin Seviyesi": "Text level",
@@ -9330,7 +9316,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Örnekteki gibi": "Same as example",
       "Örnek ve Ayarlar": "Example and settings",
       "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Pick or type a topic. Explanation first, then exercises.",
-      "Notun": "Your note",
+      "Notun (isteğe bağlı)": "Your note (optional)",
       // Top bars, common modals & actions
       "Kaydet": "Save",
       "Kaydedildi ✓": "Saved ✓",
@@ -9466,7 +9452,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Artı–eksi ve sonuç": "Pro & Contra weighing & conclusion",
       "Değerlendirme Kriterleri": "Evaluation Criteria",
       "Özel Kriter Aktif": "Custom Rubric Active",
-      "İstersen kendi kriterini ekle": "Enter custom criteria or add via photo",
+      "İstersen kendi kriterini ekle (açmak için dokun)": "Enter custom criteria or add via photo (tap to open)",
       "Buraya kendi kriterini ekleyebilirsin.": "You can add your own grading criteria here.",
       "Aşağıdan kriter sayfalarının fotoğrafını ekle ya da kutuya yaz. Boş bırakırsan resmi telc ölçeği kullanılır.": "Upload criteria pages via photo (OCR) below or type them in. Leave empty to use the official telc rubric.",
       "Kriter Sayfası Ekle": "Add Criteria Page",
@@ -9485,7 +9471,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Kırmızı düzeltme": "Red correction",
       "Üstü çizili": "Strikethrough",
       "2. Sınıflandırılmış Dilbilgisi Hata Haritası (Bu Metin)": "2. Classified Grammar Error Map (This Essay)",
-      "3. Detaylı Öğretmen Hata Açıklamaları": "3. Detailed Teacher Error Explanations",
+      "3. Detaylı Öğretmen Hata Açıklamaları (Neden Hatalı & Doğrusu)": "3. Detailed Teacher Error Explanations (Why Wrong & Correction)",
       "4. Puan Tablosu & Kırılan Puan Gerekçeleri": "4. Score Table & Deduction Reasons",
       "6. Doğallık Önerileri & Öğretmen Tavsiyesi": "6. Naturalness Suggestions & Teacher Advice",
       "Öğretmen Değerlendirmesi:": "Teacher Evaluation:",
@@ -9536,7 +9522,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "MP3 / Ses Dosyası Seç": "Choose MP3 / Audio File",
       "Yüklenen MP3 otomatik yazıya dökülür ve buna göre A4 sınav kâğıdı üretilir.": "Uploaded MP3 files are automatically transcribed and turned into an A4 exam paper.",
       "Soru Sayısı": "Number of Questions",
-      "Ek istek": "Extra Criteria (Optional)",
+      "Ek istek (isteğe bağlı)": "Extra Criteria (Optional)",
       "Standart B2 modeli": "Standard B2 Hörverstehen Model",
       "1. Okuma": "1st Listening",
       "2. Okuma": "2nd Listening",
@@ -9557,7 +9543,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Yerleşik Almanca Ses Okuyucu": "Built-in German Speech Reader",
       "Almanca sesli okuma": "Built-in German TTS Reader",
       "Metne bakmadan dinle, ana fikri yakala.": "Listen to the audio without reading the text and try to grasp the main idea.",
-      "Metindeki somut detayları ölçen tek soruluk sınav maddeleri": "Single-question comprehension items testing concrete text details",
+      "Metindeki somut detayları ölçen tek soruluk sınav maddeleri (En az %60 gerekli)": "Single-question comprehension items testing concrete text details (at least 60% required)",
       "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Listen to the selected sentences and write them down on paper.",
       "Transkripti ekrandan takip ederken aynı anda dinle.": "Follow the transcript on screen while listening simultaneously.",
       "Orijinal transkripti PDF olarak indirip kendi başına analiz et.": "Download the original transcript as a PDF and analyze it on your own.",
@@ -9582,7 +9568,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "< Önceki": "< Previous",
       "Sonraki >": "Next >",
       "PDF İndir": "Download PDF",
-      "PDF olarak indir": "Download as PDF",
+      "PDF olarak indir (ä, ö, ü, ß destekli)": "Download as PDF (supports ä, ö, ü, ß)",
       "LAUTSPRACHE (GÜNLÜK KONUŞMA TELAFFUZU):": "LAUTSPRACHE (EVERYDAY SPOKEN PRONUNCIATION):",
       "Virgülden Parçalar + Tam Cümle": "Comma Segments + Full Sentence",
       "Tam Cümle 2x": "Full Sentence 2x",
@@ -9645,7 +9631,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     if (lang === "tr") return core;
     let m;
     if ((m = core.match(/^Kütüphane \((\d+)\)$/))) return lang === "de" ? `Bibliothek (${m[1]})` : `Library (${m[1]})`;
-    if (core === "Örn: kuaförde randevu") return lang === "de" ? "z. B. Friseurtermin" : "e.g. hairdresser appointment";
+    if (core === "Örn: kuaförde randevu (boşsa biz seçeriz)") return lang === "de" ? "z. B. Friseurtermin (leer lassen = wir wählen)" : "e.g. hairdresser appointment (leave empty and we pick)";
     if (core === "Henüz kayıtlı diyalog yok.") return lang === "de" ? "Noch keine gespeicherten Dialoge." : "No saved dialogs yet.";
     if ((m = core.match(/^(\d+)\s*Soru$/))) {
       return lang === "de" ? `${m[1]} Fragen` : `${m[1]} Questions`;
@@ -9722,11 +9708,10 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   "Bitiş": "End",
   "İlk 4 dk": "First 4 min",
   "Tüm ses": "Whole audio",
-  "MP3 / Ses Dosyası": "MP3 / Audio file",
-  "Dakika Aralığı": "Minute range",
-  "Almanca metin": "German transcript",
-  "Almanca metin": "German transcript",
-  "Ses yazıya çevrilemedi. Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar Dersi Oluştur butonuna bas.": "Automatic transcription failed. Please paste the German transcript above and press Create Lesson again.",
+  "MP3 / Ses Dosyası (dosya seçince dakika aralığını seçebilirsin)": "MP3 / Audio file (choose a minute range after picking the file)",
+  "Dakika Aralığı (kullanılacak bölüm)": "Minute range (part to use)",
+  "Almanca metin (isteğe bağlı: yapıştırırsan sesten yazıya çevirme atlanır)": "German transcript (if pasted, no transcription tokens are spent; Lite fallback chain is used for steps 2/3/6)",
+  "Ses yazıya çevrilemedi (yapay zekâ şu an yoğun olabilir). Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar Dersi Oluştur butonuna bas.": "Automatic transcription could not be completed (quota or API status). Please paste the German transcript above and press Create Lesson again.",
   "MP3 yüklendiğinde dosya adı otomatik gelir": "File name is filled in automatically after upload",
   "Orijinal Almanca metni buraya yapıştır...": "Paste the original German text here...",
   "Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur.": "Paste the German text here. If you have no audio file, AI will read it aloud.",
@@ -9737,11 +9722,10 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   "Bitiş": "Ende",
   "İlk 4 dk": "Erste 4 Min.",
   "Tüm ses": "Gesamte Audiodatei",
-  "MP3 / Ses Dosyası": "MP3 / Audiodatei",
-  "Dakika Aralığı": "Minutenbereich",
-  "Almanca metin": "Deutsches Transkript",
-  "Almanca metin": "Deutsches Transkript",
-  "Ses yazıya çevrilemedi. Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar Dersi Oluştur butonuna bas.": "Die automatische Transkription ist fehlgeschlagen. Bitte das deutsche Transkript oben einfügen und erneut auf Lektion erstellen drücken.",
+  "MP3 / Ses Dosyası (dosya seçince dakika aralığını seçebilirsin)": "MP3 / Audiodatei (nach der Auswahl Minutenbereich wählen)",
+  "Dakika Aralığı (kullanılacak bölüm)": "Minutenbereich (zu verwendender Teil)",
+  "Almanca metin (isteğe bağlı: yapıştırırsan sesten yazıya çevirme atlanır)": "Deutsches Transkript (bei Einfügen werden keine Transkriptions-Tokens verbraucht; Lite-Kette für Schritte 2/3/6)",
+  "Ses yazıya çevrilemedi (yapay zekâ şu an yoğun olabilir). Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar Dersi Oluştur butonuna bas.": "Die automatische Transkription ist fehlgeschlagen (Kontingent oder API-Status). Bitte das deutsche Transkript oben einfügen und erneut auf Lektion erstellen drücken.",
   "MP3 yüklendiğinde dosya adı otomatik gelir": "Dateiname wird nach dem Upload automatisch eingetragen",
   "Orijinal Almanca metni buraya yapıştır...": "Originaltext auf Deutsch hier einfügen...",
   "Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur.": "Deutschen Text hier einfügen. Ohne Audiodatei liest die KI ihn vor.",
@@ -9882,7 +9866,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
    cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
    bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
    note:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h8"/>',
-   gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
    star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
    spk:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
    dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="12" cy="12" r="1"/>',
@@ -9981,9 +9965,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   function run(){clearTimeout(t);t=setTimeout(function(){
     document.querySelectorAll('div,span,section').forEach(function(e){if(e.firstElementChild&&e.firstElementChild.tagName==='BUTTON')ok(e);});
   },60);}
-  function sync(n){if(n.nodeType!==1)return;try{if(n.firstElementChild&&n.firstElementChild.tagName==='BUTTON')ok(n);var a=n.querySelectorAll('div,span,section');for(var i=0;i<a.length;i++){if(a[i].firstElementChild&&a[i].firstElementChild.tagName==='BUTTON')ok(a[i]);}}catch(e){}}
-  new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var ad=ms[i].addedNodes;for(var j=0;j<ad.length;j++)sync(ad[j]);}run();}).observe(document.documentElement,{childList:true,subtree:true});
-  new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.target&&m.target.nodeType===1&&/hidden|display|active|show|open/i.test(String(m.oldValue||'')+m.attributeName))sync(m.target);}}).observe(document.documentElement,{attributes:true,attributeOldValue:true,attributeFilter:['class','style','hidden'],subtree:true});
+  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
   run();
 })();
 </script>
@@ -10006,7 +9988,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     for(var i=0;i<BI.length;i++){if(BI[i][0].test(t)){b.dataset.dti='1';b.insertAdjacentHTML('afterbegin',window.__dtIco(BI[i][1]));var v=b.firstChild;if(v&&v.style){v.style.marginRight='6px';}if(b.tagName==='LABEL'){b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('flex-direction','row','important');}return;}}
   }
   function one(e){
-    if(e.closest&&e.closest('#dt-dd'))return;
     if(e.tagName==='BUTTON'||e.tagName==='LABEL')iconize(e);
     if(e.dataset.dtt||SKIP[e.nodeName])return;
     var has=false,n=e.firstChild;while(n){if(n.nodeType===3&&n.nodeValue.trim()){has=true;break;}n=n.nextSibling;}
@@ -10090,7 +10071,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   document.head.appendChild(s);})();
   function rgb(s){var m=(s||'').match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0];}
   function classify(b){
-    if(b.tagName!=='BUTTON'||b.closest('#dt-dd'))return;
+    if(b.tagName!=='BUTTON')return;
     if(!b.dataset.dtmain&&b.offsetParent&&/^[✓✔\s]*(Sınavı Oluştur|Dersi Hazırla|Metin Oluştur|Diyalog Üret|Sınav Kâğıdı Oluştur|Cevapları Kontrol Et & Hata Analizi Yap)$/.test((b.textContent||'').trim())){b.dataset.dtmain='1';var pp=b.parentElement,pd=pp?getComputedStyle(pp).display:'';b.style.setProperty('flex','1 1 0','important');b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('justify-content','center','important');b.style.setProperty('gap','6px','important');b.style.setProperty('min-width','0','important');if(pd.indexOf('flex')<0){b.style.setProperty('width','100%','important');}else{pp.style.setProperty('flex-wrap','nowrap','important');pp.style.setProperty('justify-content','stretch','important');}}
     if(b.classList.contains('btn-sm')&&!b.dataset.dtsm&&b.offsetParent){b.dataset.dtsm='1';var T=(b.textContent||'').trim(),st=b.style;st.setProperty('border-radius','12px','important');st.setProperty('padding-left','16px','important');st.setProperty('padding-right','16px','important');st.setProperty('min-height',(b.classList.contains('btn-primary')&&T.length>=8)?'40px':'36px','important');st.setProperty('display','inline-flex','important');st.setProperty('align-items','center','important');st.setProperty('justify-content','center','important');}
     if(!b.dataset.dtk2&&b.offsetParent){var tx=(b.textContent||'').trim();if(tx.length>=3&&!b.querySelector('svg')){if(((b.matches('.btn-danger,.btn.danger,button.bg-red-600,button.bg-red-50')&&/(^|\s)(Sil|Kaldır)\b/i.test(tx))||/^(Sil|Anahtarı Sil|Evet, sil|Kalıbı Sil|Dersi Sil|Hepsini Sil)$/i.test(tx))&&!/^[✕×]/.test(tx)){b.dataset.dtk2='del';b.style.setProperty('color','var(--dt-del)','important');}else if(b.matches('.btn-success')&&/Kay[ıi]tl|Eklendi/.test(tx))b.dataset.dtk2='ok';}}
@@ -10115,21 +10096,15 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     try{var all=document.body.querySelectorAll('*');for(var i=0;i<all.length;i++){one(all[i]);classify(all[i]);}}finally{requestAnimationFrame(unveil);}},50);setTimeout(unveil,500);}
   new MutationObserver(function(ms){var any=false;for(var i=0;i<ms.length;i++){if(ms[i].type!=='childList')continue;any=true;var ad=ms[i].addedNodes;for(var j=0;j<ad.length;j++){if(ad[j].nodeType===1){pass(ad[j]);}}}if(any)run();}).observe(document.documentElement,{childList:true,subtree:true});
   if(document.body){var all=document.body.querySelectorAll('*');for(var i=0;i<all.length;i++){one(all[i]);classify(all[i]);}}
-  var lastM=Date.now(),readyDone=false,t0=Date.now(),needSec=/^#s=/.test(location.hash),secGot=false;
-  window.addEventListener('message',function(e){var d=e&&e.data;if(d&&(d.type==='dt-section'||d.type==='kelime-view')){secGot=true;lastM=Date.now();}});
+  var lastM=Date.now(),readyDone=false;
   function ready(){if(readyDone)return;readyDone=true;document.documentElement.classList.add('dt-ready');}
   new MutationObserver(function(){lastM=Date.now();}).observe(document.documentElement,{childList:true,subtree:true,attributes:false});
-  var iv=setInterval(function(){if(document.readyState==='complete'&&(!needSec||secGot||Date.now()-t0>1400)&&Date.now()-lastM>60){clearInterval(iv);try{var all=document.body.querySelectorAll('*');for(var i=0;i<all.length;i++){one(all[i]);classify(all[i]);}}catch(e){}requestAnimationFrame(function(){ready();unveil();});}},50);
+  var iv=setInterval(function(){if(document.readyState==='complete'&&Date.now()-lastM>60){clearInterval(iv);try{var all=document.body.querySelectorAll('*');for(var i=0;i<all.length;i++){one(all[i]);classify(all[i]);}}catch(e){}requestAnimationFrame(function(){ready();unveil();});}},50);
   setTimeout(function(){ready();unveil();},2200);
   (function(){try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     var armT=0,last=0;
     function isNav(b){if(!b)return false;var c=String(b.className||'');if(/mode-btn/.test(c)&&b.getBoundingClientRect().top+window.scrollY>170)return false;if(/nav-pill|nav-tab|mode-btn|hoeren-nav|dtnav/.test(c)||b.getAttribute('role')==='tab')return true;
-      if(/gtile|home-card|dtcard/.test(c)||/^gBack/.test(b.id||''))return true;
-      var tx=(b.textContent||'').trim(),al=b.getAttribute('aria-label')||'';
-      if(/^[←‹‹]/.test(tx)||/geri|back|zur(ü|u)ck/i.test(al))return true;
-      var rc=b.getBoundingClientRect();if(b.tagName==='BUTTON'&&rc.height>=56&&rc.width>=140&&tx.length>3)return true;
       return false;}
-    window.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.type==='kelime-view'){armT=Date.now();setTimeout(function(){if(document.documentElement.className.indexOf('dt-ready')<0||Date.now()-last<250)return;var a=document.getElementById('app');if(a&&a.getBoundingClientRect().height>70){last=Date.now();try{a.animate([{opacity:0},{opacity:1}],{duration:170,easing:'ease-out'});}catch(x){}}},30);}},true);
     document.addEventListener('click',function(e){var t=e.target;var b=t&&t.closest?t.closest('button'):null;if(b&&isNav(b))armT=Date.now();},true);
     new MutationObserver(function(ms){
       if(Date.now()-armT>450||Date.now()-last<250||document.documentElement.className.indexOf('dt-ready')<0)return;
@@ -10143,7 +10118,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       var best=null,bh=0,bn=0;
       for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type!=='childList'||m.addedNodes.length<1)continue;var el=m.target;if(!el||el.nodeType!==1)continue;
         var n=0;for(var j=0;j<m.addedNodes.length;j++){if(m.addedNodes[j].nodeType===1)n++;}
-        if(n<1)continue;var rr=el.getBoundingClientRect();if(rr.width<window.innerWidth*0.6||rr.height<70)continue;
+        if(n<2)continue;var rr=el.getBoundingClientRect();if(rr.width<window.innerWidth*0.6||rr.height<70)continue;
         if(rr.height>bh){bh=rr.height;best=el;bn=n;}}
       if(!best)return;
       var c=best;while(c&&c!==document.body){var cs=getComputedStyle(c);if(cs.position==='fixed'||c.getAttribute('role')==='dialog')return;c=c.parentElement;}
@@ -10151,64 +10126,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     }).observe(document.body||document.documentElement,{childList:true,subtree:true});
   }catch(e){}})();
   run();
-})();
-</script>
-<script id="dt-select">
-/* dt-select: yerel (Android) açılır liste yerine uygulama temasında, dışarı dokununca kapanan özel liste */
-(function(){
-  if(window.__dtSel)return;window.__dtSel=1;
-  var st=document.createElement('style');
-  st.textContent='#dt-dd{position:fixed;z-index:2147483000;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 18px 44px -14px rgba(15,23,42,.30),0 2px 8px rgba(15,23,42,.06);padding:6px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;font-family:inherit}'
-  +'#dt-dd .o{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:#1e293b;font-family:inherit;font-size:13.5px;line-height:1.3;font-weight:600;padding:10px 12px;border-radius:11px;cursor:pointer;min-height:42px;-webkit-tap-highlight-color:transparent;outline:none}'
-  +'#dt-dd .o:active,#dt-dd .o:focus-visible{background:#eef2ff}#dt-dd .o.sel{background:#eef2ff;color:#4338ca;font-weight:800}#dt-dd .o[disabled]{opacity:.4;cursor:default}'
-  +'#dt-dd .o .t{flex:1;min-width:0}#dt-dd .o .ck{flex:none;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}'
-  +'#dt-dd .g{padding:8px 12px 4px;font-size:10.5px;line-height:1.2;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b}'
-  +'html.dt-dark #dt-dd{background:#1c2030;border-color:#2c3348;box-shadow:0 18px 44px -14px rgba(0,0,0,.6)}html.dt-dark #dt-dd .o{color:#e2e8f0}html.dt-dark #dt-dd .o:active,html.dt-dark #dt-dd .o:focus-visible{background:rgba(99,102,241,.2)}html.dt-dark #dt-dd .o.sel{background:rgba(99,102,241,.22);color:#c7d2fe}html.dt-dark #dt-dd .g{color:#94a3b8}';
-  (document.head||document.documentElement).appendChild(st);
-  var dd=null,cur=null;
-  function ok(t){return t&&t.tagName==='SELECT'&&!t.multiple&&!(t.size>1)&&!t.disabled&&!t.hasAttribute('data-native');}
-  function close(){if(dd){try{dd.remove();}catch(e){}dd=null;}if(cur){try{cur.removeAttribute('aria-expanded');}catch(e){}}cur=null;}
-  function choose(sel,opt){try{sel.selectedIndex=opt.index;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}close();}
-  function item(sel,opt){
-    var b=document.createElement('button');b.type='button';b.className='o'+(opt.selected?' sel':'');b.setAttribute('role','option');
-    var s=document.createElement('span');s.className='t';s.textContent=opt.textContent;b.appendChild(s);
-    if(opt.selected){b.insertAdjacentHTML('beforeend','<svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');}
-    if(opt.disabled)b.disabled=true;else b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();choose(sel,opt);});
-    return b;
-  }
-  function open(sel){
-    close();cur=sel;
-    dd=document.createElement('div');dd.id='dt-dd';dd.className='dt-nofit';dd.setAttribute('role','listbox');
-    var k=sel.children,i,j;
-    for(i=0;i<k.length;i++){
-      if(k[i].tagName==='OPTGROUP'){var g=document.createElement('div');g.className='g';g.textContent=k[i].label||'';dd.appendChild(g);for(j=0;j<k[i].children.length;j++){if(k[i].children[j].tagName==='OPTION')dd.appendChild(item(sel,k[i].children[j]));}}
-      else if(k[i].tagName==='OPTION')dd.appendChild(item(sel,k[i]));
-    }
-    document.body.appendChild(dd);
-    var r=sel.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
-    var w=Math.min(Math.max(r.width,170),vw-16),left=Math.min(Math.max(8,r.left),vw-w-8);
-    dd.style.width=w+'px';dd.style.left=left+'px';
-    var h=dd.scrollHeight+2,below=vh-r.bottom-12,above=r.top-12,top,mh;
-    if(below>=Math.min(h,240)||below>=above){top=r.bottom+6;mh=Math.min(h,below-6,420);}else{mh=Math.min(h,above-6,420);top=r.top-6-mh;}
-    mh=Math.max(mh,96);dd.style.top=Math.max(8,top)+'px';dd.style.maxHeight=mh+'px';
-    var s=dd.querySelector('.sel');if(s){dd.scrollTop=Math.max(0,s.offsetTop-dd.clientHeight/2+s.offsetHeight/2);}
-    try{if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))dd.animate([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:130,easing:'ease-out'});}catch(e){}
-    sel.setAttribute('aria-expanded','true');
-  }
-  document.addEventListener('mousedown',function(e){if(ok(e.target))e.preventDefault();},true);
-  document.addEventListener('click',function(e){var t=e.target;if(!ok(t))return;e.preventDefault();if(dd&&cur===t)close();else open(t);},true);
-  document.addEventListener('pointerdown',function(e){if(dd&&!dd.contains(e.target)&&e.target!==cur)close();},true);
-  document.addEventListener('keydown',function(e){
-    var t=e.target;
-    if(dd){
-      if(e.key==='Escape'){e.preventDefault();var c=cur;close();try{c.focus();}catch(x){}return;}
-      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var L=[].slice.call(dd.querySelectorAll('.o:not([disabled])')),i=L.indexOf(document.activeElement);i=e.key==='ArrowDown'?Math.min(L.length-1,i+1):Math.max(0,i<0?L.length-1:i-1);if(L[i])L[i].focus({preventScroll:false});return;}
-      if(e.key==='Tab'){close();return;}
-    }else if(ok(t)&&(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();open(t);var f=dd&&(dd.querySelector('.sel')||dd.querySelector('.o'));if(f)f.focus();}
-  },true);
-  window.addEventListener('scroll',function(e){if(dd&&!dd.contains(e.target))close();},true);
-  window.addEventListener('resize',close);window.addEventListener('blur',close);
-  document.addEventListener('visibilitychange',function(){if(document.hidden)close();});
 })();
 </script>
 </body>
