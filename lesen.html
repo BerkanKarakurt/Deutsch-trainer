@@ -2154,6 +2154,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const kwOpen = modeTag === "exam" ? state.examKwOpen : state.dailyKwOpen;
     const isLettered = Boolean(passage.letteredParagraphs);
     const isSpeakingThis = state.ttsSpeakingMode === modeTag;
+    const recallOn = modeTag === "daily" && !!dtRecall();
     const textSizeClass = state.fontScale === 0
       ? "text-xs sm:text-sm leading-relaxed"
       : state.fontScale === 2
@@ -2163,7 +2164,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     return `
       <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4">
         <!-- Top Toolbar: Audio Playback + Speed + Font Size + Collapse/Expand Toggle -->
-        <div class="grid gap-2 pb-2.5 ${isCollapsed ? "" : "mb-2.5 border-b border-slate-100"}">
+        <div class="grid gap-2 pb-2.5 ${isCollapsed ? "" : "mb-2.5 border-b border-slate-100"}" ${recallOn ? 'style="display:none"' : ""}>
           <div class="flex items-center gap-2">
             <button type="button" data-tts-toggle="${esc(modeTag)}"
                     class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${isSpeakingThis ? "bg-red-600 hover:bg-red-700 text-white" : "bg-indigo-600 hover:bg-indigo-700 text-white"}">
@@ -2204,8 +2205,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
               <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">Metin: ${esc(passage.textLevel)}</span>
               <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">Kelime: ${esc(passage.vocabLevel)}</span>
             </div>
-            <div class="text-[11px] text-slate-400 mb-1">Kelimeye dokun: anlam, örnek cümle, ses</div>
-            <div class="text-[11px] text-slate-400 mb-1">Yapay zekâ metni, bilgiler kurgusal olabilir</div>
+            <div class="dt-hint mb-1">Kelimeye dokun: anlam, örnek cümle, ses</div>
+            <div class="dt-hint mb-1">Yapay zekâ metni, bilgiler kurgusal olabilir</div>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${esc(passage.title)}</h2>
           </div>
 
@@ -2580,6 +2581,8 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
   [data-tts-toggle],[data-toggle-collapse]{min-height:44px!important}
   html.dt-dark [data-toggle-collapse]{background:rgb(30 34 48)!important;border-color:rgb(54 60 82)!important;color:rgb(203 209 224)!important}
   [data-tts-rate],[data-font-step]{min-height:44px!important;font-size:12px!important}
+  .dt-hint{font-size:11px;color:#556070}
+  html.dt-dark .dt-hint{color:rgb(154 163 181)!important}
   .dt-rc{padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#fff;display:flex;flex-direction:column;gap:10px}
   .dt-rc-h{font-size:14px;font-weight:800;color:#0f172a}
   .dt-rc-hint{font-size:12.5px;color:#475569;line-height:1.45}
@@ -3191,6 +3194,7 @@ Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit op
   }
 
   /* Metni kapat, hatırladığını yaz */
+  function dtUiLang() { try { const v = localStorage.getItem("deutsch_portal_lang"); return v === "de" || v === "en" ? v : "tr"; } catch (e) { return "tr"; } }
   function dtRecall() { const p = state.dailyPassage; const r = state.recall; return (p && r && r.pid === p.id) ? r : null; }
   function dtRecallHtml(p) {
     const r = dtRecall(), e = dtEsc;
@@ -3223,6 +3227,7 @@ Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit op
     if (!getEffectiveApiKey()) { r.err = "Yapay zekâ anahtarı bulunamadı. Üstteki ayarlardan anahtarını gir."; renderApp(); return; }
     r.busy = true; r.err = ""; renderApp();
     const text = (p.paragraphs || []).map(x => typeof x === "string" ? x : (x.text || "")).join("\n\n");
+    const LN = { tr: "Türkisch", de: "Deutsch", en: "Englisch" }[dtUiLang()];
     const prompt = `Du bist ein DaF-Lehrer. Ein türkischsprachiger Lerner (Niveau ${p.textLevel}) hat einen Text gelesen, den Text geschlossen und aus dem Gedächtnis aufgeschrieben, woran er sich erinnert (auf Türkisch oder Deutsch).
 TEXT:
 ${text}
@@ -3230,11 +3235,12 @@ ${text}
 ERINNERUNG DES LERNERS:
 """${r.text.trim().slice(0, 2500)}"""
 
+Schreibe die Felder "idea", "note" und "summary" ausschließlich auf ${LN}.
 Bestimme zuerst die 4 bis 6 wichtigsten Hauptgedanken des Textes. Prüfe dann für jeden, ob der Lerner ihn sinngemäß erwähnt hat (Wortlaut egal, Sprache egal). Sei fair, aber erfinde nichts.
 Antworte AUSSCHLIESSLICH mit gültigem JSON:
 {
-  "ideas": [ { "idea": "Hauptgedanke auf Türkisch, ein kurzer konkreter Satz", "covered": true, "note": "Türkisch, höchstens 12 Wörter: bei covered=false was im Text dazu steht (mit konkretem Detail), bei true leerer String" } ],
-  "summary": "Türkisch, ein bis zwei kurze Sätze: was gut war und woran er sich als Nächstes erinnern sollte"
+  "ideas": [ { "idea": "Hauptgedanke auf ${LN}, ein kurzer konkreter Satz", "covered": true, "note": "${LN}, höchstens 12 Wörter: bei covered=false was im Text dazu steht (mit konkretem Detail), bei true leerer String" } ],
+  "summary": "${LN}, ein bis zwei kurze Sätze: was gut war und woran er sich als Nächstes erinnern sollte"
 }`;
     try {
       const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.2 }, "flash");

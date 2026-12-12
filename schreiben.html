@@ -97,7 +97,7 @@ window.__dtApplyTheme=apply;})();</script>
   details > summary .sum-caret { transition: transform .15s ease; }
   details[open] > summary .sum-caret { transform: rotate(180deg); }
   .inline-fix-strike {
-    color: #9ca3af;
+    color: #64748b;
     text-decoration: line-through;
     margin-right: 4px;
   }
@@ -412,6 +412,7 @@ html.dt-dark .bg-gray-50\/60{background-color:rgb(15 17 23 / 0.6)!important}
 html.dt-dark .bg-gray-50\/70{background-color:rgb(15 17 23 / 0.7)!important}
 html.dt-dark .bg-green-50{background-color:rgb(88 228 131 / 0.104)!important}
 html.dt-dark .bg-green-50\/80{background-color:rgb(88 228 131 / 0.083)!important}
+html.dt-dark .bg-indigo-50\/50{background-color:rgb(88 121 228 / 0.07)!important}
 html.dt-dark .bg-indigo-50\/60{background-color:rgb(88 121 228 / 0.062)!important}
 html.dt-dark .bg-orange-50{background-color:rgb(228 166 88 / 0.106)!important}
 html.dt-dark .bg-red-100{background-color:rgb(228 88 88 / 0.135)!important}
@@ -620,7 +621,7 @@ html.dt-dark .sc-delta.up{color:#4ade80}html.dt-dark .sc-delta.down{color:#f8717
 .sc-tag-err{background:#fee2e2;color:#b91c1c}.sc-tag-sty{background:#e0f2fe;color:#0369a1}.sc-tag-log{background:#ffedd5;color:#c2410c}
 html.dt-dark .fx-pop .sc-good{color:#4ade80}html.dt-dark .sc-tag-err{background:rgba(239,68,68,.18);color:#fca5a5}html.dt-dark .sc-tag-sty{background:rgba(56,189,248,.16);color:#7dd3fc}html.dt-dark .sc-tag-log{background:rgba(245,158,11,.18);color:#fcd34d}
 html.dt-dark #mainContainer .text-emerald-600,html.dt-dark #mainContainer .text-emerald-700{color:#4ade80!important}html.dt-dark #mainContainer .text-red-600{color:#f87171!important}
-.fx-pop{padding-right:44px}.fx-pop .fx-pop-x{width:36px;height:36px}
+.fx-pop{padding-right:44px}.fx-pop .fx-pop-x{width:36px;height:36px}.fx-pop .fx-pop-x::after{content:"";position:absolute;inset:-4px}.sc-try-i,#fxPop input,.fx-pop input{min-height:44px!important}html:not(.dt-dark) .text-gray-400{color:#64748b!important}html.dt-dark .bg-indigo-50\/50 .text-gray-900{color:#e7e9f0!important}html.dt-dark .bg-indigo-50\/50 .bg-gray-200{background-color:#2c3246!important}html.dt-dark .bg-indigo-50\/50 [class*="text-gray-"]{color:#a8afc2!important}
 .fx-pop{max-height:62vh;overflow:auto}
 #mainContainer button:not(.inline-fix-badge),#mainContainer summary,#mainContainer input:not([type=file]):not([type=checkbox]),#mainContainer select{min-height:44px!important}
 #mainContainer button:not(.inline-fix-badge):not(.w-full):not([class*="flex-1"]){min-width:44px}
@@ -952,7 +953,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (isHigher) {
       return {
         shortLabel: `telc · ${textType}`,
-        sourceLabel: `telc tarzı ölçek (${textType})`,
+        sourceLabel: `telc tarzı ölçek · ${textType}`,
         totalMax: 48,
         criteria: [
           { name: "I. Aufgabenbewältigung & Inhalt", maxPoints: 12, desc: `Soru metnine tam sadakat, derinlikli argümantasyon: ${typeFocus}.` },
@@ -966,7 +967,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (isMid) {
       return {
         shortLabel: `telc · ${textType}`,
-        sourceLabel: `telc tarzı ölçek (${textType})`,
+        sourceLabel: `telc tarzı ölçek · ${textType}`,
         totalMax: 20,
         criteria: [
           { name: "I. Aufgabenbewältigung / Inhalt", maxPoints: 5, desc: `Verilen konunun ve tüm alt noktaların anlaşılır biçimde işlenmesi: ${typeFocus}.` },
@@ -979,7 +980,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     return {
       shortLabel: `telc · ${textType}`,
-      sourceLabel: `telc tarzı ölçek (${textType})`,
+      sourceLabel: `telc tarzı ölçek · ${textType}`,
       totalMax: 16,
       criteria: [
         { name: "I. Aufgabenbewältigung / Inhalt", maxPoints: 4, desc: `Sorulan temel konu noktalarına kısa ve anlaşılır yanıt verilmesi (${typeFocus}).` },
@@ -1293,7 +1294,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     if (/JSON|Unexpected|Boş yanıt/i.test(m)) return "Yapay zekâ yanıtı okunamadı. Tekrar dene.";
     return "Yapay zekâ şu an yanıt vermiyor. Biraz sonra tekrar dene.";
   }
-  function scaleLabelOf(l) { l = String(l || "telc"); const m = l.match(/^Offizielle telc Schriftlicher Ausdruck Skala \((.+)\)$/); return m ? `telc tarzı ölçek (${m[1]})` : l; }
+  function scaleLabelOf(l) { l = String(l || "telc"); const m = l.match(/^Offizielle telc Schriftlicher Ausdruck Skala \((.+)\)$/); return m ? `telc tarzı ölçek · ${m[1]}` : l; }
   function textType_label() { return state.textType; }
   function glossBlock(AL) { return AL === "Türkisch" ? `TERMINOLOGIE auf Türkisch (immer genau diese Begriffe verwenden, deutschen Begriff dabei nennen, z. B. "Perfekt (konuşma dilinde geçmiş zaman)"): Präsens = geniş zaman, Präteritum = yazı dilinde geçmiş zaman, Perfekt = konuşma dilinde geçmiş zaman, Plusquamperfekt = geçmişten önceki geçmiş zaman, Konjunktiv II = dilek-şart kipi, Konjunktiv I = dolaylı anlatım kipi.\n` : ""; }
   function stripTags(v) { return String(v == null ? "" : v).replace(/<[^>]+>/g, "").trim(); }
@@ -2736,7 +2737,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${cat.count > 0 ? "bg-red-50 text-red-700 border border-red-200" : "bg-green-50 text-green-700 border border-green-200"}">
-                    ${cat.count > 0 ? `${cat.count} Hata (%${cat.pct})` : "0 Hata ✓"}
+                    ${cat.count > 0 ? `${cat.count} Hata · %${cat.pct}` : "0 Hata ✓"}
                   </span>
                   <span class="sum-caret text-gray-400 text-xs">&#9660;</span>
                 </div>
@@ -2939,7 +2940,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       ${wrapPanel("panel1_text", "1. Öğretmen Düzeltmeli Metin", `${errors.length} Düzeltme`, "info", p1Html)}
       ${wrapPanel("panel2_map", "2. Sınıflandırılmış Dilbilgisi Hata Haritası", `${activeCats} Kategoride ${errors.length} Hata`, "err", p2Html)}
       ${wrapPanel("panel3_notes", "3. Detaylı Öğretmen Hata Açıklamaları", `${errors.length} Açıklama`, "err", p3Html)}
-      ${res.scoreFailed ? "" : wrapPanel("panel4_score", "4. Puan Tablosu & Kırılan Puan Gerekçeleri", `${formatPts(totalScore)} / ${formatPts(maxScore)} Puan (%${pct})`, "info", p4Html)}
+      ${res.scoreFailed ? "" : wrapPanel("panel4_score", "4. Puan Tablosu & Kırılan Puan Gerekçeleri", `${formatPts(totalScore)} / ${formatPts(maxScore)} Puan · %${pct}`, "info", p4Html)}
       ${res.scoreFailed ? "" : wrapPanel("panel5_gliederung", "5. Gliederung & Yapı Kontrolü", `${(res.gliederungCheck || []).length} Bölüm`, "warn", p5Html)}
       ${wrapPanel("panel6_natural", "6. Doğallık Önerileri & Öğretmen Tavsiyesi", `${(res.naturalnessSuggestions || []).length + (res.logicNotes || []).length} Öneri`, "info", p6Html)}
       ${wrapPanel("panel7_model", "7. Örnek Model Metin", res.modelText ? "Hazır" : "", "info", p7Html)}
@@ -3417,7 +3418,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
                       <div class="text-xs text-gray-500">${esc(cat.desc)}</div>
                     </div>
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${cat.totalCount > 0 ? "bg-red-50 text-red-700 border border-red-200" : "bg-green-50 text-green-700 border border-green-200"}">
-                      ${cat.totalCount} Hata (%${pct})
+                      ${cat.totalCount} Hata · %${pct}
                     </span>
                   </div>
                   <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden my-1.5">
@@ -5764,7 +5765,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     if ((m = core.match(/^SEÇİLMİŞ\s+(\d+)\s+GÖLGELEME İFADESİ \/ CÜMLESİ$/i))) {
       return lang === "de" ? `AUSGEWÄHLTE ${m[1]} SHADOWING-SÄTZE / AUSDRÜCKE` : `SELECTED ${m[1]} SHADOWING PHRASES / SENTENCES`;
     }
-    if ((m = core.match(/^telc tarzı ölçek \((.+)\)$/))) { return lang === "de" ? `Skala im telc-Stil (${m[1]})` : `telc-style scale (${m[1]})`; }
+    if ((m = core.match(/^telc tarzı ölçek(?: · |\s\()(.+?)\)?$/))) { return lang === "de" ? `Skala im telc-Stil · ${m[1]}` : `telc-style scale · ${m[1]}`; }
     if (core === "Varsayılan telc ölçeği") { return lang === "de" ? "Standard telc-Skala" : "Default telc rubric"; }
     if ((m = core.match(/^Varsayılan telc ölçeği\s*\((.+)\)$/))) {
       return lang === "de" ? `Standard telc-Skala (${m[1]})` : `Default telc rubric (${m[1]})`;
@@ -5845,8 +5846,8 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       const one = n => Number(n) === 1;
       if ((q = core.match(/^(\d+) Düzeltme$/))) return de ? `${q[1]} ${one(q[1]) ? "Korrektur" : "Korrekturen"}` : `${q[1]} ${one(q[1]) ? "correction" : "corrections"}`;
       if ((q = core.match(/^(\d+) Kategoride (\d+) Hata$/))) return de ? `${q[2]} Fehler in ${q[1]} ${one(q[1]) ? "Kategorie" : "Kategorien"}` : `${q[2]} ${one(q[2]) ? "error" : "errors"} in ${q[1]} ${one(q[1]) ? "category" : "categories"}`;
-      if ((q = core.match(/^(\d+) Hata \(%(\d+)\)$/))) return de ? `${q[1]} Fehler (${q[2]} %)` : `${q[1]} ${one(q[1]) ? "error" : "errors"} (${q[2]}%)`;
-      if ((q = core.match(/^([\d.,]+) \/ ([\d.,]+) Puan \(%(\d+)\)$/))) return de ? `${q[1]} / ${q[2]} Punkte (${q[3]} %)` : `${q[1]} / ${q[2]} points (${q[3]}%)`;
+      if ((q = core.match(/^(\d+) Hata(?: · %| \(%)(\d+)\)?$/))) return de ? `${q[1]} Fehler · ${q[2]} %` : `${q[1]} ${one(q[1]) ? "error" : "errors"} · ${q[2]}%`;
+      if ((q = core.match(/^([\d.,]+) \/ ([\d.,]+) Puan(?: · %| \(%)(\d+)\)?$/))) return de ? `${q[1]} / ${q[2]} Punkte · ${q[3]} %` : `${q[1]} / ${q[2]} points · ${q[3]}%`;
       if ((q = core.match(/^(\d+) Açıklama$/))) return de ? `${q[1]} ${one(q[1]) ? "Erklärung" : "Erklärungen"}` : `${q[1]} ${one(q[1]) ? "explanation" : "explanations"}`;
       if ((q = core.match(/^%(\d+) Başarı$/))) return de ? `${q[1]} % Erfolg` : `${q[1]}% success`;
       if ((q = core.match(/^([\d.,]+) \/ ([\d.,]+) · (Tam Puan|Kısmi Puan|Puan Alınamadı)$/))) return `${q[1]} / ${q[2]} · ${tx(q[3])}`;
@@ -5857,7 +5858,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       if ((q = core.match(/^Seviye (\d)\/3 · (.+)$/))) return de ? `Stufe ${q[1]}/3 · ${tx(q[2])}` : `Level ${q[1]}/3 · ${tx(q[2])}`;
       if ((q = core.match(/^Bu kuralla yaptığın hatalı cümleleri kendin düzeltirsin\. Doğru: (\d+)\/5$/))) return de ? `Du korrigierst deine fehlerhaften Sätze zu dieser Regel selbst. Richtig: ${q[1]}/5` : `You correct your own sentences with errors for this rule. Correct: ${q[1]}/5`;
       if ((q = core.match(/^Gerçek yazılarında sınanıyor\. Art arda 3 yazıda \(en az 60 kelime\) bu kuralda en fazla 1 hata yap\. Şu an: (\d)\/3$/))) return de ? `Die Regel wird in echten Texten geprüft. Mache in 3 Texten hintereinander mit mindestens 60 Wörtern höchstens 1 Fehler bei dieser Regel. Aktuell: ${q[1]}/3` : `This rule is tested in real texts. Make at most 1 error with it in 3 texts in a row of at least 60 words. Now: ${q[1]}/3`;
-      if ((q = core.match(/^%(\d+) · telc tarzı ölçek \((.+)\)$/))) return de ? `${q[1]} % · Skala im telc-Stil (${q[2]})` : `${q[1]}% · telc-style scale (${q[2]})`;
+      if ((q = core.match(/^%(\d+) · telc tarzı ölçek(?: · |\s\()(.+?)\)?$/))) return de ? `${q[1]} % · Skala im telc-Stil · ${q[2]}` : `${q[1]}% · telc-style scale · ${q[2]}`;
       if ((q = core.match(/^"(.+)" Kayıt Kütüphanesine kaydedildi\.$/))) return de ? `„${q[1]}“ wurde in der Bibliothek gespeichert.` : `"${q[1]}" was saved to the library.`;
       if ((q = core.match(/^"(.+)" kaydı geri yüklendi\.$/))) return de ? `„${q[1]}“ wurde wiederhergestellt.` : `"${q[1]}" was restored.`;
       if ((q = core.match(/^Fotoğraf okunamadı → (.+?)\. Galeri yerine 'Dosyalar' ile seçmeyi dene\.$/))) return de ? `Das Foto konnte nicht gelesen werden → ${q[1]}. Wähle statt der Galerie lieber „Dateien“.` : `The photo could not be read → ${q[1]}. Try choosing it from "Files" instead of the gallery.`;

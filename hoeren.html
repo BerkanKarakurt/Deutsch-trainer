@@ -660,7 +660,7 @@ window.__dtApplyTheme=apply;})();</script>
   .next-bar-text { font-size: 0.82rem; font-weight: 700; color: #3730a3; min-width: 0; line-height: 1.3; }
   .next-bar .btn { white-space: nowrap; flex-shrink: 0; }
   /* v60: sonuç açıklaması, diktat kontrolü, kayıt ve telaffuz */
-  .player-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  .player-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; hyphens: auto; overflow-wrap: anywhere; min-width: 0; font-size: .9rem; }
   .hx-exp { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-soft); font-size: .86rem; line-height: 1.5; color: var(--ink); }
   .hx-exp.ok { border-color: var(--ok); background: var(--ok-soft); }
   .hx-exp.bad { border-color: var(--err); background: var(--err-soft); }
@@ -727,6 +727,8 @@ window.__dtApplyTheme=apply;})();</script>
   html.dt-dark .dtw-ipa, html.dt-dark .dtw-pron div { color: var(--ink) !important; }
   html.dt-dark .hex-a4-line { border-bottom-color: #64748b !important; }
   html.dt-dark [style*="border:1px solid #fecaca"] { border-color: rgba(244,63,94,.38) !important; }
+  html:root body input[type=range].seek-bar { height: 44px; }
+  html:root body #dictPrevBtn, html:root body #dictNextBtn, html:root body .tr-font .lt-btn { min-width: 44px !important; min-height: 44px !important; padding-left: 0 !important; padding-right: 0 !important; }
   html:root body .hex-lvl-btn, html:root body .hex-topic-chip, html:root body .kc-chip, html:root body .dlg-sc,
   html:root body [data-set-text-lvl], html:root body [data-set-vocab-lvl], html:root body [data-daily-len], html:root body [data-page-len], html:root body [data-q-count] {
     min-height: 44px; border-radius: 10px !important; font-size: 12px !important; font-weight: 700 !important;
@@ -1955,7 +1957,10 @@ html.dt-dark .dlg-pb.big{background:#5b5bd6!important;border-color:#5b5bd6!impor
 .dlg-more-sugg .dlg-chips{margin:0 0 10px}
 html.dt-dark .dlg-more-sugg{background:#1a1b20;border-color:#2a2d3a}
 html.dt-dark .dlg-more-sugg>summary{color:#cbd5e1}
-.dlg-seg,.dlg-tabs{display:flex;width:100%;box-sizing:border-box;overflow-x:auto}
+.dlg-seg,.dlg-tabs{display:flex;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto}
+.dlg-grid>*{min-width:0}
+.dlg-grid .dlg-seg{flex-wrap:wrap;overflow-x:visible}
+.dlg-grid .dlg-seg .hoeren-mode-btn{flex:1 1 auto}
 .dlg-seg .hoeren-mode-btn,.dlg-tabs .hoeren-mode-btn{flex:1}
 .dlg-sc{border-radius:.5rem!important;font-size:.79rem!important;font-weight:600;padding:.42rem .7rem!important}
 .btn.dlg-go{font-size:.85rem!important;font-weight:800!important;padding:.6rem 1.25rem!important;border-radius:.75rem!important}
@@ -4833,11 +4838,14 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
     try { L.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
   }
   function hxMicError(err) {
-    const n = err && err.name;
-    if (n === "NotAllowedError" || n === "SecurityError") return hxS("Mikrofon izni verilmedi. Tarayıcı ya da uygulama ayarlarından mikrofona izin ver.");
-    if (n === "NotFoundError" || n === "OverconstrainedError") return hxS("Mikrofon bulunamadı. Bir mikrofon bağlı olduğundan emin ol.");
-    if (n === "NotReadableError") return hxS("Mikrofon başka bir uygulama tarafından kullanılıyor. Diğer uygulamayı kapatıp tekrar dene.");
-    return hxS("Kayıt başlatılamadı. Sayfayı yenileyip tekrar dene.");
+    const n = (err && err.name) || "Error";
+    let msg;
+    if (n === "NotAllowedError" || n === "SecurityError") msg = hxX("Mikrofon izni verilmedi. Tarayıcı ya da uygulama ayarlarından mikrofona izin ver.", "Mikrofonzugriff nicht erlaubt. Erlaube das Mikrofon in den Browser- oder App-Einstellungen.", "Microphone permission was not granted. Allow the microphone in the browser or app settings.");
+    else if (n === "NotFoundError") msg = hxX("Mikrofon bulunamadı", "Kein Mikrofon gefunden", "Microphone not found");
+    else if (n === "NotReadableError" || n === "AbortError") msg = hxX("Mikrofon başka bir uygulamada açık", "Das Mikrofon wird von einer anderen App verwendet", "The microphone is open in another app");
+    else msg = hxX("Mikrofon açılamadı", "Mikrofon konnte nicht geöffnet werden", "Could not open the microphone");
+    try { console.warn("Mic error:", err); } catch (e) {}
+    return msg + " · " + n;
   }
   async function hxWavForAi(blob) {
     const ctx = getSpeechContext();
@@ -9868,7 +9876,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "MP3 / Ses Dosyası Seç": "MP3 / Audiodatei auswählen",
       "Yüklenen MP3 otomatik yazıya dökülür ve buna göre A4 sınav kâğıdı üretilir.": "Hochgeladene MP3-Dateien werden automatisch transkribiert und als A4-Prüfungsblatt erstellt.",
       "Soru Sayısı": "Fragenanzahl",
-      "Ek istek": "Zusätzliche Kriterien (Optional)",
+      "Ek istek": "Zusatzwunsch",
       "1. Dinleme": "1. Hördurchgang",
       "2. Dinleme": "2. Hördurchgang",
       "1. Dinleme ✓": "1. Hördurchgang ✓",
@@ -10277,7 +10285,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "MP3 / Ses Dosyası Seç": "Choose MP3 / Audio File",
       "Yüklenen MP3 otomatik yazıya dökülür ve buna göre A4 sınav kâğıdı üretilir.": "Uploaded MP3 files are automatically transcribed and turned into an A4 exam paper.",
       "Soru Sayısı": "Number of Questions",
-      "Ek istek": "Extra Criteria (Optional)",
+      "Ek istek": "Extra request",
       "1. Dinleme": "1st Listening",
       "2. Dinleme": "2nd Listening",
       "1. Dinleme ✓": "1st Listening ✓",
