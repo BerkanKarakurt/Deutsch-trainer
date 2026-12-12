@@ -64,6 +64,7 @@
 })();
 </script>
 
+<script id="dt-lang">(function(){function a(l){if(l==="tr"||l==="de"||l==="en")document.documentElement.lang=l}try{a(localStorage.getItem("deutsch_portal_lang")||"tr")}catch(e){}addEventListener("message",function(e){var d=e.data;if(d&&d.type==="deutsch-lang")a(d.lang)});addEventListener("storage",function(e){if(e.key==="deutsch_portal_lang")a(e.newValue)});window.__dtSetLang=a})();</script>
 <script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
 function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function apply(){document.documentElement.classList.toggle("dt-dark",isDark(mode()))}
@@ -2212,6 +2213,25 @@ input[type=file]:active::file-selector-button{background:#e0e7ff}
 html.dt-dark input[type=file]{background:#0f1117;border-color:#2a3042;color:#94a3b8}
 html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.2);border-color:rgba(129,140,248,.35);color:#c7d2fe}
 </style>
+<style id="dt-hr-empty">
+.ai-gen-btns{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.ai-gen-btns .btn{width:100%}
+#aiGenRandBtn{background:#eef2ff;border-color:#c7d2fe;color:#4338ca}html.dt-dark #aiGenRandBtn{background:rgba(139,140,255,.14)!important;border-color:rgba(139,140,255,.3)!important;color:#c7c8ff!important}
+.hr-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:28px 20px;border:1px solid #c7d2fe;border-radius:18px;background:linear-gradient(135deg,#fff 0%,#eef2ff 100%);box-shadow:0 4px 16px rgba(79,70,229,.08);margin-top:8px}
+.hr-empty-ico{width:56px;height:56px;border-radius:16px;background:#eef2ff;color:#4f46e5;display:flex;align-items:center;justify-content:center}
+.hr-empty-ico svg{width:28px;height:28px}
+.hr-empty-t{margin:4px 0 0;font-size:17px;font-weight:800;color:#0f172a}
+.hr-empty-p{margin:0;font-size:13px;line-height:1.55;font-weight:500;color:#475569;max-width:320px}
+.hr-empty-btns{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px;margin-top:8px}
+.hr-empty-btns .btn{width:100%;min-height:44px;justify-content:center}
+html.dt-dark .hr-empty{background:linear-gradient(135deg,rgb(23 26 35) 0%,rgb(88 121 228/.104) 100%);border-color:rgb(82 110 224/.3)}
+html.dt-dark .hr-empty-ico{background:#1e2240;color:#a9a6ff}
+html.dt-dark .hr-empty-t{color:#e7e9f0}
+html.dt-dark .hr-empty-p{color:#a8aebd}
+.dlg-chips{grid-auto-rows:1fr}
+.dlg-chips .dlg-sc{min-height:40px;display:flex;align-items:center;justify-content:center}
+html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body.dt-hr-empty .hoeren-mode-bar > div:last-child,html body.dt-hr-empty #hoerenDailyWrap .step-header{display:none!important}
+</style>
 <style id="dt-ui2">
 /* dt-ui2: seçim düğmesi, alan ve açılır liste ölçüleri uygulama genelinde aynı */
 [data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-lvl-btn,.dlg-seg .hoeren-mode-btn,.kc-chip,.hex-topic-chip{min-height:32px;padding:6px 12px!important;border-radius:10px!important;font-size:12px!important;font-weight:700!important;line-height:1.25!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;text-align:center}
@@ -2230,6 +2250,19 @@ html.dt-dark select:not([multiple]):not([size]){background-color:#171a23!importa
 select:focus{outline:none;border-color:#4f46e5!important;box-shadow:0 0 0 3px rgba(79,70,229,.14)}
 select.speed-select,select.kc-sel,select[data-move-topic]{min-height:0!important;padding:5px 26px 5px 10px!important;border-radius:10px!important;font-size:12px!important;font-weight:700!important;background-position:right 8px center!important;background-size:10px!important}
 </style>
+<style id="dt-dark-sel">
+textarea{resize:none!important}html body input::placeholder,html body textarea::placeholder{color:#6b7280!important;opacity:1!important}html.dt-dark body input::placeholder,html.dt-dark body textarea::placeholder{color:#8b93a7!important}.gtile:disabled{opacity:.62}.gtile:disabled b,.gtile:disabled small{color:inherit}html.dt-dark [style*="border-top: 1px solid #f1f5f9"],html.dt-dark [style*="border-top:1px solid #f1f5f9"],html.dt-dark [style*="border-top: 1px solid rgb(241"]{border-top-color:rgb(42 48 66)!important}.lkmin button,.seg button{white-space:nowrap}html.dt-dark button[disabled].btn,html.dt-dark button:disabled.btn{opacity:1;background:rgb(32 36 50)!important;color:#9aa3b8!important;border-color:rgb(48 54 72)!important}html.dt-dark .modal-card,html.dt-dark .dlg-modal,html.dt-dark .hex-modal,html.dt-dark .modal-backdrop>div,html.dt-dark .sheet{border:1px solid rgb(62 68 92)!important;box-shadow:0 24px 60px rgba(0,0,0,.65)!important}html body label.cursor-pointer.shrink-0{min-height:40px;display:inline-flex!important;align-items:center}html body #dlgGen{width:100%!important;flex:1 1 100%!important}.gtile:disabled{opacity:.78}.gtile:disabled .gar{visibility:hidden}html body .hex-lvl-btn,html body .hoeren-mode-btn,html body .kc-chip,html body .dlg-sc,html body button.rounded-lg.py-1\.5{min-height:40px!important}html body textarea,html body textarea.hex-textarea-resizable{resize:none!important}@media (max-width:600px){html body main#mainContainer,html body main#appContainer,html body #appContainer,html body #konuContainer,html body #hoerenDailyWrap,html body #hoerenDialogRoot,html body #hoerenExamRoot{padding-left:12px!important;padding-right:12px!important}}
+html.dt-dark .hex-src-btn.active,html.dt-dark .seg button.on,html.dt-dark .seg>button.active{background:#2b2f63!important;color:#d3d4ff!important;box-shadow:inset 0 0 0 1px #6a6ef0!important}
+html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600,html.dt-dark div.p-3.rounded-xl.border.text-left.border-indigo-600{background-color:#2b2f63!important}
+html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:#d3d4ff!important}
+</style>
+<style id="dt-tablet-w">
+@media (min-width:761px){
+html body main#mainContainer,html body main#appContainer,html body #appContainer,html body #konuContainer,html body #hoerenDailyWrap,html body #hoerenDialogRoot,html body #hoerenExamRoot,html body .max-w-6xl.mx-auto,html body .max-w-4xl.mx-auto,html body .max-w-3xl.mx-auto,html body header.sticky nav>div{max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
+html body #mainContainer section,html body #konuContainer section,html body #konuContainer>*{max-width:none!important}
+}
+</style>
+<style id="dt-filepick">.dt-filepick{display:flex;align-items:center;gap:10px;min-width:0}.dt-filepick span{font-size:13px;color:#64748b;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.dt-dark .dt-filepick span{color:#94a3b8}#fieldMp3{position:relative}</style>
 </head>
 <body>
 
@@ -2255,13 +2288,13 @@ select.speed-select,select.kc-sel,select[data-move-topic]{min-height:0!important
   <div class="hoeren-nav-wrap">
     <div class="hoeren-mode-bar">
       <nav class="hoeren-mode-tabs" aria-label="Hören Mod Seçimi">
-        <button type="button" id="modeDailyBtn" class="hoeren-mode-btn active" data-hoeren-mode="daily">Günlük Mod</button>
+        <button type="button" id="modeDailyBtn" class="hoeren-mode-btn active" data-hoeren-mode="daily">Günlük Dinleme</button>
         <button type="button" id="modeExamBtn" class="hoeren-mode-btn" data-hoeren-mode="exam">Sınav Modu</button>
         <button type="button" id="modeDialogBtn" class="hoeren-mode-btn" data-hoeren-mode="dialog">Diyalog</button>
       </nav>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button type="button" id="topResetHoerenBtn" class="btn btn-sm">Oturumu Yenile</button>
-        <button type="button" id="topSaveHoerenBtn" class="btn btn-primary btn-sm">Kaydet</button>
+        <button type="button" id="topResetHoerenBtn" class="btn btn-sm">Dersi Sıfırla</button>
+        <button type="button" id="topSaveHoerenBtn" class="btn btn-primary btn-sm">Dersi Kaydet</button>
       </div>
     </div>
     <nav id="drawerPanel" class="hoeren-scroll-nav" aria-label="Hören Adımları" style="margin-top:8px;"></nav>
@@ -2294,8 +2327,8 @@ select.speed-select,select.kc-sel,select[data-move-topic]{min-height:0!important
       <button type="button" class="btn btn-sm" id="dtSaveModalCloseX">&#10005;</button>
     </div>
     <div class="field" style="margin-bottom:12px;">
-      <label for="dtSaveModalInput" id="dtSaveModalDesc">Bu kayıt için bir isim girin:</label>
-      <input type="text" id="dtSaveModalInput" placeholder="Ders kayıt adı..." />
+      <label for="dtSaveModalInput" id="dtSaveModalDesc">Bu kayıt için bir isim gir:</label>
+      <input type="text" id="dtSaveModalInput" placeholder="Ders adı" />
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;">
       <button type="button" id="dtSaveModalCancelBtn" class="btn btn-sm">İptal</button>
@@ -2307,18 +2340,18 @@ select.speed-select,select.kc-sel,select[data-move-topic]{min-height:0!important
 <div id="newLessonModal" class="modal-backdrop" aria-hidden="true" data-mode="ai">
   <div class="modal-card">
     <div class="modal-head">
-      <h3 id="newLessonHead">Yeni Ders</h3>
+      <h3 id="newLessonHead">Yapay zekâ ile ders oluştur</h3>
       <button type="button" class="btn btn-sm" data-close="newLessonModal">&#10005;</button>
     </div>
     <form id="newLessonForm">
       <div class="field">
         <label for="newLessonTitle">Ders Adı</label>
-        <input type="text" id="newLessonTitle" placeholder="Ders adı" />
+        <input type="text" id="newLessonTitle" placeholder="Ders adı yaz ya da boş bırak" />
       </div>
       <div class="field" id="aiGenBox">
-        <label>Konu, seviye ve süre</label>
+        <label>Metin için konu, seviye ve süre</label>
         <div class="rng-card">
-          <input type="text" id="aiGenTopic" placeholder="Konu" style="margin-bottom:8px;" />
+          <input type="text" id="aiGenTopic" placeholder="Konu yaz ya da boş bırak" style="margin-bottom:8px;" />
           <div class="rng-row" style="gap:8px;">
             <div class="rng-col">
               <span class="rng-cap">Seviye</span>
@@ -2329,15 +2362,16 @@ select.speed-select,select.kc-sel,select[data-move-topic]{min-height:0!important
               <select id="aiGenMin" class="hex-select" style="width:100%;"><option value="1">1 dakika</option><option value="2">2 dakika</option><option value="3" selected>3 dakika</option><option value="4">4 dakika</option><option value="5">5 dakika</option><option value="6">6 dakika</option><option value="7">7 dakika</option></select>
             </div>
           </div>
-          <div style="margin-top:8px;display:flex;justify-content:flex-end;">
-            <button type="button" id="aiGenBtn" class="btn btn-sm btn-primary">&#10024; Metni Üret</button>
+          <div class="ai-gen-btns">
+            <button type="button" id="aiGenBtn" class="btn btn-sm btn-primary">&#10024; Almanca Metin Oluştur</button>
           </div>
           <div id="aiGenInfo" class="rng-info"></div>
         </div>
       </div>
       <div class="field" id="fieldMp3">
-        <label for="newLessonAudio">MP3 / Ses Dosyası</label>
-        <input type="file" id="newLessonAudio" accept="audio/*" />
+        <label for="newLessonAudio">Ses dosyası</label>
+        <input type="file" id="newLessonAudio" accept="audio/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" />
+        <div class="dt-filepick"><button type="button" id="newLessonAudioBtn" class="btn btn-sm">Dosya seç</button><span id="newLessonAudioName">Dosya seçilmedi</span></div>
       </div>
       <div class="field" id="audioRangeBox" style="display:none;">
         <label>Dakika Aralığı</label>
@@ -2372,7 +2406,7 @@ select.speed-select,select.kc-sel,select[data-move-topic]{min-height:0!important
       </div>
       <div class="field">
         <label for="newLessonTranscript" id="newLessonTrLabel">Almanca metin</label>
-        <textarea id="newLessonTranscript" placeholder="Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur."></textarea>
+        <textarea id="newLessonTranscript" placeholder="Almanca metni yukarıdaki düğmeyle oluştur ya da buraya yapıştır."></textarea>
       </div>
       <div id="transcriptHelpBanner" class="test-result-box warn" style="margin-bottom:12px;">
         Ses yazıya çevrilemedi. Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar <strong>Dersi Oluştur</strong> butonuna bas.
@@ -2404,7 +2438,7 @@ select.speed-select,select.kc-sel,select[data-move-topic]{min-height:0!important
 <div id="apiModal" class="modal-backdrop" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-head">
-      <h3>Yapay zekâ bağlantısı</h3>
+      <h3>Yapay zekâ anahtarı</h3>
       <button type="button" class="btn btn-sm" data-close="apiModal">&#10005;</button>
     </div>
     <p style="margin:0 0 12px 0;font-size:0.85rem;color:var(--muted);">Yapay zekâ özelliklerini kullanmak için anahtarını bir kez gir. Tüm modüllerde geçerli olur.</p>
@@ -2885,116 +2919,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     { num: 7, title: "Abschließendes Hören", short: "Abschluss", sub: "Tüm çalışmalardan sonra metni son kez baştan sona dinle." }
   ];
 
-  const DEFAULT_LESSON = {
-    id: "lektion-1-kein-alkohol-mehr",
-    title: "Kein Alkohol mehr",
-    audioName: "Kein_Alkohol_mehr.mp3",
-    audioDurationSec: 105,
-    transcript: `Kein Alkohol mehr!
-
-Hast du schon mal darüber nachgedacht, mit dem Trinken aufzuhören? Natürlich meine ich nicht Wasser. Trink bitte weiter Wasser, du brauchst es, um zu überleben. Was ich meine, ist Alkohol. Wie oft trinkst du? Einmal die Woche oder häufiger? In letzter Zeit wurde ich immer öfter mit den schädlichen Auswirkungen regelmäßigen Alkoholkonsums konfrontiert und ich muss sagen, ich bin schockiert. Zwar trinke ich nicht viel Alkohol, aber dafür in regelmäßigen Abständen. Wie schön ist ein kaltes Bier oder ein schöner Aperol Sprizz auf Eis im Sommer, oder? Du musst mir diese Frage nicht beantworten, sicher kennst du die Antwort. Falls du nicht trinkst, bleib unbedingt dabei. Aber wenn doch, dann mach dir mal Gedanken! Wie viel? Wann? Warum? Überwiegen die Vorteile die Nachteile? Brauchst du es, um ein schönes Leben zu haben?
-
-Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die Klischees über uns sind nicht völlig aus der Luft gegriffen. Allerdings merke ich zunehmend, wie die Nachteile immer deutlicher hervortreten. Müdigkeit und fehlende Energie am nächsten Tag und dafür muss ich noch nicht mal viel trinken. Zwei bis drei Bier am Abend reichen, damit ich mich am nächsten Tag nicht bei hundert Prozent fühle. Ganz zu schweigen von hartem Alkohol, also Schnaps. Das passiert mittlerweile relativ selten bei mir, aber es kommt vor. Und wenn, dann am liebsten ein guter Rum oder Whisky. Aber dabei steht eigentlich so viel auf dem Spiel! Ehrlich gesagt wünsche ich mir ein langes Leben, in dem ich auch in hohem Alter noch fit und stark bin. Ich will weder eine Einschränkung meiner geistigen noch meiner körperlichen Fähigkeiten spüren, aber der Alkohol steht diesem Plan komplett im Weg. Es ist doch interessant, dass wir Menschen immer wieder Dinge unternehmen, von denen wir wissen, sie werden uns schaden und uns nicht voranbringen. Die kurzfristigen Freuden überwiegen und wir blenden die langfristigen Ziele aus. Doch ich glaube, ich werde in Zukunft noch weniger trinken als sowieso schon. Das ist eine gute Frage. Nichts spricht dagegen, im Alltag und besonders am Wochenende am besten in der Natur aktiv zu sein.`,
-    questions: [
-      {
-        id: "q1",
-        points: 1,
-        multi: false,
-        prompt: "Wie viele Bier am Abend reichen laut dem Sprecher aus, damit er sich am nächsten Tag nicht bei hundert Prozent fühlt?",
-        options: [
-          "Zwei bis drei Bier",
-          "Vier bis fünf Bier",
-          "Ein einziges kleines Glas Bier",
-          "Nur harter Alkohol wie Schnaps"
-        ],
-        correct: [0]
-      },
-      {
-        id: "q2",
-        points: 1,
-        multi: false,
-        prompt: "Welche Spirituosen nennt der Sprecher als seine bevorzugte Wahl, wenn er ausnahmsweise harten Alkohol trinkt?",
-        options: [
-          "Rum oder Whisky",
-          "Wodka oder Gin",
-          "Tequila oder Weinbrand",
-          "Kräuterlikör oder Obstler"
-        ],
-        correct: [0]
-      },
-      {
-        id: "q3",
-        points: 2,
-        multi: true,
-        prompt: "Welche zwei langfristigen Ziele nennt der Sprecher im Zusammenhang mit seinem Wunsch nach einem langen Leben?",
-        options: [
-          "Auch in hohem Alter noch fit und stark sein",
-          "Keine Einschränkung geistiger und körperlicher Fähigkeiten spüren",
-          "Jeden Sommer einen langen Urlaub am Meer verbringen",
-          "Auf jegliches Trinken von Leitungswasser verzichten"
-        ],
-        correct: [0, 1]
-      },
-      {
-        id: "q4",
-        points: 2,
-        multi: true,
-        prompt: "Welche zwei Empfehlungen gibt der Sprecher für den Alltag und besonders am Wochenende?",
-        options: [
-          "In der Natur aktiv sein",
-          "In Zukunft noch weniger trinken als sowieso schon",
-          "Regelmäßig hochprozentigen Schnaps konsumieren",
-          "Kurzfristige Freuden über langfristige Ziele stellen"
-        ],
-        correct: [0, 1]
-      }
-    ],
-    dictation: [
-      "Hast du schon mal darüber nachgedacht, mit dem Trinken aufzuhören?",
-      "In letzter Zeit wurde ich immer öfter mit den schädlichen Auswirkungen regelmäßigen Alkoholkonsums konfrontiert.",
-      "Zwar trinke ich nicht viel Alkohol, aber dafür in regelmäßigen Abständen.",
-      "Allerdings merke ich zunehmend, wie die Nachteile immer deutlicher hervortreten.",
-      "Zwei bis drei Bier am Abend reichen, damit ich mich am nächsten Tag nicht bei hundert Prozent fühle.",
-      "Ehrlich gesagt wünsche ich mir ein langes Leben, in dem ich auch in hohem Alter noch fit und stark bin.",
-      "Ich will weder eine Einschränkung meiner geistigen noch meiner körperlichen Fähigkeiten spüren.",
-      "Der Alkohol steht diesem Plan komplett im Weg.",
-      "Die kurzfristigen Freuden überwiegen und wir blenden die langfristigen Ziele aus.",
-      "Nichts spricht dagegen, im Alltag und besonders am Wochenende am besten in der Natur aktiv zu sein."
-    ],
-    shadowing: [
-      {
-        text: "Hast du schon mal darüber nachgedacht, mit dem Trinken aufzuhören?",
-        lautsprache: "Hassdu schonma darüber nachgedacht, mit dem Trinkn aufzuhöan?",
-        parts: ["Hast du schon mal darüber nachgedacht,", "mit dem Trinken aufzuhören?"]
-      },
-      {
-        text: "Klar, ich bin ein Deutscher, die Klischees über uns sind nicht völlig aus der Luft gegriffen.",
-        lautsprache: "Klaa, ich bin n Deutscha, die Klischees üba uns sind nich völlig aus da Luft gegriffn.",
-        parts: ["Klar, ich bin ein Deutscher,", "die Klischees über uns sind nicht völlig aus der Luft gegriffen."]
-      },
-      {
-        text: "Zwei bis drei Bier am Abend reichen, damit ich mich am nächsten Tag nicht bei hundert Prozent fühle.",
-        lautsprache: "Zwei bis drei Bia am Abnd reichn, damit ich mich am nächstn Tag nich bei hundat Prozent fühl.",
-        parts: ["Zwei bis drei Bier am Abend reichen,", "damit ich mich am nächsten Tag nicht bei hundert Prozent fühle."]
-      },
-      {
-        text: "Ich will weder eine Einschränkung meiner geistigen noch meiner körperlichen Fähigkeiten spüren.",
-        lautsprache: "Ich will weda ne Einschränkung meina geistign noch meina körperlichn Fähigkeitsn spüan.",
-        parts: ["Ich will weder eine Einschränkung meiner geistigen", "noch meiner körperlichen Fähigkeiten spüren."]
-      },
-      {
-        text: "Die kurzfristigen Freuden überwiegen und wir blenden die langfristigen Ziele aus.",
-        lautsprache: "Die kurzfristign Freidn übawiegn und wa blendn die langfristign Ziele aus.",
-        parts: ["Die kurzfristigen Freuden überwiegen", "und wir blenden die langfristigen Ziele aus."]
-      },
-      {
-        text: "Nichts spricht dagegen, im Alltag und besonders am Wochenende am besten in der Natur aktiv zu sein.",
-        lautsprache: "Nichts spricht dagegn, im Alltag und besondas am Wochenend am bestn in da Natua aktiv zu sein.",
-        parts: ["Nichts spricht dagegen,", "im Alltag und besonders am Wochenende am besten in der Natur aktiv zu sein."]
-      }
-    ],
-    progress: createFreshProgress()
-  };
+  function emptyLesson() {
+    return { id: "leer", empty: true, title: "", audioName: "", audioDurationSec: 0, transcript: "", questions: [], dictation: [], shadowing: [], progress: createFreshProgress() };
+  }
+  const OLD_SAMPLE_ID = "lektion-1-kein-alkohol-mehr";
 
   function createFreshProgress() {
     return {
@@ -3091,17 +3019,23 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { activeLessonId: DEFAULT_LESSON.id, lessons: [cloneLesson(DEFAULT_LESSON)] };
+      if (!raw) return { activeLessonId: "leer", lessons: [emptyLesson()] };
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed.lessons) || parsed.lessons.length === 0) {
-        return { activeLessonId: DEFAULT_LESSON.id, lessons: [cloneLesson(DEFAULT_LESSON)] };
+        return { activeLessonId: "leer", lessons: [emptyLesson()] };
       }
       parsed.lessons.forEach(l => {
         if (!l.progress) l.progress = createFreshProgress();
       });
+      if (parsed.lessons.length === 1) {
+        const l0 = parsed.lessons[0];
+        if (l0.id === OLD_SAMPLE_ID && !l0.audioDataUrl && !l0.libId && !l0.favorite && !l0.learned && (l0.progress.currentStep || 1) === 1 && !l0.progress.completed) {
+          return { activeLessonId: "leer", lessons: [emptyLesson()] };
+        }
+      }
       return parsed;
     } catch {
-      return { activeLessonId: DEFAULT_LESSON.id, lessons: [cloneLesson(DEFAULT_LESSON)] };
+      return { activeLessonId: "leer", lessons: [emptyLesson()] };
     }
   }
 
@@ -3230,7 +3164,7 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
     const n = Date.now();
     if (n - lastTtsToastAt < 2500) return;
     lastTtsToastAt = n;
-    showToast("Ses alınamadı: " + msg, 5000, "warn");
+    showToast("Ses oynatılamadı. " + msg, 5000, "warn");
   }
   function speakGermanTTS(text, rate = 1, token = activeRunToken) {
     return speakNaturalOrTTS(text, rate, token);
@@ -3547,7 +3481,7 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
           piece = await dtTtsFetchPiece(chunks[i], key, (r) => { reason = r; });
           if (!piece && a === 0) await new Promise(r => setTimeout(r, 1200));
         }
-        if (!piece) { throw new Error(reason || "Ses üretilemedi"); }
+        if (!piece) { throw new Error(reason || "Ses oluşturulamadı"); }
         if (!/pcm|L16/i.test(piece.mime)) { mimeOther = new Blob([piece.bytes], { type: piece.mime }); }
         rate = piece.rate; parts.push(piece.bytes);
         if (opts.marksOut) {
@@ -3594,8 +3528,22 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
       if (p && p.catch) p.catch(() => { dtUnlocked = false; });
     } catch { dtUnlocked = false; }
   }
-  function dtStopSpeech() { dtSpeakTok++; try { if (dtAudioEl) dtAudioEl.pause(); } catch {} }
+  function dtStopSpeech() { dtSpeakTok++; try { if (dtAudioEl) dtAudioEl.pause(); } catch {} try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch {} }
   /* hooks: { alive(), onStart(), onEnd(ok), onError(msg) } */
+  function dtDeviceSpeak(text, rate, hooks, alive) {
+    try {
+      const ss = window.speechSynthesis;
+      if (!ss || typeof SpeechSynthesisUtterance === "undefined") { if (hooks.onError) hooks.onError("Bu cihazda sesli okuma yok. Menüden yapay zekâ anahtarını gir."); if (hooks.onEnd) hooks.onEnd(false); return; }
+      ss.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "de-DE"; u.rate = Math.max(0.5, Math.min(1.6, Number(rate) || 1));
+      const v = (ss.getVoices() || []).find((x) => /^de(-|_)/i.test(x.lang)); if (v) u.voice = v;
+      u.onstart = () => { if (hooks.onStart) hooks.onStart(); };
+      u.onend = () => { if (hooks.onEnd) hooks.onEnd(true); };
+      u.onerror = () => { if (hooks.onEnd) hooks.onEnd(false); };
+      ss.speak(u);
+    } catch (e) { if (hooks.onError) hooks.onError("Ses oynatılamadı."); if (hooks.onEnd) hooks.onEnd(false); }
+  }
   async function dtSpeak(text, rate, getKey, hooks) {
     hooks = hooks || {};
     const clean = String(text || "").replace(/\s+/g, " ").trim();
@@ -3603,7 +3551,7 @@ Ich muss gestehen, ich trinke sehr gerne Bier. Klar, ich bin ein Deutscher, die 
     const tok = ++dtSpeakTok;
     dtUnlockAudio(); /* kullanıcı dokunuşu anında sesi aç (WebView otomatik oynatma kuralı) */
     const alive = () => tok === dtSpeakTok && (!hooks.alive || hooks.alive());
-    if (!getKey()) { if (hooks.onError) hooks.onError("Yapay zekâ anahtarı yok (menü → Yapay zekâ bağlantısı)"); if (hooks.onEnd) hooks.onEnd(false); return; }
+    if (!getKey()) { dtDeviceSpeak(clean, rate, hooks, alive); return; }
     if (hooks.onStart) hooks.onStart();
     try {
       const url = await dtGeminiTts(clean, getKey);
@@ -4214,6 +4162,13 @@ ${transcript.slice(0, 9000)}`;
     }
 
     const body = document.getElementById("stepBody");
+    hrSyncEmpty();
+    if (lesson.empty) {
+      const tb = document.getElementById("lessonToolbar"); if (tb) tb.innerHTML = "";
+      renderEmptyHoeren(body);
+      updateApiBadge();
+      return;
+    }
     renderLessonToolbar(lesson);
     if (viewTab === "grammar") renderLessonGrammar(body, lesson);
     else if (p.currentStep === 1) renderStep1(body, lesson);
@@ -4287,9 +4242,9 @@ ${transcript.slice(0, 9000)}`;
       <div class="next-bar" style="flex-wrap:wrap;gap:8px;">
         <div class="next-bar-text">${escapeHtml(headingText)}</div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;justify-content:flex-end;">
-          <input type="text" id="quickSaveLessonName" value="${escapeHtml(curTitle)}" placeholder="Ders kayıt adı..." style="min-width:140px;max-width:210px;padding:6px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:0.78rem;font-family:inherit;background:#fff;color:#0f172a;" />
+          <input type="text" id="quickSaveLessonName" value="${escapeHtml(curTitle)}" placeholder="Ders adı" style="min-width:140px;max-width:210px;padding:6px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:0.78rem;font-family:inherit;background:#fff;color:#0f172a;" />
           <button type="button" id="quickSaveHoerenBtn" class="btn btn-sm">Dersi Kaydet</button>
-          <button type="button" id="quickResetHoerenBtn" class="btn btn-sm">Oturumu Yenile</button>
+          <button type="button" id="quickResetHoerenBtn" class="btn btn-sm">Dersi Sıfırla</button>
           <button type="button" id="goNextStepBtn" class="btn btn-primary btn-sm" data-next-step="${nextStepNum}">${escapeHtml(btnLabel)}</button>
         </div>
       </div>
@@ -4298,7 +4253,7 @@ ${transcript.slice(0, 9000)}`;
 
   async function addOneQuestion(lesson) {
     const btn = document.getElementById("addQuestionBtn");
-    if (!getApiKey()) { showToast("Soru eklemek için yapay zekâ anahtarı gerekli (menü → Yapay zekâ bağlantısı).", 4000, "warn"); return; }
+    if (!getApiKey()) { showToast("Soru eklemek için yapay zekâ anahtarı gerekli. Menüden gir.", 4000, "warn"); return; }
     if (btn) { btn.disabled = true; btn.textContent = "Hazırlanıyor..."; }
     const oldPrompts = (lesson.questions || []).map(q => "- " + q.prompt).join("\n");
     const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes genau 1 NEUE Verständnisfrage als JSON.
@@ -4315,7 +4270,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
         .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const parsed = JSON.parse(raw);
       const q = (Array.isArray(parsed.questions) ? parsed.questions : []).find(q => q && q.prompt && Array.isArray(q.options) && q.options.length >= 3);
-      if (!q) throw new Error("Yeni soru üretilemedi.");
+      if (!q) throw new Error("Yeni soru oluşturulamadı.");
       lesson.questions = lesson.questions || [];
       lesson.questions.push({
         id: `aq_${Date.now()}`,
@@ -4336,7 +4291,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
 
   async function regenerateQuestions(lesson) {
     const btn = document.getElementById("regenQuestionsBtn");
-    if (!getApiKey()) { showToast("Soruları yenilemek için yapay zekâ anahtarı gerekli (menü → Yapay zekâ bağlantısı).", 4000, "warn"); return; }
+    if (!getApiKey()) { showToast("Soruları yenilemek için yapay zekâ anahtarı gerekli. Menüden gir.", 4000, "warn"); return; }
     if (btn) { btn.disabled = true; btn.textContent = "Hazırlanıyor..."; }
     const oldPrompts = (lesson.questions || []).map(q => "- " + q.prompt).join("\n");
     const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes 7 NEUE Verständnisfragen als JSON.
@@ -4353,7 +4308,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
         .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const parsed = JSON.parse(raw);
       const qs = (Array.isArray(parsed.questions) ? parsed.questions : []).filter(q => q && q.prompt && Array.isArray(q.options) && q.options.length >= 3);
-      if (!qs.length) throw new Error("Yeni soru üretilemedi.");
+      if (!qs.length) throw new Error("Yeni soru oluşturulamadı.");
       const stamp = Date.now();
       lesson.questions = qs.slice(0, 7).map((q, i) => ({
         id: `rq_${stamp}_${i + 1}`,
@@ -4395,18 +4350,42 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
     if (m) m.setAttribute("data-mode", mode === "mp3" ? "mp3" : "ai");
     const tl = document.getElementById("newLessonTrLabel");
     if (tl) tl.textContent = mode === "mp3" ? "Almanca metin" : "Almanca metin";
+    const tta = document.getElementById("newLessonTranscript");
+    if (tta) tta.placeholder = mode === "mp3" ? "Ses dosyasının Almanca metnini yapıştır. Boş bırakırsan yapay zekâ sesi yazıya çevirir." : "Almanca metni yukarıdaki düğmeyle oluştur ya da buraya yapıştır.";
     const h = document.getElementById("newLessonHead");
-    if (h) h.textContent = mode === "mp3" ? "Dosya Yükle" : "Yeni Ders";
+    if (h) h.textContent = mode === "mp3" ? "Ses dosyası yükle" : "Yapay zekâ ile ders oluştur";
     openModal("newLessonModal");
+    try { if (window.__dtTranslateNow) window.__dtTranslateNow(); } catch (e) {}
+  }
+
+  function hrSyncEmpty() {
+    try {
+      const l = getActiveLesson();
+      document.body.classList.toggle("dt-hr-empty", !!(l && l.empty) && hexState.mode === "daily");
+    } catch {}
+  }
+  function renderEmptyHoeren(container) {
+    container.innerHTML = `
+      <div class="hr-empty">
+        <div class="hr-empty-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></div>
+        <h2 class="hr-empty-t">Hören dersi oluştur</h2>
+        <p class="hr-empty-p">Bir konu yaz, yapay zekâ metni, sesi ve soruları hazırlasın. Ya da kendi ses dosyanı yükle.</p>
+        <div class="hr-empty-btns">
+          <button type="button" id="hrEmptyAi" class="btn btn-primary">Yapay zekâ ile ders oluştur</button>
+          <button type="button" id="hrEmptyFile" class="btn">Ses dosyası yükle</button>
+        </div>
+      </div>`;
+    document.getElementById("hrEmptyAi")?.addEventListener("click", () => openNewLessonModal("ai"));
+    document.getElementById("hrEmptyFile")?.addEventListener("click", () => openNewLessonModal("mp3"));
   }
 
   function renderStep1(container, lesson) {
     const p = lesson.progress;
     const srcLabel = audioSourceLabel(lesson);
     const addAudioBarHtml = `
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;display:flex;align-items:stretch;gap:8px;">
-        <button type="button" id="step1AiLessonBtn" class="btn btn-primary btn-sm" style="flex:1;">Yeni Ders</button>
-        <button type="button" id="step1AddAudioBtn" class="btn btn-sm" style="flex:1;">Dosya Yükle</button>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #c7d2fe;display:flex;flex-direction:column;align-items:stretch;gap:8px;">
+        <button type="button" id="step1AiLessonBtn" class="btn btn-primary btn-sm">Yapay zekâ ile ders oluştur</button>
+        <button type="button" id="step1AddAudioBtn" class="btn btn-sm">Ses dosyası yükle</button>
       </div>`;
     container.innerHTML = `
       ${playerHtml("Ders Sesi", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1, addAudioBarHtml)}
@@ -5364,7 +5343,7 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
         dtSpeak(text, rate, o.getKey, {
           onStart: () => { b.classList.add("busy"); b.textContent = "Hazırlanıyor…"; },
           onEnd: () => { b.classList.remove("busy"); b.innerHTML = label; },
-          onError: (m) => { if (o.toast) o.toast("Ses alınamadı: " + m, "warn"); }
+          onError: (m) => { if (o.toast) o.toast("Ses oynatılamadı. " + m, "warn"); }
         });
       });
     };
@@ -5504,9 +5483,8 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     const lesson = getActiveLesson();
     const job = lesson ? lessonAudioJobs.get(lesson.id) : null;
     if (!lesson || getActiveAudioSrc(lesson) || !String(lesson.transcript || "").trim() || !job) { el.style.display = "none"; el.innerHTML = ""; return; }
-    el.style.display = "";
     if (!job.done) {
-      el.innerHTML = `<span>Ses hazırlanıyor${job.n ? ` (${job.i}/${job.n})` : "…"} — bu sırada diğer adımlara geçebilirsin.</span>`;
+      el.style.display = "none"; el.innerHTML = "";
     } else if (job.err) {
       el.style.display = "none"; el.innerHTML = "";
     } else { el.style.display = "none"; el.innerHTML = ""; }
@@ -5538,7 +5516,7 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
         showToast("Ders sesi hazır.", 2500, "info");
         return true;
       } catch (e) {
-        job.done = true; job.err = String((e && e.message) || e || "Ses üretilemedi");
+        job.done = true; job.err = String((e && e.message) || e || "Ses oluşturulamadı");
         updateLessonAudioBadge();
         return false;
       }
@@ -5655,7 +5633,7 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
       body.querySelector("#gnRefresh")?.addEventListener("click", () => { lesson.grammarNotes = null; saveState(); renderLessonGrammar(body, lesson); });
     };
     if (Array.isArray(lesson.grammarNotes) && lesson.grammarNotes.length) { draw(); return; }
-    if (!getApiKey()) { body.innerHTML = `<div class="card">Gramer özeti için yapay zekâ anahtarı gerekli (menü → Yapay zekâ bağlantısı).</div>`; return; }
+    if (!getApiKey()) { body.innerHTML = `<div class="card">Gramer özeti için yapay zekâ anahtarı gerekli. Menüden gir.</div>`; return; }
     body.innerHTML = `<div class="card">Gramer yapıları çıkarılıyor...</div>`;
     (async () => {
       try {
@@ -5678,19 +5656,20 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbeg
     })();
   }
 
-  /* Yeni ders: yapay zeka ile Almanca metin üret (konu + seviye + dakika) */
+  /* Yeni ders: yapay zekâ ile Almanca metin üret (konu + seviye + dakika) */
   const HX_DAILY_TOPICS = ["Nachhaltige Mobilität in Großstädten", "Digitalisierung im Alltag", "Gesunde Ernährung und Fitness", "Leben und Studieren in Deutschland", "Klimawandel und Energiewende", "Arbeitswelt und Homeoffice", "Künstliche Intelligenz im Alltag", "Tourismus und Reisen", "Medien und soziale Netzwerke", "Ehrenamt und Gesellschaft", "Wohnen und Stadtentwicklung", "Landwirtschaft und regionale Produkte"];
-  document.getElementById("aiGenBtn")?.addEventListener("click", async () => {
+  async function runAiGen(forceRandom) {
     const btn = document.getElementById("aiGenBtn");
+    const rbtn = document.getElementById("aiGenRandBtn");
     const info = document.getElementById("aiGenInfo");
-    if (!getApiKey()) { if (info) info.textContent = "Yapay zekâ anahtarı gerekli (menü → Yapay zekâ bağlantısı)."; return; }
+    if (!getApiKey()) { if (info) info.textContent = "Yapay zekâ anahtarı gerekli. Menüden gir."; return; }
     const minutes = Math.max(1, Math.min(7, Number(document.getElementById("aiGenMin")?.value) || 3));
     const level = document.getElementById("aiGenLevel")?.value || "B2";
-    let topic = (document.getElementById("aiGenTopic")?.value || "").trim();
+    let topic = forceRandom ? "" : (document.getElementById("aiGenTopic")?.value || "").trim();
     if (!topic) { topic = HX_DAILY_TOPICS[Math.floor(Math.random() * HX_DAILY_TOPICS.length)]; const ti = document.getElementById("aiGenTopic"); if (ti) ti.value = topic; }
     const target = Math.round(minutes * 125);
     const wc = (t) => String(t || "").split(/\s+/).filter(Boolean).length;
-    btn.disabled = true;
+    btn.disabled = true; if (rbtn) rbtn.disabled = true;
     if (info) info.textContent = `Metin üretiliyor (hedef ≈ ${target} kelime / ${minutes} dk)...`;
     try {
       const mk = (extra) => `Schreibe einen natürlichen, gut hörbaren deutschen Sprechtext (Radiobeitrag, Vortrag oder Gespräch, durchgehender Fließtext in Absätzen, KEINE Aufzählungen, keine Regieanweisungen) zum Thema "${topic}" auf Niveau ${level}.
@@ -5711,15 +5690,16 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
       const ta = document.getElementById("newLessonTranscript");
       if (ta) ta.value = tx;
       const ti = document.getElementById("newLessonTitle");
-      if (ti && !ti.value.trim()) ti.value = String(j.title || topic).slice(0, 80);
+      if (ti && (forceRandom || !ti.value.trim() || ti.dataset.aiTitle === ti.value)) { ti.value = String(j.title || topic).slice(0, 80); ti.dataset.aiTitle = ti.value; }
       if (info) info.textContent = `Hazır: ${n} kelime ≈ ${Math.max(1, Math.round(n / 125))} dk. Metni aşağıdan düzenleyebilir, sonra "Dersi Oluştur"a bas.`;
     } catch (err) {
       if (info) info.textContent = `Metin üretilemedi: ${String(err.message || err).slice(0, 160)}`;
     } finally {
-      btn.disabled = false;
+      btn.disabled = false; if (rbtn) rbtn.disabled = false;
     }
-  });
-
+  }
+  document.getElementById("aiGenBtn")?.addEventListener("click", () => runAiGen(false));
+  
   function formatTranscriptHtml(title, transcript, withFont) {
     const paras = String(transcript || "")
       .split(/\n\s*\n/)
@@ -5770,7 +5750,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
     try {
       let info = hoerenWordCache.get(cacheKey) || window.dtWcGet(word);
       if (!info) {
-        if (!getApiKey()) throw new Error("Yapay zekâ anahtarı yok (menü → Yapay zekâ bağlantısı).");
+        if (!getApiKey()) throw new Error("Yapay zekâ anahtarı yok. Menüden gir.");
         const prompt = `Du bist ein zweisprachiges Deutsch-Türkisch-Lernerwörterbuch.
 Analysiere ausschließlich das einzelne deutsche Wort "${word}" (Satzkontext zur Disambiguierung: "${sentence}").
 
@@ -6384,6 +6364,11 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     userEditedTitle = true;
   });
 
+  document.getElementById("newLessonAudioBtn")?.addEventListener("click", () => document.getElementById("newLessonAudio")?.click());
+  document.getElementById("newLessonAudio")?.addEventListener("change", (e) => {
+    const nm = document.getElementById("newLessonAudioName");
+    if (nm) nm.textContent = (e.target.files && e.target.files[0] && e.target.files[0].name) || nm.getAttribute("data-empty") || "Dosya seçilmedi";
+  });
   document.getElementById("newLessonAudio")?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -6685,7 +6670,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
 
   /* =========================================================================
-     HÖREN SINAV MODU ENGINE (Günlük Mod / Sınav Modu + A4 Kâğıt + 2x Dinleti)
+     HÖREN SINAV MODU ENGINE (Günlük Dinleme / Sınav Modu + A4 Kâğıt + 2x Dinleti)
      ========================================================================= */
   const HEX_KEYS = {
     EXAMS: "hoeren_library_exams_v1",
@@ -6946,19 +6931,26 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   }
 
   function syncTopHoerenSaveButton() {
+    hrSyncEmpty();
     const saveBtn = document.getElementById("topSaveHoerenBtn");
     if (!saveBtn) return;
-    if (hexState.mode === "dialog") {
-      saveBtn.className = "btn btn-primary btn-sm";
-      saveBtn.textContent = "Kaydet";
-    } else if (hexState.mode === "exam") {
-      saveBtn.className = hexState.examSaved ? "btn btn-success btn-sm" : "btn btn-primary btn-sm";
-      saveBtn.textContent = hexState.examSaved ? "Kaydedildi ✓" : "Kaydet";
+    const noun = hexState.mode === "dialog" ? "Diyaloğu" : (hexState.mode === "exam" ? "Sınavı" : "Dersi");
+    const resetBtn = document.getElementById("topResetHoerenBtn");
+    if (resetBtn) resetBtn.textContent = noun + " Sıfırla";
+    if (hexState.mode === "exam" && hexState.examSaved) {
+      saveBtn.className = "btn btn-success btn-sm";
+      saveBtn.textContent = "Kaydedildi ✓";
     } else {
       saveBtn.className = "btn btn-primary btn-sm";
-      saveBtn.textContent = "Kaydet";
+      saveBtn.textContent = noun + " Kaydet";
     }
+    try {
+      const has = hexState.mode === "dialog" ? !!dlgS.rec : hexState.mode === "exam" ? !!hexState.activeExam : true;
+      saveBtn.style.opacity = has ? "" : ".6"; if (resetBtn) resetBtn.style.opacity = has ? "" : ".6";
+    } catch (e) {}
+    if (window.__dtTranslateNow) window.__dtTranslateNow();
   }
+  document.addEventListener("click", () => setTimeout(() => { try { syncTopHoerenSaveButton(); } catch (e) {} }, 80));
 
   function stripNumPrefix(s) {
     return String(s || "").replace(/^\s*\d+[\.\)]\s*/, "").trim();
@@ -6970,7 +6962,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       return;
     }
     if (!getApiKey()) {
-      showToast("Sınav modeli analizi için yapay zekâ anahtarı gerekli (menü → Yapay zekâ bağlantısı).", 3500, "warn");
+      showToast("Sınav modeli analizi için yapay zekâ anahtarı gerekli. Menüden gir.", 3500, "warn");
       return;
     }
     hexState.isAnalyzingModel = true;
@@ -7048,7 +7040,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     const found = hoerenExamModels.find(m => m.id === hexState.selectedModelId);
     if (found) return found;
     return {
-      name: "Standart B2 modeli",
+      name: "Standart B2.1 modeli",
       totalPointsLabel: "25 Punkte",
       questionBlueprint: [
         { taskNumber: 1, type: "richtig_falsch", styleNote: "Aussagen richtig / falsch ankreuzen", pointsLine: "_____ / 10 P." },
@@ -7061,7 +7053,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
   async function generateHoerenExamSheet({ isRandom = false, regenerate = false } = {}) {
     if (!getApiKey()) {
-      showToast("Sınav kâğıdı üretmek için yapay zekâ anahtarı gerekli (menü → Yapay zekâ bağlantısı).", 3800, "warn");
+      showToast("Sınav kâğıdı üretmek için yapay zekâ anahtarı gerekli. Menüden gir.", 3800, "warn");
       return;
     }
     stopHexExamAudio(true);
@@ -7082,7 +7074,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
       if (hexState.sourceTab === "mp3") {
         if (!hexState.mp3File && !hexState.pastedTranscript.trim()) {
-          throw new Error("Lütfen önce bir MP3 / ses dosyası seçin.");
+          throw new Error("Lütfen önce bir MP3 / ses dosyası seç.");
         }
         if (hexState.mp3File) {
           usedUploadedMp3Name = hexState.mp3File.name || "Audio.mp3";
@@ -7102,7 +7094,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       } else if (hexState.sourceTab === "paste") {
         sourceTranscript = (hexState.pastedTranscript || "").trim();
         if (!sourceTranscript) {
-          throw new Error("Lütfen sınav soruları üretilecek Almanca metni yapıştırın.");
+          throw new Error("Lütfen sınav soruları üretilecek Almanca metni yapıştır.");
         }
         if (!topicTitle) {
           topicTitle = sourceTranscript.split(/[.!?\n]/)[0].slice(0, 52).trim() || "Hörverstehen Text";
@@ -7742,7 +7734,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     const secModelHtml = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
         <span style="font-size:.8125rem;font-weight:600;color:var(--muted,#475569);">Örnek sınav formatı ekle</span>
-        <label class="dt-soft">Örnek Ekle
+        <label class="dt-soft">Fotoğraf / PDF Ekle
           <input type="file" id="hexModelFileInput" accept="image/*,application/pdf,.pdf" multiple style="display:none;" />
         </label>
       </div>
@@ -7759,16 +7751,16 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       ` : ""}
 
       <textarea id="hexModelPasteInput" class="hex-textarea hex-textarea-resizable" rows="2"
-                placeholder="Örnek soruları yapıştır ya da fotoğraf/PDF ekle…">${escapeHtml(hexState.layerAPaste)}</textarea>
+                placeholder="Örnek soruları buraya yapıştır">${escapeHtml(hexState.layerAPaste)}</textarea>
 
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
         <select id="hexModelSelect" class="hex-select" style="flex:1;min-width:170px;">
           ${hexState.activeModelDraft ? `<option value="draft" ${hexState.selectedModelId === "draft" ? "selected" : ""}>Aktif: ${escapeHtml(hexState.activeModelDraft.name)}</option>` : ""}
           ${hoerenExamModels.map(m => `<option value="${escapeHtml(m.id)}" ${hexState.selectedModelId === m.id ? "selected" : ""}>Kayıtlı: ${escapeHtml(m.name)}</option>`).join("")}
-          ${!hexState.activeModelDraft && !hoerenExamModels.length ? `<option value="default">Standart B2 modeli</option>` : ""}
+          ${!hexState.activeModelDraft && !hoerenExamModels.length ? `<option value="default">Standart B2.1 modeli</option>` : ""}
         </select>
         <button type="button" id="hexAnalyzeModelBtn" ${hexState.isAnalyzingModel ? "disabled" : ""} class="btn btn-primary btn-sm">
-          ${hexState.isAnalyzingModel ? "Analiz Ediliyor..." : "Analiz Et"}
+          ${hexState.isAnalyzingModel ? "Analiz Ediliyor..." : "Formatı Analiz Et"}
         </button>
       </div>
 
@@ -7788,7 +7780,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
     const secSourceHtml = `
       <div class="hex-src-tabs">
-        <button type="button" data-hex-src="topic" class="hex-src-btn ${hexState.sourceTab === "topic" ? "active" : ""}">Konudan Üret</button>
+        <button type="button" data-hex-src="topic" class="hex-src-btn ${hexState.sourceTab === "topic" ? "active" : ""}">Konudan Oluştur</button>
         <button type="button" data-hex-src="paste" class="hex-src-btn ${hexState.sourceTab === "paste" ? "active" : ""}">Metin Yapıştır</button>
         <button type="button" data-hex-src="mp3" class="hex-src-btn ${hexState.sourceTab === "mp3" ? "active" : ""}">Ses Dosyası</button>
       </div>
@@ -7796,7 +7788,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       ${hexState.sourceTab === "topic" ? `
         <div>
           <input type="text" id="hexTopicInput" value="${escapeHtml(hexState.topicInput)}" class="hex-input"
-                 placeholder="Konu yaz, örn. Nachhaltige Mobilität" />
+                 placeholder="Konu yaz ya da boş bırak" />
           <div class="hex-chip-row">
             ${HEX_CURATED_TOPICS.map(tp => `
               <button type="button" data-hex-chip="${escapeHtml(tp)}" class="hex-topic-chip">${escapeHtml(tp)}</button>
@@ -7853,13 +7845,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       </div>
 
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #f1f5f9;">
-        ${hexState.sourceTab === "topic" ? `
-          <button type="button" id="hexRandomGenBtn" ${hexState.isGenerating ? "disabled" : ""} class="btn btn-sm">
-            Rastgele Konu
-          </button>
-        ` : ""}
         <button type="button" id="hexGenerateExamBtn" ${hexState.isGenerating ? "disabled" : ""} class="btn btn-primary btn-sm">
-          ${hexState.isGenerating ? "Üretiliyor..." : "Sınavı Oluştur"}
+          ${hexState.isGenerating ? "Oluşturuluyor…" : "Sınavı Oluştur"}
         </button>
       </div>
     `;
@@ -7870,7 +7857,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           ${hexState.showTranscriptOnScreen ? "Metni Gizle ▲" : "Metni Göster ▼"}
         </button>
         <button type="button" id="hexPrintBtn" class="btn btn-primary btn-sm">&#128424; Yazdır / PDF Kaydet</button>
-        <button type="button" id="hexRegenBtn" ${hexState.isGenerating ? "disabled" : ""} class="btn btn-sm">Yeniden Üret</button>
+        <button type="button" id="hexRegenBtn" ${hexState.isGenerating ? "disabled" : ""} class="btn btn-sm">Yeniden Oluştur</button>
       </div>
       ${renderHoerenA4Markup(ex, hexState.showTranscriptOnScreen)}
     ` : "";
@@ -8035,8 +8022,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       hexState.extraCriteria = e.target.value;
     });
 
-    document.getElementById("hexRandomGenBtn")?.addEventListener("click", () => generateHoerenExamSheet({ isRandom: true }));
-    document.getElementById("hexGenerateExamBtn")?.addEventListener("click", () => generateHoerenExamSheet({ regenerate: false }));
+        document.getElementById("hexGenerateExamBtn")?.addEventListener("click", () => generateHoerenExamSheet({ regenerate: false }));
     document.getElementById("hexRegenBtn")?.addEventListener("click", () => generateHoerenExamSheet({ regenerate: true }));
 
     document.getElementById("hexToggleTranscriptBtn")?.addEventListener("click", () => {
@@ -8122,7 +8108,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     "Kafede arkadaşlarla sohbet", "İş toplantısı", "Futbol maçından sonra sohbet", "Doktor muayenesi", "Behörde'de işlem", "İş görüşmesi",
     "Markette alışveriş", "Evde yemek yaparken aile sohbeti", "Komşularla apartman sohbeti", "Telefonda randevu alma", "Restoranda sipariş ve şikayet", "Kiralık daire görüşmesi",
     "Üniversitede grup çalışması", "Trende gecikme", "Eczanede", "Spor salonunda tanışma", "Hafta sonu planı", "Yeni iş arkadaşıyla ilk gün",
-    "Berberde / kuaförde", "Paket teslimatı ve komşu", "Bisiklet tamircisinde", "Cep telefonu sözleşmesi", "WG'de oda arama (ev arkadaşı mülakatı)", "Veli toplantısı",
+    "Berberde / kuaförde", "Paket teslimatı ve komşu", "Bisiklet tamircisinde", "Cep telefonu sözleşmesi", "WG'de oda arama", "Veli toplantısı",
     "Taşınma günü", "Kütüphanede ödünç alma", "Araç tescil / Kfz-Zulassung", "Kira artışı anlaşmazlığı", "Kreş'ten çocuk alma", "Doğum günü planlama",
     "Bit pazarı pazarlığı", "Bankada hesap açma", "Otelde check-in ve şikayet", "Havaalanında bagaj kaybı", "Diş hekimi randevusu", "Arkadaşla film seçme",
     "Mutfakta tarif tartışması", "Spor kulübüne üyelik", "Ofiste kahve molası dedikodusu", "Taksi / Uber sürücüsüyle sohbet", "Tatil planı yaparken", "Arızalı çamaşır makinesi, tamirci",
@@ -8166,7 +8152,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   }
   function dlgKeys(rec) { try { return dlgPlan(rec).map(c => dlgChunkReq(rec, c).key); } catch (e) { return []; } }
   function dlgSave() {
-    if (!dlgS.rec) { showToast("Önce bir diyalog üret.", 2400, "warn"); return; }
+    if (!dlgS.rec) { showToast("Önce bir diyalog oluştur.", 2400, "warn"); return; }
     dlgS.saved = true;
     dtTtsIdbPin(dlgKeys(dlgS.rec), true);
     dlgPersist();
@@ -8212,9 +8198,9 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   }
   async function dlgGenerate() {
     if (dlgS.busy) return;
-    if (!getApiKey()) { showToast("Yapay zekâ anahtarı gerekli (menü → Yapay zekâ bağlantısı).", 3200, "warn"); return; }
+    if (!getApiKey()) { showToast("Yapay zekâ anahtarı gerekli. Menüden gir.", 3200, "warn"); return; }
     const topic = (dlgS.topic || "").trim();
-    dlgS.busy = true; dlgS.genMsg = topic ? `“${topic}” için diyalog yazılıyor…` : "Yapay zeka bir günlük sahne seçip yazıyor…"; dlgRender();
+    dlgS.busy = true; dlgS.genMsg = topic ? `“${topic}” için diyalog yazılıyor…` : "Yapay zekâ bir günlük sahne seçip yazıyor…"; dlgRender();
     try {
       let j = null, lastErr = null, best = null;
       for (let a = 0; a < 2 && !j; a++) {
@@ -8491,22 +8477,21 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     const seg = (name, val, items) => `<div class="hoeren-mode-tabs dlg-seg">${items.map(([v, l]) => `<button type="button" data-dlg-set="${name}" data-v="${v}" class="hoeren-mode-btn${String(val) === String(v) ? " active" : ""}">${l}</button>`).join("")}</div>`;
     return `<div class="hex-card dlg-card">
       <h2 class="dlg-h">Diyalog</h2>
-      <p class="dlg-sub">Günlük hayattan diyaloglar dinle. Konu yaz ya da boş bırak.</p>
+      <p class="dlg-sub">Günlük hayattan diyaloglar dinle.</p>
       <label class="dlg-lab">Konu</label>
-      <div class="dlg-row"><input id="dlgTopic" class="hex-input" style="flex:1;min-width:0" placeholder="Örn: kuaförde randevu" value="${dlgEsc(dlgS.topic)}" /></div>
+      <div class="dlg-row"><input id="dlgTopic" class="hex-input" style="flex:1;min-width:0" placeholder="Konu yaz ya da boş bırak" value="${dlgEsc(dlgS.topic)}" /></div>
       <details class="dlg-more-sugg"><summary>Konu Önerileri</summary>      <div class="dlg-chips">${(dlgS.sugg || (dlgShuffleSugg(), dlgS.sugg)).map(s => `<button type="button" class="dlg-sc" data-dlg-sc="${dlgEsc(s)}">${dlgEsc(s)}</button>`).join("")}<button type="button" class="dlg-sc" id="dlgMore">Başka Öneriler</button></div></details>
       <div class="dlg-grid">
-        <div><label class="dlg-lab">Kişi sayısı</label>${seg("people", dlgS.people, [["auto", "Otomatik"], [2, "2"], [3, "3"], [4, "4"]])}</div>
+        <div><label class="dlg-lab">Konuşmacı sayısı</label>${seg("people", dlgS.people, [["auto", "Otomatik"], [2, "2"], [3, "3"], [4, "4"]])}</div>
         <div><label class="dlg-lab">Uzunluk</label>${seg("length", dlgS.length, [["short", "Kısa · 3–4 dk"], ["mid", "Orta · 5–6 dk"], ["long", "Uzun · 7–8 dk"]])}</div>
-        <div><label class="dlg-lab">Seviye</label>${seg("level", dlgS.level, [["easy", "Kolay"], ["mid", "Orta"], ["real", "Gerçek"]])}</div>
+        <div><label class="dlg-lab">Zorluk</label>${seg("level", dlgS.level, [["easy", "Kolay"], ["mid", "Orta"], ["real", "Zor"]])}</div>
       </div>
-      <div class="dlg-actions"><button type="button" class="btn btn-primary dlg-go dlg-ibtn" id="dlgGen" ${dlgS.busy ? "disabled" : ""}>${dlgS.busy ? `<span class="dt-spin sm"></span>Yazılıyor…` : "Diyalog Üret"}</button>
-        <button type="button" class="btn dlg-go dlg-ibtn" id="dlgRand" ${dlgS.busy ? "disabled" : ""} title="Rastgele bir günlük sahne seç">Rastgele Konu</button></div>
+      <div class="dlg-actions"><button type="button" class="btn btn-primary dlg-go dlg-ibtn" id="dlgGen" ${dlgS.busy ? "disabled" : ""}>${dlgS.busy ? `<span class="dt-spin sm"></span>Yazılıyor…` : "Diyalog Oluştur"}</button></div>
       ${dlgS.busy ? `<p class="dlg-busy"><span class="dt-spin"></span><span>${dlgEsc(dlgS.genMsg)}</span></p>` : ""}
-      <p class="dlg-note">Kaydedene kadar kütüphaneye eklenmez.</p>
+      <p class="dlg-note">Kaydetmeden diyalog kütüphanede görünmez.</p>
     </div>
     ${draft ? `<div class="hex-card dlg-card"><div class="dlg-lab">Kaydedilmemiş son diyalog</div>${dlgItemHtml(draft, true)}</div>` : ""}
-    <div class="hex-card dlg-card"><div class="dlg-lab">Kütüphane (${lib.length})</div>${lib.length ? lib.map(r => dlgItemHtml(r, false)).join("") : `<p class="dlg-note">Henüz kayıtlı diyalog yok.</p>`}</div>`;
+    <div class="hex-card dlg-card"><div class="dlg-lab">Kütüphane · ${lib.length}</div>${lib.length ? lib.map(r => dlgItemHtml(r, false)).join("") : `<p class="dlg-note">Henüz kayıtlı diyalog yok.</p>`}</div>`;
   }
   function dlgItemHtml(r, isDraft) {
     return `<div class="dlg-item"><button type="button" class="dlg-open" data-dlg-open="${dlgEsc(r.id)}" data-draft="${isDraft ? 1 : 0}"><b>${dlgEsc(r.title)}</b><small>${(r.speakers || []).length} kişi · ${(r.lines || []).length} replik · ${dlgEsc(r.savedAt || r.created || "")}</small></button>${isDraft ? "" : `<button type="button" class="btn btn-sm dlg-del" data-dlg-del="${dlgEsc(r.id)}" title="Sil">🗑</button>`}</div>`;
@@ -8603,11 +8588,12 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   function dlgBind(root) {
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(n => n.addEventListener("click", fn));
     root.querySelector("#dlgTopic")?.addEventListener("input", (e) => { dlgS.topic = e.target.value; });
-    root.querySelector("#dlgRand")?.addEventListener("click", () => { dlgS.topic = ""; dlgGenerate(); });
     root.querySelector("#dlgMore")?.addEventListener("click", () => { dlgShuffleSugg(); dlgRender(); });
     on("[data-dlg-sc]", (e) => { dlgS.topic = e.currentTarget.getAttribute("data-dlg-sc"); dlgRender(); });
     on("[data-dlg-set]", (e) => { const b = e.currentTarget; const k = b.getAttribute("data-dlg-set"), v = b.getAttribute("data-v"); dlgS[k] = (k === "people" && v !== "auto") ? Number(v) : v; dlgRender(); });
-    root.querySelector("#dlgGen")?.addEventListener("click", dlgGenerate);
+    root.querySelector("#dlgGen")?.addEventListener("click", () => {
+      dlgGenerate();
+    });
     on("[data-dlg-open]", (e) => {
       const b = e.currentTarget; const id = b.getAttribute("data-dlg-open"); const isD = b.getAttribute("data-draft") === "1";
       const rec = isD ? dlgReadDraft() : readLib(DLG_LIB_KEY).find(x => x.id === id);
@@ -8688,9 +8674,10 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
 
 
   function openHoerenSaveModal() {
+    try { const __l = getActiveLesson(); if (__l && __l.empty) return; } catch {}
     if (hexState.mode === "exam") {
       if (!hexState.activeExam) {
-        showToast("Önce bir Hörverstehen sınav kâğıdı üretin.", 2600, "warn");
+        showToast("Önce bir Hörverstehen sınav kâğıdı üret.", 2600, "warn");
         return;
       }
       const modal = document.getElementById("dtSaveModal");
@@ -8875,7 +8862,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Paket teslimatı ve komşu": "Paketlieferung und Nachbar",
       "Bisiklet tamircisinde": "In der Fahrradwerkstatt",
       "Cep telefonu sözleşmesi": "Handyvertrag",
-      "WG'de oda arama (ev arkadaşı mülakatı)": "Zimmersuche in der WG (Kennenlerngespräch)",
+      "WG'de oda arama": "Zimmersuche in der WG",
       "Veli toplantısı": "Elternabend",
       "Taşınma günü": "Umzugstag",
       "Kütüphanede ödünç alma": "Ausleihe in der Bibliothek",
@@ -8901,7 +8888,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Komşunun gürültü şikayeti": "Lärmbeschwerde des Nachbarn",
       "Sinema gişesi ve kuyruk": "An der Kinokasse",
       "Ders sonrası öğretmenle konuşma": "Gespräch mit der Lehrkraft nach dem Unterricht",
-      "Kişi sayısı": "Personenzahl",
       "Uzunluk": "Länge",
       "Otomatik": "Automatisch",
       "Kolay": "Leicht",
@@ -8922,7 +8908,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Ders notu veya konu metni ekle": "Notiz oder Thementext hinzufügen",
       "Ek istek": "Zusatzwunsch",
       "Sınavı Oluştur": "Prüfung erstellen",
-      "Standart B2.1 modeli": "Standard-B2.1-Modell",
       "Metin Seviyesi": "Textniveau",
       "Kelime Seviyesi": "Wortschatzniveau",
       "Tez, gerekçe, görüş": "These, Begründung, Meinung",
@@ -8935,7 +8920,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Temizle": "Leeren",
       "Analiz Et ve Puanla": "Analysieren und bewerten",
       "Konu veya Soru": "Thema oder Aufgabe",
-      "Yazıya Git": "Zum Schreiben",
       "Yazını analiz ettirdiğinde sonuç burada görünür.": "Das Ergebnis erscheint hier, sobald du deinen Text analysieren lässt.",
       "Analiz ettirdiğin yazılardaki hatalar burada alıştırmaya dönüşür.": "Fehler aus deinen analysierten Texten werden hier zu Übungen.",
       "Yazı Yaz": "Text schreiben",
@@ -8947,17 +8931,18 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Metne bakmadan dinle, ana fikri yakala.": "Höre ohne Text und erfasse die Hauptaussage.",
       "Oynat'a basınca ses hazırlanır.": "Der Ton wird beim Abspielen vorbereitet.",
       "Dinleme Kaynağı": "Hörquelle",
-      "Konudan Üret": "Aus Thema erstellen",
+      "Konudan Oluştur": "Aus Thema erstellen",
       "Metin Yapıştır": "Text einfügen",
       "Ses Dosyası": "Audiodatei",
       "Metin Süresi": "Textdauer",
-      "Standart B2 modeli": "Standard-B2-Modell",
-      "Günlük hayattan diyaloglar dinle. Konu yaz ya da boş bırak.": "Höre Alltagsdialoge. Gib ein Thema ein oder lass es leer.",
-      "Kaydedene kadar kütüphaneye eklenmez.": "Wird erst beim Speichern zur Bibliothek hinzugefügt.",
       "Konu": "Thema",
-      "Diyalog Üret": "Dialog erstellen",
+      "Diyalog Oluştur": "Dialog erstellen",
       "Konu Önerileri": "Themenvorschläge",
       "Başka Öneriler": "Weitere Vorschläge",
+      "Yapay zekâ ile ders oluştur": "Lektion mit KI erstellen",
+      "Ses dosyası yükle": "Audiodatei hochladen",
+            "Hören dersi oluştur": "Hören-Lektion erstellen",
+      "Bir konu yaz, yapay zekâ metni, sesi ve soruları hazırlasın. Ya da kendi ses dosyanı yükle.": "Schreibe ein Thema, die KI bereitet Text, Audio und Fragen vor. Oder lade deine eigene Audiodatei hoch.",
       "Yeni Ders": "Neue Lektion",
       "Dosya Yükle": "Datei hochladen",
       "Örnek ekle, aynı formatta yenisini oluşturalım.": "Beispiel hinzufügen; wir erstellen ein neues im gleichen Format.",
@@ -8966,7 +8951,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Örnekteki gibi": "Wie im Beispiel",
       "Örnek ve Ayarlar": "Beispiel und Einstellungen",
       "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Wähle ein Thema oder tippe es ein. Erst Erklärung, dann Übungen.",
-      "Notun": "Deine Notiz",
       // Top bars, common modals & actions
       "Kaydet": "Speichern",
       "Kaydedildi ✓": "Gespeichert ✓",
@@ -8979,9 +8963,46 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Ekle": "Hinzufügen",
       "Kopyala": "Kopieren",
       "Kopyalandı ✓": "Kopiert ✓",
-      "Oturumu Yenile": "Sitzung zurücksetzen",
+      "Baştan Başla": "Neu beginnen",
+      "Dosya seçilmedi": "Keine Datei ausgewählt",
+      "Dosya seç": "Datei auswählen",
+      "Ses dosyası": "Audiodatei",
+      "Almanca metni yukarıdaki düğmeyle oluştur ya da buraya yapıştır.": "Deutschen Text mit der Schaltfläche oben erstellen oder hier einfügen.",
+      "Kaydetmeden diyalog kütüphanede görünmez.": "Der Dialog erscheint erst nach dem Speichern in der Bibliothek.",
+      "Zor": "Schwer",
+      "Günlük Dinleme": "Tägliches Hören",
+      "Zorluk": "Schwierigkeit",
+      "Ek isteğin": "Dein Wunsch",
+      "7 Bölüm": "7 Abschnitte",
+      "Yazı Yazmaya Başla": "Mit dem Schreiben beginnen",
+      "Konuşmacı sayısı": "Sprecheranzahl",
+      "Soruyu veya konuyu yaz": "Aufgabe oder Thema eingeben",
+      "Ders notunu veya konu metnini buraya yapıştır": "Unterrichtsnotizen oder Thementext hier einfügen",
+      "Örnek soruları buraya yapıştır": "Beispielaufgaben hier einfügen",
+      "Günlük hayattan diyaloglar dinle.": "H\u00f6re Alltagsdialoge.",
+      "Konu yaz ya da boş bırak": "Thema eingeben oder leer lassen",
+      "Ders adı yaz ya da boş bırak": "Name der Lektion oder leer lassen",
+      "Kayıt adı": "Name des Eintrags",
+      "Ders adı": "Name der Lektion",
+      "Örn. yalnızca doğru/yanlış soruları": "z. B. Nur Richtig/Falsch-Aufgaben",
+      "Örn. yalnızca örnekteki soru tipleri kullanılsın": "z. B. Nur Aufgabentypen aus dem Beispiel verwenden",
+      "Örn. ... olduğu inkâr edilemez.": "z. B. ... lässt sich nicht bestreiten.",
+      "Örn. Es lässt sich nicht bestreiten, dass ...": "z. B. Es lässt sich nicht bestreiten, dass ...",
+      "Seviye": "Niveau",
+      "Dersi Sıfırla": "Lektion zurücksetzen",
+      "Dersi Kaydet": "Lektion speichern",
+      "Sınavı Sıfırla": "Prüfung zurücksetzen",
+      "Sınavı Kaydet": "Prüfung speichern",
+      "Diyaloğu Sıfırla": "Dialog zurücksetzen",
+      "Diyaloğu Kaydet": "Dialog speichern",
+      "Almanca Metin Oluştur": "Deutschen Text generieren",
+      "Ses dosyasının Almanca metnini yapıştır. Boş bırakırsan yapay zekâ sesi yazıya çevirir.": "Deutschen Text der Audiodatei einfügen. Bleibt das Feld leer, wandelt die KI das Audio in Text um.",
+      "Fotoğraf / PDF Ekle": "Foto / PDF hinzufügen",
+      "Formatı Analiz Et": "Format analysieren",
+      "Rastgele Konuyla Oluştur": "Mit Zufallsthema erstellen",
       "Kütüphaneye Kaydet": "In Bibliothek speichern",
-      "Bu kayıt için bir isim girin:": "Geben Sie einen Namen für diesen Eintrag ein:",
+      "Kütüphaneye Kaydet": "In Bibliothek speichern",
+      "Bu kayıt için bir isim gir:": "Geben Sie einen Namen für diesen Eintrag ein:",
       "Hazır": "Bereit",
       "Durum: Hazır": "Status: Bereit",
       "Seç": "Auswählen",
@@ -9000,7 +9021,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Sınav Modu": "Prüfungsmodus",
       "Seviye Seçimi": "Niveauauswahl",
       "Okuma Metni": "Texterstellung",
-      "Metni Kaydet": "Text speichern",
       "Okuduğunu Anlama Testi": "Leseverständnistest",
       "Sınav Modeli": "Prüfungsmodell",
       "Konu Kapsamı": "Prüfungsthema",
@@ -9012,17 +9032,16 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       // Lesen - Buttons, Controls & Labels
       "Metin Oluştur": "Lesetext generieren",
       "Metin Oluştur": "Text generieren",
-      "Tekrar Üret": "Neu generieren",
-      "Yeniden Üret": "Neu generieren",
+      "Tekrar Oluştur": "Neu generieren",
+      "Yeniden Oluştur": "Neu generieren",
       "Rastgele Konu": "Zufällig generieren",
       "📷 Örnek Ekle": "📷 Prüfung hinzufügen",
       "Sınav oturumu başlangıç durumuna yenilendi.": "Prüfungssitzung auf Anfangszustand zurückgesetzt.",
-      "Önce bir Hörverstehen sınav kâğıdı üretin.": "Bitte erstellen Sie zuerst ein Hörverstehen-Prüfungsblatt.",
+      "Önce bir Hörverstehen sınav kâğıdı üret.": "Bitte erstellen Sie zuerst ein Hörverstehen-Prüfungsblatt.",
       "Aynı Konuda Derinleştir": "Thema vertiefen",
       "Cevapları Kontrol Et": "Antworten prüfen",
       "Sınavı Oluştur": "Prüfungsblatt erstellen",
       "Sınavı Oluştur": "Prüfungsblatt erstellen",
-      "Sınavı Kaydet": "Prüfung speichern",
       "Sınav Kütüphanesine Kaydedildi ✓": "Gespeichert ✓",
       "Yazdır / PDF Kaydet": "Drucken / PDF speichern",
       "A4 Sınav Kâğıdını Aç": "A4-Prüfungsblatt öffnen",
@@ -9060,7 +9079,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Analiz Et": "Thema analysieren",
       "Örnek sınav formatı ekle": "Prüfungsformat hochladen oder einfügen",
       "Ders notu veya konu metni ekle": "Unterrichtsnotiz, Text oder PDF hinzufügen",
-      "Standart B2.1 modeli": "Standard B2.1 Mischmodell (A–F)",
       "1 Sayfa": "1 Seite",
       "1,5 Sayfa": "1,5 Seiten",
       "2 Sayfa": "2 Seiten",
@@ -9084,7 +9102,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Kart Çalışması: Anlamları Gizle": "Lernkarten: Bedeutungen ausblenden",
       "Anlamları Göster": "Bedeutungen anzeigen",
       "Anlam gizlendi": "Bedeutung ausgeblendet",
-      "Üretiliyor...": "Wird erstellt...",
+      "Oluşturuluyor…": "Wird erstellt...",
       "Analiz Ediliyor...": "Wird analysiert...",
       "Çıkarılıyor...": "Wird extrahiert...",
 
@@ -9092,7 +9110,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Yazı & Analiz": "Schreiben & Analyse",
       "Redemittel Kütüphanesi": "Redemittel-Bibliothek",
       "Redemittel'e Göz At": "Redemittel ansehen",
-      "Temizle": "Alles leeren / Zurücksetzen",
+      "Temizle": "Leeren",
       "Başlangıç Haline Dön": "Auf Standard zurücksetzen",
       "Hataları Sıfırla": "Fehler zurücksetzen",
       "Kalıpları incele, düzenle ya da kendi kalıplarını ekle.": "Sie können Redemittel direkt ohne Analyse ansehen, bearbeiten, löschen oder neue hinzufügen.",
@@ -9142,7 +9160,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Kümülatif Dilbilgisi Hata Haritası": "Kumulative Grammatik-Fehlerkarte",
       "Kütüphane Yedekleme & Geri Yükleme": "Bibliothek-Backup & Wiederherstellung",
       "Yeni kalıp (Almanca)": "+ Neue deutsche Redewendung",
-      "7 Bölüm Hazır Kalıp": "7 Abschnitte Redemittel",
       "Almanca Kalıp": "Deutsche Redewendung",
       "Türkçe karşılığı": "Türkische Erklärung",
       "Bölüm": "Abschnitt wählen",
@@ -9161,19 +9178,17 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "7. Schlussfolgerung / Sonuç": "7. Schlussfolgerung",
 
       // Hören - Steps, Headers, Buttons & Subtitles
-      "Günlük Mod": "Täglicher Modus",
       "Aç ▼": "Öffnen ▼",
       "Gizle ▲": "Ausblenden ▲",
       "Seviye Seçimi": "Niveauauswahl",
       "Dinleme Kaynağı": "Hörtext & Audioquelle",
-      "Konudan Üret": "Text nach Thema generieren",
+      "Konudan Oluştur": "Text nach Thema generieren",
       "Metin Yapıştır": "Deutschen Text einfügen",
       "Ses Dosyası": "MP3 / Audio hochladen",
       "MP3 / Ses Dosyası Seç": "MP3 / Audiodatei auswählen",
       "Yüklenen MP3 otomatik yazıya dökülür ve buna göre A4 sınav kâğıdı üretilir.": "Hochgeladene MP3-Dateien werden automatisch transkribiert und als A4-Prüfungsblatt erstellt.",
       "Soru Sayısı": "Fragenanzahl",
       "Ek istek": "Zusätzliche Kriterien (Optional)",
-      "Standart B2 modeli": "Standard B2 Hörverstehen Modell",
       "1. Okuma": "1. Hördurchgang",
       "2. Okuma": "2. Hördurchgang",
       "1. Okuma ✓": "1. Hördurchgang ✓",
@@ -9258,7 +9273,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Paket teslimatı ve komşu": "Parcel delivery and the neighbor",
       "Bisiklet tamircisinde": "At the bike repair shop",
       "Cep telefonu sözleşmesi": "Mobile phone contract",
-      "WG'de oda arama (ev arkadaşı mülakatı)": "Looking for a room in a shared flat",
+      "WG'de oda arama": "Looking for a room in a shared flat",
       "Veli toplantısı": "Parent-teacher meeting",
       "Taşınma günü": "Moving day",
       "Kütüphanede ödünç alma": "Borrowing at the library",
@@ -9284,7 +9299,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Komşunun gürültü şikayeti": "Neighbor's noise complaint",
       "Sinema gişesi ve kuyruk": "At the cinema box office",
       "Ders sonrası öğretmenle konuşma": "Talking to the teacher after class",
-      "Kişi sayısı": "Speakers",
       "Uzunluk": "Length",
       "Otomatik": "Auto",
       "Kolay": "Easy",
@@ -9305,7 +9319,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Ders notu veya konu metni ekle": "Add a note or topic text",
       "Ek istek": "Extra request",
       "Sınavı Oluştur": "Create exam",
-      "Standart B2.1 modeli": "Standard B2.1 model",
       "Metin Seviyesi": "Text level",
       "Kelime Seviyesi": "Vocabulary level",
       "Tez, gerekçe, görüş": "Thesis, reasons, opinion",
@@ -9318,7 +9331,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Temizle": "Clear",
       "Analiz Et ve Puanla": "Analyze and score",
       "Konu veya Soru": "Topic or question",
-      "Yazıya Git": "Go to writing",
       "Yazını analiz ettirdiğinde sonuç burada görünür.": "Results appear here once you analyze your text.",
       "Analiz ettirdiğin yazılardaki hatalar burada alıştırmaya dönüşür.": "Mistakes from analyzed texts turn into exercises here.",
       "Yazı Yaz": "Write a text",
@@ -9330,17 +9342,18 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Metne bakmadan dinle, ana fikri yakala.": "Listen without the text and catch the main idea.",
       "Oynat'a basınca ses hazırlanır.": "Audio is prepared when you press Play.",
       "Dinleme Kaynağı": "Listening source",
-      "Konudan Üret": "From topic",
+      "Konudan Oluştur": "From topic",
       "Metin Yapıştır": "Paste text",
       "Ses Dosyası": "Audio file",
       "Metin Süresi": "Text length",
-      "Standart B2 modeli": "Standard B2 model",
-      "Günlük hayattan diyaloglar dinle. Konu yaz ya da boş bırak.": "Listen to everyday dialogues. Enter a topic or leave it blank.",
-      "Kaydedene kadar kütüphaneye eklenmez.": "Not added to the library until you save.",
       "Konu": "Topic",
-      "Diyalog Üret": "Create dialog",
+      "Diyalog Oluştur": "Create dialog",
       "Konu Önerileri": "Topic ideas",
       "Başka Öneriler": "More ideas",
+      "Yapay zekâ ile ders oluştur": "Create lesson with AI",
+      "Ses dosyası yükle": "Upload audio file",
+            "Hören dersi oluştur": "Create listening lesson",
+      "Bir konu yaz, yapay zekâ metni, sesi ve soruları hazırlasın. Ya da kendi ses dosyanı yükle.": "Write a topic and the AI prepares text, audio and questions. Or upload your own audio file.",
       "Yeni Ders": "New lesson",
       "Dosya Yükle": "Upload file",
       "Örnek ekle, aynı formatta yenisini oluşturalım.": "Add an example and we'll create a new one in the same format.",
@@ -9349,7 +9362,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Örnekteki gibi": "Same as example",
       "Örnek ve Ayarlar": "Example and settings",
       "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Pick or type a topic. Explanation first, then exercises.",
-      "Notun": "Your note",
       // Top bars, common modals & actions
       "Kaydet": "Save",
       "Kaydedildi ✓": "Saved ✓",
@@ -9362,9 +9374,46 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Ekle": "Add",
       "Kopyala": "Copy",
       "Kopyalandı ✓": "Copied ✓",
-      "Oturumu Yenile": "Reset Session",
+      "Baştan Başla": "Start over",
+      "Dosya seçilmedi": "No file chosen",
+      "Dosya seç": "Choose file",
+      "Ses dosyası": "Audio file",
+      "Almanca metni yukarıdaki düğmeyle oluştur ya da buraya yapıştır.": "Generate the German text with the button above or paste it here.",
+      "Kaydetmeden diyalog kütüphanede görünmez.": "The dialogue appears in the library only after you save it.",
+      "Zor": "Hard",
+      "Günlük Dinleme": "Daily Listening",
+      "Zorluk": "Difficulty",
+      "Ek isteğin": "Your request",
+      "7 Bölüm": "7 sections",
+      "Yazı Yazmaya Başla": "Start writing",
+      "Konuşmacı sayısı": "Speakers",
+      "Soruyu veya konuyu yaz": "Type the question or topic",
+      "Ders notunu veya konu metnini buraya yapıştır": "Paste your lesson notes or topic text here",
+      "Örnek soruları buraya yapıştır": "Paste the sample questions here",
+      "Günlük hayattan diyaloglar dinle.": "Listen to everyday dialogues.",
+      "Konu yaz ya da boş bırak": "Enter a topic or leave empty",
+      "Ders adı yaz ya da boş bırak": "Lesson name, or leave empty",
+      "Kayıt adı": "Entry name",
+      "Ders adı": "Lesson name",
+      "Örn. yalnızca doğru/yanlış soruları": "e.g. Only true/false questions",
+      "Örn. yalnızca örnekteki soru tipleri kullanılsın": "e.g. Only use the question types from the sample",
+      "Örn. ... olduğu inkâr edilemez.": "e.g. ... cannot be denied.",
+      "Örn. Es lässt sich nicht bestreiten, dass ...": "e.g. Es lässt sich nicht bestreiten, dass ...",
+      "Seviye": "Level",
+      "Dersi Sıfırla": "Reset lesson",
+      "Dersi Kaydet": "Save lesson",
+      "Sınavı Sıfırla": "Reset exam",
+      "Sınavı Kaydet": "Save exam",
+      "Diyaloğu Sıfırla": "Reset dialogue",
+      "Diyaloğu Kaydet": "Save dialogue",
+      "Almanca Metin Oluştur": "Generate German text",
+      "Ses dosyasının Almanca metnini yapıştır. Boş bırakırsan yapay zekâ sesi yazıya çevirir.": "Paste the German text of the audio file. If left empty, the AI transcribes the audio.",
+      "Fotoğraf / PDF Ekle": "Add photo / PDF",
+      "Formatı Analiz Et": "Analyze format",
+      "Rastgele Konuyla Oluştur": "Create with random topic",
+      "Kütüphaneye Kaydet": "Save to library",
       "Kütüphaneye Kaydet": "Save to Library",
-      "Bu kayıt için bir isim girin:": "Enter a name for this record:",
+      "Bu kayıt için bir isim gir:": "Enter a name for this record:",
       "Hazır": "Ready",
       "Durum: Hazır": "Status: Ready",
       "Seç": "Select",
@@ -9383,7 +9432,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Sınav Modu": "Exam Mode",
       "Seviye Seçimi": "Level Selection",
       "Okuma Metni": "Text Generation",
-      "Metni Kaydet": "Save Text",
       "Okuduğunu Anlama Testi": "Reading Comprehension Quiz",
       "Sınav Modeli": "Exam Model",
       "Konu Kapsamı": "Exam Topic",
@@ -9395,17 +9443,16 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       // Lesen - Buttons, Controls & Labels
       "Metin Oluştur": "Generate Reading Text",
       "Metin Oluştur": "Generate Text",
-      "Tekrar Üret": "Regenerate",
-      "Yeniden Üret": "Regenerate",
+      "Tekrar Oluştur": "Regenerate",
+      "Yeniden Oluştur": "Regenerate",
       "Rastgele Konu": "Random Generate",
       "📷 Örnek Ekle": "📷 Add Exam",
       "Sınav oturumu başlangıç durumuna yenilendi.": "Exam session reset to initial state.",
-      "Önce bir Hörverstehen sınav kâğıdı üretin.": "Please generate a Hörverstehen exam sheet first.",
+      "Önce bir Hörverstehen sınav kâğıdı üret.": "Please generate a Hörverstehen exam sheet first.",
       "Aynı Konuda Derinleştir": "Deepen Topic",
       "Cevapları Kontrol Et": "Check Answers",
       "Sınavı Oluştur": "Generate Exam Sheet",
       "Sınavı Oluştur": "Generate Exam Sheet",
-      "Sınavı Kaydet": "Save Exam",
       "Sınav Kütüphanesine Kaydedildi ✓": "Saved ✓",
       "Yazdır / PDF Kaydet": "Print / Save PDF",
       "A4 Sınav Kâğıdını Aç": "Open A4 Exam Sheet",
@@ -9443,7 +9490,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Analiz Et": "Analyze Topic",
       "Örnek sınav formatı ekle": "Upload or paste sample exam format",
       "Ders notu veya konu metni ekle": "Add study notes, text, or PDF",
-      "Standart B2.1 modeli": "Standard B2.1 Mixed Model (A–F)",
       "1 Sayfa": "1 Page",
       "1,5 Sayfa": "1.5 Pages",
       "2 Sayfa": "2 Pages",
@@ -9467,7 +9513,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Kart Çalışması: Anlamları Gizle": "Flashcards: Hide Meanings",
       "Anlamları Göster": "Show Meanings",
       "Anlam gizlendi": "Meaning hidden",
-      "Üretiliyor...": "Generating...",
+      "Oluşturuluyor…": "Generating...",
       "Analiz Ediliyor...": "Analyzing...",
       "Çıkarılıyor...": "Extracting...",
 
@@ -9475,7 +9521,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Yazı & Analiz": "Writing & Analysis",
       "Redemittel Kütüphanesi": "Redemittel Library",
       "Redemittel'e Göz At": "View Redemittel",
-      "Temizle": "Clear All / Reset",
+      "Temizle": "Clear",
       "Başlangıç Haline Dön": "Reset to Defaults",
       "Hataları Sıfırla": "Reset Errors",
       "Kalıpları incele, düzenle ya da kendi kalıplarını ekle.": "You can browse Redemittel directly without running an analysis, edit, delete, or add new ones.",
@@ -9525,7 +9571,6 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "Kümülatif Dilbilgisi Hata Haritası": "Cumulative Grammar Error Map",
       "Kütüphane Yedekleme & Geri Yükleme": "Library Backup & Restore",
       "Yeni kalıp (Almanca)": "+ New German Phrase",
-      "7 Bölüm Hazır Kalıp": "7 Sections Ready Phrases",
       "Almanca Kalıp": "German Phrase",
       "Türkçe karşılığı": "Turkish Explanation",
       "Bölüm": "Select Section",
@@ -9544,19 +9589,17 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       "7. Schlussfolgerung / Sonuç": "7. Schlussfolgerung / Conclusion",
 
       // Hören - Steps, Headers, Buttons & Subtitles
-      "Günlük Mod": "Daily Mode",
       "Aç ▼": "Open ▼",
       "Gizle ▲": "Hide ▲",
       "Seviye Seçimi": "Level Selection",
       "Dinleme Kaynağı": "Listening Text & Audio Source",
-      "Konudan Üret": "Generate Text by Topic",
+      "Konudan Oluştur": "Generate Text by Topic",
       "Metin Yapıştır": "Paste German Text",
       "Ses Dosyası": "Upload MP3 / Audio",
       "MP3 / Ses Dosyası Seç": "Choose MP3 / Audio File",
       "Yüklenen MP3 otomatik yazıya dökülür ve buna göre A4 sınav kâğıdı üretilir.": "Uploaded MP3 files are automatically transcribed and turned into an A4 exam paper.",
       "Soru Sayısı": "Number of Questions",
       "Ek istek": "Extra Criteria (Optional)",
-      "Standart B2 modeli": "Standard B2 Hörverstehen Model",
       "1. Okuma": "1st Listening",
       "2. Okuma": "2nd Listening",
       "1. Okuma ✓": "1st Listening ✓",
@@ -9617,34 +9660,17 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
 
   const PLACEHOLDERS = {
     de: {
-      "Kayıt adı...": "Eintragsname...",
       "Konu yaz, örn. Energiewende": "Lesethema eingeben (z. B. Vertikale Landwirtschaft, Energiewende)...",
-      "Örnek soruları yapıştır ya da fotoğraf/PDF ekle…": "Prüfungsfragen/-format einfügen oder oben Foto/PDF hochladen...",
-      "Konuyu veya ders notunu yapıştır…": "Prüfungsthema oder Unterrichtstext eingeben/einfügen...",
-      "Örn. yalnızca örnekteki soru tipleri kullanılsın": "z. B. Nur Aufgabentypen aus dem Musterblatt verwenden...",
       "Kelime, Türkçe anlam veya Almanca açıklama ara...": "Wort, Bedeutung oder Erklärung suchen...",
-      "Soruyu veya konuyu yaz ya da fotoğraf ekle…": "Prüfungsfrage, Grafikinfos oder Diskussionsthema eingeben oder unten Fotos hinzufügen...",
       "Örn: Inhalt (10 P.): Einleitung/Schluss 2 P., Argumente wiederholt 2 P., Eigene Argumente 4 P., Heimatland + Beispiel 2 P. ...": "z. B. Inhalt (10 P.): Einleitung/Schluss 2 P., Argumente 2 P., Eigene Argumente 4 P. ...",
-      "Örn: Es lässt sich nicht bestreiten, dass ...": "z. B. Es lässt sich nicht bestreiten, dass ...",
-      "Örn: ... olduğu inkâr edilemez.": "z. B. Es lässt sich nicht bestreiten, dass ...",
-      "Ders kayıt adı...": "Lektionsname...",
-      "Konu yaz, örn. Nachhaltige Mobilität": "Hörprüfungsthema eingeben (z. B. Nachhaltige Mobilität, Digitalisierung)...",
       "Sınav soruları hazırlanacak Almanca dinleme metnini buraya yapıştır...": "Deutschen Hörtext für die Prüfungsfragen hier einfügen...",
       "Örn. yalnızca doğru/yanlış soruları": "z. B. Nur richtig/falsch und Stichworte verwenden..."
     },
     en: {
-      "Kayıt adı...": "Record name...",
       "Konu yaz, örn. Energiewende": "Enter reading topic (e.g., Vertikale Landwirtschaft, Energiewende)...",
-      "Örnek soruları yapıştır ya da fotoğraf/PDF ekle…": "Paste sample exam questions/format or upload photo/PDF above...",
-      "Konuyu veya ders notunu yapıştır…": "Enter or paste your responsible topic or lesson text...",
-      "Örn. yalnızca örnekteki soru tipleri kullanılsın": "e.g., Only include question types from the sample sheet...",
       "Kelime, Türkçe anlam veya Almanca açıklama ara...": "Search word, meaning, or explanation...",
       "Sınav sorusunu, grafik bilgisini veya tartışma konusunu buraya eksiz yaz ya da aşağıdan sayfa fotoğraflarını ekle...": "Enter exam prompt, chart details, or topic here, or add page photos below...",
       "Örn: Inhalt (10 P.): Einleitung/Schluss 2 P., Argumente wiederholt 2 P., Eigene Argumente 4 P., Heimatland + Beispiel 2 P. ...": "e.g., Inhalt (10 P.): Einleitung/Schluss 2 P., Arguments 2 P., Own Arguments 4 P. ...",
-      "Örn: Es lässt sich nicht bestreiten, dass ...": "e.g., Es lässt sich nicht bestreiten, dass ...",
-      "Örn: ... olduğu inkâr edilemez.": "e.g., It cannot be denied that ...",
-      "Ders kayıt adı...": "Lesson name...",
-      "Konu yaz, örn. Nachhaltige Mobilität": "Enter listening exam topic (e.g., Nachhaltige Mobilität, Digitalisierung)...",
       "Sınav soruları hazırlanacak Almanca dinleme metnini buraya yapıştır...": "Paste German listening transcript here to generate exam questions...",
       "Örn. yalnızca doğru/yanlış soruları": "e.g., Only include richtig/falsch and Stichworte..."
     }
@@ -9664,7 +9690,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     if (lang === "tr") return core;
     let m;
     if ((m = core.match(/^Kütüphane \((\d+)\)$/))) return lang === "de" ? `Bibliothek (${m[1]})` : `Library (${m[1]})`;
-    if (core === "Örn: kuaförde randevu") return lang === "de" ? "z. B. Friseurtermin" : "e.g. hairdresser appointment";
+    if (core === "Konu yaz ya da boş bırak") return lang === "de" ? "Thema eingeben, z. B. Friseurtermin" : "Enter a topic, e.g. hairdresser appointment";
     if (core === "Henüz kayıtlı diyalog yok.") return lang === "de" ? "Noch keine gespeicherten Dialoge." : "No saved dialogs yet.";
     if ((m = core.match(/^(\d+)\s*Soru$/))) {
       return lang === "de" ? `${m[1]} Fragen` : `${m[1]} Questions`;
@@ -9748,7 +9774,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   "Ses yazıya çevrilemedi. Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar Dersi Oluştur butonuna bas.": "Automatic transcription failed. Please paste the German transcript above and press Create Lesson again.",
   "MP3 yüklendiğinde dosya adı otomatik gelir": "File name is filled in automatically after upload",
   "Orijinal Almanca metni buraya yapıştır...": "Paste the original German text here...",
-  "Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur.": "Paste the German text here. If you have no audio file, AI will read it aloud.",
+  "Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zekâ metni sese çevirip okur.": "Paste the German text here. If you have no audio file, AI will read it aloud.",
   "Imitiere meine Aussprache (Virgülden Parçalar + Tam Cümle):": "Imitate my pronunciation (comma-separated parts + full sentence):"
 };
     const DE = {
@@ -9763,7 +9789,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   "Ses yazıya çevrilemedi. Lütfen yukarıdaki alana Almanca transkripti yapıştırıp tekrar Dersi Oluştur butonuna bas.": "Die automatische Transkription ist fehlgeschlagen. Bitte das deutsche Transkript oben einfügen und erneut auf Lektion erstellen drücken.",
   "MP3 yüklendiğinde dosya adı otomatik gelir": "Dateiname wird nach dem Upload automatisch eingetragen",
   "Orijinal Almanca metni buraya yapıştır...": "Originaltext auf Deutsch hier einfügen...",
-  "Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zeka metni sese çevirip okur.": "Deutschen Text hier einfügen. Ohne Audiodatei liest die KI ihn vor.",
+  "Almanca metni buraya yapıştır. Ses dosyan yoksa yapay zekâ metni sese çevirip okur.": "Deutschen Text hier einfügen. Ohne Audiodatei liest die KI ihn vor.",
   "Imitiere meine Aussprache (Virgülden Parçalar + Tam Cümle):": "Imitiere meine Aussprache (Teile nach Kommas + ganzer Satz):"
 };
     Object.assign(EXACT.en, EN); Object.assign(EXACT.de, DE);
@@ -9830,11 +9856,14 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     base.querySelectorAll("input[placeholder], textarea[placeholder]").forEach((el) => {
       if (el._origPh === undefined) {
         el._origPh = el.getAttribute("placeholder") || "";
+      } else if (el._lastPh !== undefined && el.getAttribute("placeholder") !== el._lastPh) {
+        el._origPh = el.getAttribute("placeholder") || "";
       }
-      const targetPh = lang === "tr" ? el._origPh : (phMap[el._origPh] || translateDynamicPatterns(el._origPh, lang) || el._origPh);
+      const targetPh = lang === "tr" ? el._origPh : (phMap[el._origPh] || translateDynamicPatterns(el._origPh, lang) || translateString(el._origPh, lang) || el._origPh);
       if (el.getAttribute("placeholder") !== targetPh) {
         el.setAttribute("placeholder", targetPh);
       }
+      el._lastPh = targetPh;
     });
 
     base.querySelectorAll("[title]").forEach((el) => {
@@ -10014,12 +10043,13 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
 (function(){
   var TITLE='.acc-head>span:first-child,[data-toggle-drawer] span.font-extrabold:first-child,.hex-acc-title,.dlg-h,.kc-h1,[data-gr-acc] span.font-extrabold:first-child,.dt-title';
   var SUB='#dailyOpts>summary,.dlg-more-sugg>summary';
-  var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-lvl-btn,.hex-topic-chip,.dlg-seg .hoeren-mode-btn,.kc-chip';
+  var H40='#aiGenBtn,#lkMake,.dt-chipgrid>button,#dlgGen,#hrEmptyAi,#hrEmptyFile,#step1AiLessonBtn,#step1AddAudioBtn',H36='#topSaveLesenBtn,#topSaveSchreibenBtn,#topSaveHoerenBtn,#topSaveGrammatikBtn';function hh(b,pr){try{if(b.matches(H36))return'40px';if(b.matches(H40))return'40px';}catch(e){}return pr?'40px':'36px';}
+var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-lvl-btn,.hex-topic-chip,.dlg-seg .hoeren-mode-btn,.kc-chip';
   var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,svg:1,SVG:1};
   function prim(cs){var m=(cs.backgroundColor||'').match(/\d+/g);if(!m||m.length<3)return false;var r=+m[0],g=+m[1],b=+m[2],a=m[3]===undefined?1:+m[3];return a>.5&&b>150&&r<120&&g<120;}
   function set(e,px,w,ls){var s=e.style;s.setProperty('font-size',px+'px','important');if(w)s.setProperty('font-weight',w,'important');if(ls)s.setProperty('letter-spacing',ls,'important');e.dataset.dtt='1';}
 
-  var BI=[[/^(Metin Oluştur|Sınavı Oluştur|Dersi Hazırla|Diyalog Üret|Yeni Ders|Analiz Et ve Puanla|Analiz Et)$/,'spark'],[/^Rastgele( Konu)?$/,'dice'],[/^(Dosya Yükle)$/,'up'],[/^Örnek Ekle$/,'cam']];
+  var BI=[[/^(Metin Oluştur|Sınavı Oluştur|Dersi Hazırla|Dersi Oluştur|Diyalog Üret|Diyalog Oluştur|Almanca Metin Oluştur|Yeni Ders|Analiz Et ve Puanla|Analiz Et)$/,'spark'],[/^Rastgele( Konu)?$/,'dice'],[/^(Dosya Yükle)$/,'up'],[/^Örnek Ekle$/,'cam']];
   function iconize(b){
     if(b.dataset.dti||!window.__dtIco||b.querySelector('svg'))return;
     var t=(b.textContent||'').trim();
@@ -10044,8 +10074,8 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       var pr=prim(getComputedStyle(btn))&&t.length>=8;
       if(e===btn||btn.contains(e)){set(e,pr?13:12,pr?800:700);}
       if(!btn.dataset.dtb&&parseFloat(getComputedStyle(btn).flexGrow)===0&&btn.parentElement&&!btn.parentElement.dataset.dtfit&&!btn.closest('[data-toggle-drawer],.deck,.gtile,.tile,.menuitem')&&t.length>=6&&t.length<=30&&!btn.querySelector('div,p,small,br,span+span')&&btn.getBoundingClientRect().height<56){
-        btn.dataset.dtb='1';var bs=btn.style;bs.setProperty('border-radius','12px','important');bs.setProperty('min-height',pr?'40px':'36px','important');
-        bs.setProperty('padding-left','16px','important');bs.setProperty('padding-right','16px','important');bs.setProperty('white-space','nowrap','important');
+        btn.dataset.dtb='1';var bs=btn.style;bs.setProperty('border-radius','12px','important');bs.setProperty('min-height',hh(btn,pr),'important');
+        var pd=btn.matches('.dt-chipgrid>button')?'8px':'16px';bs.setProperty('padding-left',pd,'important');bs.setProperty('padding-right',pd,'important');bs.setProperty('white-space','nowrap','important');
         bs.setProperty('display','inline-flex','important');bs.setProperty('align-items','center','important');bs.setProperty('justify-content','center','important');bs.setProperty('gap','6px','important');bs.setProperty('line-height','1.2','important');
       }
       return;
@@ -10113,9 +10143,9 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   function classify(b){
     if(b.tagName!=='BUTTON'||b.closest('#dt-dd'))return;
     if(!b.dataset.dtmain&&b.offsetParent&&/^[✓✔\s]*(Sınavı Oluştur|Dersi Hazırla|Metin Oluştur|Diyalog Üret|Sınav Kâğıdı Oluştur|Cevapları Kontrol Et & Hata Analizi Yap)$/.test((b.textContent||'').trim())){b.dataset.dtmain='1';var pp=b.parentElement,pd=pp?getComputedStyle(pp).display:'';b.style.setProperty('flex','1 1 0','important');b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('justify-content','center','important');b.style.setProperty('gap','6px','important');b.style.setProperty('min-width','0','important');if(pd.indexOf('flex')<0){b.style.setProperty('width','100%','important');}else{pp.style.setProperty('flex-wrap','nowrap','important');pp.style.setProperty('justify-content','stretch','important');}}
-    if(b.classList.contains('btn-sm')&&!b.dataset.dtsm&&b.offsetParent){b.dataset.dtsm='1';var T=(b.textContent||'').trim(),st=b.style;st.setProperty('border-radius','12px','important');st.setProperty('padding-left','16px','important');st.setProperty('padding-right','16px','important');st.setProperty('min-height',(b.classList.contains('btn-primary')&&T.length>=8)?'40px':'36px','important');st.setProperty('display','inline-flex','important');st.setProperty('align-items','center','important');st.setProperty('justify-content','center','important');}
+    if(b.classList.contains('btn-sm')&&!b.dataset.dtsm&&b.offsetParent){b.dataset.dtsm='1';var T=(b.textContent||'').trim(),st=b.style;st.setProperty('border-radius','12px','important');st.setProperty('padding-left','16px','important');st.setProperty('padding-right','16px','important');st.setProperty('min-height',hh(b,b.classList.contains('btn-primary')&&T.length>=8),'important');st.setProperty('display','inline-flex','important');st.setProperty('align-items','center','important');st.setProperty('justify-content','center','important');}
     if(!b.dataset.dtk2&&b.offsetParent){var tx=(b.textContent||'').trim();if(tx.length>=3&&!b.querySelector('svg')){if(((b.matches('.btn-danger,.btn.danger,button.bg-red-600,button.bg-red-50')&&/(^|\s)(Sil|Kaldır)\b/i.test(tx))||/^(Sil|Anahtarı Sil|Evet, sil|Kalıbı Sil|Dersi Sil|Hepsini Sil)$/i.test(tx))&&!/^[✕×]/.test(tx)){b.dataset.dtk2='del';b.style.setProperty('color','var(--dt-del)','important');}else if(b.matches('.btn-success')&&/Kay[ıi]tl|Eklendi/.test(tx))b.dataset.dtk2='ok';}}
-    if(!b.dataset.dtk&&/Tekrar Üret$|Yeniden Üret$/.test((b.textContent||'').trim())&&b.offsetParent){b.dataset.dtk='sec';}
+    if(!b.dataset.dtk&&/Tekrar Üret$|Yeniden Üret$|Tekrar Oluştur$|Yeniden Oluştur$/.test((b.textContent||'').trim())&&b.offsetParent){b.dataset.dtk='sec';}
     if(b.dataset.dtk)return;
     var cs=getComputedStyle(b),bg=rgb(cs.backgroundColor),bd=rgb(cs.borderTopColor),c=rgb(cs.color),t=(b.textContent||'').trim();if(!t||!b.offsetParent)return;
     var a=bg.length>3?bg[3]:1,bw=parseFloat(cs.borderTopWidth)||0,rad=parseFloat(cs.borderTopLeftRadius)||0,par=b.parentElement;
@@ -10150,7 +10180,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       if(/^[←‹‹]/.test(tx)||/geri|back|zur(ü|u)ck/i.test(al))return true;
       var rc=b.getBoundingClientRect();if(b.tagName==='BUTTON'&&rc.height>=56&&rc.width>=140&&tx.length>3)return true;
       return false;}
-    window.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.type==='kelime-view'){armT=Date.now();setTimeout(function(){if(document.documentElement.className.indexOf('dt-ready')<0||Date.now()-last<250)return;var a=document.getElementById('app');if(a&&a.getBoundingClientRect().height>70){last=Date.now();try{a.animate([{opacity:0},{opacity:1}],{duration:170,easing:'ease-out'});}catch(x){}}},30);}},true);
+    window.addEventListener('message',function(e){var d=e&&e.data;if(d&&d.type==='kelime-view'){armT=Date.now();setTimeout(function(){if(document.documentElement.className.indexOf('dt-ready')<0||Date.now()-last<250)return;var a=document.getElementById('app');if(a&&a.getBoundingClientRect().height>70){last=Date.now();try{0;}catch(x){}}},30);}},true);
     document.addEventListener('click',function(e){var t=e.target;var b=t&&t.closest?t.closest('button'):null;if(b&&isNav(b))armT=Date.now();
       var AC='.acc-head,[data-toggle-drawer],.hex-acc-head,[data-gr-acc],[data-toggle-rm-sec],[data-hex-acc-toggle]';var h=t&&t.closest?t.closest(AC):null;
       if(h&&document.documentElement.className.indexOf('dt-ready')>=0){var ix=Array.prototype.indexOf.call(document.querySelectorAll(AC),h);last=Date.now();setTimeout(function(){try{var hh=document.contains(h)?h:document.querySelectorAll(AC)[ix];var bd=hh&&hh.nextElementSibling;if(bd&&bd.getBoundingClientRect().height>20){bd.animate([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:170,easing:'ease-out'});}}catch(x){}},30);}
@@ -10160,7 +10190,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       for(var i=0;i<ms.length;i++){var m=ms[i],el=m.target;if(!el||el.nodeType!==1)continue;var ov=String(m.oldValue||'');
         if(!/hidden|display:\s*none/.test(ov))continue;var cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||cs.position==='fixed')continue;
         var r=el.getBoundingClientRect();if(r.width<window.innerWidth*0.6||r.height<120)continue;
-        last=Date.now();try{el.animate([{opacity:0},{opacity:1}],{duration:170,easing:'ease-out'});}catch(e){}return;}
+        last=Date.now();try{0;}catch(e){}return;}
     }).observe(document.body||document.documentElement,{attributes:true,attributeOldValue:true,attributeFilter:['class','style','hidden'],subtree:true});
     new MutationObserver(function(ms){
       if(Date.now()-armT>450||Date.now()-last<250||document.documentElement.className.indexOf('dt-ready')<0)return;
@@ -10171,11 +10201,46 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
         if(rr.height>bh){bh=rr.height;best=el;bn=n;}}
       if(!best)return;
       var c=best;while(c&&c!==document.body){var cs=getComputedStyle(c);if(cs.position==='fixed'||c.getAttribute('role')==='dialog')return;c=c.parentElement;}
-      last=Date.now();try{best.animate([{opacity:0},{opacity:1}],{duration:170,easing:'ease-out'});}catch(e){}
+      last=Date.now();try{0;}catch(e){}
     }).observe(document.body||document.documentElement,{childList:true,subtree:true});
   }catch(e){}})();
   run();
 })();
+
+(function(){ if(window.parent===window) return; var last=null,t=null;
+  function chk(){ var open=false;
+    try{ var c=document.querySelectorAll('[class*="backdrop"],[class*="overlay"],[class*="scrim"],[id*="Modal"],[id*="modal"],[id*="Sheet"],[id*="sheet"]');
+      for(var i=0;i<c.length&&!open;i++){ var e=c[i],cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden'||cs.position!=='fixed') continue; var r=e.getBoundingClientRect(); if(r.width>=innerWidth*.9&&r.height>=innerHeight*.9&&+cs.opacity>0.1) open=true; }
+    }catch(e){}
+    if(open!==last){ last=open; try{ window.parent.postMessage({type:'dt-modal',open:open},'*'); }catch(e){} } }
+  function sched(){ clearTimeout(t); t=setTimeout(chk,60); }
+  try{ new MutationObserver(sched).observe(document.documentElement,{attributes:true,subtree:true,childList:true,attributeFilter:['class','style','hidden','open']}); }catch(e){}
+})();
+
+(function(){ var G={'‹':'Geri','←':'Geri','⋮':'Daha fazla','✕':'Kapat','×':'Kapat','＋':'Ekle','+':'Ekle','✓':'Tamam'};
+  function lab(){ try{
+    document.querySelectorAll('button:not([aria-label])').forEach(function(b){ var t=(b.textContent||'').trim(); if(!t||t.length<=2){ var a=b.getAttribute('title')||G[t]||''; if(!a){ var id=b.id||''; if(/close/i.test(id)) a='Kapat'; else if(/back/i.test(id)) a='Geri'; else if(/menu/i.test(id)) a='Menü'; } if(a) b.setAttribute('aria-label',a); } });
+    document.querySelectorAll('.modal-backdrop,[id*="Modal"]').forEach(function(m){ if(!m.getAttribute('role')){ m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); } });
+  }catch(e){} }
+  var t=null; function s(){ clearTimeout(t); t=setTimeout(lab,250); }
+  try{ new MutationObserver(s).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){} s();
+  var hv=0; document.addEventListener('pointerdown',function(e){ var b=e.target&&e.target.closest&&e.target.closest('button,[role=button]'); if(!b||b.disabled) return; var n=Date.now(); if(n-hv<60) return; hv=n; try{ if(localStorage.getItem('dt_haptic')!=='0'&&navigator.vibrate) navigator.vibrate(8); }catch(x){} },true);
+})();
+
+(function(){ var RX=/^(\s*)([▶▲▼])\s+|\s+([▲▼])\s*$/;
+  var SV=function(g){ var r=g==='▲'?180:g==='▶'?-90:0; return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate('+r+'deg);vertical-align:-1px"><path d="M6 9l6 6 6-6"/></svg>'; };
+  function conv(root){ try{
+    var w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,null),n,list=[];
+    while((n=w.nextNode())){ var v=n.nodeValue; if(v&&/[▲▼▶]/.test(v)&&v.length<60){ var p=n.parentNode; if(p&&!/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(p.nodeName)&&!(p.classList&&p.classList.contains('dt-chev'))) list.push(n); } }
+    list.forEach(function(n){ var v=n.nodeValue,m=v.match(RX); if(!m) return; var g=m[2]||m[3]; var sp=document.createElement('span'); sp.className='dt-chev'; sp.setAttribute('aria-hidden','true'); sp.style.cssText='display:inline-block;margin:0 0 0 4px'; sp.innerHTML=SV(g);
+      try{ var pe=n.parentNode; if(pe&&pe.nodeType===1&&pe.tagName!=='BUTTON'&&(pe.textContent||'').length<24&&!pe.dataset.dtchev){ pe.dataset.dtchev='1'; pe.style.setProperty('display','inline-flex','important'); pe.style.setProperty('align-items','center','important'); pe.style.setProperty('min-height','40px','important'); pe.style.setProperty('padding','0 4px','important'); } }catch(e){}
+      if(m[2]){ sp.style.margin='0 6px 0 0'; var t=document.createTextNode(v.replace(RX,'')); var f=document.createDocumentFragment(); f.appendChild(sp); f.appendChild(t); n.parentNode.replaceChild(f,n); }
+      else { var t2=document.createTextNode(v.replace(RX,'')); var f2=document.createDocumentFragment(); f2.appendChild(t2); f2.appendChild(sp); n.parentNode.replaceChild(f2,n); } }); }catch(e){} }
+  var t=null; function s(){ clearTimeout(t); t=setTimeout(function(){conv();},120); }
+  try{ new MutationObserver(s).observe(document.documentElement,{childList:true,subtree:true,characterData:true}); }catch(e){} s();
+})();
+(function(){ if(window.parent===window) return; var last=0; function a(){ var n=Date.now(); if(n-last<3000) return; last=n; try{ window.parent.postMessage({type:'dt-act'},'*'); }catch(e){} }
+  ['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){ document.addEventListener(ev,a,{passive:true,capture:true}); }); })();
 </script>
 <script id="dt-select">
 /* dt-select: yerel (Android) açılır liste yerine uygulama temasında, dışarı dokununca kapanan özel liste */
