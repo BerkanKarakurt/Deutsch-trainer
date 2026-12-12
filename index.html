@@ -1395,6 +1395,7 @@ html.dt-dark body .lang-row{background:rgb(30 34 48)!important;border-color:rgb(
 html.dt-dark body .lang-chip{background:transparent!important;color:rgb(203 209 224)!important}
 html.dt-dark body .lang-chip.active{background:rgb(23 26 35)!important;color:rgb(156 150 227)!important;box-shadow:none!important}}
 @media (min-width:761px){.home-inner{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;align-content:start}.home-hello,.home-hello-sub,.home-key,.home-cont,#kelimeHomeStat{grid-column:1/-1}.home-inner .home-card{margin:0!important;height:100%}.home-key,.home-cont{margin-bottom:0!important}}
+.tc-row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}.tc-row span{flex:0 0 116px}.tc-row i{flex:1;height:8px;border-radius:9px;background:#e2e8f0;overflow:hidden}.tc-row u{display:block;height:100%;background:#6366f1}.tc-row b{flex:0 0 52px;text-align:right}.tc-res{margin-top:10px;font-size:13px;line-height:1.45}.tc-res.ok b{color:#047857}.tc-res.no b{color:#b91c1c}html.dt-dark .tc-row i{background:rgb(42 48 66)}html.dt-dark .tc-res.ok b{color:#34d399}html.dt-dark .tc-res.no b{color:#f87171}
 .plan-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;margin:0 0 14px;box-shadow:0 1px 2px rgba(15,23,42,.05);overflow:hidden}
 .plan-head{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:transparent;border:0;cursor:pointer;font-family:inherit;text-align:left;color:#0f172a}
 .plan-ring .pr-bg{stroke:#e0e7ff}.plan-ring .pr-fg{stroke:#4f46e5;transition:stroke-dashoffset .4s}
@@ -1597,6 +1598,14 @@ html.dt-dark #hubScreen{background-color:rgb(15 17 23)!important}
           <span class="home-card-text">
             <div class="home-card-title">Sprechen</div>
             <div class="home-card-desc" data-i18n="descSprechen">Konuş, rol yap, sınava hazırlan</div>
+          </span>
+          <span class="home-card-arrow">›</span>
+        </button>
+        <button type="button" class="home-card" onclick="openTelcHub()">
+          <span class="home-ico" style="background:#fef3c7"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4-9 4-9-4z"/><path d="M7 9.5V14c0 1.5 2.2 3 5 3s5-1.5 5-3V9.5"/><path d="M21 7v6"/></svg></span>
+          <span class="home-card-text">
+            <div class="home-card-title">telc C1 Hochschule</div>
+            <div class="home-card-desc" id="telcDesc">Resmi sınav formatında hazırlık ve genel sonuç</div>
           </span>
           <span class="home-card-arrow">›</span>
         </button>
@@ -2190,6 +2199,55 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       }
     } catch (e) {}
 
+
+    var TELC_L = {
+      tr: { t: "telc C1 Hochschule", sub: "Resmi sınav formatında hazırlık", parts: [["lesen", "Okuma", "3 metin bölümü, 48 puan"], ["sb", "Dilbilgisi", "22 boşluk, 22 puan"], ["hoeren", "Dinleme", "3 bölüm, 48 puan"], ["schreiben", "Yazma", "70 dakika, 48 puan"], ["sprechen", "Konuşma", "Sunum, özet, tartışma"]], res: "Genel sonuç", none: "Henüz çözülmedi", tot: "Tahmini toplam", ok: "Geçme koşulları sağlandı", no: "Geçme koşulları henüz sağlanmadı", note: "Tahmini sonuçtur, resmi puan değildir.", pt: "puan", desc: "Resmi sınav formatında hazırlık ve genel sonuç" },
+      de: { t: "telc C1 Hochschule", sub: "Vorbereitung im offiziellen Prüfungsformat", parts: [["lesen", "Lesen", "3 Textteile, 48 Punkte"], ["sb", "Sprachbausteine", "22 Lücken, 22 Punkte"], ["hoeren", "Hören", "3 Teile, 48 Punkte"], ["schreiben", "Schreiben", "70 Minuten, 48 Punkte"], ["sprechen", "Sprechen", "Präsentation, Zusammenfassung, Diskussion"]], res: "Gesamtergebnis", none: "Noch offen", tot: "Geschätzte Summe", ok: "Bestehensbedingungen erfüllt", no: "Bestehensbedingungen noch nicht erfüllt", note: "Geschätztes Ergebnis, kein offizielles.", pt: "Punkte", desc: "Vorbereitung im offiziellen Format und Gesamtergebnis" },
+      en: { t: "telc C1 Hochschule", sub: "Preparation in the official exam format", parts: [["lesen", "Reading", "3 text parts, 48 points"], ["sb", "Language elements", "22 gaps, 22 points"], ["hoeren", "Listening", "3 parts, 48 points"], ["schreiben", "Writing", "70 minutes, 48 points"], ["sprechen", "Speaking", "Presentation, summary, discussion"]], res: "Overall result", none: "Not done yet", tot: "Estimated total", ok: "Passing conditions met", no: "Passing conditions not met yet", note: "Estimated result, not official.", pt: "points", desc: "Preparation in the official format and overall result" }
+    };
+    function dtTelcRender() {
+      var Ls = TELC_L[currentLang] || TELC_L.tr, de = document.getElementById("telcDesc"); if (de) de.textContent = Ls.desc;
+      var box = document.getElementById("telcResBox"); if (!box) return;
+      var d = {}; try { d = JSON.parse(localStorage.getItem("dt_telc_c1h") || "{}") || {}; } catch (e) { d = {}; }
+      if (!d || typeof d !== "object") d = {};
+      var keys = ["lesen", "sb", "hoeren", "schreiben", "sprechen"], mx = { lesen: 48, sb: 22, hoeren: 48, schreiben: 48, sprechen: 48 };
+      var h = "<b style='font-size:15px'>" + Ls.res + "</b><div style='margin-top:10px'>", tot = 0, wr = 0, all = true;
+      keys.forEach(function (k, i) {
+        var e = d[k], ok = e && typeof e.p === "number", p = ok ? Math.max(0, Math.min(mx[k], Math.round(e.p))) : 0;
+        if (ok) { tot += p; if (k !== "sprechen") wr += p; } else all = false;
+        h += '<div class="tc-row"><span>' + Ls.parts[i][1] + '</span><i><u style="width:' + Math.round(100 * p / mx[k]) + '%"></u></i><b>' + (ok ? p + "/" + mx[k] : "–") + "</b></div>";
+      });
+      var pass = all && tot >= 128 && wr >= 99 && d.sprechen.p >= 29;
+      h += '</div><div class="tc-res ' + (all ? (pass ? "ok" : "no") : "") + '">' + (all ? "<b>" + Ls.tot + ": " + tot + "/214 " + Ls.pt + "</b> · " + (pass ? Ls.ok : Ls.no) : Ls.none) + "<br><small>" + Ls.note + "</small></div>";
+      box.innerHTML = h;
+    }
+    var TELC_ICO = { lesen: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/>', sb: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>', hoeren: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>', schreiben: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>', sprechen: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>' };
+    function openTelcHub() {
+      var Ls = TELC_L[currentLang] || TELC_L.tr; hubMod = "telc"; closeMenu();
+      var inner = document.getElementById("hubInner");
+      inner.innerHTML = '<div class="home-hello">' + Ls.t + '</div><div class="home-hello-sub">' + Ls.sub + '</div>' + Ls.parts.map(function (x) {
+        return '<button type="button" class="home-card" onclick="openTelc(\'' + x[0] + '\')"><span class="home-ico" style="background:#fef3c7"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + TELC_ICO[x[0]] + '</svg></span><span class="home-card-text"><div class="home-card-title">' + x[1] + '</div><div class="home-card-desc">' + x[2] + '</div></span><span class="home-card-arrow">›</span></button>';
+      }).join("") + '<section class="plan-card" style="margin-top:14px"><div style="padding:14px 16px" id="telcResBox"></div></section>';
+      dtTelcRender();
+      document.body.classList.remove("at-home", "at-library", "in-section"); document.body.classList.add("at-hub");
+      document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+      document.querySelectorAll(".module-frame").forEach(function (f) { f.classList.remove("active"); });
+      stopOtherModules(""); history.replaceState(null, "", "#telc");
+    }
+    function openTelc(part) {
+      var M = { lesen: "lesen", sb: "grammatik", hoeren: "hoeren", schreiben: "schreiben", sprechen: "kelime" }[part]; if (!M) return;
+      hubMod = "telc"; window.__curSec = null;
+      try { localStorage.setItem("dt_last", JSON.stringify({ mod: "telc", id: part, t: Date.now() })); } catch (e) {}
+      if (M === "kelime") window.__kview = "sprechen";
+      switchModule(M);
+      document.body.classList.remove("at-hub"); document.body.classList.add("in-section");
+      var fr = document.getElementById("frame-" + M);
+      var send = function () { try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: part }, "*"); } catch (e) {} };
+      send(); setTimeout(send, 350); setTimeout(send, 900); fr.addEventListener("load", function () { setTimeout(send, 150); }, { once: true });
+    }
+    function dtTelcOff(frameId) { var fr = document.getElementById(frameId); if (!fr) return; try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: "" }, "*"); } catch (e) {} }
+    window.addEventListener("message", function (e) { if (e.data && e.data.type === "dt-telc-score") dtTelcRender(); });
+    window.addEventListener("load", function () { setTimeout(dtTelcRender, 400); });
     function t(key) { return (I18N[currentLang] || I18N.tr)[key] || I18N.tr[key] || key; }
     function L3(tr, de, en) { return currentLang === "de" ? de : currentLang === "en" ? en : tr; }
 
@@ -2586,6 +2644,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (HUBS[mod]) { showHub(mod); } else { switchModule(mod); document.body.classList.remove("at-hub", "in-section"); }
     }
     function showHub(mod) {
+      if (mod === "telc") { openTelcHub(); return; }
       const h = HUBS[mod]; if (!h) return;
       hubMod = mod; closeMenu();
       const inner = document.getElementById("hubInner");
@@ -2602,6 +2661,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       window.__curSec = { mod, id };
       try { localStorage.setItem("dt_last", JSON.stringify({ mod, id, t: Date.now() })); } catch (e) {}
       window.__pendSec = id;
+      dtTelcOff("frame-" + mod);
       switchModule(mod);
       window.__pendSec = null;
       document.body.classList.remove("at-hub");
@@ -2663,6 +2723,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function openKelime(view) {
       try { localStorage.setItem("dt_last", JSON.stringify({ mod: view === "games" ? "games" : view === "sprechen" ? "sprechen" : "kelime", id: "", t: Date.now() })); } catch (e) {}
       window.__pendSec = view; window.__kview = view;
+      dtTelcOff("frame-kelime");
       switchModule("kelime");
       window.__pendSec = null;
       const fr = document.getElementById("frame-kelime");

@@ -482,7 +482,7 @@ html body .seg button,html body .seg2 button{min-height:44px!important}
 html body .dmore{min-width:44px;min-height:44px!important}html body .chev{min-width:44px;min-height:44px!important}
 html body .step button{min-width:44px;min-height:44px!important}html body .step{gap:4px}
 html body .flagbtn{width:44px;height:44px}html body .flagclr{min-height:44px!important}
-html body .sw{position:relative}html body .sw::after{content:"";position:absolute;inset:-9px -4px}
+html body .sw{position:relative}html body .sw::before{content:"";position:absolute;top:-9px;bottom:-9px;left:-4px;right:-4px;background:transparent}
 html body .exsay,html body .say{min-width:44px;min-height:44px!important}
 html body .brrow{min-height:48px}
 </style>
@@ -1789,7 +1789,7 @@ ${C.sum ? chSumPrompt() : C.focus ? chFocusPrompt() : ""}
 Wenn die Nachricht des Lernenden korrekt ist, gib in "better" eine natürlichere oder gehobenere Formulierung (Konnektor oder Redemittel, ein Satz), sonst leer. Gib in "cat" das betroffene Grammatikthema als kurzes deutsches Stichwort (z. B. Perfekt, Artikel, Wortstellung), wenn es einen Fehler gibt.
 Antworte NUR als JSON: {"heard":"","reply":"","fix":"","note":"","better":"","cat":""${audio ? ",\"weak\":[]" : ""}${C.focus || C.sum ? ',"used":[],"hint":""' : ""}}`;
   let o = null, lastErr = "";
-  for (const model of GEN_MODELS) {
+  for (const model of FAST_MODELS) {
     try { o = await chatCall(model, key, prompt, audio); if (o && o.reply) break; } catch (e) { lastErr = e.message || String(e); o = null; }
   }
   if (C !== my) return;
@@ -1867,7 +1867,7 @@ const EX_LV = { b2: ["b2t1", "b2t2", "b2t3"], c1: ["c1a", "c1b", "c1d"] };
 const EX_TOPICS = { tr: ["Bir kitap", "Bir film", "Bir gezi", "Bir müzik etkinliği", "Bir spor etkinliği", "Önemli bir kişi", "Önemli bir deneyim"], de: ["Ein Buch", "Ein Film", "Eine Reise", "Eine Musikveranstaltung", "Eine Sportveranstaltung", "Eine wichtige Person", "Eine wichtige Erfahrung"], en: ["A book", "A film", "A trip", "A music event", "A sports event", "An important person", "An important experience"] };
 const EXC = { b2: [["ausdr", { tr: "Anlatım gücü", de: "Ausdrucksfähigkeit", en: "Expressiveness" }], ["aufg", { tr: "Görevi yerine getirme", de: "Aufgabenbewältigung", en: "Task completion" }], ["form", { tr: "Dilbilgisi ve kelime doğruluğu", de: "Formale Richtigkeit", en: "Formal accuracy" }], ["aus", { tr: "Telaffuz ve tonlama", de: "Aussprache und Intonation", en: "Pronunciation and intonation" }]],
   c1: [["aufg", { tr: "Görevi yerine getirme", de: "Aufgabengerechtheit", en: "Task fulfilment" }], ["fluss", { tr: "Akıcılık", de: "Flüssigkeit", en: "Fluency" }], ["rep", { tr: "Kelime ve yapı çeşitliliği", de: "Repertoire", en: "Range" }], ["gram", { tr: "Dilbilgisi doğruluğu", de: "Grammatische Richtigkeit", en: "Grammatical accuracy" }], ["aus", { tr: "Telaffuz ve tonlama", de: "Aussprache und Intonation", en: "Pronunciation and intonation" }]] };
-let exLv = "b2";
+let exLv = "b2"; let TCM = false;
 const EX_FACTS = { b2: { tr: [["3", "bölüm"], ["≈16 dk", "iki kişilik sınav"], ["75", "puan"]], de: [["3", "Teile"], ["ca. 16 Min.", "Prüfung zu zweit"], ["75", "Punkte"]], en: [["3", "parts"], ["about 16 min", "pair exam"], ["75", "points"]] }, c1: { tr: [["2", "bölüm"], ["≈16 dk", "iki kişilik sınav"], ["48", "puan, 29 geçer"]], de: [["2", "Teile"], ["ca. 16 Min.", "Prüfung zu zweit"], ["48", "Punkte, 29 zum Bestehen"]], en: [["2", "parts"], ["about 16 min", "pair exam"], ["48", "points, 29 to pass"]] } };
 let exTimer = 0, exPaused = false;
 document.addEventListener("pointerdown", () => { exPaused = false; }, true);
@@ -1970,6 +1970,7 @@ function exRunSummary() {
   const ids = EX_LV[R.lvl], done = ids.map((id, i) => R.res[i]);
   const all = done.every((x) => typeof x === "number"), wt = R.lvl === "c1" ? [6, 4, 6] : [1, 1, 1];
   const avg = all ? Math.round(done.reduce((a, b, i) => a + b * wt[i], 0) / wt.reduce((a, b) => a + b, 0)) : null;
+  if (all && R.lvl === "c1") { try{const d=JSON.parse(localStorage.getItem("dt_telc_c1h")||"{}")||{};d.sprechen={p:Math.round(avg*0.48),max:48,t:Date.now()};localStorage.setItem("dt_telc_c1h",JSON.stringify(d));window.parent.postMessage({type:"dt-telc-score"},"*")}catch(e){} }
   return `<div class="cevcard"><div class="cevh"><b>${esc(tx("tcResult"))}</b>${all ? `<span class="${avg >= 60 ? "ok" : ""}">≈ ${LANG === "tr" ? "%" + avg : LANG === "de" ? avg + " %" : avg + "%"}</span>` : ""}</div>${ids.map((id, i) => `<div class="cevr"><span>${esc(EXL(EX_P[id].t)[0].split(" · ")[0])}</span><i><u style="width:${typeof done[i] === "number" ? done[i] : 0}%"></u></i><b>${typeof done[i] === "number" ? (LANG === "tr" ? "%" + done[i] : LANG === "de" ? done[i] + " %" : done[i] + "%") : "—"}</b></div>`).join("")}<div class="cevtip">${esc(tx("tcPass"))}</div></div>`;
 }
 function exNext() {
@@ -2013,7 +2014,7 @@ async function chHelp() {
   const hist = C.msgs.map((m) => (m.r === "u" ? "Lernender: " : "Partner: ") + m.t).join("\n");
   const goal = C.focus && C.focus.items.length ? ` Wenn möglich, nutze eines dieser Zielelemente: ${C.focus.items.filter((i) => !C.used.includes(i)).join(" | ")}.` : "";
   const prompt = `Szenario: ${chScP()}\nGespräch bisher:\n${hist}\nDer Lernende weiß nicht, was er sagen soll. Schlage eine passende, natürliche Antwort auf Deutsch vor (1 bis 2 Sätze, Niveau ${spSet().lvl}).${goal} Gib "de" und "tr" (türkische Bedeutung). Antworte NUR als JSON: {"de":"","tr":""}`;
-  let o = null; for (const model of GEN_MODELS) { try { o = await chatCall(model, key, prompt, null); if (o && o.de) break; } catch (e) { o = null; } }
+  let o = null; for (const model of FAST_MODELS) { try { o = await chatCall(model, key, prompt, null); if (o && o.de) break; } catch (e) { o = null; } }
   if (C !== my) return;
   C.suggBusy = false; C.sugg = o && o.de ? { de: String(o.de), tr: String(o.tr || "") } : null; if (!C.sugg) toast(tx("cFail")); renderChat();
 }
@@ -2021,7 +2022,7 @@ async function chTr(i) {
   C.trm = C.trm || {}; if (C.trm[i]) { C.trm[i] = null; renderChat(); return; }
   const key = chatKey(); if (!key) return; const my = C, src = C.msgs[i] ? C.msgs[i].t : ""; C.trm[i] = "…"; C.noScroll = true; renderChat();
   const prompt = `Übersetze ins Türkische, natürlich und kurz: "${src}". Antworte NUR als JSON: {"tr":""}`;
-  let o = null; for (const model of GEN_MODELS) { try { o = await chatCall(model, key, prompt, null); if (o && o.tr) break; } catch (e) { o = null; } }
+  let o = null; for (const model of FAST_MODELS) { try { o = await chatCall(model, key, prompt, null); if (o && o.tr) break; } catch (e) { o = null; } }
   if (C !== my) return;
   C.trm[i] = o && o.tr ? String(o.tr) : null; if (!C.trm[i]) toast(tx("cFail")); C.noScroll = true; renderChat();
 }
@@ -2107,8 +2108,9 @@ function chPickerHtml() {
   if (spSec === "talk") return `${spSetHtml()}<p class="sub" style="margin:0 0 12px">${esc(tx("cPick"))}</p>${mainSc}${hd("cDay")}${daySc}`;
   if (spSec === "sum") return `${spSetHtml()}<p class="sub" style="margin:0 0 12px">${esc(tx("spSumIntro"))}</p>${chTiles(CH_SUM)}`;
   if (spSec === "exam") {
+    exLv = TCM ? "c1" : "b2";
     const lv = exLv, ids = EX_LV[lv], facts = EXL(EX_FACTS[lv]);
-    return `<div class="seg exseg"><button type="button" data-exlv="b2" class="${lv === "b2" ? "on" : ""}">telc B2</button><button type="button" data-exlv="c1" class="${lv === "c1" ? "on" : ""}">telc C1</button></div>
+    return `<div class="seg exseg">${TCM ? `<button type="button" data-exlv="c1" class="on">telc C1 Hochschule</button>` : `<button type="button" data-exlv="b2" class="on">telc B2</button>`}</div>
     <div class="exfacts">${facts.map((f) => `<span><b>${esc(f[0])}</b>${esc(f[1])}</span>`).join("")}</div>
     <p class="sub" style="margin:4px 0 10px">${esc(tx(lv === "b2" ? "tcInfoB2" : "tcInfoC1"))}</p>
     ${ids.map((id, i) => `<button type="button" class="gtile exp" data-exid="${id}"><span class="exn">${i + 1}</span><span class="gt"><b>${esc(EXL(EX_P[id].t)[0].split(" · ")[1] || EXL(EX_P[id].t)[0])}</b><small>${esc(EXL(EX_P[id].t)[1])}</small></span><span class="gar">›</span></button>`).join("")}
@@ -2261,6 +2263,7 @@ function renderGame() {
 }
 
 /* ---- Lückentext: cümle yerleştirme ---- */
+const FAST_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
 const GEN_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 const LK_TOPICS = ["Fahrrad und E-Bike in der Stadt", "Homeoffice und Work-Life-Balance", "Mehrsprachigkeit in der Familie", "Nachhaltiger Tourismus", "Das Ehrenamt in Deutschland", "Digitale Medien im Schulalltag", "Wohnungsnot in Großstädten", "Ernährung und Fast Food", "Die Geschichte des Kaffees", "Gesundheit durch Bewegung im Alltag", "Müllvermeidung und Recycling", "Leben auf dem Land oder in der Stadt", "Die Zukunft des Autos", "Lebenslanges Lernen", "Schlaf und Leistungsfähigkeit", "Soziale Netzwerke und Freundschaft", "Das Bibliothekssterben", "Urlaub zu Hause: Balkonien", "Haustiere in der Mietwohnung", "Das Studium im Ausland"];
   const LK_CATS = [
@@ -3546,11 +3549,19 @@ document.addEventListener("keydown", (e) => {
 });
 window.addEventListener("message", (ev) => {
   const d = ev && ev.data; if (!d || typeof d !== "object") return;
-  if (d.type === "kelime-view" || d.type === "dt-section") window.__active = true; else if (d.type === "deutsch-stop") window.__active = false;
+  if (d.type === "kelime-view" || d.type === "dt-section" || d.type === "dt-telc-open") window.__active = true; else if (d.type === "deutsch-stop") window.__active = false;
   if (d.type === "deutsch-lang" && T[d.lang]) { LANG = d.lang; try { localStorage.setItem("deutsch_portal_lang", d.lang); } catch (e) {} render(); }
   else if (d.type === "deutsch-stop") { stopSay(); try { talkStop(); } catch (e) {} chStopRec(); exPaused = true; }
+  else if (d.type === "dt-telc-open") {
+    const on = d.part === "sprechen";
+    if (on === TCM && on && view === "sprechen" && spSec === "exam") return;
+    if (on === TCM && !on) return;
+    TCM = on; exLv = on ? "c1" : "b2";
+    try { talkStop(); stopSay(); } catch (e) {}
+    sheet = null; session = null; chReset(); C.run = null; spSec = on ? "exam" : ""; view = on ? "chat" : "sprechen"; render();
+  }
   else if (d.type === "kelime-view") {
-    if (d.view === "sprechen") { try { lkStopTimer(); talkStop(); } catch (e) {} stopSay(); sheet = null; session = null; view = "sprechen"; render(); }
+    if (d.view === "sprechen") { const live = view === "chat" && C && (C.ex || C.role || C.sum || (C.msgs && C.msgs.length)); try { lkStopTimer(); talkStop(); } catch (e) {} stopSay(); sheet = null; session = null; if (live) exPaused = false; else view = "sprechen"; render(); }
     else if (d.view === "games") { try { lkStopTimer(); } catch (e) {} stopSay(); sheet = null; session = null; view = "games"; render(); }
     else if (view === "games" || view === "game" || view === "lk" || view === "chat" || view === "sprechen") { try { lkStopTimer(); talkStop(); } catch (e) {} stopSay(); lkCloseWord(); view = "decks"; screen = "decks"; render(); }
   }

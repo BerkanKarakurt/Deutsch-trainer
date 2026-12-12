@@ -613,6 +613,17 @@ html.dt-dark .sc-btn:not(.pri){color:var(--ink,#e7e9f0)!important}
 .sc-topic{text-align:left;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#e2e8f0);background:var(--card-soft,#f8fafc);color:var(--ink,#1e293b);font-size:13px;line-height:1.45;font-weight:600;cursor:pointer;width:100%}
 html.dt-dark .sc-topic{color:var(--ink,#e7e9f0)!important}
 .sc-topic small{display:block;color:var(--muted,#64748b);font-weight:600;margin-top:2px}
+.sc-topic.sel{border-color:var(--accent,#4f46e5);background:var(--accent-soft,#eef2ff)}
+.sc-exam-topics{display:grid;gap:8px;grid-template-columns:1fr}
+@media(min-width:640px){.sc-exam-topics{grid-template-columns:1fr 1fr}}
+.sc-exam-topics .sc-topic{font-size:13.5px}
+.sc-opt{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#e2e8f0);background:var(--card-soft,#f8fafc);cursor:pointer;color:var(--ink,#1e293b);font-size:13px;font-weight:800;line-height:1.4}
+.sc-opt input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#4f46e5}
+.sc-opt small{display:block;color:var(--muted,#64748b);font-weight:600;margin-top:2px}
+html.dt-dark .sc-opt{color:var(--ink,#e7e9f0)!important}
+.sc-timer{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink,#0f172a);min-width:92px}
+.sc-ev{border-left:3px solid var(--accent,#4f46e5);background:var(--accent-soft,#eef2ff);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.55;color:var(--ink,#1e293b)}
+.sc-ev i{font-weight:700}
 .sc-model{white-space:pre-wrap;line-height:1.8;font-size:15px;color:var(--ink,#1e293b);background:var(--card-soft,#fffdfa);border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:14px}
 .sc-delta{font-weight:800}.sc-delta.up{color:#047857}.sc-delta.down{color:#b91c1c}
 html.dt-dark .sc-delta.up{color:#4ade80}html.dt-dark .sc-delta.down{color:#f87171}
@@ -942,8 +953,28 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     });
   }
 
+  /* telc C1 Hochschule: Schriftlicher Ausdruck (70 Min., 48 P., ca. 350 Wörter) */
+  const EXAM_GRADE_PTS = { A: 12, B: 8, C: 4, D: 0 };
+  const EXAM_MAX = 48, EXAM_PASS = 29, EXAM_WORDS = 350, EXAM_SECONDS = 4200;
+  function isExam() { return !!(state && state.exam && state.exam.on); }
+  function examRubric() {
+    return {
+      shortLabel: "telc C1 Hochschule",
+      sourceLabel: "telc C1 Hochschule · Schriftlicher Ausdruck",
+      totalMax: EXAM_MAX,
+      exam: true,
+      criteria: [
+        { name: "I. Aufgabengerechtheit", maxPoints: 12, desc: "Aufgabe erfüllt, roter Faden, kritische Auseinandersetzung mit dem Thema." },
+        { name: "II. Korrektheit", maxPoints: 12, desc: "Morphologie, Syntax und Orthographie." },
+        { name: "III. Repertoire", maxPoints: 12, desc: "Vielfalt und Komplexität der sprachlichen Mittel." },
+        { name: "IV. Kommunikative Gestaltung", maxPoints: 12, desc: "Struktur, Kohäsion und Kohärenz." }
+      ]
+    };
+  }
+
   /* Official telc Schriftlicher Ausdruck Rubric Scales by Level & Essay Type */
   function getOfficialTelcRubric(level, textType) {
+    if (isExam()) return examRubric();
     const isHigher = level === "B2+" || level === "C1";
     const isMid = level === "B1" || level === "B2";
     const typeFocus = textType === "Erörterung"
@@ -1007,7 +1038,37 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   };
 
   /* Pre-Loaded Redemittel Library (7 Sections x 5 Phrases for Stellungnahme & Erörterung) */
+  /* C1 Hochschule: akademische Redemittel (5 Abschnitte x 4) */
+  const C1_HS_REDEMITTEL = [
+    { id: "c1_einstieg", title: "1. Themeneinstieg / Konuya Giriş", items: [
+      { id: "c1_e1", de: "Die Frage, inwieweit … den Hochschulalltag verändert, wird derzeit kontrovers diskutiert.", tr: "… üniversite gündelik hayatını ne ölçüde değiştirdiği sorusu şu sıralar tartışmalıdır." },
+      { id: "c1_e2", de: "Im Zentrum der Debatte steht die Überlegung, ob …", tr: "Tartışmanın merkezinde … olup olmadığı düşüncesi yer alıyor." },
+      { id: "c1_e3", de: "Angesichts der zunehmenden Digitalisierung stellt sich die Frage, welchen Nutzen … tatsächlich hat.", tr: "Artan dijitalleşme karşısında … gerçekte ne fayda sağladığı sorusu ortaya çıkıyor." },
+      { id: "c1_e4", de: "Im Folgenden möchte ich die Vor- und Nachteile abwägen und zu einem begründeten Urteil gelangen.", tr: "Aşağıda artı ve eksileri tartıp gerekçeli bir yargıya varmak istiyorum." } ] },
+    { id: "c1_argument", title: "2. Argumentieren & Belegen / Argüman ve Gerekçe", items: [
+      { id: "c1_a1", de: "Ein gewichtiges Argument für … besteht darin, dass …", tr: "…'nın lehine ağırlıklı bir argüman, …'dır." },
+      { id: "c1_a2", de: "Dies lässt sich damit begründen, dass …; folglich ergibt sich …", tr: "Bu, …'yla temellendirilebilir; dolayısıyla … ortaya çıkar." },
+      { id: "c1_a3", de: "Als Beleg hierfür lässt sich anführen, dass …", tr: "Bunun kanıtı olarak … gösterilebilir." },
+      { id: "c1_a4", de: "Hinzu kommt, dass … nicht nur …, sondern auch … fördert.", tr: "Buna ek olarak … yalnızca …'yı değil, aynı zamanda …'yı da destekler." } ] },
+    { id: "c1_gegen", title: "3. Gegenposition & Abwägen / Karşı Görüş ve Tartım", items: [
+      { id: "c1_g1", de: "Dem steht entgegen, dass …", tr: "Buna karşı, … olgusu durmaktadır." },
+      { id: "c1_g2", de: "Kritiker wenden zu Recht ein, dass …, dennoch überwiegt meines Erachtens …", tr: "Eleştirmenler haklı olarak … diyor, yine de bence … ağır basıyor." },
+      { id: "c1_g3", de: "Dieser Einwand ist zwar nachvollziehbar, greift aber zu kurz, da …", tr: "Bu itiraz anlaşılır, ancak … olduğundan yetersiz kalıyor." },
+      { id: "c1_g4", de: "Wägt man beide Seiten gegeneinander ab, so zeigt sich, dass …", tr: "İki taraf birbiriyle tartıldığında … olduğu görülür." } ] },
+    { id: "c1_kohaesion", title: "4. Kohäsion & Übergänge / Bağlaçlar ve Geçişler", items: [
+      { id: "c1_k1", de: "Zunächst …; darüber hinaus …; schließlich …", tr: "Önce …; bunun ötesinde …; son olarak …" },
+      { id: "c1_k2", de: "Demgegenüber …, wohingegen …, infolgedessen …", tr: "Buna karşılık …, oysa …, bunun sonucunda …" },
+      { id: "c1_k3", de: "Insofern …, sofern …, vorausgesetzt, dass …", tr: "Bu açıdan …, …'sa, …'nın şart olması koşuluyla …" },
+      { id: "c1_k4", de: "Dieser Gedanke führt zu der Frage, ob …", tr: "Bu düşünce … olup olmadığı sorusuna götürür." } ] },
+    { id: "c1_fazit", title: "5. Fazit & Ausblick / Sonuç ve Gelecek Bakışı", items: [
+      { id: "c1_f1", de: "Zusammenfassend lässt sich festhalten, dass die Vorteile überwiegen, sofern …", tr: "Özetle, … sürece avantajların ağır bastığı söylenebilir." },
+      { id: "c1_f2", de: "Nach sorgfältiger Abwägung komme ich zu dem Schluss, dass …", tr: "Dikkatli bir tartıdan sonra … sonucuna varıyorum." },
+      { id: "c1_f3", de: "Entscheidend ist letztlich nicht das Ob, sondern das Wie.", tr: "Nihayetinde belirleyici olan olup olmaması değil, nasıl olduğudur." },
+      { id: "c1_f4", de: "Künftig wird es darauf ankommen, Chancen zu nutzen und Risiken zu begrenzen.", tr: "Gelecekte fırsatları değerlendirmek ve riskleri sınırlamak önem kazanacak." } ] }
+  ];
+
   const DEFAULT_REDEMITTEL = {
+    C1Hochschule: C1_HS_REDEMITTEL,
     Stellungnahme: [
       {
         id: "st_einleitung",
@@ -1201,6 +1262,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     saveTitleDraft: "",
     currentSavedId: null,
     redemittelType: "Stellungnahme",
+    exam: { on: false, noHelp: true, timerOn: false, running: false, remain: EXAM_SECONDS, endsAt: 0, topics: [], picked: -1, loading: false, prevLevel: "", prevType: "" },
     openRedemittelSections: {},
     editingPhrase: null,
     renamingArchiveId: null
@@ -1210,6 +1272,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   if (!redemittelData || !redemittelData.Stellungnahme || !redemittelData["Erörterung"]) {
     redemittelData = JSON.parse(JSON.stringify(DEFAULT_REDEMITTEL));
   }
+  if (!Array.isArray(redemittelData.C1Hochschule)) redemittelData.C1Hochschule = JSON.parse(JSON.stringify(C1_HS_REDEMITTEL));
   let savedLibrary = loadJsonStorage(STORAGE_KEYS.LIBRARY, []);
   if (!Array.isArray(savedLibrary)) savedLibrary = [];
 
@@ -1217,6 +1280,14 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   let toastTimer = null;
 
   restoreActiveDraft();
+  /* telc modu yalnizca kabuktan baslatilir: acilista kapali, taslak ve sonuclar korunur */
+  if (state.exam.on) {
+    if (state.exam.running) state.exam.remain = examRemain();
+    state.exam.on = false; state.exam.running = false; state.exam.endsAt = 0;
+    if (state.exam.prevLevel) state.level = state.exam.prevLevel;
+    if (state.exam.prevType) state.textType = state.exam.prevType;
+    persistActiveDraft();
+  }
 
   /* =========================================================================
      HELPERS & PERSISTENCE
@@ -1260,7 +1331,8 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       essayText: state.essayText,
       analysisResult: state.analysisResult || null,
       currentSavedId: state.currentSavedId || null,
-      saveTitleDraft: state.saveTitleDraft || ""
+      saveTitleDraft: state.saveTitleDraft || "",
+      exam: Object.assign({}, state.exam, { loading: false })
     });
   }
 
@@ -1272,6 +1344,17 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     if (typeof d.taskPrompt === "string") state.taskPrompt = d.taskPrompt;
     if (typeof d.customRubric === "string") state.customRubric = d.customRubric;
     if (typeof d.essayText === "string") state.essayText = d.essayText;
+    if (d.exam && typeof d.exam === "object") {
+      const e = d.exam;
+      Object.assign(state.exam, {
+        on: !!e.on, noHelp: e.noHelp !== false, timerOn: !!e.timerOn, running: !!e.running,
+        remain: Number.isFinite(Number(e.remain)) ? Number(e.remain) : EXAM_SECONDS, endsAt: Number(e.endsAt) || 0,
+        topics: Array.isArray(e.topics) ? e.topics.filter(t => t && t.title && t.task).slice(0, 2) : [],
+        picked: Number.isInteger(e.picked) ? e.picked : -1, loading: false,
+        prevLevel: String(e.prevLevel || ""), prevType: String(e.prevType || "")
+      });
+      if (state.exam.running && state.exam.endsAt <= Date.now()) { state.exam.running = false; state.exam.remain = 0; state.exam.endsAt = 0; }
+    }
     if (d.analysisResult && typeof d.analysisResult === "object") {
       state.analysisResult = d.analysisResult;
       state.currentSavedId = d.currentSavedId || null;
@@ -1280,7 +1363,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   }
 
   function wordCount(t) { return (String(t || "").match(/[A-Za-zÀ-ÿĞğİıŞşÇç0-9][A-Za-zÀ-ÿĞğİıŞşÇç0-9'’-]*/g) || []).length; }
-  function targetWords() { const l = state.level; return l === "C1" ? 250 : (l === "B2+" || l === "B2") ? 150 : l === "B1" ? 100 : 60; }
+  function targetWords() { if (isExam()) return EXAM_WORDS; const l = state.level; return l === "C1" ? 250 : (l === "B2+" || l === "B2") ? 150 : l === "B1" ? 100 : 60; }
   function friendlyAiError(err) {
     const m = String((err && err.message) || err || "");
     const st = Number(err && err.httpStatus) || 0;
@@ -2055,6 +2138,10 @@ ${chunk}`;
 
   async function runTeacherEvaluation() {
     const essay = (state.essayText || "").trim();
+    if (isExam() && !(state.taskPrompt || "").trim()) {
+      showToast("Önce iki konudan birini seç.", 3500, "warn");
+      return;
+    }
     if (!essay) {
       showToast("Lütfen önce Almanca metnini yaz ya da fotoğrafını ekle.", 3800, "warn");
       return;
@@ -2067,9 +2154,17 @@ ${chunk}`;
 
     const AL = aiLang();
     const rubric = getOfficialTelcRubric(state.level, state.textType);
-    const hasCustom = Boolean((state.customRubric || "").trim());
+    const examOn = isExam();
+    const hasCustom = !examOn && Boolean((state.customRubric || "").trim());
+    const examBlock = `TELC C1 HOCHSCHULE, SCHRIFTLICHER AUSDRUCK (VERBINDLICH): 70 Minuten, 48 Punkte, ca. 350 Wörter. Aufgabe: zu einem hochschulbezogenen oder gesellschaftlichen Thema argumentativ Stellung nehmen (Vor- und Nachteile, Nutzen, begründetes Fazit).
+Vier Kriterien. Jedes Kriterium erhält genau eine Note: A = 12, B = 8, C = 4, D = 0 Punkte (keine Zwischenwerte):
+${rubric.criteria.map(c => `- ${c.name}: ${c.desc}`).join("\n")}
+Wird das Thema der Aufgabe verfehlt, erhalten ALLE vier Kriterien die Note D; setze dann "topicMissed": true.
+Verwende exakt diese vier Kriteriennamen, "max" ist immer 12, "subCriteria" darf ein leeres Array sein.
+Gib bei JEDEM Kriterium "grade" (A, B, C oder D) und "evidenceTr" mit 2 bis 3 konkreten Beispielen aus dem Schülertext an: wörtliches deutsches Zitat in "quote" und kurze Erklärung auf ${aiLang()} in "noteTr".
+Dies ist eine Schätzung und keine offizielle Bewertung.`;
 
-    const rubricBlock = hasCustom
+    const rubricBlock = examOn ? examBlock : hasCustom
       ? `BENUTZERDEFINIERTER KORREKTURSCHLÜSSEL / BEWERTUNGSKRITERIEN (VERBINDLICH — JEDEN HAUPT- UND UNTERPUNKT EINZELN BEWERTEN UND BEGRÜNDEN):\n${state.customRubric.trim()}`
       : `BEWERTUNGSKRITERIEN IM TELC-STIL (${textType_label()}, Gesamtpunktzahl ${rubric.totalMax}):\n` +
         rubric.criteria.map(c => `- ${c.name} (max. ${c.maxPoints} P.): ${c.desc}`).join("\n");
@@ -2132,10 +2227,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     "scaleLabel": "${hasCustom ? "Özel Puanlama Kriterleri" : rubric.sourceLabel}",
     "totalScore": 0,
     "maxScore": ${hasCustom ? 0 : rubric.totalMax},
-    "levelVerdictTr": "Gesamteinschätzung auf ${AL}",
+    "levelVerdictTr": "Gesamteinschätzung auf ${AL}",${examOn ? '\n    "topicMissed": false,' : ""}
     "criteria": [
       {
-        "name": "Hauptkriterium Name",
+        "name": "Hauptkriterium Name",${examOn ? '\n        "grade": "A | B | C | D",\n        "evidenceTr": [{"quote": "wörtliches Zitat aus dem Schülertext", "noteTr": "Erklärung auf ' + AL + '"}],' : ""}
         "score": 0,
         "max": 0,
         "commentTr": "Kurzbewertung auf ${AL}",
@@ -2217,6 +2312,18 @@ ${essay}`;
           }))
         : [];
 
+      let topicMissed = false;
+      if (examOn) {
+        topicMissed = rawScoring.topicMissed === true;
+        const rawCr = Array.isArray(rawScoring.criteria) ? rawScoring.criteria : [];
+        cleanCriteria.forEach((c, i) => {
+          let g = String((rawCr[i] && rawCr[i].grade) || "").trim().toUpperCase().charAt(0);
+          if (!"ABCD".includes(g) || !g) { const r = c.score / (c.max || 12); g = r >= 0.875 ? "A" : r >= 0.625 ? "B" : r >= 0.25 ? "C" : "D"; }
+          if (topicMissed) g = "D";
+          c.grade = g; c.score = EXAM_GRADE_PTS[g]; c.max = 12;
+          c.evidence = (Array.isArray(rawCr[i] && rawCr[i].evidenceTr) ? rawCr[i].evidenceTr : []).map(x => ({ quote: stripTags(x && x.quote), noteTr: stripTags(x && x.noteTr) })).filter(x => x.quote || x.noteTr).slice(0, 3);
+        });
+      }
       let sumScore = cleanCriteria.length
         ? Math.round(cleanCriteria.reduce((acc, c) => acc + c.score, 0) * 10) / 10
         : (Number(rawScoring.totalScore) || 0);
@@ -2271,6 +2378,7 @@ ${essay}`;
         nextStepsTr: (Array.isArray(parsed.nextStepsTr) ? parsed.nextStepsTr : []).map(x => stripTags(x)).filter(Boolean).slice(0, 4),
         wordCount: wordCount(essay),
         targetWords: targetWords(),
+        exam: examOn ? { pass: sumScore >= EXAM_PASS, threshold: EXAM_PASS, topicMissed } : null,
         prevAttempt,
         scoreFailed
       };
@@ -2292,6 +2400,15 @@ ${essay}`;
       /* Kütüphaneye yalnızca "Kaydet" ile yazılır; son analiz geçici taslak (persistActiveDraft) olarak durur */
       state.currentSavedId = null;
       persistActiveDraft();
+      if (examOn && !scoreFailed) {
+        try {
+          let o = {};
+          try { const r = JSON.parse(localStorage.getItem("dt_telc_c1h") || "{}"); if (r && typeof r === "object" && !Array.isArray(r)) o = r; } catch (e) { o = {}; }
+          o.schreiben = { p: Math.max(0, Math.min(EXAM_MAX, Math.round(Number(sumScore) || 0))), max: EXAM_MAX, t: Date.now() };
+          localStorage.setItem("dt_telc_c1h", JSON.stringify(o));
+        } catch (e) {}
+        try { window.parent.postMessage({ type: "dt-telc-score" }, "*"); } catch (e) {}
+      }
       state.activeTab = "analysis";
       window.scrollTo({ top: 0, behavior: "auto" });
       if (scoreFailed) showToast(`${cleanErrors.length} hata bulundu ama puanlama alınamadı. Puanı almak için tekrar analiz et.`, 6000, "warn"); else showToast(`Analiz tamamlandı: ${cleanErrors.length} hata bulundu${antAdded ? `, ${antAdded} tanesi Alıştırma'ya eklendi` : ""}${collected.failedChunks ? ` (${collected.failedChunks} parça taranamadı, tekrar dene)` : ""}.`, 4500, collected.failedChunks ? "warn" : "info");
@@ -2435,6 +2552,7 @@ ${essay}`;
             ${sc.levelVerdictTr ? `<div class="text-sm leading-relaxed mt-1" style="color:var(--muted,#475569)">${esc(sc.levelVerdictTr)}</div>` : ""}
           </div>
         </div>
+        ${res.exam ? `<div class="sc-chips"><span class="sc-chip ${res.exam.pass ? "ok" : "err"}">${res.exam.pass ? "Tahmini sonuç: Geçme eşiğinin üzerinde" : "Tahmini sonuç: Geçme eşiğinin altında"}</span><span class="sc-chip">Geçme eşiği 29 / 48 P.</span>${res.exam.topicMissed ? `<span class="sc-chip err">Konu kaçırıldı: dört kriterin hepsi 0 puan.</span>` : ""}</div><div class="text-xs" style="color:var(--muted,#64748b)">Bu puan resmi telc puanı değil, yapay zekâ tahminidir.</div>` : ""}
         <div class="sc-chips">${chips.join("")}</div>
         ${delta}
         ${steps.length ? `<div><div class="sc-h">Bir sonraki yazıda yapacakların</div><ol class="sc-steps">${steps.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol></div>` : ""}
@@ -2468,6 +2586,117 @@ ${essay}`;
       ["Computerspiele", "Viele Jugendliche spielen regelmäßig Computerspiele. Erörtern Sie positive und negative Auswirkungen."]
     ]
   };
+  /* ---- telc C1 Hochschule Sinav modu ---- */
+  const EXAM_AREAS = ["Studienfinanzierung", "digitale Lehre", "Studieren im Ausland", "künstliche Intelligenz in der Wissenschaft", "Wohnen und Studium", "Nachhaltigkeit am Campus", "Studiengebühren", "Prüfungsformen", "Erwerbsarbeit neben dem Studium", "Forschungsfreiheit", "Mobilität und Verkehr in Städten", "Wissenschaftskommunikation", "Mehrsprachigkeit an Hochschulen", "Lebenslanges Lernen", "soziale Medien und Meinungsbildung", "Ehrenamt und Studium"];
+  function examRemain() { const ex = state.exam; if (ex.running && ex.endsAt) return Math.max(0, Math.ceil((ex.endsAt - Date.now()) / 1000)); return Math.max(0, Number(ex.remain) || 0); }
+  function fmtClock(sec) { const m = Math.floor(sec / 60), r = sec % 60; return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0"); }
+  function examTick() {
+    const ex = state.exam;
+    if (!ex || !ex.on || !ex.running) return;
+    const r = examRemain();
+    const el = document.getElementById("examTimer");
+    if (el) el.textContent = fmtClock(r);
+    if (r <= 0) {
+      ex.running = false; ex.remain = 0; ex.endsAt = 0;
+      persistActiveDraft();
+      showToast("Süre doldu. Metnini tamamla ve analiz ettir.", 6000, "warn");
+      if (state.activeTab === "workspace") renderApp();
+    }
+  }
+  setInterval(examTick, 1000);
+  function examTimerAction(act) {
+    const ex = state.exam;
+    if (act === "toggle") {
+      if (ex.running) { ex.remain = examRemain(); ex.running = false; ex.endsAt = 0; }
+      else { if (examRemain() <= 0) ex.remain = EXAM_SECONDS; ex.running = true; ex.endsAt = Date.now() + examRemain() * 1000; }
+    } else { ex.running = false; ex.endsAt = 0; ex.remain = EXAM_SECONDS; }
+    persistActiveDraft();
+    renderApp();
+  }
+  function setExamMode(on, quiet) {
+    const ex = state.exam;
+    if (on === ex.on) return;
+    if (on) {
+      ex.prevLevel = state.level; ex.prevType = state.textType;
+      ex.on = true; state.level = "C1"; state.textType = "Erörterung";
+      state.drawers.task = true;
+      if (!quiet) showToast("Sınav modu açık. İki konu üretip birini seç.", 3500, "info");
+    } else {
+      if (ex.running) ex.remain = examRemain();
+      ex.on = false; ex.running = false; ex.endsAt = 0;
+      if (ex.prevLevel) state.level = ex.prevLevel;
+      if (ex.prevType) state.textType = ex.prevType;
+      if (!quiet) showToast("Sınav modu kapalı.", 2500, "info");
+    }
+    persistActiveDraft();
+    renderApp();
+  }
+  function pickExamTopic(i) {
+    const ex = state.exam, t = ex.topics[i];
+    if (!t) return;
+    ex.picked = i;
+    state.taskPrompt = t.task;
+    persistActiveDraft();
+    showToast("Sınav konusu seçildi.", 2200, "info");
+    renderApp();
+  }
+  async function generateExamTopics() {
+    const ex = state.exam;
+    if (ex.loading) return;
+    ex.loading = true; renderApp();
+    const pool = EXAM_AREAS.slice().sort(() => Math.random() - 0.5);
+    const prev = (ex.topics || []).map(t => t.title).join("; ");
+    const prompt = `Du bist telc-Aufgabenautor für "telc Deutsch C1 Hochschule, Schriftlicher Ausdruck".
+Erzeuge ZWEI deutlich unterschiedliche Aufgabenthemen, aus denen Prüflinge eines wählen. Jedes Thema ist hochschulbezogen oder gesellschaftlich relevant und eignet sich für eine argumentative Stellungnahme mit Vor- und Nachteilen. Themenimpulse für diesen Durchgang: "${pool[0]}" und "${pool[1]}".
+${prev ? "Vermeide diese bisherigen Themen: " + prev + "." : ""}
+Regeln: Erfinde KEINE realen Personen, Institutionen, Zitate oder Statistiken. Jede Aufgabe besteht aus 2 bis 3 Sätzen Ausgangslage und einer klaren Leitfrage. Schreibe keine Hinweise zu Wortzahl oder Zeit und keine Gliederungsvorgaben; diese ergänzt die App.
+Antworte AUSSCHLIESSLICH mit gültigem JSON ohne HTML: {"topics":[{"title":"Kurztitel (2-5 Wörter)","task":"Aufgabentext"},{"title":"...","task":"..."}]}`;
+    try {
+      const r = await callGeminiWithFallback([{ text: prompt }], { responseMimeType: "application/json", temperature: 1 });
+      const raw = (r?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+      const j = JSON.parse(raw);
+      const tail = "\nNehmen Sie begründet Stellung, gehen Sie auf Vor- und Nachteile ein und ziehen Sie ein Fazit. Schreiben Sie ca. 350 Wörter.";
+      const topics = (Array.isArray(j.topics) ? j.topics : []).map(t => ({ title: stripTags(t && t.title).slice(0, 80), task: stripTags(t && t.task).slice(0, 700) })).filter(t => t.title && t.task).slice(0, 2).map(t => ({ title: t.title, task: t.task + tail }));
+      if (topics.length < 2) throw new Error("Boş yanıt");
+      if (ex.picked >= 0) state.taskPrompt = "";
+      ex.topics = topics; ex.picked = -1;
+      persistActiveDraft();
+    } catch (err) {
+      showToast(friendlyAiError(err), 5000, "err");
+    } finally {
+      ex.loading = false; renderApp();
+    }
+  }
+  function examCardHtml() {
+    const ex = state.exam;
+    if (!window.__telc) return "";
+    if (!ex.on) {
+      return `<section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5" id="examCard">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0"><div class="font-extrabold text-sm sm:text-base text-gray-900">telc C1 Hochschule Sınavı</div><div class="text-xs text-gray-500 mt-0.5">70 dk · 48 puan · yaklaşık 350 kelime</div></div>
+          <button type="button" class="sc-btn pri" data-exam-toggle="1">Sınav modunu aç</button>
+        </div></section>`;
+    }
+    return `<section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 space-y-3" id="examCard">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0"><div class="font-extrabold text-sm sm:text-base text-gray-900">telc C1 Hochschule Sınavı</div><div class="text-xs text-gray-500 mt-0.5">70 dk · 48 puan · yaklaşık 350 kelime</div></div>
+          <button type="button" class="sc-btn" data-exam-toggle="0">Sınav modunu kapat</button>
+        </div>
+        <div class="text-sm" style="color:var(--muted,#475569)">İki konudan birini seç ve görüşünü gerekçelendirerek yaz.</div>
+        <label class="sc-opt"><input type="checkbox" data-exam-opt="noHelp" ${ex.noHelp ? "checked" : ""}><span><span>Yardımsız sınav</span><small>Redemittel ve öneriler gizlenir.</small></span></label>
+        <label class="sc-opt"><input type="checkbox" data-exam-opt="timerOn" ${ex.timerOn ? "checked" : ""}><span><span>70 dakika sayacı</span></span></label>
+        ${ex.timerOn ? `<div class="flex flex-wrap items-center gap-3"><span class="sc-timer" id="examTimer">${fmtClock(examRemain())}</span><button type="button" class="sc-btn pri" data-exam-timer="toggle">${ex.running ? "Duraklat" : "Başlat"}</button><button type="button" class="sc-btn" data-exam-timer="reset">Sıfırla</button></div>` : ""}
+      </section>`;
+  }
+  function examTaskHtml() {
+    const ex = state.exam;
+    return `<div class="space-y-3">
+        <div class="text-xs" style="color:var(--muted,#64748b)">Sınav sorusu, yapay zekâ tarafından her seferinde yeni üretilir.</div>
+        <div class="sc-act"><button type="button" class="sc-btn pri" id="examTopicsBtn" ${ex.loading ? "disabled" : ""}>${ex.loading ? "Konular hazırlanıyor..." : (ex.topics.length ? "Yeni iki konu üret" : "İki konu üret")}</button></div>
+        ${ex.topics.length ? `<div class="sc-exam-topics">${ex.topics.map((t, i) => `<button type="button" class="sc-topic ${ex.picked === i ? "sel" : ""}" data-exam-pick="${i}"><strong>${esc(t.title)}</strong>${ex.picked === i ? ` <span class="sc-chip ok">Seçildi</span>` : ""}<small>${esc(t.task)}</small></button>`).join("")}</div>` : ""}
+      </div>`;
+  }
+
   function topicSuggestions() {
     const bank = TOPIC_BANK[state.textType] || TOPIC_BANK.Stellungnahme;
     const off = (state.topicOffset || 0) % bank.length;
@@ -2544,10 +2773,12 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
 
   function renderWorkspaceView(root) {
     const rubric = getOfficialTelcRubric(state.level, state.textType);
-    const hasCustomRubric = Boolean((state.customRubric || "").trim());
+    const exam = isExam();
+    const hasCustomRubric = !exam && Boolean((state.customRubric || "").trim());
 
     root.innerHTML = `
-      ${renderDrawer("type", "Yazı Türü", "", "", `
+      ${examCardHtml()}
+      ${exam ? "" : renderDrawer("type", "Yazı Türü", "", "", `
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" data-set-type="Stellungnahme"
                   class="p-3 rounded-xl border text-left transition ${state.textType === "Stellungnahme" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}">
@@ -2562,8 +2793,10 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
         </div>
       `)}
 
-      ${renderDrawer("criteria", "Değerlendirme Kriterleri", `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${hasCustomRubric ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${hasCustomRubric ? "Özel Kriter Aktif" : esc(rubric.shortLabel)}</span>`, "İstersen kendi kriterini ekle", `
-        <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
+      ${renderDrawer("criteria", "Değerlendirme Kriterleri", `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${hasCustomRubric ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${hasCustomRubric ? "Özel Kriter Aktif" : esc(rubric.shortLabel)}</span>`, exam ? "Resmi telc C1 Hochschule ölçeği" : "İstersen kendi kriterini ekle", `
+        ${exam ? `<div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
+          Sınav modunda resmi telc C1 Hochschule ölçeği kullanılır. Her kriter A, B, C veya D alır: 12, 8, 4 veya 0 puan.
+        </div>` : `<div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
           <strong>Buraya kendi kriterini ekleyebilirsin.</strong> Boş bırakırsan resmi telc ölçeği kullanılır.
         </div>
         ${renderOcrQueueBlock("criteria", "Kriter Sayfası Ekle")}
@@ -2574,7 +2807,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
           <textarea id="customRubricTextarea" rows="4"
                     placeholder="Örn. Inhalt 10 P., Sprache 10 P., Stil 5 P."
                     class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm resize-y focus:outline-none focus:border-indigo-600">${esc(state.customRubric)}</textarea>
-        </div>
+        </div>`}
         <details class="rounded-xl border border-gray-200 bg-white">
           <summary class="px-3.5 py-2.5 flex items-center justify-between text-xs font-extrabold text-gray-800">
             <span>telc tarzı ölçek</span><span class="sum-caret text-gray-400">&#9660;</span>
@@ -2590,7 +2823,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
         </details>
       `)}
 
-      ${renderDrawer("task", "Konu veya Soru", "", "Sınav sorusunu yaz veya fotoğrafla ekle", `
+      ${renderDrawer("task", "Konu veya Soru", "", exam ? "İki konudan birini seç" : "Sınav sorusunu yaz veya fotoğrafla ekle", exam ? examTaskHtml() : `
         <div>
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="sc-h" style="margin:0">Konu seç</div>
@@ -2607,11 +2840,11 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       `)}
 
       ${renderDrawer("essay", "Metnin", "", "Metnini yaz ya da yazı fotoğrafını ekle", `
-        <div class="flex justify-end">
-          <button type="button" id="goRedemittelFromEditorBtn" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700">
+        ${exam && state.exam.noHelp ? "" : `<div class="flex justify-end">
+          <button type="button" id="goRedemittelFromEditorBtn" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700" style="min-height:44px">
             Redemittel'e Göz At
           </button>
-        </div>
+        </div>`}
         <textarea id="essayTextarea" rows="10"
                   placeholder="Almanca ${esc(state.textType)} metnini yaz"
                   class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm sm:text-base leading-relaxed resize-y focus:outline-none focus:border-indigo-600">${esc(state.essayText)}</textarea>
@@ -2794,6 +3027,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
         <div class="text-right shrink-0">
           <div class="text-2xl font-extrabold tracking-tight">${formatPts(totalScore)} / ${formatPts(maxScore)}</div>
           <div class="text-xs font-bold text-indigo-300">%${pct} Başarı</div>
+          ${res.exam ? `<div class="text-xs font-extrabold mt-1 ${res.exam.pass ? "text-green-300" : "text-red-300"}">${res.exam.pass ? "Tahmini sonuç: Geçme eşiğinin üzerinde" : "Tahmini sonuç: Geçme eşiğinin altında"}</div>` : ""}
         </div>
       </div>
 
@@ -2816,6 +3050,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
               <summary class="p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <span class="font-extrabold text-sm text-gray-900">${esc(c.name)}</span>
                 <span class="flex items-center gap-2">
+                  ${c.grade ? `<span class="sc-chip">Not ${esc(c.grade)}</span>` : ""}
                   <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${pillCls}">
                     ${formatPts(cScore)} / ${formatPts(cMax)} · ${statusTxt}
                   </span>
@@ -2824,6 +3059,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
               </summary>
               <div class="px-3.5 pb-3.5">
                 ${c.commentTr ? `<p class="text-xs sm:text-sm text-gray-700">${esc(c.commentTr)}</p>` : ""}
+                ${(c.evidence || []).length ? `<div class="mt-2 space-y-1.5"><div class="sc-h">Metinden örnekler:</div>${c.evidence.map(x => `<div class="sc-ev">${x.quote ? `<i>„${esc(x.quote)}“</i>` : ""}${x.noteTr ? `<div>${esc(x.noteTr)}</div>` : ""}</div>`).join("")}</div>` : ""}
                 ${c.deductionReasonTr ? `
                   <div class="mt-2 p-2.5 rounded-lg border text-xs leading-relaxed ${isFull ? "bg-green-50/80 border-green-200 text-green-900" : "bg-amber-50 border-amber-200 text-amber-950"}">
                     <strong>${isFull ? "Tam Puan Gerekçesi:" : "Nereden / Neden Puan Kırıldı:"}</strong> ${esc(c.deductionReasonTr)}
@@ -2966,6 +3202,17 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   }
 
   function bindWorkspaceEvents(root) {
+    root.querySelectorAll("[data-exam-toggle]").forEach(b => b.addEventListener("click", () => setExamMode(b.getAttribute("data-exam-toggle") === "1")));
+    root.querySelectorAll("[data-exam-opt]").forEach(inp => inp.addEventListener("change", () => {
+      const k = inp.getAttribute("data-exam-opt");
+      state.exam[k] = inp.checked;
+      if (k === "timerOn" && !inp.checked && state.exam.running) { state.exam.remain = examRemain(); state.exam.running = false; state.exam.endsAt = 0; }
+      persistActiveDraft();
+      renderApp();
+    }));
+    root.querySelectorAll("[data-exam-timer]").forEach(b => b.addEventListener("click", () => examTimerAction(b.getAttribute("data-exam-timer"))));
+    document.getElementById("examTopicsBtn")?.addEventListener("click", () => generateExamTopics());
+    root.querySelectorAll("[data-exam-pick]").forEach(b => b.addEventListener("click", () => pickExamTopic(Number(b.getAttribute("data-exam-pick")))));
     root.querySelectorAll("[data-set-type]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.textType = btn.getAttribute("data-set-type");
@@ -3103,6 +3350,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     });
 
     document.getElementById("resetDraftBtn")?.addEventListener("click", () => {
+      state.exam.picked = -1;
       state.taskPrompt = "";
       state.customRubric = "";
       state.essayText = "";
@@ -3128,7 +3376,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     });
 
     document.getElementById("goRedemittelFromEditorBtn")?.addEventListener("click", () => {
-      state.redemittelType = state.textType;
+      state.redemittelType = isExam() ? "C1Hochschule" : state.textType;
       state.activeTab = "redemittel";
       renderApp();
     });
@@ -3200,6 +3448,8 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
      VIEW 2: REDEMITTEL LIBRARY (CLEAN FULL-WIDTH, NO COPY/INSERT BUTTONS)
      ========================================================================= */
   function renderRedemittelView(root) {
+    if (!Array.isArray(redemittelData.C1Hochschule)) { redemittelData.C1Hochschule = JSON.parse(JSON.stringify(C1_HS_REDEMITTEL)); saveJsonStorage(STORAGE_KEYS.REDEMITTEL, redemittelData); }
+    if (!window.__telc && state.redemittelType === "C1Hochschule") state.redemittelType = "Stellungnahme";
     const activeType = state.redemittelType || "Stellungnahme";
     const sections = redemittelData[activeType] || [];
 
@@ -3215,7 +3465,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <div class="grid grid-cols-2 ${window.__telc ? "sm:grid-cols-3" : ""} gap-2.5 mb-4">
           <button type="button" data-rm-filter="Stellungnahme"
                   class="p-3 rounded-xl border text-left transition ${activeType === "Stellungnahme" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}">
             <div class="font-extrabold text-sm ${activeType === "Stellungnahme" ? "text-indigo-700" : "text-gray-900"}">Stellungnahme</div>
@@ -3226,6 +3476,11 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
             <div class="font-extrabold text-sm ${activeType === "Erörterung" ? "text-indigo-700" : "text-gray-900"}">Erörterung</div>
             <div class="text-xs text-gray-500">7 Bölüm</div>
           </button>
+          ${window.__telc ? `<button type="button" data-rm-filter="C1Hochschule"
+                  class="p-3 rounded-xl border text-left transition ${activeType === "C1Hochschule" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}" style="min-height:44px">
+            <div class="font-extrabold text-sm ${activeType === "C1Hochschule" ? "text-indigo-700" : "text-gray-900"}">C1 Hochschule</div>
+            <div class="text-xs text-gray-500">Akademik argümantasyon</div>
+          </button>`: ""}
         </div>
 
         <!-- Add New Redemittel Form -->
@@ -4372,7 +4627,9 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   let lastRenderedTab = "";
   function renderApp() {
     if (lastRenderedTab && lastRenderedTab !== state.activeTab) { const pp = document.getElementById("fxPop"); if (pp) pp.style.display = "none"; }
+    if (state.activeTab === "redemittel" && isExam() && state.exam.noHelp) { state.activeTab = "workspace"; showToast("Yardımsız sınav açıkken Redemittel gizlidir.", 3000, "info"); }
     lastRenderedTab = state.activeTab;
+    document.querySelectorAll('[data-nav-tab="redemittel"]').forEach(b => { b.style.display = (isExam() && state.exam.noHelp) ? "none" : ""; });
     syncTopSchreibenActionBar();
     document.querySelectorAll(".nav-tab-btn").forEach(btn => {
       const active = btn.getAttribute("data-nav-tab") === state.activeTab;
@@ -4397,6 +4654,14 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
 
   
   window.addEventListener("message", (e) => {
+    const d0 = e && e.data;
+    if (d0 && d0.type === "dt-telc-open" && e.source === window.parent && e.origin === window.location.origin) {
+      window.__telc = String(d0.part || "");
+      if (window.__telc === "schreiben") { state.activeTab = "workspace"; setExamMode(true, true); }
+      else { setExamMode(false, true); if (state.redemittelType === "C1Hochschule") state.redemittelType = "Stellungnahme"; }
+      renderApp();
+      return;
+    }
     const d = e && e.data;
     if (e.source !== window.parent || e.origin !== window.location.origin) return;
     if (!d || typeof d !== "object") return;
@@ -4405,6 +4670,9 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       return;
     }
     if (d.type === "dt-section") {
+      window.__telc = "";
+      if (state.exam.on) setExamMode(false, true);
+      if (state.redemittelType === "C1Hochschule") state.redemittelType = "Stellungnahme";
       if (["workspace", "analysis", "antrenman", "redemittel"].includes(d.section)) {
         if (state.activeTab !== d.section) { state.activeTab = d.section; renderApp(); }
       }
@@ -5831,6 +6099,74 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     for (const k of Object.keys(DE)) PHDE[k] = DE[k];
     Object.assign(PLACEHOLDERS.en, PHEN); Object.assign(PLACEHOLDERS.de, PHDE);
   })();
+
+  /* --- telc C1 Hochschule Sinav modu cevirileri --- */
+  (function(){
+    const X = [
+      ["telc C1 Hochschule Sınavı", "telc C1 Hochschule Prüfung", "telc C1 Hochschule exam"],
+      ["70 dk · 48 puan · yaklaşık 350 kelime", "70 Min. · 48 Punkte · ca. 350 Wörter", "70 min · 48 points · about 350 words"],
+      ["Sınav modunu aç", "Prüfungsmodus einschalten", "Turn on exam mode"],
+      ["Sınav modunu kapat", "Prüfungsmodus ausschalten", "Turn off exam mode"],
+      ["İki konudan birini seç ve görüşünü gerekçelendirerek yaz.", "Wähle eines von zwei Themen und begründe deine Meinung.", "Pick one of two topics and write a reasoned opinion."],
+      ["Yardımsız sınav", "Prüfung ohne Hilfen", "Exam without help"],
+      ["Redemittel ve öneriler gizlenir.", "Redemittel und Vorschläge werden ausgeblendet.", "Redemittel and suggestions are hidden."],
+      ["70 dakika sayacı", "70-Minuten-Timer", "70-minute timer"],
+      ["Başlat", "Starten", "Start"],
+      ["Duraklat", "Pausieren", "Pause"],
+      ["Sıfırla", "Zurücksetzen", "Reset"],
+      ["Süre doldu. Metnini tamamla ve analiz ettir.", "Die Zeit ist abgelaufen. Beende deinen Text und lass ihn analysieren.", "Time is up. Finish your text and have it analyzed."],
+      ["Sınav modu açık. İki konu üretip birini seç.", "Prüfungsmodus ist an. Erzeuge zwei Themen und wähle eines.", "Exam mode is on. Generate two topics and pick one."],
+      ["Sınav modu kapalı.", "Prüfungsmodus ist aus.", "Exam mode is off."],
+      ["Sınav konusu seçildi.", "Prüfungsthema gewählt.", "Exam topic selected."],
+      ["Önce iki konudan birini seç.", "Wähle zuerst eines der beiden Themen.", "Pick one of the two topics first."],
+      ["İki konudan birini seç", "Wähle eines von zwei Themen", "Pick one of two topics"],
+      ["Yardımsız sınav açıkken Redemittel gizlidir.", "Im Prüfungsmodus ohne Hilfen sind die Redemittel ausgeblendet.", "Redemittel are hidden while the exam runs without help."],
+      ["İki konu üret", "Zwei Themen erzeugen", "Generate two topics"],
+      ["Yeni iki konu üret", "Zwei neue Themen erzeugen", "Generate two new topics"],
+      ["Konular hazırlanıyor...", "Themen werden erstellt...", "Preparing topics..."],
+      ["Sınav sorusu, yapay zekâ tarafından her seferinde yeni üretilir.", "Die Prüfungsaufgabe wird jedes Mal neu von der KI erstellt.", "The exam task is newly generated by AI each time."],
+      ["Seçildi", "Gewählt", "Selected"],
+      ["Resmi telc C1 Hochschule ölçeği", "Offizielle telc-C1-Hochschule-Skala", "Official telc C1 Hochschule scale"],
+      ["Sınav modunda resmi telc C1 Hochschule ölçeği kullanılır. Her kriter A, B, C veya D alır: 12, 8, 4 veya 0 puan.", "Im Prüfungsmodus gilt die telc-C1-Hochschule-Skala. Jedes Kriterium erhält A, B, C oder D: 12, 8, 4 oder 0 Punkte.", "Exam mode uses the telc C1 Hochschule scale. Each criterion gets A, B, C or D: 12, 8, 4 or 0 points."],
+      ["Tahmini sonuç: Geçme eşiğinin üzerinde", "Geschätztes Ergebnis: über der Bestehensgrenze", "Estimated result: above the pass mark"],
+      ["Tahmini sonuç: Geçme eşiğinin altında", "Geschätztes Ergebnis: unter der Bestehensgrenze", "Estimated result: below the pass mark"],
+      ["Geçme eşiği 29 / 48 P.", "Bestehensgrenze 29 / 48 P.", "Pass mark 29 / 48 pts"],
+      ["Bu puan resmi telc puanı değil, yapay zekâ tahminidir.", "Diese Punktzahl ist keine offizielle telc-Bewertung, sondern eine KI-Schätzung.", "This score is not an official telc score but an AI estimate."],
+      ["Konu kaçırıldı: dört kriterin hepsi 0 puan.", "Thema verfehlt: alle vier Kriterien mit 0 Punkten.", "Topic missed: all four criteria get 0 points."],
+      ["Metinden örnekler:", "Beispiele aus dem Text:", "Examples from the text:"],
+      ["Akademik argümantasyon", "Akademisches Argumentieren", "Academic argumentation"],
+      ["Aufgabe erfüllt, roter Faden, kritische Auseinandersetzung mit dem Thema.", "Aufgabe erfüllt, roter Faden, kritische Auseinandersetzung mit dem Thema.", "Task fulfilled, clear thread, critical discussion of the topic."],
+      ["Morphologie, Syntax und Orthographie.", "Morphologie, Syntax und Orthographie.", "Morphology, syntax and orthography."],
+      ["Vielfalt und Komplexität der sprachlichen Mittel.", "Vielfalt und Komplexität der sprachlichen Mittel.", "Variety and complexity of language means."],
+      ["Struktur, Kohäsion und Kohärenz.", "Struktur, Kohäsion und Kohärenz.", "Structure, cohesion and coherence."],
+      ["1. Themeneinstieg / Konuya Giriş", "1. Themeneinstieg", "1. Introducing the topic"],
+      ["2. Argumentieren & Belegen / Argüman ve Gerekçe", "2. Argumentieren & Belegen", "2. Arguing & giving evidence"],
+      ["3. Gegenposition & Abwägen / Karşı Görüş ve Tartım", "3. Gegenposition & Abwägen", "3. Counter-position & weighing up"],
+      ["4. Kohäsion & Übergänge / Bağlaçlar ve Geçişler", "4. Kohäsion & Übergänge", "4. Cohesion & transitions"],
+      ["5. Fazit & Ausblick / Sonuç ve Gelecek Bakışı", "5. Fazit & Ausblick", "5. Conclusion & outlook"],
+      ["… üniversite gündelik hayatını ne ölçüde değiştirdiği sorusu şu sıralar tartışmalıdır.", "Einstieg: aktuelle Debatte benennen.", "Opening: name the current debate."],
+      ["Tartışmanın merkezinde … olup olmadığı düşüncesi yer alıyor.", "Einstieg: Kernfrage nennen.", "Opening: state the core question."],
+      ["Artan dijitalleşme karşısında … gerçekte ne fayda sağladığı sorusu ortaya çıkıyor.", "Einstieg: Frage nach dem Nutzen stellen.", "Opening: raise the question of benefit."],
+      ["Aşağıda artı ve eksileri tartıp gerekçeli bir yargıya varmak istiyorum.", "Einstieg: Vorgehen ankündigen.", "Opening: announce the approach."],
+      ["…'nın lehine ağırlıklı bir argüman, …'dır.", "Argument: Hauptargument einführen.", "Argument: introduce the main argument."],
+      ["Bu, …'yla temellendirilebilir; dolayısıyla … ortaya çıkar.", "Argument: Begründung und Folge.", "Argument: reason and consequence."],
+      ["Bunun kanıtı olarak … gösterilebilir.", "Argument: Beleg anführen.", "Argument: give evidence."],
+      ["Buna ek olarak … yalnızca …'yı değil, aynı zamanda …'yı da destekler.", "Argument: weiteren Punkt ergänzen.", "Argument: add a further point."],
+      ["Buna karşı, … olgusu durmaktadır.", "Gegenposition: Einwand nennen.", "Counter-position: state an objection."],
+      ["Eleştirmenler haklı olarak … diyor, yine de bence … ağır basıyor.", "Gegenposition: Einwand und eigene Position.", "Counter-position: objection and own view."],
+      ["Bu itiraz anlaşılır, ancak … olduğundan yetersiz kalıyor.", "Gegenposition: Einwand entkräften.", "Counter-position: weaken the objection."],
+      ["İki taraf birbiriyle tartıldığında … olduğu görülür.", "Abwägen: beide Seiten vergleichen.", "Weighing up: compare both sides."],
+      ["Önce …; bunun ötesinde …; son olarak …", "Übergang: Reihenfolge der Argumente.", "Transition: order of arguments."],
+      ["Buna karşılık …, oysa …, bunun sonucunda …", "Übergang: Kontrast und Folge.", "Transition: contrast and result."],
+      ["Bu açıdan …, …'sa, …'nın şart olması koşuluyla …", "Übergang: Bedingung und Einschränkung.", "Transition: condition and limitation."],
+      ["Bu düşünce … olup olmadığı sorusuna götürür.", "Übergang: zum nächsten Gedanken.", "Transition: to the next thought."],
+      ["Özetle, … sürece avantajların ağır bastığı söylenebilir.", "Fazit: Ergebnis zusammenfassen.", "Conclusion: summarize the result."],
+      ["Dikkatli bir tartıdan sonra … sonucuna varıyorum.", "Fazit: eigenes Urteil.", "Conclusion: own judgment."],
+      ["Nihayetinde belirleyici olan olup olmaması değil, nasıl olduğudur.", "Fazit: Kernaussage zuspitzen.", "Conclusion: sharpen the key point."],
+      ["Gelecekte fırsatları değerlendirmek ve riskleri sınırlamak önem kazanacak.", "Ausblick: Zukunftsperspektive.", "Outlook: future perspective."]
+    ];
+    for (const [tr, de, en] of X) { if (!EXACT.de[tr]) EXACT.de[tr] = de; if (!EXACT.en[tr]) EXACT.en[tr] = en; }
+  })();
   function extraPatterns(core, lang) {
     let m;
     if (lang !== "tr") {
@@ -5844,6 +6180,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       if ((q = core.match(/^([+-]?\d+) puan yüzdesi$/))) return de ? `${q[1]} Prozentpunkte` : `${q[1]} percentage points`;
       const tx = x => translateString(x, lang);
       const one = n => Number(n) === 1;
+      if ((q = core.match(/^Not ([ABCD])$/))) return de ? `Note ${q[1]}` : `Grade ${q[1]}`;
       if ((q = core.match(/^(\d+) Düzeltme$/))) return de ? `${q[1]} ${one(q[1]) ? "Korrektur" : "Korrekturen"}` : `${q[1]} ${one(q[1]) ? "correction" : "corrections"}`;
       if ((q = core.match(/^(\d+) Kategoride (\d+) Hata$/))) return de ? `${q[2]} Fehler in ${q[1]} ${one(q[1]) ? "Kategorie" : "Kategorien"}` : `${q[2]} ${one(q[2]) ? "error" : "errors"} in ${q[1]} ${one(q[1]) ? "category" : "categories"}`;
       if ((q = core.match(/^(\d+) Hata(?: · %| \(%)(\d+)\)?$/))) return de ? `${q[1]} Fehler · ${q[2]} %` : `${q[1]} ${one(q[1]) ? "error" : "errors"} · ${q[2]}%`;
