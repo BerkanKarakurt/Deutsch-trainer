@@ -1539,7 +1539,8 @@ html.dt-dark #hubScreen{background-color:rgb(15 17 23)!important}
     <section class="home-screen" id="homeScreen">
       <div class="home-inner">
         <div class="home-hello" data-i18n="homeTitle">Ne çalışmak istersin?</div>
-        <div class="home-hello-sub" data-i18n="homeSub">Bir modül seç ve başla.</div>
+        <div class="home-hello-sub" data-i18n="homeSub">Bugünün planıyla başla ya da bir modül seç.</div>
+        <section class="onb-card" id="onbCard" style="display:none"></section>
         <button type="button" class="home-key" id="homeKeyCard" onclick="openApiModal()" style="display:none">
           <span class="hk-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span>
           <span class="hk-txt"><b id="hkTitle">Başlamak için yapay zekâ anahtarı gerekli</b><small id="hkSub">Anahtarı bir kez gir, tüm modüllerde kullanılır.</small></span>
@@ -1595,7 +1596,7 @@ html.dt-dark #hubScreen{background-color:rgb(15 17 23)!important}
           <span class="home-ico ico-sprechen"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span>
           <span class="home-card-text">
             <div class="home-card-title">Sprechen</div>
-            <div class="home-card-desc">Konuş, rol yap, sınava hazırlan</div>
+            <div class="home-card-desc" data-i18n="descSprechen">Konuş, rol yap, sınava hazırlan</div>
           </span>
           <span class="home-card-arrow">›</span>
         </button>
@@ -1612,7 +1613,7 @@ html.dt-dark #hubScreen{background-color:rgb(15 17 23)!important}
           <span class="home-ico ico-oyun"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18.5 14h.01"/></svg></span>
           <span class="home-card-text">
             <div class="home-card-title" data-i18n="gamesTab">Oyunlar</div>
-            <div class="home-card-desc">Kelimelerini oyunla pekiştir</div>
+            <div class="home-card-desc" data-i18n="descGames">Kelimelerini oyunla pekiştir</div>
           </span>
           <span class="home-card-arrow">›</span>
         </button>
@@ -1638,6 +1639,55 @@ html.dt-dark #hubScreen{background-color:rgb(15 17 23)!important}
     <button type="button" class="tab-btn" data-module="kelime" onclick="openKelime('decks')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h14v14"/></svg><span>Wortschatz</span></button>
     <button type="button" class="tab-btn" data-module="oyun" onclick="openKelime('games')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18.5 14h.01"/></svg><span data-i18n="gamesTab">Oyunlar</span></button>
   </nav>
+<style id="dt-shell-v71">
+.plan-row.weak .pt small{color:#b45309;font-weight:700}html.dt-dark .plan-row.weak .pt small{color:#fbbf24}
+.dt-bk-st{background:#eef2ff;color:#3730a3}html.dt-dark .dt-bk-st{background:rgba(99,102,241,.18)!important;color:rgb(199 210 254)!important}
+.api-test{margin-bottom:12px;padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:600;line-height:1.45;border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3}
+.api-test.ok{border-color:#bbf7d0;background:#f0fdf4;color:#166534}.api-test.err{border-color:#fecaca;background:#fef2f2;color:#b91c1c}
+html.dt-dark .api-test{border-color:rgba(129,140,248,.35);background:rgba(99,102,241,.14);color:#c7d2fe}
+html.dt-dark .api-test.ok{border-color:rgba(74,222,128,.35);background:rgba(34,197,94,.12);color:#86efac}
+html.dt-dark .api-test.err{border-color:rgba(248,113,113,.4);background:rgba(239,68,68,.13);color:#fca5a5}
+.onb-card{background:#fff;border:1px solid #c7d2fe;border-radius:18px;margin:0 0 14px;padding:12px 14px 14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.onb-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.onb-h b{font-size:15px;font-weight:800;color:#0f172a}
+.onb-x{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:transparent;color:#64748b;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.onb-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #eef2f7}.onb-row:first-of-type{border-top:0}
+.onb-n{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #c7d2fe;color:#4f46e5;font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.onb-row.done .onb-n{background:#10b981;border-color:#10b981;color:#fff}
+.onb-t{flex:1;min-width:0}.onb-t b{display:block;font-size:14px;font-weight:800;color:#0f172a}.onb-t small{display:block;font-size:12px;font-weight:600;color:#64748b;margin-top:1px;line-height:1.35}
+.onb-b{flex:none;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.onb-b.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.onb-chips{display:flex;gap:8px;padding:0 0 10px 38px}.onb-chips button{flex:1;min-height:44px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.onb-chips button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+body.onb-on #homeKeyCard{display:none!important}body.onb-on .plan-next{display:none}
+html.dt-dark .onb-card{background:rgb(23 26 35);border-color:rgba(129,140,248,.35)}html.dt-dark .onb-h b,html.dt-dark .onb-t b{color:#e7e9f0}
+html.dt-dark .onb-t small,html.dt-dark .onb-x{color:#94a3b8}html.dt-dark .onb-row{border-color:rgb(42 48 66)}html.dt-dark .onb-n{border-color:rgba(129,140,248,.5);color:#a5b4fc}
+html.dt-dark .onb-row.done .onb-n{background:#10b981;border-color:#10b981;color:#fff}
+html.dt-dark .onb-b{background:rgba(99,102,241,.18);border-color:rgba(129,140,248,.4);color:#c7d2fe}html.dt-dark .onb-b.pri{background:#4f46e5;color:#fff;border-color:#4f46e5}
+html.dt-dark .onb-chips button{background:rgb(30 34 48);border-color:rgb(42 48 66);color:#cbd1e0}html.dt-dark .onb-chips button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.plan-exam-line{display:flex;align-items:center;gap:8px;padding:0 14px 10px;font-size:12.5px;font-weight:700;color:#4338ca}
+.plan-exam-line svg{flex:none}.plan-exam-line b{font-weight:800}
+html.dt-dark .plan-exam-line{color:#a5b4fc}
+.plan-exam{margin-top:14px;font-size:12px;font-weight:700;color:#475569}
+.plan-exam>span{display:block;margin-bottom:6px}
+.pe-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pe-chips button{flex:1 1 0;min-width:84px;min-height:44px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;font:inherit;font-weight:800;font-size:12.5px;color:#334155;cursor:pointer}
+.pe-chips button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.pe-date{display:flex;align-items:center;gap:10px;margin-top:8px}.pe-date input{flex:1;min-height:44px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;padding:0 12px;font:inherit;font-weight:700;font-size:14px;color:#0f172a;min-width:0}
+html.dt-dark .plan-exam{color:#94a3b8}html.dt-dark .pe-chips button{background:rgb(30 34 48);border-color:rgb(42 48 66);color:#cbd1e0}html.dt-dark .pe-chips button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+html.dt-dark .pe-date input{background:rgb(15 17 23);border-color:rgb(54 60 82);color:#e7e9f0;color-scheme:dark}
+.plan-goal button{min-height:44px!important;min-width:56px}.plan-rest{min-height:44px!important}
+@media (min-width:761px){.home-inner>.home-card:last-child,.onb-card{grid-column:1/-1}.onb-card{margin:0}}
+html body .menu-item,html body .lang-chip,html body .theme-seg button{min-height:44px!important}
+.guide-head button{width:44px!important;height:44px!important}
+.field-input{min-height:44px}.field-eye{width:44px!important;height:44px!important;right:1px!important}
+html body .btn-secondary,html body .btn-primary,html body .btn-danger{min-height:44px!important}
+html body .lib-json-export,html body .lib-json-import,html body .lib-back-btn{min-height:44px!important}
+html body .module-tabs .tab-btn,html body .module-tabs .tab-btn:first-child,html body .module-tabs .tab-btn:last-child{min-height:44px!important;min-width:40px!important}
+html body .module-tabs .tab-btn[data-module="home"]{min-width:44px!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media (max-width:380px){html body .module-tabs .tab-btn,html body .module-tabs .tab-btn:first-child,html body .module-tabs .tab-btn:last-child{min-width:34px!important}html body .module-tabs .tab-btn[data-module="home"]{min-width:44px!important}}
+html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44px}.hub-back{width:44px!important;height:44px!important}
+</style>
 
   <!-- Unified API Key Modal (With Connection Test Mechanism) -->
   <div id="apiModal" class="modal-backdrop" onclick="if(event.target === this) closeApiModal()">
@@ -1649,7 +1699,7 @@ html.dt-dark #hubScreen{background-color:rgb(15 17 23)!important}
       <label class="field-label" for="globalApiKeyInput" data-i18n="apiLbl">Anahtar</label>
       <div class="field-wrap"><input type="password" id="globalApiKeyInput" class="field-input" placeholder="Anahtarını buraya yapıştır" autocomplete="off" /><button type="button" class="field-eye" id="apiEyeBtn" aria-label="Göster / gizle" onclick="(function(){var i=document.getElementById('globalApiKeyInput');i.type=i.type==='password'?'text':'password'})()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <p class="api-note" id="apiNote" data-i18n="apiNote">Anahtar yalnızca bu cihazda saklanır. İçerik üretirken sadece istediğin metin Google’a gönderilir.</p>
-      <div id="apiTestBox" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.45;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;"></div>
+      <div id="apiTestBox" class="api-test" style="display:none" role="status" aria-live="polite"></div>
       <div class="modal-footer">
         <div class="modal-footer-row">
           <button type="button" class="btn-secondary" id="globalTestApiBtn" onclick="testGlobalApiKey()" data-i18n="testBtn">Test Et</button>
@@ -1786,7 +1836,16 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         gamesTab: "Oyunlar",
         libraryMenu: "Kütüphaneler",
         homeTitle: "Ne çalışmak istersin?",
-        homeSub: "Bir modül seç ve başla.",
+        homeSub: "Bugünün planıyla başla ya da bir modül seç.",
+        descSprechen: "Konuş, rol yap, sınava hazırlan",
+        descGames: "Kelimelerini oyunla pekiştir",
+        bkAudio: "Yüklediğin ses dosyaları yedeğe dahil değil.", storageFull: "Depolama dolu. Yedek al ve eski kayıtları temizle.",
+        ariaBack: "Geri", ariaHome: "Ana sayfa", ariaMenu: "Menü", ariaModules: "Modüller", ariaClose: "Kapat", ariaEye: "Göster ya da gizle", apiPh: "Anahtarını buraya yapıştır",
+        apiBad: "Anahtar geçersiz görünüyor. Google AI Studio'dan yeniden kopyala.", apiQuota: "Anahtar geçerli ama kullanım sınırı doldu. Biraz sonra yeniden dene.", apiNet: "Bağlantı kurulamadı. İnternetini kontrol et.", apiShort: "Anahtar çok kısa görünüyor. Tamamını yapıştır.", apiClearAsk: "Anahtar silinsin mi?",
+        soundNeedKey: "Önce anahtarını gir.", soundTesting: "Ses deneniyor…", soundPlaying: "Ses çalıyor. Duymuyorsan cihazın ses seviyesini kontrol et.", soundFail: "Ses alınamadı", sound: "Sesi dene",
+        shareSave: "Paylaş ya da kaydet", copied: "Kopyalandı", copyFail: "Kopyalanamadı", copyBtn: "Panoya kopyala", shareAgain: "Tekrar paylaş", bkReady: "Yedek hazır", bkHow: "Paylaşım penceresi açılmadıysa Panoya kopyala düğmesine bas, metni Notlar ya da Drive'a yapıştır. Geri yüklerken aynı metni .json dosyası olarak içe aktar.", bkTrying: "Deneniyor…", bkErr: "Hata", bkPrep: "Yedek hazırlanıyor…", bkFail: "Yedek oluşturulamadı", bkShared: "Paylaşım penceresi açıldı. Dosyayı Drive'a ya da Dosyalar'a kaydet.", bkSaved: "Kaydedildi", bkCancel: "Paylaşım iptal edildi.", bkNoSave: "Dosya kaydı bu cihazda kullanılamıyor. Panoya kopyala düğmesini kullan.", bkUnknown: "bilinmeyen hata", bkSaveErr: "Kaydedilemedi", bkUseCopy: "Panoya kopyala düğmesini kullan.",
+        pickTitle: "Yedekten geri yükle", pickBody: "Uygulama boş görünüyor. Daha önce yedek aldıysan İndirilenler klasöründeki DeutschTrainer-yedek.json dosyasını seç.", pickNo: "Şimdi değil", pickGo: "Dosya seç", dlFound: "İndirilenler klasöründe bir yedek bulundu. Geri yüklensin mi?",
+        mergeBtn: "Eksikleri ekle", fileBig: "Dosya 20 MB sınırını aşıyor.", fileBad: "Geçersiz yedek dosyası.", examDefault: "Sınav",
         descLesen: "Metin oku, soruları çöz",
         descSchreiben: "Yaz, düzelt, hatalarından öğren",
         descHoeren: "Dinle, anla, soruları çöz",
@@ -1802,7 +1861,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeDark: "Koyu",
         themeSystem: "Otomatik",
         guideTitle: "Kullanım Kılavuzu",
-        guideHtml: "<div class=\"g-quick\"><b>Hızlı başlangıç</b><ol><li>Ayarlar menüsünden <b>yapay zekâ anahtarını</b> bir kez gir.</li><li>Ana ekrandan bir modül seç: Lesen, Schreiben, Hören, Grammatik, Wortschatz ya da Oyunlar.</li><li>Beğendiğin içeriği <b>kaydet</b>; kaydettiklerin Kütüphane bölümünde toplanır.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Metin oku, soruları çöz.</small></span></summary><ul><li>Bir konu seç ya da kendi konunu yaz; <b>kısa, orta, uzun</b> günlük metin üret.</li><li>Bilmediğin <b>kelimeye dokun</b>: anlam, gramer analizi ve çekimler gelir. Sağ üstten bir listeye kaydet; ✓ düğmesine dokunarak kaydı geri alabilirsin.</li><li>Kaydettiğin kelimelerin altı çizilir (çekimli halleri de).</li><li>Sınav simülasyonu: A4 sınav kâğıdı ve cevap anahtarı, PDF olarak kaydedilir.</li><li>Metni sesli dinleyebilirsin.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>Yaz, düzelt, hatalarından öğren.</small></span></summary><ul><li><b>Yazı Yaz</b> bölümü: yazı türünü seç, soru metnini ve kriterini ekle, metnini yaz ya da fotoğrafla yükle.</li><li><b>Yazı Analizi</b> bölümü: düzeltilmiş metin, hata haritası, puan tablosu, yapı kontrolü. Küçük hatalar metinde doğrusuyla yazılır, dokununca açıklama çıkar; çizili ifade yapı hatasıdır.</li><li>Her analiz <b>otomatik olarak Kayıt Kütüphanesine</b> da yazılır; istersen yeniden adlandır ya da sil.</li><li><b>Redemittel</b> bölümü: hazır kalıplar.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>Dinle, anla, soruları çöz.</small></span></summary><ul><li>Yapay zekâ ile ders oluştur ya da kendi sesini ekle.</li><li>Adımlar: dinle, test, diktat, okuyarak dinle, orijinal metin, telaffuz, son dinleme.</li><li>Testin altındaki <b>＋ Soru Ekle</b> ile her dokunuşta bir soru eklenir. Çok şıklı sorularda her doğru şık puan getirir.</li><li>Metindeki kelimeye dokununca sözlük kartı açılır.</li><li>Dersi <b>Kaydet</b> ile kütüphaneye al; kaydetmediğin ders yeni ders oluşturunca silinir.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Dilbilgisi alıştırmaları ve sınav.</small></span></summary><ul><li>Örnek sınav yükle; aynı yapıda yeni sınav üret.</li><li>A4 sınav kâğıdını ve cevap anahtarını PDF olarak kaydet.</li><li>Çözümlerini yaz ya da fotoğraf/PDF yükle, hata analizini gör.</li><li><b>Konu Çalışması</b> bölümü: konu seç ya da yaz, yapay zekâ özel ders gibi bölüm bölüm anlatsın, ardından puanlı alıştırmalar gelsin. Kaydettiklerin Kütüphane bölümünde saklanır.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Kelimelerini kartlarla tekrar et.</small></span></summary><ul><li><b>Bir liste seç</b> (ikinci dokunuş liste ayrıntısını açar), sonra alttaki <b>Çalışmaya Başla</b>'ya bas.</li><li>Sayaç renkleri Anki gibi: <span class=\"gc b\">mavi</span> yeni · <span class=\"gc r\">kırmızı</span> öğrenme aşamasında (bugün tekrar) · <span class=\"gc g\">yeşil</span> tekrar zamanı gelen.</li><li>Karta dokun, cevabı gör, <b>Yeniden · Zor · İyi · Kolay</b> seç. Butonların altındaki süre bir sonraki gösterim zamanıdır.</li><li>Yeni kartlar önce 1 dk ve 10 dk adımlarından geçer; sonra günlere yayılır (1 g, 3 g, ... aylar). Çok unutulan kart <b>leech</b> uyarısı verir.</li><li><b>⚙ Ayarlar → Anki ayarları</b>: günlük yeni/tekrar sınırı, adımlar, kolaylık ve aralık çarpanları değiştirilebilir.</li><li><b>＋</b> ile kendi kelimeni ekle, listeler ve alt listeler oluştur; <b>Eksik bilgileri tamamla</b> ile yapay zekâ kart bilgilerini doldurur.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Oyunlar</b><small>Kelimelerini oyunla pekiştir.</small></span></summary><ul><li><b>Dinle ve yaz</b>, <b>Kelime yaz</b>, <b>Eşleştirme</b> ve <b>Cümle yerleştirme</b> (Goethe Lesen Teil 2 tarzı).</li><li>Cümle yerleştirmede metindeki kelimelere dokunarak anlamına bakıp kaydedebilirsin; alttaki cümle çubuğunu <b>▼ ile aşağı indir</b>, ▲ ile geri çek.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Kütüphane</b><small>Kaydettiklerin burada toplanır.</small></span></summary><ul><li>Lesen, Hören, Schreiben ve Grammatik kayıtlarını yeniden aç. Kelimelerin <b>Wortschatz</b> bölümündedir.</li><li><b>Hata haritası</b>: Schreiben analizlerinden biriken hata dağılımı.</li><li><b>Yedek:</b> JSON dışa/içe aktar. Ayrıca uygulama veriyi <b>otomatik yedekler</b> (menüde Otomatik yedekler); kaybolan kayıtlar için <b>➕ Eksikleri ekle</b> ile yedekten geri getirebilirsin.</li><li>Menüden yapay zekâ anahtarını, dili ve temayı ayarla.</li></ul></details><details style=\"--gc:#4f46e5\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg></span><span class=\"g-t\"><b>Günlük plan</b><small>Her gün birkaç dakika</small></span></summary><ul><li>Ana ekrandaki <b>Bugünün planı</b> kartı günü dengeli bölümlere ayırır: kelime tekrarı, okuma, dinleyip tekrar etme, kısa yazı ve küçük bir dilbilgisi konusu.</li><li>Süre, ilgili bölümde etkin kaldığın zamana göre otomatik sayılır. Günlük hedefi 15, 30 ya da 45 dakika seçebilirsin.</li><li>Cumartesi tekrar günüdür, pazar hafiftir. Plan; anlamlı girdi, çıktı, odaklı çalışma ve akıcılık dengesine, aktif hatırlama ve aralıklı tekrar bulgularına dayanır.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Gizlilik ve sürüm</b><small>Verilerin cihazında kalır · Sürüm 63</small></span></summary><ul><li>Verilerin bu cihazda kalır. Yalnızca ürettirdiğin içerik için istediğin metin Google’a gönderilir. Düzenli yedek al: Kütüphaneler > Yedek İndir.</li></ul></details>",
+        guideHtml: "<div class=\"g-quick\"><b>Hızlı başlangıç</b><ol><li>Ayarlar menüsünden <b>yapay zekâ anahtarını</b> bir kez gir.</li><li>Ana ekrandaki <b>Bugünün planı</b> kartında <b>Başla</b>'ya bas; plan seni sıradaki adıma götürür.</li><li>İstersen kendin bir modül seç: Lesen, Schreiben, Hören, Grammatik, Sprechen, Wortschatz ya da Oyunlar.</li><li>Beğendiğin içeriği <b>kaydet</b>; kaydettiklerin Kütüphane bölümünde toplanır.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Metin oku, soruları çöz.</small></span></summary><ul><li>Bir konu seç ya da kendi konunu yaz; <b>kısa, orta, uzun</b> günlük metin üret.</li><li>Bilmediğin <b>kelimeye dokun</b>: anlam, gramer analizi ve çekimler gelir. Sağ üstten bir listeye kaydet; ✓ düğmesine dokunarak kaydı geri alabilirsin.</li><li>Kaydettiğin kelimelerin altı çizilir (çekimli halleri de).</li><li>Sınav simülasyonu: A4 sınav kâğıdı ve cevap anahtarı, PDF olarak kaydedilir.</li><li>Metni sesli dinleyebilirsin.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>Yaz, düzelt, hatalarından öğren.</small></span></summary><ul><li><b>Yazı Yaz</b> bölümü: yazı türünü seç, soru metnini ve kriterini ekle, metnini yaz ya da fotoğrafla yükle.</li><li><b>Yazı Analizi</b> bölümü: düzeltilmiş metin, hata haritası, puan tablosu, yapı kontrolü. Küçük hatalar metinde doğrusuyla yazılır, dokununca açıklama çıkar; çizili ifade yapı hatasıdır.</li><li>Her analiz <b>otomatik olarak Kütüphane</b>'ye de kaydedilir; istersen yeniden adlandır ya da sil.</li><li><b>Alıştırma</b> bölümü: hatalarından alıştırma yap. <b>Redemittel</b> bölümü: hazır kalıplar.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>Dinle, anla, soruları çöz.</small></span></summary><ul><li>Yapay zekâ ile ders oluştur ya da kendi sesini ekle.</li><li>Adımlar: dinle, test, diktat, okuyarak dinle, orijinal metin, telaffuz, son dinleme.</li><li>Testin altındaki <b>＋ Soru Ekle</b> ile her dokunuşta bir soru eklenir. Çok şıklı sorularda her doğru şık puan getirir.</li><li>Günlük Dinleme, Sınav Modu ve Diyalog bölümleri vardır. Metindeki kelimeye dokununca sözlük kartı açılır.</li><li>Dersi <b>Kaydet</b> ile kütüphaneye al; kaydetmediğin ders yeni ders oluşturunca silinir.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Dilbilgisi alıştırmaları ve sınav.</small></span></summary><ul><li>Örnek sınav yükle; aynı yapıda yeni sınav üret.</li><li>A4 sınav kâğıdını ve cevap anahtarını PDF olarak kaydet.</li><li>Çözümlerini yaz ya da fotoğraf/PDF yükle, hata analizini gör.</li><li><b>Konu Çalışması</b> bölümü: konu seç ya da yaz, yapay zekâ özel ders gibi bölüm bölüm anlatsın, ardından puanlı alıştırmalar gelsin. Kaydettiklerin Kütüphane bölümünde saklanır.</li></ul></details><details style=\"--gc:#14b8a6\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Sprechen</b><small>Konuş, rol yap, sözlü sınava hazırlan.</small></span></summary><ul><li><b>Sohbet</b>: yapay zekâ ile günlük konuşma. Yazarak ya da mikrofonla konuş; cevaplar sesli okunur. Canlı modda ellerin serbest konuşursun.</li><li><b>Rol oyunu</b>: bir durum yaz ya da boş bırak, yapay zekâ senaryoyu seçer. Sen karakterlerden birini oynarsın.</li><li><b>Odaklı konuşma</b>: bağlaç, kalıp ya da dilbilgisi hedefi seç; konuşurken hangilerini kullandığın işaretlenir.</li><li><b>Hatalarım</b>: Schreiben ve sohbetteki kendi hatalarından alıştırma yap.</li><li><b>Dinle ve özetle</b>: kısa bir hikâye ya da podcast dinle, kendi cümlelerinle özetle.</li><li><b>telc sınavı</b>: B2 ve C1 sözlü sınav simülasyonu. Hazırlık süresi, notlar, partner ve puan ölçütleri sınavdaki gibi işler; tek bölüm ya da tam sınav seçebilirsin.</li><li>Mikrofon kullanmak için tarayıcıya ya da telefona izin vermen gerekir.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Kelimelerini kartlarla tekrar et.</small></span></summary><ul><li><b>Bir liste seç</b> (ikinci dokunuş liste ayrıntısını açar), sonra alttaki <b>Çalışmaya Başla</b>'ya bas.</li><li>Sayaç renkleri Anki gibi: <span class=\"gc b\">mavi</span> yeni · <span class=\"gc r\">kırmızı</span> öğrenme aşamasında (bugün tekrar) · <span class=\"gc g\">yeşil</span> tekrar zamanı gelen.</li><li>Karta dokun, cevabı gör, <b>Yeniden · Zor · İyi · Kolay</b> seç. Butonların altındaki süre bir sonraki gösterim zamanıdır.</li><li>Yeni kartlar önce 1 dk ve 10 dk adımlarından geçer; sonra günlere yayılır (1 g, 3 g, ... aylar). Çok unutulan kart <b>leech</b> uyarısı verir.</li><li><b>⚙ Ayarlar → Anki ayarları</b>: günlük yeni/tekrar sınırı, adımlar, kolaylık ve aralık çarpanları değiştirilebilir.</li><li><b>＋</b> ile kendi kelimeni ekle, listeler ve alt listeler oluştur; <b>Eksik bilgileri doldur</b> ile yapay zekâ kart bilgilerini doldurur.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Oyunlar</b><small>Kelimelerini oyunla pekiştir.</small></span></summary><ul><li><b>Dinle ve yaz</b>, <b>Kelime yaz</b>, <b>Eşleştirme</b> ve <b>Cümle yerleştirme</b> (Goethe Lesen Teil 2 tarzı).</li><li>Cümle yerleştirmede metindeki kelimelere dokunarak anlamına bakıp kaydedebilirsin; alttaki cümle çubuğunu <b>▼ ile aşağı indir</b>, ▲ ile geri çek.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Kütüphane</b><small>Kaydettiklerin burada toplanır.</small></span></summary><ul><li>Lesen, Hören, Schreiben ve Grammatik kayıtlarını yeniden aç. Kelimelerin <b>Wortschatz</b> bölümündedir.</li><li><b>Hata haritası</b>: Schreiben analizlerinden biriken hata dağılımı.</li><li><b>Yedek:</b> JSON dışa/içe aktar. Ayrıca uygulama veriyi <b>otomatik yedekler</b> (menüde Otomatik yedekler); kaybolan kayıtlar için <b>➕ Eksikleri ekle</b> ile yedekten geri getirebilirsin.</li><li>Menüden yapay zekâ anahtarını, dili ve temayı ayarla.</li></ul></details><details style=\"--gc:#4f46e5\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Günlük plan</b><small>Her gün birkaç dakika</small></span></summary><ul><li>Ana ekrandaki <b>Bugünün planı</b> kartı günü dengeli adımlara böler: kelime tekrarı, okuma, dinleyip tekrar etme, kısa yazı, küçük bir dilbilgisi konusu ve konuşma pratiği. Karttaki düğme sıradaki adımı açar.</li><li>Süre, ilgili bölümde etkin kaldığın zamana göre otomatik sayılır. Günlük hedefi 15, 30 ya da 45 dakika seçebilirsin.</li><li><b>Sınav hedefi</b> ekle: sınav türünü ve tarihini seç, ana ekranda kalan gün görünür.</li><li>Her gün hedefe ulaşman <b>seri</b> sayılır. Yorgun bir günde <b>Bugün dinleniyorum</b>'a bas, serin bozulmaz. Kartı açınca son 7 günün süresini görürsün.</li><li>Cumartesi tekrar günüdür, pazar hafiftir. Henüz kelime kartın yoksa plan kelime adımını göstermez. Plan okuma, dinleme, yazma ve konuşmayı dengeler; hatırlamaya ve aralıklı tekrara dayanır.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Gizlilik ve sürüm</b><small>Verilerin cihazında kalır · Sürüm 71</small></span></summary><ul><li>Verilerin bu cihazda kalır. Yalnızca ürettirdiğin içerik için istediğin metin Google’a gönderilir. Düzenli yedek al: Kütüphaneler > Yedek İndir.</li></ul></details>",
         infoHtml: `<div><strong>Veri ve gizlilik</strong><p>Anahtarın ve kayıtların yalnızca bu cihazda saklanır.</p></div>`,
         apiTitle: "Yapay zekâ anahtarı",
         apiDesc: "Anahtarı Google AI Studio’dan alabilirsin. Girdiğin anahtar tüm modüllerde kullanılır.",
@@ -1822,8 +1881,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         libSub: "Kayıtların burada, bölümlere göre düzenli",
         jsonExport: "Yedek İndir",
         jsonImport: "Yedek Yükle",
-        autoBk: "Otomatik Yedekler", autoBkTitle: "Otomatik Yedekler", autoBkInfo: "Verilerin değiştikçe kendiliğinden yedeklenir (son 12 kayıt). Telefonda ayrıca Documents/DeutschTrainer klasörüne dosya yazılır; uygulamayı silsen bile bu dosya kalabilir.", autoBkNone: "Henüz otomatik yedek yok.", autoBkRestore: "Geri yükle", autoBkConfirm: "Bu yedek geri yüklensin mi? Şu anki veriler bu yedekle değiştirilir.", autoBkNow: "Şimdi yedekle", autoBkClose: "Kapat", autoBkSaved: "Yedek alındı ✓", autoBkFound: "Uygulama boş görünüyor ama otomatik yedek bulundu ({d}). Geri yüklensin mi?", autoBkFoundFile: "Uygulama boş görünüyor ama Documents/DeutschTrainer içinde bir yedek dosyası bulundu. Geri yüklensin mi?", autoBkFileOk: "Dosya yedeği çalışıyor ✓", autoBkFileErr: "Dosya yedeği yazılamadı (izin yok). Uygulama içi yedekler çalışıyor.", autoBkFileWait: "Dosya yedeği henüz yazılmadı.", kStreak: "{n} gün seri",
-        backHome: "‹ Ana sayfa",
+        autoBk: "Otomatik Yedekler", autoBkTitle: "Otomatik Yedekler", autoBkInfo: "Verilerin değiştikçe kendiliğinden yedeklenir, son 12 yedek saklanır. Telefonda ayrıca Documents/DeutschTrainer klasörüne dosya yazılır; uygulamayı silsen bile bu dosya kalabilir.", autoBkNone: "Henüz otomatik yedek yok.", autoBkRestore: "Geri yükle", autoBkConfirm: "Bu yedek geri yüklensin mi? Şu anki veriler bu yedekle değiştirilir.", autoBkNow: "Şimdi yedekle", autoBkClose: "Kapat", autoBkSaved: "Yedek alındı ✓", autoBkFound: "Uygulama boş görünüyor ama otomatik yedek bulundu ({d}). Geri yüklensin mi?", autoBkFoundFile: "Uygulama boş görünüyor ama Documents/DeutschTrainer içinde bir yedek dosyası bulundu. Geri yüklensin mi?", autoBkFileOk: "Dosya yedeği çalışıyor ✓", autoBkFileErr: "Dosya yedeği yazılamadı, izin yok. Uygulama içi yedekler çalışıyor.", autoBkFileWait: "Dosya yedeği henüz yazılmadı.", kStreak: "{n} gün seri",
+        backHome: "← Ana sayfa",
         accOpenLabel: "Aç ▼",
         accCloseLabel: "Gizle ▲",
         secVocabTitle: "Kelime Kutusu",
@@ -1885,7 +1944,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         jsonExportedToast: "Yedek indirildi.",
         jsonImportedToast: "Yedek yüklendi.",
         jsonInvalidToast: "Geçersiz yedek dosyası.",
-        apiTestingText: "Flash → Lite zinciri ({models}) kontrol ediliyor...",
+        apiTestingText: "Bağlantı kontrol ediliyor…",
         apiEmptyResp: "Yanıt alınamadı",
         apiSuccessText: "✓ Bağlantı çalışıyor.",
         apiErrorText: "✕ Bağlantı kurulamadı.",
@@ -1897,10 +1956,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         gamesTab: "Spiele",
         libraryMenu: "Bibliotheken",
         homeTitle: "Was möchtest du üben?",
-        homeSub: "Wähle ein Modul und leg los.",
+        homeSub: "Starte mit dem Tagesplan oder wähle ein Modul.",
+        descSprechen: "Sprechen, Rollenspiel, Prüfungstraining",
+        descGames: "Wörter spielerisch festigen",
+        bkAudio: "Hochgeladene Audiodateien sind nicht im Backup enthalten.", storageFull: "Speicher voll. Erstelle ein Backup und lösche alte Einträge.",
+        ariaBack: "Zurück", ariaHome: "Startseite", ariaMenu: "Menü", ariaModules: "Module", ariaClose: "Schließen", ariaEye: "Anzeigen oder verbergen", apiPh: "Schlüssel hier einfügen",
+        apiBad: "Der Schlüssel scheint ungültig zu sein. Kopiere ihn erneut aus Google AI Studio.", apiQuota: "Der Schlüssel ist gültig, aber das Limit ist erreicht. Versuche es später erneut.", apiNet: "Keine Verbindung. Prüfe dein Internet.", apiShort: "Der Schlüssel wirkt zu kurz. Füge ihn vollständig ein.", apiClearAsk: "Schlüssel löschen?",
+        soundNeedKey: "Gib zuerst deinen Schlüssel ein.", soundTesting: "Ton wird getestet…", soundPlaying: "Der Ton läuft. Hörst du nichts, prüfe die Lautstärke.", soundFail: "Kein Ton", sound: "Ton testen",
+        shareSave: "Teilen oder speichern", copied: "Kopiert", copyFail: "Kopieren fehlgeschlagen", copyBtn: "In Zwischenablage kopieren", shareAgain: "Erneut teilen", bkReady: "Backup bereit", bkHow: "Öffnet sich kein Teilen-Fenster, tippe auf In Zwischenablage kopieren und füge den Text in Notizen oder Drive ein. Zum Wiederherstellen importierst du den Text als .json-Datei.", bkTrying: "Wird versucht…", bkErr: "Fehler", bkPrep: "Backup wird erstellt…", bkFail: "Backup konnte nicht erstellt werden", bkShared: "Das Teilen-Fenster wurde geöffnet. Speichere die Datei in Drive oder Dateien.", bkSaved: "Gespeichert", bkCancel: "Teilen abgebrochen.", bkNoSave: "Dateispeicherung ist auf diesem Gerät nicht möglich. Nutze In Zwischenablage kopieren.", bkUnknown: "unbekannter Fehler", bkSaveErr: "Nicht gespeichert", bkUseCopy: "Nutze In Zwischenablage kopieren.",
+        pickTitle: "Aus Backup wiederherstellen", pickBody: "Die App wirkt leer. Falls du ein Backup hast, wähle die Datei DeutschTrainer-yedek.json im Ordner Downloads.", pickNo: "Nicht jetzt", pickGo: "Datei wählen", dlFound: "Im Ordner Downloads wurde ein Backup gefunden. Wiederherstellen?",
+        mergeBtn: "Fehlendes ergänzen", fileBig: "Die Datei ist größer als 20 MB.", fileBad: "Ungültige Backup-Datei.", examDefault: "Prüfung",
+        secHoerenExamsTitle: "Hören-Prüfungen", secHoerenExamsDesc: "Deine gespeicherten Hörprüfungen", unitHoerenExams: "Prüfungen", emptyHoerenExams: "Keine gespeicherten Hören-Prüfungen.",
+        secGrammatikTitle: "Grammatik-Einträge", secGrammatikDesc: "Deine Prüfungen und Analysen", subGrammatikExams: "A4-Grammatikprüfungen", subGrammatikModels: "Grammatik-Prüfungs- und Übungsmodelle", emptyGrammatikExams: "Keine gespeicherten Grammatikprüfungen.", emptyGrammatikModels: "Keine gespeicherten Grammatikmodelle.",
         descLesen: "Texte lesen, Fragen lösen",
         descSchreiben: "Schreiben, korrigieren, aus Fehlern lernen",
-        descHoeren: "Zuhören, verstehen, richtig sprechen",
+        descHoeren: "Hören, verstehen, Aufgaben lösen",
         descGrammatik: "Grammatikübungen und Prüfung",
         descKelime: "Wörter mit Karten wiederholen",
         srsNew: "Neu", srsLrn: "Lernphase", srsDue: "Fällig", srsOk: "Gelernt", kStatNew: "{n} neu", kStatDue: "{n} fällig", kStatNone: "Heute nichts fällig",
@@ -1913,7 +1983,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeDark: "Dunkel",
         themeSystem: "Automatisch",
         guideTitle: "Anleitung",
-        guideHtml: "<div class=\"g-quick\"><b>Schnellstart</b><ol><li>Trage im Menü einmal deinen <b>API-Schlüssel</b> ein.</li><li>Wähle auf dem Startbildschirm ein Modul: Lesen, Schreiben, Hören, Grammatik, Wortschatz oder Spiele.</li><li><b>Speichere</b> Inhalte, die du behalten willst – sie landen in der Bibliothek.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Erstellt Lesetexte und prüft dich mit Fragen.</small></span></summary><ul><li>Thema wählen oder eigenes eingeben; <b>kurze, mittlere oder lange</b> Texte erzeugen.</li><li><b>Wort antippen</b>: Bedeutung, Grammatik und Formen. Oben rechts in eine Liste speichern; mit ✓ wieder rückgängig machen.</li><li>Gespeicherte Wörter werden unterstrichen (auch gebeugte Formen).</li><li>Prüfungssimulation: A4-Blatt mit Lösungen als PDF.</li><li>Text mit Gemini-Stimme anhören.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>Dein Text wird von der KI wie von einer Lehrkraft korrigiert.</small></span></summary><ul><li><b>Schreiben</b>: Texttyp, Aufgabe und Kriterien angeben, Text tippen oder fotografieren.</li><li><b>Analyse</b>: korrigierter Text, Fehlerkarte, Punkte, Gliederung. Kleine Fehler antippen für Erklärungen; Durchgestrichenes ist ein Strukturfehler.</li><li>Jede Analyse wird <b>automatisch auch in der Bibliothek</b> gespeichert; umbenennen oder löschen ist möglich.</li><li><b>Redemittel</b>: fertige Wendungen.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>7-Schritte-Lektion für Hören, Aussprache und Shadowing.</small></span></summary><ul><li>Lektion per KI erstellen oder eigene Audiodatei hinzufügen.</li><li>Schritte: Hören, Test, Diktat, Lesen & Hören, Originaltext, Aussprache, Schlusshören.</li><li>Unter dem Test fügt <b>＋ Soru Ekle</b> pro Tipp eine Frage hinzu. Bei Mehrfachauswahl zählt jede richtige Option.</li><li>Wort antippen öffnet die Wörterbuchkarte.</li><li>Lektion mit <b>Speichern</b> sichern; ungespeicherte Lektionen werden beim Erstellen einer neuen ersetzt.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Erstellt Grammatiktests und analysiert deine Lösungen.</small></span></summary><ul><li>Beispielprüfung hochladen und neue Aufgaben im gleichen Aufbau erzeugen.</li><li>Prüfungsblatt und Lösungen als PDF speichern.</li><li>Lösungen tippen oder als Foto/PDF hochladen – Fehleranalyse ansehen.</li><li>Tab <b>Themenstudium</b>: Thema wählen oder tippen, die KI erklärt Abschnitt für Abschnitt wie im Einzelunterricht, danach Übungen mit Punkten. Gespeichert unter Bibliotheken &gt; Grammatik &gt; Themenstudium.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Lernt Wörter nach Anki-Prinzip (SM-2).</small></span></summary><ul><li><b>Zuerst eine Liste wählen</b> (zweites Antippen öffnet die Details), dann unten <b>Lernen starten</b>.</li><li>Zählerfarben wie in Anki: <span class=\"gc b\">blau</span> neu · <span class=\"gc r\">rot</span> in der Lernphase · <span class=\"gc g\">grün</span> fällige Wiederholung.</li><li>Karte antippen, Antwort ansehen, <b>Nochmal · Schwer · Gut · Einfach</b> wählen. Die Zeit unter den Knöpfen ist das nächste Intervall.</li><li>Neue Karten durchlaufen 1 Min. und 10 Min., danach Tage und Monate. Oft vergessene Karten melden einen <b>Leech</b>.</li><li><b>⚙ Einstellungen → Anki-Einstellungen</b>: Tageslimits, Schritte, Leichtigkeit und Intervall-Faktoren.</li><li>Mit <b>＋</b> eigene Wörter und (Unter-)Listen anlegen; <b>Eksik bilgileri tamamla</b> ergänzt Kartendaten per KI.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Spiele</b><small>Festigt Wörter spielerisch; der Lernfortschritt bleibt unberührt.</small></span></summary><ul><li><b>Hören & Schreiben</b>, <b>Wort schreiben</b>, <b>Zuordnen</b> und <b>Sätze einordnen</b> (wie Goethe Lesen Teil 2).</li><li>Beim Sätze-Einordnen kannst du Wörter antippen, nachschlagen und speichern; die Satzleiste lässt sich mit <b>▼ ausblenden</b> und mit ▲ wieder holen.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Bibliothek</b><small>Alles Gespeicherte an einem Ort.</small></span></summary><ul><li>Lesen-, Hören-, Schreiben- und Grammatik-Einträge wieder öffnen. Deine Wörter findest du im <b>Wortschatz</b>.</li><li><b>Fehlerkarte</b>: gesammelte Fehler aus deinen Schreiben-Analysen.</li><li><b>Backup:</b> JSON Export/Import. Die App sichert außerdem <b>automatisch</b> (Menü: Automatische Backups); mit <b>➕ Fehlende hinzufügen</b> holst du verlorene Einträge zurück.</li><li>API-Schlüssel, Sprache und Design im Menü.</li></ul></details><details style=\"--gc:#4f46e5\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg></span><span class=\"g-t\"><b>Tagesplan</b><small>Täglich wenige Minuten</small></span></summary><ul><li>Die Karte <b>Heutiger Plan</b> auf dem Startbildschirm teilt den Tag auf: Wörter wiederholen, Lesen, Hören und Nachsprechen, kurzer Text und ein kleines Grammatikthema.</li><li>Die Zeit wird automatisch gezählt, wenn du im jeweiligen Bereich aktiv bist. Das Tagesziel kannst du auf 15, 30 oder 45 Minuten setzen.</li><li>Samstag ist Wiederholungstag, Sonntag ist leicht. Der Plan beruht auf der Balance von Input, Output, gezieltem Lernen und Flüssigkeit sowie auf aktivem Abrufen und verteilter Wiederholung.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Datenschutz und Version</b><small>Version 63</small></span></summary><ul><li>Deine Daten bleiben auf diesem Gerät. Nur dein Auftrag zum Erstellen von Inhalten wird an Google gesendet. Sichere regelmäßig: Bibliotheken > Backup herunterladen.</li></ul></details>",
+        guideHtml: "<div class=\"g-quick\"><b>Schnellstart</b><ol><li>Trage im Menü einmal deinen <b>KI-Schlüssel</b> ein.</li><li>Tippe auf dem Startbildschirm in der Karte <b>Heutiger Plan</b> auf <b>Starten</b>; der Plan führt dich zum nächsten Schritt.</li><li>Du kannst auch selbst ein Modul wählen: Lesen, Schreiben, Hören, Grammatik, Sprechen, Wortschatz oder Spiele.</li><li>Speichere Inhalte, die du behalten willst; sie landen in der Bibliothek.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Erstellt Lesetexte und prüft dich mit Fragen.</small></span></summary><ul><li>Thema wählen oder eigenes eingeben; <b>kurze, mittlere oder lange</b> Texte erzeugen.</li><li><b>Wort antippen</b>: Bedeutung, Grammatik und Formen. Oben rechts in eine Liste speichern; mit ✓ wieder rückgängig machen.</li><li>Gespeicherte Wörter werden unterstrichen (auch gebeugte Formen).</li><li>Prüfungssimulation: A4-Blatt mit Lösungen als PDF.</li><li>Text mit Gemini-Stimme anhören.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>Dein Text wird von der KI wie von einer Lehrkraft korrigiert.</small></span></summary><ul><li><b>Schreiben</b>: Texttyp, Aufgabe und Kriterien angeben, Text tippen oder fotografieren.</li><li><b>Analyse</b>: korrigierter Text, Fehlerkarte, Punkte, Gliederung. Kleine Fehler antippen für Erklärungen; Durchgestrichenes ist ein Strukturfehler.</li><li>Jede Analyse wird <b>automatisch auch in der Bibliothek</b> gespeichert; umbenennen oder löschen ist möglich.</li><li><b>Übung</b>: Üben mit deinen eigenen Fehlern. <b>Redemittel</b>: fertige Wendungen.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>7-Schritte-Lektion für Hören, Aussprache und Shadowing.</small></span></summary><ul><li>Lektion per KI erstellen oder eigene Audiodatei hinzufügen.</li><li>Schritte: Hören, Test, Diktat, Lesen & Hören, Originaltext, Aussprache, Schlusshören.</li><li>Unter dem Test fügt <b>＋ Frage hinzufügen</b> pro Tipp eine Frage hinzu. Bei Mehrfachauswahl zählt jede richtige Option.</li><li>Es gibt Tägliches Hören, Prüfungsmodus und Dialog. Wort antippen öffnet die Wörterbuchkarte.</li><li>Lektion mit <b>Speichern</b> sichern; ungespeicherte Lektionen werden beim Erstellen einer neuen ersetzt.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Erstellt Grammatiktests und analysiert deine Lösungen.</small></span></summary><ul><li>Beispielprüfung hochladen und neue Aufgaben im gleichen Aufbau erzeugen.</li><li>Prüfungsblatt und Lösungen als PDF speichern.</li><li>Lösungen tippen oder als Foto/PDF hochladen – Fehleranalyse ansehen.</li><li>Tab <b>Themenstudium</b>: Thema wählen oder tippen, die KI erklärt Abschnitt für Abschnitt wie im Einzelunterricht, danach Übungen mit Punkten. Gespeichert unter Bibliotheken &gt; Grammatik &gt; Themenstudium.</li></ul></details><details style=\"--gc:#14b8a6\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Sprechen</b><small>Sprechen, Rollenspiele, mündliche Prüfung.</small></span></summary><ul><li><b>Gespräch</b>: Alltagsgespräche mit der KI. Tippe oder sprich ins Mikrofon; die Antworten werden vorgelesen. Im Live-Modus sprichst du freihändig.</li><li><b>Rollenspiel</b>: Beschreibe eine Situation oder lass das Feld leer, dann wählt die KI ein Szenario. Du spielst eine der Rollen.</li><li><b>Gezieltes Sprechen</b>: Wähle Konnektoren, Redemittel oder Grammatik als Ziel; die KI markiert, was du benutzt hast.</li><li><b>Meine Fehler</b>: Übe mit deinen eigenen Fehlern aus Schreiben und Gesprächen.</li><li><b>Hören und zusammenfassen</b>: Höre eine kurze Geschichte oder einen Podcast und fasse sie mit eigenen Worten zusammen.</li><li><b>telc-Prüfung</b>: Sprechsimulation für B2 und C1. Vorbereitungszeit, Notizen, Partner und Bewertungskriterien laufen wie in der Prüfung; du kannst einen Teil oder die ganze Prüfung wählen.</li><li>Für das Mikrofon musst du den Zugriff im Browser oder am Handy erlauben.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Lernt Wörter nach Anki-Prinzip (SM-2).</small></span></summary><ul><li><b>Zuerst eine Liste wählen</b> (zweites Antippen öffnet die Details), dann unten <b>Lernen starten</b>.</li><li>Zählerfarben wie in Anki: <span class=\"gc b\">blau</span> neu · <span class=\"gc r\">rot</span> in der Lernphase · <span class=\"gc g\">grün</span> fällige Wiederholung.</li><li>Karte antippen, Antwort ansehen, <b>Nochmal · Schwer · Gut · Einfach</b> wählen. Die Zeit unter den Knöpfen ist das nächste Intervall.</li><li>Neue Karten durchlaufen 1 Min. und 10 Min., danach Tage und Monate. Oft vergessene Karten melden einen <b>Leech</b>.</li><li><b>⚙ Einstellungen → Anki-Einstellungen</b>: Tageslimits, Schritte, Leichtigkeit und Intervall-Faktoren.</li><li>Mit <b>＋</b> eigene Wörter und (Unter-)Listen anlegen; <b>Fehlende Infos ergänzen</b> füllt Kartendaten per KI aus.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Spiele</b><small>Festigt Wörter spielerisch; der Lernfortschritt bleibt unberührt.</small></span></summary><ul><li><b>Hören & Schreiben</b>, <b>Wort schreiben</b>, <b>Zuordnen</b> und <b>Sätze einordnen</b> (wie Goethe Lesen Teil 2).</li><li>Beim Sätze-Einordnen kannst du Wörter antippen, nachschlagen und speichern; die Satzleiste lässt sich mit <b>▼ ausblenden</b> und mit ▲ wieder holen.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Bibliothek</b><small>Alles Gespeicherte an einem Ort.</small></span></summary><ul><li>Lesen-, Hören-, Schreiben- und Grammatik-Einträge wieder öffnen. Deine Wörter findest du im <b>Wortschatz</b>.</li><li><b>Fehlerkarte</b>: gesammelte Fehler aus deinen Schreiben-Analysen.</li><li><b>Backup:</b> JSON Export/Import. Die App sichert außerdem <b>automatisch</b> (Menü: Automatische Backups); mit <b>➕ Fehlende hinzufügen</b> holst du verlorene Einträge zurück.</li><li>KI-Schlüssel, Sprache und Design im Menü.</li></ul></details><details style=\"--gc:#4f46e5\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Tagesplan</b><small>Täglich wenige Minuten</small></span></summary><ul><li>Die Karte <b>Heutiger Plan</b> auf dem Startbildschirm teilt den Tag in ausgewogene Schritte: Wörter wiederholen, Lesen, Hören und Nachsprechen, kurzer Text, ein kleines Grammatikthema und Sprechübung. Der Knopf in der Karte öffnet den nächsten Schritt.</li><li>Die Zeit wird automatisch gezählt, wenn du im jeweiligen Bereich aktiv bist. Das Tagesziel kannst du auf 15, 30 oder 45 Minuten setzen.</li><li>Setze ein <b>Prüfungsziel</b>: Wähle Prüfung und Datum, auf dem Startbildschirm siehst du die verbleibenden Tage.</li><li>Jeder Tag mit erreichtem Ziel zählt für deine <b>Serie</b>. An einem müden Tag tippst du auf <b>Heute ist Ruhetag</b>, dann bleibt die Serie erhalten. Wenn du die Karte öffnest, siehst du die letzten 7 Tage.</li><li>Samstag ist Wiederholungstag, Sonntag ist leicht. Hast du noch keine Wortkarten, zeigt der Plan den Wörter-Schritt nicht. Der Plan balanciert Lesen, Hören, Schreiben und Sprechen und nutzt aktives Abrufen mit verteilten Wiederholungen.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Datenschutz und Version</b><small>Version 71</small></span></summary><ul><li>Deine Daten bleiben auf diesem Gerät. Nur dein Auftrag zum Erstellen von Inhalten wird an Google gesendet. Sichere regelmäßig: Bibliotheken > Backup herunterladen.</li></ul></details>",
         infoHtml: `<div><strong>Daten und Datenschutz</strong><p>Dein Schlüssel und deine Einträge werden nur auf diesem Gerät gespeichert.</p></div>`,
         apiTitle: "KI-Schlüssel",
         apiDesc: "Den Schlüssel erhältst du bei Google AI Studio. Er gilt für alle Module.",
@@ -1925,14 +1995,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         soundTestBtn: "Ton testen",
         cancel: "Abbrechen",
         save: "Speichern & Anwenden",
-        saved: "API-Schlüssel wurde für alle Module übernommen.",
-        cleared: "API-Schlüssel gelöscht.",
-        empty: "Bitte einen gültigen API-Schlüssel eingeben.",
+        saved: "KI-Schlüssel gespeichert.",
+        cleared: "KI-Schlüssel gelöscht.",
+        empty: "Bitte gib einen gültigen Schlüssel ein.",
         libTitle: "Bibliotheken",
-        libSub: "Alle gespeicherten Inhalte in aufklappbaren Bereichen",
-        jsonExport: "JSON-Backup laden",
-        jsonImport: "JSON importieren",
-        autoBk: "Automatische Backups", autoBkTitle: "Automatische Backups", autoBkInfo: "Deine Daten werden bei jeder Änderung automatisch gesichert (letzte 12). Auf dem Handy wird zusätzlich eine Datei in Documents/DeutschTrainer geschrieben; sie kann auch nach dem Löschen der App bleiben.", autoBkNone: "Noch kein automatisches Backup.", autoBkRestore: "Wiederherstellen", autoBkConfirm: "Dieses Backup wiederherstellen? Die aktuellen Daten werden ersetzt.", autoBkNow: "Jetzt sichern", autoBkClose: "Schließen", autoBkSaved: "Backup erstellt ✓", autoBkFound: "Die App wirkt leer, aber ein automatisches Backup wurde gefunden ({d}). Wiederherstellen?", autoBkFoundFile: "Die App wirkt leer, aber in Documents/DeutschTrainer liegt eine Backup-Datei. Wiederherstellen?", autoBkFileOk: "Datei-Backup funktioniert ✓", autoBkFileErr: "Datei-Backup konnte nicht geschrieben werden (keine Berechtigung). App-interne Backups funktionieren.", autoBkFileWait: "Datei-Backup noch nicht geschrieben.", kStreak: "{n} Tage Serie",
+        libSub: "Deine Inhalte, nach Bereichen geordnet",
+        jsonExport: "Backup herunterladen",
+        jsonImport: "Backup hochladen",
+        autoBk: "Automatische Backups", autoBkTitle: "Automatische Backups", autoBkInfo: "Deine Daten werden bei jeder Änderung automatisch gesichert, die letzten 12 bleiben erhalten. Auf dem Handy wird zusätzlich eine Datei in Documents/DeutschTrainer geschrieben; sie kann auch nach dem Löschen der App bleiben.", autoBkNone: "Noch kein automatisches Backup.", autoBkRestore: "Wiederherstellen", autoBkConfirm: "Dieses Backup wiederherstellen? Die aktuellen Daten werden ersetzt.", autoBkNow: "Jetzt sichern", autoBkClose: "Schließen", autoBkSaved: "Backup erstellt ✓", autoBkFound: "Die App wirkt leer, aber ein automatisches Backup wurde gefunden ({d}). Wiederherstellen?", autoBkFoundFile: "Die App wirkt leer, aber in Documents/DeutschTrainer liegt eine Backup-Datei. Wiederherstellen?", autoBkFileOk: "Datei-Backup funktioniert ✓", autoBkFileErr: "Datei-Backup konnte nicht geschrieben werden, Berechtigung fehlt. App-interne Backups funktionieren.", autoBkFileWait: "Datei-Backup noch nicht geschrieben.", kStreak: "{n} Tage in Folge",
         backHome: "← Startseite",
         accOpenLabel: "Öffnen ▼",
         accCloseLabel: "Ausblenden ▲",
@@ -1944,7 +2014,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         unitEssays: "Texte",
         unitErrors: "Fehler",
         filterAll: "Alle",
-        filterLearning: "Lernend",
+        filterLearning: "Lernphase",
         filterReview: "Wiederholen",
         hideMeanings: "Bedeutungen ausblenden",
         showMeanings: "Bedeutungen anzeigen",
@@ -1953,27 +2023,27 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         listenBtn: "Anhören",
         delBtn: "Löschen",
         emptyVocab: "Keine Einträge in der Wortschatzbox.",
-        secLesenTitle: "Lesen-Aufzeichnungen",
-        secLesenDesc: "Lesetexte, A4-Prüfungsblätter, Prüfungsmodelle und Themenbereiche",
+        secLesenTitle: "Lesen-Einträge",
+        secLesenDesc: "Texte, Prüfungen und Modelle",
         subLesenTexts: "Lesetexte",
         subLesenExams: "A4-Prüfungsblätter",
         subLesenModels: "Prüfungsmodelle & Themenbereiche",
-        openSessionBtn: "Sitzung öffnen",
+        openSessionBtn: "Öffnen",
         openExamBtn: "Prüfung öffnen",
         selectInExamBtn: "Im Prüfungsmodus wählen",
-        subGrammatikKonu: "Themenstudium",
-        emptyGrammatikKonu: "Kein gespeichertes Themenstudium.",
+        subGrammatikKonu: "Themenlektionen",
+        emptyGrammatikKonu: "Keine gespeicherten Themenlektionen.",
         openKonuBtn: "Thema öffnen",
         emptyLesenTexts: "Keine gespeicherten Lesetexte.",
         emptyLesenExams: "Keine gespeicherten Prüfungsblätter.",
         emptyLesenModels: "Keine Modelle oder Themenbereiche.",
-        secHoerenTitle: "Hören-Aufzeichnungen",
+        secHoerenTitle: "Hören-Einträge",
         secHoerenDesc: "Gespeicherte Hörlektionen und Sitzungsstände",
         stepLabel: "Schritt",
         savedAtLabel: "Gespeichert",
         emptyHoeren: "Keine gespeicherten Hörlektionen.",
-        secSchreibenTitle: "Schreiben-Aufzeichnungen",
-        secSchreibenDesc: "Gespeicherte Texte, Fehleranalysen und kumulative Fehlerkarte",
+        secSchreibenTitle: "Schreiben-Einträge",
+        secSchreibenDesc: "Deine Texte und Fehleranalysen",
         openAnalysisBtn: "Analyse öffnen",
         emptySchreiben: "Keine gespeicherten Schreibarbeiten.",
         subErrorMapTitle: "Fehlerkarte",
@@ -1985,11 +2055,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         jsonExportedToast: "JSON-Backup heruntergeladen.",
         jsonImportedToast: "JSON-Backup wiederhergestellt.",
         jsonInvalidToast: "Ungültige JSON-Datei.",
-        apiTestingText: "Flash → Lite Kette ({models}) wird geprüft...",
-        apiEmptyResp: "Leere Antwort",
-        apiSuccessText: "✓ Verbindung erfolgreich ({model}): HTTP {status} ({ms}ms)",
-        apiErrorText: "✕ Verbindungsfehler: {err}",
-        timeout12s: "12s Zeitüberschreitung"
+        apiTestingText: "Verbindung wird geprüft…",
+        apiEmptyResp: "Keine Antwort",
+        apiSuccessText: "✓ Verbindung funktioniert.",
+        apiErrorText: "✕ Verbindung fehlgeschlagen.",
+        timeout12s: "Zeitüberschreitung nach 12 s"
       },
       en: {
         brandSub: "telc & DSH Preparation",
@@ -1997,10 +2067,20 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         gamesTab: "Games",
         libraryMenu: "Libraries",
         homeTitle: "What do you want to practice?",
-        homeSub: "Pick a module and get started.",
+        homeSub: "Start with today's plan or pick a module.",
+        descSprechen: "Speak, role-play, exam practice",
+        descGames: "Reinforce your words with games",
+        accOpenLabel: "Open ▼", accCloseLabel: "Hide ▲",
+        bkAudio: "Audio files you uploaded are not included in the backup.", storageFull: "Storage is full. Create a backup and delete old entries.",
+        ariaBack: "Back", ariaHome: "Home", ariaMenu: "Menu", ariaModules: "Modules", ariaClose: "Close", ariaEye: "Show or hide", apiPh: "Paste your key here",
+        apiBad: "The key looks invalid. Copy it again from Google AI Studio.", apiQuota: "The key is valid but its usage limit is reached. Try again later.", apiNet: "No connection. Check your internet.", apiShort: "The key looks too short. Paste the whole key.", apiClearAsk: "Delete the key?",
+        soundNeedKey: "Enter your key first.", soundTesting: "Testing the sound…", soundPlaying: "The sound is playing. If you hear nothing, check the volume.", soundFail: "No sound", sound: "Test sound",
+        shareSave: "Share or save", copied: "Copied", copyFail: "Copy failed", copyBtn: "Copy to clipboard", shareAgain: "Share again", bkReady: "Backup ready", bkHow: "If no share window opens, tap Copy to clipboard and paste the text into Notes or Drive. To restore, import the text as a .json file.", bkTrying: "Trying…", bkErr: "Error", bkPrep: "Creating backup…", bkFail: "Backup could not be created", bkShared: "The share window opened. Save the file to Drive or Files.", bkSaved: "Saved", bkCancel: "Sharing cancelled.", bkNoSave: "Saving files is not possible on this device. Use Copy to clipboard.", bkUnknown: "unknown error", bkSaveErr: "Not saved", bkUseCopy: "Use Copy to clipboard.",
+        pickTitle: "Restore from backup", pickBody: "The app looks empty. If you made a backup, pick the file DeutschTrainer-yedek.json in your Downloads folder.", pickNo: "Not now", pickGo: "Choose file", dlFound: "A backup was found in your Downloads folder. Restore it?",
+        mergeBtn: "Add missing", fileBig: "The file is larger than 20 MB.", fileBad: "Invalid backup file.", examDefault: "Exam",
         descLesen: "Read texts, solve questions",
         descSchreiben: "Write, correct, learn from mistakes",
-        descHoeren: "Listen, understand, speak correctly",
+        descHoeren: "Listen, understand, solve the questions",
         descGrammatik: "Grammar exercises and exam",
         descKelime: "Review your words with cards",
         srsNew: "New", srsLrn: "Learning", srsDue: "Due", srsOk: "Learned", kStatNew: "{n} new", kStatDue: "{n} due", kStatNone: "Nothing due today",
@@ -2011,9 +2091,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         themeLabel: "Theme",
         themeLight: "Light",
         themeDark: "Dark",
-        themeSystem: "Automatisch",
+        themeSystem: "Automatic",
         guideTitle: "User guide",
-        guideHtml: "<div class=\"g-quick\"><b>Quick start</b><ol><li>Enter your <b>API key</b> once in the menu.</li><li>Pick a module on the home screen: Lesen, Schreiben, Hören, Grammatik, Wortschatz or Games.</li><li><b>Save</b> what you want to keep; it is collected in the Library.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Creates reading texts and tests you with questions.</small></span></summary><ul><li>Pick a topic or type your own; generate <b>short, medium or long</b> texts.</li><li><b>Tap a word</b>: meaning, grammar and forms. Save it to a list at the top right; tap ✓ to undo.</li><li>Saved words are underlined (inflected forms too).</li><li>Exam simulation: an A4 paper with answer key as PDF.</li><li>Listen to the text with a Gemini voice.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>The AI corrects your writing like a teacher.</small></span></summary><ul><li><b>Write</b> tab: choose the text type, add the task and criteria, type or photograph your text.</li><li><b>Analysis</b> tab: corrected text, error map, score table, structure check. Tap small errors for explanations; struck-through text is a structure error.</li><li>Every analysis is <b>also saved automatically to the Saved Library</b>; rename or delete it any time.</li><li><b>Redemittel</b> tab: ready-made phrases.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>A 7-step lesson for listening, pronunciation and shadowing.</small></span></summary><ul><li>Create a lesson with AI or add your own audio.</li><li>Steps: listen, test, dictation, read & listen, original text, pronunciation, final listen.</li><li>Below the test, <b>＋ Soru Ekle</b> adds one question per tap. In multi-select questions every correct option scores.</li><li>Tap a word to open the dictionary card.</li><li>Use <b>Save</b> to keep a lesson; an unsaved lesson is replaced when you create a new one.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Creates grammar tests and analyses your answers.</small></span></summary><ul><li>Upload a sample exam and generate new tasks with the same structure.</li><li>Save the exam sheet and answer key as PDF.</li><li>Type your answers or upload a photo/PDF to see the error analysis.</li><li><b>Topic Study</b> tab: pick or type a topic, the AI teaches it section by section like a private tutor, then scored exercises. Saved under Libraries &gt; Grammatik &gt; Topic Studies.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Studies words the Anki way (SM-2).</small></span></summary><ul><li><b>Pick a list first</b> (a second tap opens its details), then press <b>Start studying</b> below.</li><li>Counter colours as in Anki: <span class=\"gc b\">blue</span> new · <span class=\"gc r\">red</span> in learning · <span class=\"gc g\">green</span> review due.</li><li>Tap the card, see the answer, choose <b>Again · Hard · Good · Easy</b>. The time under each button is the next interval.</li><li>New cards go through 1 min and 10 min steps, then days and months. Cards you forget often raise a <b>leech</b> warning.</li><li><b>⚙ Settings → Anki settings</b>: daily limits, steps, ease and interval factors.</li><li>Add your own words with <b>＋</b>, create lists and sub-lists; <b>Eksik bilgileri tamamla</b> fills card details with AI.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Games</b><small>Reinforces words playfully; your study progress is untouched.</small></span></summary><ul><li><b>Listen & write</b>, <b>Write the word</b>, <b>Matching</b> and <b>Sentence placement</b> (Goethe Lesen Teil 2 style).</li><li>In sentence placement you can tap words in the text, look them up and save them; <b>pull the sentence bar down with ▼</b> and back up with ▲.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Library</b><small>Everything you saved in one place.</small></span></summary><ul><li>Reopen your Lesen, Hören, Schreiben and Grammatik items. Your words live in <b>Wortschatz</b>.</li><li><b>Error map</b>: errors collected from your Schreiben analyses.</li><li><b>Backup:</b> JSON export/import. The app also <b>backs up automatically</b> (menu: Auto backups); use <b>➕ Add missing</b> to bring back lost items.</li><li>API key, language and theme are in the menu.</li></ul></details><details style=\"--gc:#4f46e5\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg></span><span class=\"g-t\"><b>Daily plan</b><small>A few minutes every day</small></span></summary><ul><li>The <b>Daily plan</b> card on the home screen splits the day into balanced parts: reviewing words, reading, listening and repeating, short writing and a small grammar topic.</li><li>Time is counted automatically while you are active in each area. You can set the daily goal to 15, 30 or 45 minutes.</li><li>Saturday is review day, Sunday is light. The plan is based on balancing input, output, focused study and fluency, and on active recall and spaced repetition.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Privacy and version</b><small>Version 63</small></span></summary><ul><li>Your data stays on this device. Only your request for generated content is sent to Google. Back up regularly: Libraries > Download backup.</li></ul></details>",
+        guideHtml: "<div class=\"g-quick\"><b>Quick start</b><ol><li>Enter your <b>AI key</b> once in the menu.</li><li>On the home screen, tap <b>Start</b> in the <b>Today's plan</b> card; the plan takes you to the next step.</li><li>You can also pick a module yourself: Lesen, Schreiben, Hören, Grammatik, Sprechen, Wortschatz or Games.</li><li>Save what you want to keep; it is collected in the Library.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Creates reading texts and tests you with questions.</small></span></summary><ul><li>Pick a topic or type your own; generate <b>short, medium or long</b> texts.</li><li><b>Tap a word</b>: meaning, grammar and forms. Save it to a list at the top right; tap ✓ to undo.</li><li>Saved words are underlined (inflected forms too).</li><li>Exam simulation: an A4 paper with answer key as PDF.</li><li>Listen to the text with a Gemini voice.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>The AI corrects your writing like a teacher.</small></span></summary><ul><li><b>Write</b> tab: choose the text type, add the task and criteria, type or photograph your text.</li><li><b>Analysis</b> tab: corrected text, error map, score table, structure check. Tap small errors for explanations; struck-through text is a structure error.</li><li>Every analysis is <b>also saved automatically to the Library</b>; rename or delete it any time.</li><li><b>Practice</b> tab: practise with your own mistakes. <b>Redemittel</b> tab: ready-made phrases.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>A 7-step lesson for listening, pronunciation and shadowing.</small></span></summary><ul><li>Create a lesson with AI or add your own audio.</li><li>Steps: listen, test, dictation, read & listen, original text, pronunciation, final listen.</li><li>Below the test, <b>＋ Add Question</b> adds one question per tap. In multi-select questions every correct option scores.</li><li>There are Daily Listening, Exam Mode and Dialogue. Tap a word to open the dictionary card.</li><li>Use <b>Save</b> to keep a lesson; an unsaved lesson is replaced when you create a new one.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Creates grammar tests and analyses your answers.</small></span></summary><ul><li>Upload a sample exam and generate new tasks with the same structure.</li><li>Save the exam sheet and answer key as PDF.</li><li>Type your answers or upload a photo/PDF to see the error analysis.</li><li><b>Topic Study</b> tab: pick or type a topic, the AI teaches it section by section like a private tutor, then scored exercises. Saved under Libraries &gt; Grammatik &gt; Topic Studies.</li></ul></details><details style=\"--gc:#14b8a6\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Sprechen</b><small>Speak, role-play, prepare for the oral exam.</small></span></summary><ul><li><b>Conversation</b>: everyday talk with the AI. Type or speak into the microphone; replies are read aloud. In live mode you speak hands-free.</li><li><b>Role play</b>: describe a situation or leave it empty and the AI picks a scenario. You play one of the roles.</li><li><b>Focused speaking</b>: choose connectors, phrases or grammar as your goal; the AI marks what you used.</li><li><b>My mistakes</b>: practise with your own mistakes from Schreiben and conversations.</li><li><b>Listen and summarise</b>: listen to a short story or podcast and summarise it in your own words.</li><li><b>telc exam</b>: speaking simulation for B2 and C1. Preparation time, notes, partner and scoring criteria work like the real exam; choose one part or the full exam.</li><li>To use the microphone, allow access in the browser or on the phone.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Studies words the Anki way (SM-2).</small></span></summary><ul><li><b>Pick a list first</b> (a second tap opens its details), then press <b>Start studying</b> below.</li><li>Counter colours as in Anki: <span class=\"gc b\">blue</span> new · <span class=\"gc r\">red</span> in learning · <span class=\"gc g\">green</span> review due.</li><li>Tap the card, see the answer, choose <b>Again · Hard · Good · Easy</b>. The time under each button is the next interval.</li><li>New cards go through 1 min and 10 min steps, then days and months. Cards you forget often raise a <b>leech</b> warning.</li><li><b>⚙ Settings → Anki settings</b>: daily limits, steps, ease and interval factors.</li><li>Add your own words with <b>＋</b>, create lists and sub-lists; <b>Fill in missing info</b> fills card details with AI.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Games</b><small>Reinforces words playfully; your study progress is untouched.</small></span></summary><ul><li><b>Listen & write</b>, <b>Write the word</b>, <b>Matching</b> and <b>Sentence placement</b> (Goethe Lesen Teil 2 style).</li><li>In sentence placement you can tap words in the text, look them up and save them; <b>pull the sentence bar down with ▼</b> and back up with ▲.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Library</b><small>Everything you saved in one place.</small></span></summary><ul><li>Reopen your Lesen, Hören, Schreiben and Grammatik items. Your words live in <b>Wortschatz</b>.</li><li><b>Error map</b>: errors collected from your Schreiben analyses.</li><li><b>Backup:</b> JSON export/import. The app also <b>backs up automatically</b> (menu: Auto backups); use <b>➕ Add missing</b> to bring back lost items.</li><li>AI key, language and theme are in the menu.</li></ul></details><details style=\"--gc:#4f46e5\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Daily plan</b><small>A few minutes every day</small></span></summary><ul><li>The <b>Today's plan</b> card on the home screen splits the day into balanced steps: reviewing words, reading, listening and repeating, short writing, a small grammar topic and speaking practice. The button in the card opens the next step.</li><li>Time is counted automatically while you are active in each area. You can set the daily goal to 15, 30 or 45 minutes.</li><li>Add an <b>exam goal</b>: pick the exam and its date, and the home screen shows the days left.</li><li>Every day you reach your goal counts for your <b>streak</b>. On a tired day tap <b>Rest day today</b> and your streak stays safe. Open the card to see your last 7 days.</li><li>Saturday is review day, Sunday is light. Until you have word cards, the plan hides the word step. The plan balances reading, listening, writing and speaking and uses active recall and spaced repetition.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Privacy and version</b><small>Version 71</small></span></summary><ul><li>Your data stays on this device. Only your request for generated content is sent to Google. Back up regularly: Libraries > Download backup.</li></ul></details>",
         infoHtml: `<div><strong>Data and privacy</strong><p>Your key and your entries are stored only on this device.</p></div>`,
         apiTitle: "AI key",
         apiDesc: "You can get the key from Google AI Studio. It applies to all modules.",
@@ -2025,14 +2105,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         soundTestBtn: "Test sound",
         cancel: "Cancel",
         save: "Save & Apply",
-        saved: "API key applied to all modules.",
-        cleared: "API key cleared.",
-        empty: "Please enter a valid API key.",
+        saved: "AI key saved.",
+        cleared: "AI key deleted.",
+        empty: "Please enter a valid key.",
         libTitle: "Libraries",
-        libSub: "All saved items organized under collapsible sections",
-        jsonExport: "Export JSON",
-        jsonImport: "Import JSON",
-        autoBk: "Automatic backups", autoBkTitle: "Automatic backups", autoBkInfo: "Your data is backed up automatically whenever it changes (last 12). On the phone a file is also written to Documents/DeutschTrainer; it may survive even if you uninstall the app.", autoBkNone: "No automatic backup yet.", autoBkRestore: "Restore", autoBkConfirm: "Restore this backup? Current data will be replaced.", autoBkNow: "Back up now", autoBkClose: "Close", autoBkSaved: "Backup created ✓", autoBkFound: "The app looks empty but an automatic backup was found ({d}). Restore it?", autoBkFoundFile: "The app looks empty but a backup file was found in Documents/DeutschTrainer. Restore it?", autoBkFileOk: "File backup works ✓", autoBkFileErr: "File backup could not be written (no permission). In-app backups work.", autoBkFileWait: "File backup not written yet.", kStreak: "{n}-day streak",
+        libSub: "Your saved items, organized by section",
+        jsonExport: "Download backup",
+        jsonImport: "Upload backup",
+        autoBk: "Automatic backups", autoBkTitle: "Automatic backups", autoBkInfo: "Your data is backed up automatically whenever it changes, the last 12 are kept. On the phone a file is also written to Documents/DeutschTrainer; it may survive even if you uninstall the app.", autoBkNone: "No automatic backup yet.", autoBkRestore: "Restore", autoBkConfirm: "Restore this backup? Current data will be replaced.", autoBkNow: "Back up now", autoBkClose: "Close", autoBkSaved: "Backup created ✓", autoBkFound: "The app looks empty but an automatic backup was found ({d}). Restore it?", autoBkFoundFile: "The app looks empty but a backup file was found in Documents/DeutschTrainer. Restore it?", autoBkFileOk: "File backup works ✓", autoBkFileErr: "File backup could not be written, permission missing. In-app backups work.", autoBkFileWait: "File backup not written yet.", kStreak: "{n}-day streak",
         backHome: "← Home",
         secVocabTitle: "Vocabulary Box",
         secVocabDesc: "Words saved from Lesen and Hören",
@@ -2051,53 +2131,53 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         listenBtn: "Listen",
         delBtn: "Delete",
         emptyVocab: "No words in Vocabulary Box.",
-        secLesenTitle: "Lesen Records",
-        secLesenDesc: "Reading texts, A4 exam sheets, exam models and topic areas",
+        secLesenTitle: "Lesen entries",
+        secLesenDesc: "Texts, exams and models",
         subLesenTexts: "Reading Texts",
         subLesenExams: "A4 Exam Sheets",
         subLesenModels: "Exam Models & Topic Areas",
-        openSessionBtn: "Open Session",
-        openExamBtn: "Open Exam Session",
-        selectInExamBtn: "Select in Exam Mode",
+        openSessionBtn: "Open",
+        openExamBtn: "Open exam",
+        selectInExamBtn: "Select in exam mode",
         emptyLesenTexts: "No saved reading texts.",
         emptyLesenExams: "No saved A4 exam sheets.",
         emptyLesenModels: "No saved models or topic areas.",
-        secHoerenTitle: "Hören Records",
+        secHoerenTitle: "Hören entries",
         secHoerenDesc: "Saved listening lessons and session progress",
         secHoerenExamsTitle: "Hören Exams",
-        secHoerenExamsDesc: "Saved A4 Hörverstehen exam papers and answer keys",
+        secHoerenExamsDesc: "Your saved listening exams",
         unitHoerenExams: "exams",
         emptyHoerenExams: "No saved Hören exams.",
         stepLabel: "Step",
         savedAtLabel: "Saved",
         emptyHoeren: "No saved Hören lessons.",
-        secSchreibenTitle: "Schreiben Records",
-        secSchreibenDesc: "Saved essays, error analyses and cumulative error map",
-        openAnalysisBtn: "Open Analysis",
+        secSchreibenTitle: "Schreiben entries",
+        secSchreibenDesc: "Your essays and error analyses",
+        openAnalysisBtn: "Open analysis",
         emptySchreiben: "No saved Schreiben records.",
-        secGrammatikTitle: "Grammatik Records",
-        secGrammatikDesc: "Saved A4 grammar exams, error analyses and exam models",
+        secGrammatikTitle: "Grammatik entries",
+        secGrammatikDesc: "Your exams and analyses",
         subGrammatikExams: "A4 Grammar Exams",
         subGrammatikModels: "Grammar Exam / Exercise Models",
         emptyGrammatikExams: "No saved Grammatik exams.",
         emptyGrammatikModels: "No saved Grammatik models.",
-        subGrammatikKonu: "Topic Studies",
-        emptyGrammatikKonu: "No saved topic studies.",
+        subGrammatikKonu: "Topic lessons",
+        emptyGrammatikKonu: "No saved topic lessons.",
         openKonuBtn: "Open topic",
         subErrorMapTitle: "Error Map",
         subErrorMapDesc: "Cumulative grammar error distribution from Schreiben analyses",
-        resetErrorMapBtn: "Reset Error Map",
+        resetErrorMapBtn: "Reset error map",
         examplesLabel: "Examples",
         noErrorExamples: "No recorded error examples.",
         errorMapResetToast: "Error map has been reset.",
         jsonExportedToast: "JSON backup downloaded.",
         jsonImportedToast: "JSON backup imported.",
         jsonInvalidToast: "Invalid JSON file.",
-        apiTestingText: "Checking Flash → Lite chain ({models})...",
-        apiEmptyResp: "Empty response",
-        apiSuccessText: "✓ Connection successful ({model}): HTTP {status} ({ms}ms)",
-        apiErrorText: "✕ Connection error: {err}",
-        timeout12s: "12s timeout"
+        apiTestingText: "Checking the connection…",
+        apiEmptyResp: "No response",
+        apiSuccessText: "✓ The connection works.",
+        apiErrorText: "✕ The connection failed.",
+        timeout12s: "Timed out after 12 s"
       }
     };
 
@@ -2109,14 +2189,15 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       }
     } catch (e) {}
 
-    function t(key) { return (I18N[currentLang] || I18N.tr)[key] || key; }
+    function t(key) { return (I18N[currentLang] || I18N.tr)[key] || I18N.tr[key] || key; }
+    function L3(tr, de, en) { return currentLang === "de" ? de : currentLang === "en" ? en : tr; }
 
     function applyLang() {
       document.documentElement.lang = currentLang;
       try { if (hubMod && document.body.classList.contains("at-hub")) showHub(hubMod); if (window.__updHdr) window.__updHdr(); } catch (e) {}
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const k = el.getAttribute("data-i18n");
-        if (I18N[currentLang][k]) el.textContent = I18N[currentLang][k];
+        const v = I18N[currentLang][k] || I18N.tr[k]; if (v) el.textContent = v;
       });
       try { updateKelimeHomeStat(); } catch (e) {}
       try { updateApiIndicator(); } catch (e) {}
@@ -2130,6 +2211,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const gt = document.getElementById("guideTitle"); if (gt) gt.textContent = t("guideTitle");
       [["mThemeLabel","themeLabel"],["mThemeLight","themeLight"],["mThemeDark","themeDark"],["mThemeSystem","themeSystem"]].forEach(([id,k]) => { const el = document.getElementById(id); if (el) el.textContent = t(k); });
       markTheme();
+      [["hubBack", "ariaBack"], ["menuBtn", "ariaMenu"], ["guideClose", "ariaClose"], ["apiEyeBtn", "ariaEye"]].forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.setAttribute("aria-label", t(k)); });
+      { const b = document.querySelector(".brand"); if (b) b.setAttribute("aria-label", t("ariaHome")); const n = document.getElementById("moduleTabsNav"); if (n) n.setAttribute("aria-label", t("ariaModules")); const lh = document.getElementById("libraryHubScreen"); if (lh) lh.setAttribute("aria-label", t("libraryMenu")); const ai = document.getElementById("globalApiKeyInput"); if (ai) ai.placeholder = t("apiPh"); }
+      document.querySelectorAll(".tab-btn").forEach((b) => { const sp = b.querySelector("span"); if (sp) b.setAttribute("aria-label", (sp.textContent || "").trim()); });
       document.getElementById("mHomeItem").textContent = t("home");
       const mLib = document.getElementById("mLibraryItem");
       if (mLib) mLib.textContent = t("libraryMenu");
@@ -2251,6 +2335,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         hk.style.display = currentKey ? "none" : "flex";
         document.getElementById("hkTitle").textContent = t("hkTitle"); document.getElementById("hkSub").textContent = t("hkSub"); document.getElementById("hkGo").textContent = t("hkGo");
       }
+      try { if (window.dtOnbRender) window.dtOnbRender(); } catch (e) {}
       const an = document.getElementById("apiNote"); if (an) an.textContent = t("apiNote");
       const tag = document.getElementById("apiStateTag");
       if (tag) {
@@ -2308,6 +2393,50 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         de: { rest: "Heute ist Ruhetag", restOn: "Ruhetag aktiv · Serie bleibt", week: "Letzte 7 Tage · Min.", title: "Heutiger Plan", min: "Min.", next: "Als Nächstes", start: "Starten", all: "Tagesplan geschafft", allSub: "Super. Morgen geht es weiter.", streak: "Tage in Folge", goal: "Tagesziel", why: "Der Plan balanciert Lesen, Hören und Schreiben und nutzt aktives Abrufen mit verteilten Wiederholungen.", done: "Schritt geschafft", of: "Min.", names: { sprechen: "Sprechen üben", kelime: "Wörter wiederholen", lesen: "Tägliches Lesen", hoeren: "Hören und nachsprechen", schreiben: "Kurzer Text", grammatik: "Kleines Thema", ant: "Übungen aus deinen Fehlern", relisten: "Alte Lektion nochmal hören", shortread: "Kurz lesen" }, why1: { kelime: "Erst erinnern, dann nachsehen.", lesen: "Wörter im Kontext lernen.", hoeren: "Beim Hören nachsprechen: Aussprache und Flüssigkeit.", schreiben: "Schreiben prüft dein Wissen, Korrektur zeigt Fehler.", grammatik: "Kurz üben, beim Lesen und Schreiben anwenden.", ant: "Fehler in Abständen üben festigt sie.", relisten: "Bekanntes erneut hören steigert die Flüssigkeit.", shortread: "Kurz lesen hält die Gewohnheit lebendig." } },
         en: { rest: "Rest day today", restOn: "Rest day on · Streak is safe", week: "Last 7 days · min", title: "Today's plan", min: "min", next: "Up next", start: "Start", all: "Today's plan done", allSub: "Great. See you tomorrow.", streak: "day streak", goal: "Daily goal", why: "The plan balances reading, listening and writing, using active recall and spaced repetition.", done: "Step done", of: "min", names: { sprechen: "Speaking practice", kelime: "Review words", lesen: "Daily reading", hoeren: "Listen and repeat", schreiben: "Short writing", grammatik: "Small topic", ant: "Practice from your mistakes", relisten: "Re-listen to an old lesson", shortread: "Short reading" }, why1: { kelime: "Try to recall first, then check.", lesen: "Learn words in context.", hoeren: "Repeat while listening: pronunciation and fluency.", schreiben: "Writing tests you, corrections show mistakes.", grammatik: "Study briefly, use it when reading and writing.", ant: "Revisiting mistakes at intervals fixes them.", relisten: "Listening again to known content builds fluency.", shortread: "A short text keeps the habit alive." } }
       };
+      Object.assign(PX.tr, { examT: "Sınav hedefi", examDate: "Sınav tarihi", left: "{n} gün kaldı", today: "Sınav bugün", cards: "{n} kart", onbT: "İlk adımlar", o1: "Yapay zekâ anahtarını gir", o1d: "Bir kez girilir, tüm modüllerde kullanılır.", o1b: "Gir", o2: "Günlük hedefini seç", o2d: "Plan bu süreye göre hazırlanır.", o3: "İlk adımı başlat", o3d: "Plan sana sıradaki adımı gösterir.", o3b: "Başla", ms: "{n} gün seri!" });
+      Object.assign(PX.de, { examT: "Prüfungsziel", examDate: "Prüfungsdatum", left: "noch {n} Tage", left1: "noch 1 Tag", today: "Prüfung heute", cards: "{n} Karten", onbT: "Erste Schritte", o1: "KI-Schlüssel eingeben", o1d: "Einmal eingeben, gilt für alle Module.", o1b: "Eingeben", o2: "Tagesziel wählen", o2d: "Der Plan richtet sich nach dieser Zeit.", o3: "Ersten Schritt starten", o3d: "Der Plan zeigt dir den nächsten Schritt.", o3b: "Starten", ms: "{n} Tage Serie!" });
+      Object.assign(PX.en, { examT: "Exam goal", examDate: "Exam date", left: "{n} days left", left1: "1 day left", today: "Exam today", cards: "{n} cards", onbT: "First steps", o1: "Enter your AI key", o1d: "Enter it once, it works in all modules.", o1b: "Enter", o2: "Choose your daily goal", o2d: "The plan is built around this time.", o3: "Start your first step", o3d: "The plan shows you the next step.", o3b: "Start", ms: "{n}-day streak!" });
+      PX.tr.why1.sprechen = "Konuşmak, öğrendiklerini kullanmanı sağlar."; PX.de.why1.sprechen = "Beim Sprechen wendest du Gelerntes aktiv an."; PX.en.why1.sprechen = "Speaking puts what you learned to use.";
+      Object.assign(PX.tr, { weak: { err: "Sohbetlerde çok hata birikti", ant: "Yazı hatalarının tekrarı birikti", gr: "Bu hafta gramer hatası çok", due: "Tekrarı gelen çok kart var", lag: "Birkaç gündür çalışmadın" } });
+      Object.assign(PX.de, { weak: { err: "In Gesprächen häufen sich Fehler", ant: "Wiederholungen deiner Schreibfehler sind fällig", gr: "Diese Woche viele Grammatikfehler", due: "Viele Karten sind fällig", lag: "Seit einigen Tagen nicht geübt" } });
+      Object.assign(PX.en, { weak: { err: "Mistakes are piling up in conversations", ant: "Reviews of your writing mistakes are due", gr: "Many grammar mistakes this week", due: "Many cards are due", lag: "Not practised for a few days" } });
+      /* Zayıflık: hata ve vade verisi okunur, en zayıf 2 modül günün başında seçilir ve gün boyu sabit kalır */
+      function weakScores(o, kc) {
+        const jr = (k) => { try { const a = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(a) ? a : (a && Array.isArray(a.items) ? a.items : []); } catch (e) { return []; } };
+        const sc = {}, now = Date.now(), wk = now - 7 * 864e5;
+        const ce = jr("dt_chat_errors_v1").filter((e) => e && e.wrong).length; if (ce >= 6) sc.sprechen = [Math.min(1, ce / 20), "err"];
+        let at = []; try { const d = JSON.parse(localStorage.getItem("dt_antrenman_v1") || "null"); at = d && Array.isArray(d.items) ? d.items : []; } catch (e) {}
+        const ad = at.filter((it) => !it.due || it.due <= now).length; if (ad >= 5) sc.schreiben = [Math.min(1, ad / 15), "ant"];
+        const ge = jr("grammatik_error_history_v1").filter((e) => e && e.createdAt && Date.parse(e.createdAt) >= wk).length; if (ge >= 5) sc.grammatik = [Math.min(1, ge / 15), "gr"];
+        if (kc && kc.due >= 9) sc.kelime = [Math.min(1, kc.due / 30), "due"];
+        const hist = []; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); hist.push(o.days[dk(d)] || {}); }
+        if (hist.some((h) => Object.values(h).some((v) => v > 0))) ["lesen", "hoeren"].forEach((m) => { if (!sc[m] && !hist.slice(0, 3).some((h) => h[m] > 0)) sc[m] = [0.3, "lag"]; });
+        return sc;
+      }
+      function weakPick(o, kc, ids) {
+        const k = dk(new Date()); if (o.wk && o.wk.d === k) return o.wk.m;
+        const sc = weakScores(o, kc);
+        const m = Object.keys(sc).filter((x) => ids.includes(x) && sc[x][0] >= 0.3).sort((a, b) => sc[b][0] - sc[a][0]).slice(0, 2).map((x) => [x, sc[x][1]]);
+        o.wk = { d: k, m }; save(o); return m;
+      }
+      const EXAMS = ["telc B2", "telc C1", "DSH"];
+      const CAL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+      function daysTo(ds) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ds || ""); if (!m) return null; const t0 = new Date(); t0.setHours(0, 0, 0, 0); return Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - t0) / 864e5); }
+      let kcMemo = { t: 0, v: null };
+      function kCounts(fresh) {
+        const n = Date.now(); if (!fresh && kcMemo.v && n - kcMemo.t < 60000) return kcMemo.v;
+        let r = { total: 0, due: 0, nw: 0 };
+        try {
+          const S = srsLoad(), now = Date.now();
+          const words = getUnifiedVocabPool().map((v) => ({ v, id: (v._key === LIB_HUB_KEYS.hoerenWords ? "h" : "l") + ":" + v.id }))
+            .filter((x) => !(S.susp || {})[x.id] && (S.bury || {})[x.id] !== String(srsDayStart(0)))
+            .filter((x) => (S.set.topic === "all" || hubTopicOf(x.v) === S.set.topic) && (S.set.dir !== "td" || String(x.v.turkishMeaning || "").trim()));
+          const recs = words.map((x) => S.cards[S.set.dir + ":" + x.id]);
+          const dk0 = String(srsDayStart(0)), done = S.day.k === dk0 ? (S.day.newDone || 0) : 0, extra = S.day.k === dk0 ? (S.day.extra || 0) : 0;
+          r = { total: words.length, due: recs.filter((x) => x && x.due <= now).length, nw: Math.min(recs.filter((x) => !x).length, Math.max(0, (S.set.newLimit || 20) + extra - done)) };
+        } catch (e) { r = { total: 1, due: 0, nw: 1 }; }
+        kcMemo = { t: n, v: r }; return r;
+      }
       const MODN = { sprechen: "Sprechen", lesen: "Lesen", schreiben: "Schreiben", hoeren: "Hören", grammatik: "Grammatik", kelime: "Wortschatz" };
       function plan(day) {
         const w = day.getDay();
@@ -2317,12 +2446,15 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       }
       function dk(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
       function load() { if (window.__planMem) return window.__planMem; try { const o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && o.days) return o; } catch (e) {} return { goal: 30, days: {}, ntf: {} }; }
-      function save(o) { try { const ks = Object.keys(o.days).sort(); while (ks.length > 90) delete o.days[ks.shift()]; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+      function save(o) { try { const ks = Object.keys(o.days).sort(); while (ks.length > 90) delete o.days[ks.shift()]; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { try { window.dtQuotaWarn(); } catch (e2) {} } }
       const P = () => PX[currentLang] || PX.tr;
-      function steps(o) {
+      function steps(o, fresh) {
         const today = new Date(), used = o.days[dk(today)] || {};
-        const pl = plan(today); let mins = pl.map((r) => Math.max(3, Math.round(o.goal * r[3]))); let diff = o.goal - mins.reduce((a, b) => a + b, 0); let gi = 0; while (diff !== 0 && gi < 60) { const i = gi % mins.length; if (diff > 0) { mins[i]++; diff--; } else if (mins[i] > 3) { mins[i]--; diff++; } gi++; }
-        return pl.map((r, i) => { const target = mins[i] * 60; return { id: r[0], mod: r[1], sec: r[2], key: r[4], target, got: Math.min(target, used[r[0]] || 0) }; });
+        const kc = kCounts(fresh);
+        const pl = plan(today).filter((r) => !(r[0] === "kelime" && (kc.total === 0 || (kc.due + kc.nw === 0 && !(used.kelime > 0))))); const wm = weakPick(o, kc, pl.map((r) => r[0])), wmap = {}; wm.forEach((x) => { wmap[x[0]] = x[1]; });
+        const wt = pl.map((r) => r[3] * (wmap[r[0]] ? 1.7 : 1)), wsum = wt.reduce((a, b) => a + b, 0);
+        let mins = pl.map((r, i) => Math.max(3, Math.round(o.goal * (wm.length ? wt[i] / wsum : r[3])))); let diff = o.goal - mins.reduce((a, b) => a + b, 0); let gi = 0; while (diff !== 0 && gi < 60) { const i = gi % mins.length; if (diff > 0) { mins[i]++; diff--; } else if (mins[i] > 3) { mins[i]--; diff++; } gi++; }
+        return pl.map((r, i) => { const target = mins[i] * 60; return { id: r[0], mod: r[1], sec: r[2], key: r[4], why: wmap[r[0]] || "", target, got: Math.min(target, used[r[0]] || 0) }; });
       }
       function streak(o) { let n = 0; const d = new Date(); const tot = (x) => Object.values(o.days[dk(x)] || {}).reduce((a, b) => a + b, 0); const rs = (x) => !!(o.rest || {})[dk(x)]; if (tot(d) < 300) d.setDate(d.getDate() - 1); let g = 0; while (g++ < 3700) { if (tot(d) >= 300) n++; else if (!rs(d)) break; d.setDate(d.getDate() - 1); } return n; }
       const CHK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
@@ -2333,22 +2465,43 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       }
       window.dtPlanRender = function () {
         const card = document.getElementById("planCard"); if (!card) return;
-        const o = load(), st = steps(o), p = P();
+        const o = load(), st = steps(o, true), p = P();
         const tot = st.reduce((a, x) => a + x.target, 0), got = st.reduce((a, x) => a + x.got, 0);
         card.style.display = "";
         document.getElementById("planTitle").textContent = p.title;
         const sn = streak(o);
         document.getElementById("planSub").textContent = Math.round(got / 60) + " / " + Math.round(tot / 60) + " " + p.min + (sn ? " · " + sn + " " + p.streak : "");
         document.getElementById("planRingFg").setAttribute("stroke-dashoffset", String(113.1 * (1 - (tot ? got / tot : 0))));
+        const kc = kCounts(false);
         const nx = st.find((x) => x.got < x.target), nel = document.getElementById("planNext");
-        if (nx) nel.innerHTML = '<button type="button" class="plan-go" onclick="dtPlanGo(\'' + nx.id + '\')"><span>' + p.next + ': ' + p.names[nx.key] + ' <small>· ' + Math.max(1, Math.ceil((nx.target - nx.got) / 60)) + ' ' + p.min + '</small></span><b>' + p.start + '</b></button>';
+        if (nx) nel.innerHTML = '<button type="button" class="plan-go" onclick="dtPlanGo(\'' + nx.id + '\')"><span>' + p.next + ': ' + p.names[nx.key] + (nx.id === "kelime" && kc.due + kc.nw > 0 ? ' <small>· ' + p.cards.replace("{n}", kc.due + kc.nw) + '</small>' : '') + ' <small>· ' + Math.max(1, Math.ceil((nx.target - nx.got) / 60)) + ' ' + p.min + '</small></span><b>' + p.start + '</b></button>';
         else nel.innerHTML = '<div class="plan-done">' + p.all + '. ' + p.allSub + '</div>';
-        document.getElementById("planBody").innerHTML = st.map((x) => '<button type="button" class="plan-row' + (x.got >= x.target ? " done" : "") + '" onclick="dtPlanGo(\'' + x.id + '\')"><span class="pk">' + (x.got >= x.target ? CHK : "") + '</span><span class="pt"><b>' + p.names[x.key] + '</b><small>' + MODN[x.mod] + ' · ' + p.why1[x.key] + '</small></span><span class="pm">' + Math.floor(x.got / 60) + '/' + Math.round(x.target / 60) + ' ' + p.min + '</span></button>').join("") +
-          '<div class="plan-goal"><span>' + p.goal + ':</span>' + [15, 30, 45].map((g) => '<button type="button" class="' + (o.goal === g ? "on" : "") + '" onclick="dtPlanGoal(' + g + ')">' + g + ' ' + p.min + '</button>').join("") + '</div>' + weekBars(o, p) + '<button type="button" class="plan-rest" onclick="dtPlanRest()">' + ((o.rest || {})[dk(new Date())] ? p.restOn : p.rest) + '</button><p class="plan-why">' + p.why + '</p>';
+        document.getElementById("planBody").innerHTML = st.map((x) => '<button type="button" class="plan-row' + (x.got >= x.target ? " done" : "") + (x.why ? " weak" : "") + '" onclick="dtPlanGo(\'' + x.id + '\')"><span class="pk">' + (x.got >= x.target ? CHK : "") + '</span><span class="pt"><b>' + p.names[x.key] + '</b><small>' + MODN[x.mod] + ' · ' + (x.why ? p.weak[x.why] : p.why1[x.key]) + '</small></span><span class="pm">' + Math.floor(x.got / 60) + '/' + Math.round(x.target / 60) + ' ' + p.min + '</span></button>').join("") +
+          '<div class="plan-goal"><span>' + p.goal + ':</span>' + [15, 30, 45].map((g) => '<button type="button" class="' + (o.goal === g ? "on" : "") + '" onclick="dtPlanGoal(' + g + ')">' + g + ' ' + p.min + '</button>').join("") + '</div>' + examBlock(o, p) + weekBars(o, p) + '<button type="button" class="plan-rest" onclick="dtPlanRest()">' + ((o.rest || {})[dk(new Date())] ? p.restOn : p.rest) + '</button><p class="plan-why">' + p.why + '</p>';
+        try { window.dtOnbRender(); } catch (e) {}
+      };
+      function examBlock() { return ""; }
+      window.dtPlanExam = function (x) { const o = load(); if (o.exam && o.exam.type === x) delete o.exam; else o.exam = { type: x, date: (o.exam && o.exam.date) || "" }; save(o); window.dtPlanRender(); };
+      window.dtPlanExamDate = function (v) { const o = load(); if (!o.exam) return; o.exam.date = v || ""; save(o); window.dtPlanRender(); };
+      window.dtOnbGoal = function (g) { const o = load(); o.goal = g; o.goalSet = 1; save(o); window.dtPlanRender(); };
+      window.dtOnbHide = function () { try { localStorage.setItem("dt_onb", "1"); } catch (e) {} window.dtOnbRender(); };
+      window.dtOnbRender = function () {
+        const c = document.getElementById("onbCard"); if (!c) return;
+        let off = false, last = false; try { off = localStorage.getItem("dt_onb") === "1"; last = !!localStorage.getItem("dt_last"); } catch (e) {}
+        const o = load(), used = Object.values(o.days || {}).some((d) => Object.values(d).some((v) => v > 0)) || last;
+        if (used && !off) { try { localStorage.setItem("dt_onb", "1"); } catch (e) {} off = true; }
+        if (off) { c.style.display = "none"; document.body.classList.remove("onb-on"); return; }
+        const p = P(), hasKey = !!getBestAvailableKey(), gs = !!o.goalSet, nx = steps(o).find((x) => x.got < x.target);
+        c.innerHTML = '<div class="onb-h"><b>' + p.onbT + '</b><button type="button" class="onb-x" aria-label="' + t("ariaClose") + '" onclick="dtOnbHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+          '<div class="onb-row' + (hasKey ? " done" : "") + '"><span class="onb-n">' + (hasKey ? CHK : "1") + '</span><span class="onb-t"><b>' + p.o1 + '</b><small>' + p.o1d + '</small></span>' + (hasKey ? "" : '<button type="button" class="onb-b" onclick="openApiModal()">' + p.o1b + '</button>') + '</div>' +
+          '<div class="onb-row' + (gs ? " done" : "") + '"><span class="onb-n">' + (gs ? CHK : "2") + '</span><span class="onb-t"><b>' + p.o2 + '</b><small>' + p.o2d + '</small></span></div>' +
+          '<div class="onb-chips">' + [15, 30, 45].map((g) => '<button type="button" class="' + (gs && o.goal === g ? "on" : "") + '" onclick="dtOnbGoal(' + g + ')">' + g + ' ' + p.min + '</button>').join("") + '</div>' +
+          '<div class="onb-row"><span class="onb-n">3</span><span class="onb-t"><b>' + p.o3 + '</b><small>' + p.o3d + '</small></span><button type="button" class="onb-b pri" onclick="' + (hasKey && nx ? "dtPlanGo(\'" + nx.id + "\')" : "openApiModal()") + '">' + p.o3b + '</button></div>';
+        c.style.display = ""; document.body.classList.add("onb-on");
       };
       window.dtPlanRest = function () { const o = load(); o.rest = o.rest || {}; const k = dk(new Date()); if (o.rest[k]) delete o.rest[k]; else o.rest[k] = 1; save(o); window.dtPlanRender(); };
       window.dtPlanToggle = function () { const c = document.getElementById("planCard"), b = document.getElementById("planBody"); const open = !c.classList.contains("open"); c.classList.toggle("open", open); b.style.display = open ? "" : "none"; document.getElementById("planHead").setAttribute("aria-expanded", open ? "true" : "false"); };
-      window.dtPlanGoal = function (g) { const o = load(); o.goal = g; save(o); window.dtPlanRender(); };
+      window.dtPlanGoal = function (g) { const o = load(); o.goal = g; o.goalSet = 1; save(o); window.dtPlanRender(); };
       window.dtPlanGo = function (id) { const st = steps(load()).find((x) => x.id === id); if (!st) return; if (st.mod === "sprechen") openKelime("sprechen"); else if (st.mod === "kelime") openKelime("decks"); else openSection(st.mod, st.sec); };
       /* süre sayacı: görünür, etkin ve son 60 sn içinde dokunulmuş */
       let lastAct = Date.now();
@@ -2364,7 +2517,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           const o = load(), k = dk(new Date()), d = o.days[k] || (o.days[k] = {});
           const before = steps(o).find((x) => x.id === mod);
           d[mod] = (d[mod] || 0) + 1;
-          if (before && before.got < before.target && Math.min(before.target, d[mod]) >= before.target) { o.ntf = o.ntf || {}; if (!o.ntf[k + mod]) { o.ntf[k + mod] = 1; showToast(P().done + " · " + P().names[before.key]); } if (steps(o).every((x) => Math.min(x.target, (o.days[k] || {})[x.id] || 0) >= x.target) && !o.ntf[k + "all"]) { o.ntf[k + "all"] = 1; const sn = streak(o); setTimeout(() => { try { window.dtCelebrate(P().all, P().allSub, ({ tr: "Tamam", de: "Fertig", en: "Done" })[currentLang] || "Tamam", sn ? sn + " " + P().streak : ""); } catch (e) {} }, 900); } }
+          if (before && before.got < before.target && Math.min(before.target, d[mod]) >= before.target) { o.ntf = o.ntf || {}; if (!o.ntf[k + mod]) { o.ntf[k + mod] = 1; showToast(P().done + " · " + P().names[before.key]); } if (steps(o).every((x) => Math.min(x.target, (o.days[k] || {})[x.id] || 0) >= x.target) && !o.ntf[k + "all"]) { o.ntf[k + "all"] = 1; const sn = streak(o); setTimeout(() => { try { window.dtCelebrate([3, 7, 14, 30, 50, 100, 200, 365].includes(sn) ? P().ms.replace("{n}", sn) : P().all, P().allSub, ({ tr: "Tamam", de: "Fertig", en: "Done" })[currentLang] || "Tamam", sn && ![3, 7, 14, 30, 50, 100, 200, 365].includes(sn) ? sn + " " + P().streak : ""); } catch (e) {} }, 900); } }
           if (d[mod] % 5 === 0 || (before && d[mod] >= before.target && d[mod] - before.target < 2)) save(o);
           window.__planDirty = true; window.__planMem = o;
         } catch (e) {}
@@ -2522,7 +2675,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const isAct = btn.dataset.module === moduleName;
         btn.classList.toggle("active", isAct);
         if (isAct && btn.scrollIntoView) {
-          try { btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }); } catch {}
+          try { btn.scrollIntoView({ behavior: (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "nearest", inline: "nearest" }); } catch {}
         }
       });
 
@@ -2573,116 +2726,81 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     
     /* ---- Ses testi: Gemini TTS (tüm uygulama sesi Gemini ile) ---- */
+    function apiBox(kind, txt) {
+      const box = document.getElementById("apiTestBox"); if (!box) return;
+      box.style.display = "block"; box.className = "api-test " + (kind || "info"); box.textContent = txt;
+    }
     async function testGlobalSound() {
-      const box = document.getElementById("apiTestBox");
       const key = ((document.getElementById("globalApiKeyInput") || {}).value || hubApiKey() || "").trim();
-      const show = (txt, color, border) => {
-        box.style.display = "block"; box.style.borderColor = border || "#c7d2fe"; box.style.background = color || "#eef2ff"; box.style.color = "#1e293b";
-        box.textContent = txt;
-      };
-      if (!key) { show("❌ Önce yapay zekâ anahtarını gir.", "#fef2f2", "#fecaca"); return; }
-      show("🔊 Gemini sesi test ediliyor… (birkaç saniye sürebilir)");
-      let failMsg = "";
+      if (!key) { apiBox("err", t("soundNeedKey")); return; }
+      apiBox("info", t("soundTesting"));
       try {
-        const url = await dtGeminiTts("Hallo! Die Sprachausgabe mit Gemini funktioniert.", () => key);
+        const url = await dtGeminiTts("Hallo! Die Sprachausgabe funktioniert.", () => key);
         const a = dtGetAudio(); dtUnlockAudio();
         a.src = url; a.playbackRate = 1;
         await a.play();
-        show("Ses çalıyor. Duymuyorsan cihazın ses seviyesini kontrol et.", "#f0fdf4", "#bbf7d0");
+        apiBox("ok", t("soundPlaying"));
       } catch (e) {
-        failMsg = String((e && e.message) || e || "").slice(0, 400);
-        show("Ses alınamadı: " + failMsg, "#fef2f2", "#fecaca");
+        apiBox("err", t("soundFail") + ": " + String((e && e.message) || e || "").slice(0, 200));
       }
     }
 
     async function testGlobalApiKey() {
       const input = document.getElementById("globalApiKeyInput");
-      const box = document.getElementById("apiTestBox");
       const btn = document.getElementById("globalTestApiBtn");
-      const key = (input?.value || "").trim();
-      if (!key) {
-        box.style.display = "block";
-        box.style.borderColor = "#fecaca";
-        box.style.background = "#fef2f2";
-        box.style.color = "#b91c1c";
-        box.textContent = t("empty");
-        return;
-      }
+      const key = (input?.value || "").trim().replace(/^["']|["']$/g, "");
+      if (!key) { apiBox("err", t("empty")); return; }
+      if (key.length < 20 || /\s/.test(key)) { apiBox("err", t("apiShort")); return; }
       const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
-      box.style.display = "block";
-      box.style.borderColor = "#c7d2fe";
-      box.style.background = "#eef2ff";
-      box.style.color = "#3730a3";
-      box.textContent = t("apiTestingText").replace("{models}", models.join(" → "));
+      apiBox("info", t("apiTestingText"));
       if (btn) btn.disabled = true;
-      const errors = [];
+      let bad = false, quota = false, net = false;
       for (const model of models) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 12000);
-        const t0 = performance.now();
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: 'Antworte nur mit: {"ok":true}' }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            }),
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: 'Antworte nur mit: {"ok":true}' }] }], generationConfig: { responseMimeType: "application/json" } }),
             signal: controller.signal
           });
-          clearTimeout(timer);
-          const ms = Math.round(performance.now() - t0);
           if (!res.ok) {
-            const raw = await res.text().catch(() => "");
-            let detail = raw.slice(0, 120);
-            try { const j = JSON.parse(raw); if (j?.error?.message) detail = j.error.message.slice(0, 120); } catch {}
-            errors.push(`${model} HTTP ${res.status}: ${detail}`);
+            const raw = await res.text().catch(() => ""); clearTimeout(timer);
+            if (res.status === 400 && /API key not valid|API_KEY_INVALID/i.test(raw)) { bad = true; break; }
+            if (res.status === 401 || res.status === 403) { bad = true; break; }
+            if (res.status === 429) quota = true;
             continue;
           }
-          const data = await res.json();
+          const data = await res.json(); clearTimeout(timer);
           const txt = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
-          if (!txt) {
-            errors.push(`${model}: ${t("apiEmptyResp")}`);
-            continue;
-          }
-          box.style.borderColor = "#bbf7d0";
-          box.style.background = "#f0fdf4";
-          box.style.color = "#166534";
-          box.textContent = t("apiSuccessText").replace("{model}", model).replace("{status}", res.status).replace("{ms}", ms);
+          if (!txt) continue;
+          apiBox("ok", t("apiSuccessText"));
           if (btn) btn.disabled = false;
           return;
         } catch (err) {
           clearTimeout(timer);
-          errors.push(`${model}: ${err?.name === "AbortError" ? t("timeout12s") : (err?.message || err)}`);
+          net = true;
         }
       }
-      box.style.borderColor = "#fecaca";
-      box.style.background = "#fef2f2";
-      box.style.color = "#b91c1c";
-      box.textContent = t("apiErrorText").replace("{err}", errors.join(" | "));
+      apiBox("err", bad ? t("apiBad") : quota ? t("apiQuota") : net ? t("apiNet") : t("apiErrorText"));
       if (btn) btn.disabled = false;
     }
 
     function saveGlobalApiKey() {
-      const val = document.getElementById("globalApiKeyInput").value.trim();
-      if (!val) {
-        showToast(t("empty"));
-        return;
-      }
+      const val = document.getElementById("globalApiKeyInput").value.trim().replace(/^["']|["']$/g, "");
+      if (!val) { showToast(t("empty")); return; }
+      if (val.length < 20 || /\s/.test(val)) { apiBox("err", t("apiShort")); return; }
       try { localStorage.removeItem(KEY_CLEARED_FLAG); } catch (e) {}
       syncKeysAcrossModules(val);
       closeApiModal();
-      // Modüller anahtarı her istekte localStorage'dan okuduğu için yeniden yükleme gerekmez;
-      // böylece yazılmış metin/sınav kaybolmaz.
       showToast(t("saved"));
     }
 
     function clearGlobalApiKey() {
-      // removeItem yerine boş değer yazılır; aksi halde Hören/Schreiben gömülü anahtarı geri yazar.
+      if (getBestAvailableKey() && !confirm(t("apiClearAsk"))) return;
       Object.values(MODULE_STORAGE_KEYS).forEach((storageKey) => {
-        try {
-          localStorage.setItem(storageKey, "");
-        } catch (e) {}
+        try { localStorage.setItem(storageKey, ""); } catch (e) {}
       });
       try { localStorage.setItem(KEY_CLEARED_FLAG, "1"); } catch (e) {}
       document.getElementById("globalApiKeyInput").value = "";
@@ -2691,6 +2809,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       showToast(t("cleared"));
     }
 
+    window.dtQuotaWarn = function () { const n = Date.now(); if (n - (window.__qw || 0) < 20000) return; window.__qw = n; showToast(t("storageFull")); };
+    window.addEventListener("message", (e) => { if (e.data && e.data.type === "dt-quota") window.dtQuotaWarn(); });
     function showToast(msg) {
       const toast = document.getElementById("toast");
       toast.textContent = msg;
@@ -2902,7 +3022,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const isAct = btn.dataset.module === moduleName;
         btn.classList.toggle("active", isAct);
         if (isAct && btn.scrollIntoView) {
-          try { btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }); } catch {}
+          try { btn.scrollIntoView({ behavior: (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "nearest", inline: "nearest" }); } catch {}
         }
       });
       VALID_MODULES.forEach((name) => {
@@ -3280,7 +3400,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
       const shareBtn = document.createElement("button");
       shareBtn.type = "button";
-      shareBtn.textContent = "📤 Paylaş / Kaydet";
+      shareBtn.textContent = t("shareSave");
       shareBtn.style.cssText = "border:none;background:#4f46e5;color:#ffffff;font-weight:800;font-size:12px;padding:8px 14px;border-radius:10px;cursor:pointer;";
       shareBtn.onclick = async () => {
         try {
@@ -3329,6 +3449,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.body.appendChild(overlay);
     }
 
+    function dtObjKey(k) { try { const o = JSON.parse(localStorage.getItem(k) || "null"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+    const DT_EXTRA_OBJ = { planData: ["dt_plan_v1", (o) => o.days && typeof o.days === "object" && !Array.isArray(o.days)], antrenman: ["dt_antrenman_v1", (o) => Array.isArray(o.items)], spSet: ["dt_sp_set", () => true] };
     function dtBackupPayload() {
       return {
         exportedAt: new Date().toISOString(),
@@ -3349,7 +3471,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         grammatikKonu: readJsonArr(LIB_HUB_KEYS.grammatikKonu),
         grammatikErrorArchive: readJsonArr(LIB_HUB_KEYS.grammatikErrorArchive),
         schreibenRedemittel: (() => { try { const o = JSON.parse(localStorage.getItem("schreiben_redemittel_v1") || "null"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })(),
-        kelimeCalisma: (() => { try { const o = JSON.parse(localStorage.getItem(SRS_KEY) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } })()
+        kelimeCalisma: (() => { try { const o = JSON.parse(localStorage.getItem(SRS_KEY) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } })(),
+        planData: dtObjKey("dt_plan_v1"), antrenman: dtObjKey("dt_antrenman_v1"), spSet: dtObjKey("dt_sp_set"),
+        chatErrors: (() => { try { const a = JSON.parse(localStorage.getItem("dt_chat_errors_v1") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } })()
       };
     }
 
@@ -3359,33 +3483,34 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;";
       const kb = Math.max(1, Math.round(jsonStr.length / 1024));
       ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:86vh;overflow:auto;font-family:system-ui,sans-serif;color:#1e293b;">' +
-        '<div style="font-weight:800;font-size:17px;margin-bottom:6px;">Yedek hazır</div>' +
+        '<div style="font-weight:800;font-size:17px;margin-bottom:6px;">' + escHtml(t("bkReady")) + '</div>' +
         '<div style="font-size:12.5px;color:#64748b;margin-bottom:8px;">' + escHtml(fname) + ' · ' + kb + ' KB</div>' +
-        '<div data-st style="font-size:13.5px;font-weight:700;background:#eef2ff;color:#3730a3;border-radius:10px;padding:10px;margin-bottom:10px;line-height:1.45;"></div>' +
-        '<div style="font-size:12px;color:#64748b;margin-bottom:6px;line-height:1.5;">Paylaşım penceresi açılmadıysa: <b>Panoya kopyala</b>\'ya bas, sonra Notlar/Drive/WhatsApp\'ta kendine yapıştırıp sakla. Geri yüklerken aynı metni bir .json dosyasına kaydedip içe aktar.</div>' +
+        '<div data-st class="dt-bk-st" style="font-size:13.5px;font-weight:700;border-radius:10px;padding:10px;margin-bottom:10px;line-height:1.45;"></div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:6px;line-height:1.5;">' + escHtml(t("bkHow")) + '</div>' +
+        '<div style="font-size:12px;color:#64748b;margin-bottom:6px;line-height:1.5;font-weight:700;">' + escHtml(t("bkAudio")) + '</div>' +
         '<textarea readonly style="width:100%;height:90px;font-size:11px;border:1px solid #cbd5e1;border-radius:8px;padding:6px;"></textarea>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px;">' +
-        '<button data-r style="padding:9px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">Tekrar paylaş</button>' +
-        '<button data-c style="padding:9px 13px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700;">Panoya kopyala</button>' +
-        '<button data-x style="padding:9px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">Kapat</button></div></div>';
+        '<button data-r style="padding:9px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">' + escHtml(t("shareAgain")) + '</button>' +
+        '<button data-c style="padding:9px 13px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700;">' + escHtml(t("copyBtn")) + '</button>' +
+        '<button data-x style="padding:9px 13px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">' + escHtml(t("autoBkClose")) + '</button></div></div>';
       document.body.appendChild(ov);
       const st = ov.querySelector("[data-st]"), ta = ov.querySelector("textarea"); st.textContent = status; ta.value = jsonStr;
       ov.querySelector("[data-x]").onclick = () => ov.remove();
-      ov.querySelector("[data-c]").onclick = async () => { const b = ov.querySelector("[data-c]"); try { await navigator.clipboard.writeText(jsonStr); b.textContent = "Kopyalandı ✓"; } catch (e) { try { ta.select(); document.execCommand("copy"); b.textContent = "Kopyalandı ✓"; } catch (e2) { b.textContent = "Kopyalanamadı"; } } };
-      ov.querySelector("[data-r]").onclick = async () => { st.textContent = "Deneniyor…"; let r = null; try { r = await dtNativeSave(fname, new Blob([jsonStr], { type: "application/json" })); } catch (e) { st.textContent = "Hata: " + ((e && e.message) || e); return; } st.textContent = backupStatusText(r); };
+      ov.querySelector("[data-c]").onclick = async () => { const b = ov.querySelector("[data-c]"); try { await navigator.clipboard.writeText(jsonStr); b.textContent = t("copied") + " ✓"; } catch (e) { try { ta.select(); document.execCommand("copy"); b.textContent = t("copied") + " ✓"; } catch (e2) { b.textContent = t("copyFail"); } } };
+      ov.querySelector("[data-r]").onclick = async () => { st.textContent = t("bkTrying"); let r = null; try { r = await dtNativeSave(fname, new Blob([jsonStr], { type: "application/json" })); } catch (e) { st.textContent = t("bkErr") + ": " + ((e && e.message) || e); return; } st.textContent = backupStatusText(r); };
     }
     function backupStatusText(nr) {
-      if (nr === "native") return "Paylaşım penceresi açıldı. Dosyayı Drive'a ya da Dosyalar'a kaydetmeyi seç.";
-      if (nr === "documents") return "Kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer") + ".";
-      if (nr === "cancel") return "Paylaşım iptal edildi.";
-      if (nr === "error") return "Kaydedilemedi: " + (window.__dtSaveErr || "bilinmeyen hata") + ". Aşağıdan Panoya kopyala'yı kullan.";
-      return "Dosya kaydı bu ortamda kullanılamıyor. Panoya kopyala'yı kullan.";
+      if (nr === "native") return t("bkShared");
+      if (nr === "documents") return t("bkSaved") + ": " + (window.__dtSavedPath || "Documents/DeutschTrainer") + ".";
+      if (nr === "cancel") return t("bkCancel");
+      if (nr === "error") return t("bkSaveErr") + ": " + (window.__dtSaveErr || t("bkUnknown")) + ". " + t("bkUseCopy");
+      return t("bkNoSave");
     }
     async function exportAllLibrariesJson() {
-      showToast("Yedek hazırlanıyor…");
+      showToast(t("bkPrep"));
       let jsonStr;
       try { jsonStr = JSON.stringify(dtBackupPayload(), null, 2); }
-      catch (e) { showBackupResult("yedek.json", "", "Yedek oluşturulamadı: " + ((e && e.message) || e)); return; }
+      catch (e) { showBackupResult("yedek.json", "", t("bkFail") + ": " + ((e && e.message) || e)); return; }
       const fname = `Deutsch_Kutuphane_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
       let nr = null, errText = "";
       try { nr = await dtNativeSave(fname, new Blob([jsonStr], { type: "application/json" })); }
@@ -3488,7 +3613,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       try { if (localStorage.getItem("dt_ab_pick_asked")) return; localStorage.setItem("dt_ab_pick_asked", "1"); } catch (e) {}
       const ov = document.createElement("div");
       ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
-      ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;font-family:system-ui,sans-serif;color:#1e293b;"><div style="font-weight:800;font-size:17px;margin-bottom:6px;">Yedekten geri yükle</div><div style="font-size:13.5px;color:#475569;line-height:1.5;margin-bottom:12px;">Uygulama boş görünüyor. Daha önce yedek aldıysan İndirilenler klasöründeki <b>DeutschTrainer-yedek.json</b> dosyasını seç, verilerin geri gelsin.</div><input type="file" id="abPickInp" accept=".json,application/json" style="display:none"><div style="display:flex;gap:8px;justify-content:flex-end;"><button data-no style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">Şimdi değil</button><button data-pick style="padding:9px 14px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700;">Yedek dosyasını seç</button></div></div>';
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;font-family:system-ui,sans-serif;color:#1e293b;"><div style="font-weight:800;font-size:17px;margin-bottom:6px;">' + escHtml(t("pickTitle")) + '</div><div style="font-size:13.5px;color:#475569;line-height:1.5;margin-bottom:12px;">' + escHtml(t("pickBody")) + '</div><input type="file" id="abPickInp" accept=".json,application/json" style="display:none"><div style="display:flex;gap:8px;justify-content:flex-end;"><button data-no style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">' + escHtml(t("pickNo")) + '</button><button data-pick style="padding:9px 14px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700;">' + escHtml(t("pickGo")) + '</button></div></div>';
       const inp = ov.querySelector("#abPickInp");
       ov.querySelector("[data-no]").onclick = () => ov.remove();
       ov.querySelector("[data-pick]").onclick = () => inp.click();
@@ -3512,7 +3637,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             const D = __dtPlug(window.Capacitor, "Downloads");
             const r2 = await D.readLatest({ prefix: "DeutschTrainer-yedek" });
             const d2 = r2 && typeof r2.data === "string" ? r2.data : "";
-            if (d2.length > 20 && confirm("İndirilenler klasöründe bir Deutsch Trainer yedeği bulundu. Geri yüklensin mi?")) { abRestore(d2); return; }
+            if (d2.length > 20 && confirm(t("dlFound"))) { abRestore(d2); return; }
           } catch (e) {}
           abAskPickFile();
         }
@@ -3522,14 +3647,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const snaps = await abList();
       let fs = ""; try { fs = localStorage.getItem("dt_autobackup_file") || ""; } catch (e) {}
       let dls = ""; try { dls = localStorage.getItem("dt_autobackup_dl") || ""; } catch (e) {}
-      const dlLine = !abNative() ? "" : dls.startsWith("ok:") ? "İndirilenler/DeutschTrainer-yedek.json güncel (" + new Date(Number(dls.slice(3))).toLocaleString() + ")." : dls.startsWith("err:") ? "İndirilenler'e yazılamadı: " + dls.slice(4) : "İndirilenler yedeği bekleniyor.";
+      const dlLine = !abNative() ? "" : dls.startsWith("ok:") ? "Downloads/DeutschTrainer-yedek.json · " + new Date(Number(dls.slice(3))).toLocaleString() : dls.startsWith("err:") ? "Downloads: " + dls.slice(4) : t("autoBkFileWait");
       const fileLine = !abNative() ? "" : (fs.startsWith("ok:") ? t("autoBkFileOk") : fs.startsWith("err:") ? t("autoBkFileErr") : t("autoBkFileWait")) + (dlLine ? " " + dlLine : "");
       const ov = document.createElement("div");
       ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
       ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:82vh;overflow:auto;font-family:system-ui,sans-serif;color:#1e293b;">
         <div style="font-weight:800;font-size:17px;margin-bottom:4px;">${escHtml(t("autoBkTitle"))}</div>
         <div style="font-size:12.5px;color:#64748b;margin-bottom:10px;line-height:1.5;">${escHtml(t("autoBkInfo"))}${fileLine ? "<br><b>" + escHtml(fileLine) + "</b>" : ""}</div>
-        <div id="abRows">${snaps.length ? snaps.map((s) => `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #e2e8f0;"><div style="flex:1;font-size:13.5px;font-weight:700;">${escHtml(new Date(s.ts).toLocaleString())}<div style="font-weight:500;font-size:11.5px;color:#64748b;">${Math.round(s.size / 1024)} KB</div></div><button data-abm="${s.ts}" style="padding:8px 10px;border-radius:10px;border:1px solid #4f46e5;background:#fff;color:#4f46e5;font-weight:700;">➕ Eksikleri ekle</button><button data-ab="${s.ts}" style="padding:8px 12px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700;">${escHtml(t("autoBkRestore"))}</button></div>`).join("") : `<div style="padding:10px 0;color:#64748b;">${escHtml(t("autoBkNone"))}</div>`}</div>
+        <div id="abRows">${snaps.length ? snaps.map((s) => `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #e2e8f0;"><div style="flex:1;font-size:13.5px;font-weight:700;">${escHtml(new Date(s.ts).toLocaleString())}<div style="font-weight:500;font-size:11.5px;color:#64748b;">${Math.round(s.size / 1024)} KB</div></div><button data-abm="${s.ts}" style="padding:8px 10px;border-radius:10px;border:1px solid #4f46e5;background:#fff;color:#4f46e5;font-weight:700;">➕ ${escHtml(t("mergeBtn"))}</button><button data-ab="${s.ts}" style="padding:8px 12px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700;">${escHtml(t("autoBkRestore"))}</button></div>`).join("") : `<div style="padding:10px 0;color:#64748b;">${escHtml(t("autoBkNone"))}</div>`}</div>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button data-now style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">${escHtml(t("autoBkNow"))}</button><button data-x style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;">${escHtml(t("autoBkClose"))}</button></div></div>`;
       ov.addEventListener("click", (e) => { if (e.target === ov) ov.remove(); });
       ov.querySelector("[data-x]").onclick = () => ov.remove();
@@ -3545,9 +3670,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     function importAllLibrariesJson(file) {
       if (!file) return;
-      if (file.size > 20 * 1024 * 1024) { showToast("Dosya 20 MB sınırını aşıyor."); return; }
+      if (file.size > 20 * 1024 * 1024) { showToast(t("fileBig")); return; }
       const reader = new FileReader();
       reader.onload = () => {
+        try { abTick(true); } catch (e) {}
         const mapping = {
           lesenVocab: LIB_HUB_KEYS.lesenVocab, vocabTopics: LIB_HUB_KEYS.vocabTopics, hoerenWords: LIB_HUB_KEYS.hoerenWords,
           lesenTexts: LIB_HUB_KEYS.lesenTexts, lesenExams: LIB_HUB_KEYS.lesenExams,
@@ -3563,13 +3689,18 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           if (!p || typeof p !== "object" || Array.isArray(p)) throw new Error("Geçersiz JSON kökü.");
           const entries = Object.entries(mapping).filter(([field]) => Object.prototype.hasOwnProperty.call(p, field));
           const hasSrs = p.kelimeCalisma && typeof p.kelimeCalisma === "object" && !Array.isArray(p.kelimeCalisma) && p.kelimeCalisma.cards && typeof p.kelimeCalisma.cards === "object";
-          if (!entries.length && !hasSrs) throw new Error("İçe aktarılacak tanınan veri bulunamadı.");
+          const xo = Object.entries(DT_EXTRA_OBJ).filter(([f, [, ok]]) => p[f] && typeof p[f] === "object" && !Array.isArray(p[f]) && Object.keys(p[f]).length && ok(p[f]));
+          const hasCe = Array.isArray(p.chatErrors) && p.chatErrors.length > 0;
+          if (!entries.length && !hasSrs && !xo.length && !hasCe) throw new Error("İçe aktarılacak tanınan veri bulunamadı.");
           for (const [field] of entries) {
             if (!Array.isArray(p[field])) throw new Error(`${field} alanı dizi olmalı.`);
+            p[field] = p[field].filter((x) => x && typeof x === "object");
             if (p[field].length > 50000) throw new Error(`${field} alanı çok büyük.`);
           }
           for (const [, storageKey] of entries) backup.set(storageKey, localStorage.getItem(storageKey));
           if (hasSrs) backup.set(SRS_KEY, localStorage.getItem(SRS_KEY));
+          xo.forEach(([f, [k]]) => backup.set(k, localStorage.getItem(k)));
+          if (hasCe) backup.set("dt_chat_errors_v1", localStorage.getItem("dt_chat_errors_v1"));
           const hasRed = p.schreibenRedemittel && typeof p.schreibenRedemittel === "object" && !Array.isArray(p.schreibenRedemittel) && Object.keys(p.schreibenRedemittel).length > 0;
           if (hasRed) backup.set("schreiben_redemittel_v1", localStorage.getItem("schreiben_redemittel_v1"));
           try {
@@ -3583,6 +3714,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
               localStorage.setItem("schreiben_redemittel_v1", rv);
               if (localStorage.getItem("schreiben_redemittel_v1") !== rv) throw new Error("Kayıt doğrulanamadı.");
             }
+            for (const [f, [k]] of xo) { const v = JSON.stringify(p[f]); localStorage.setItem(k, v); if (localStorage.getItem(k) !== v) throw new Error("Kayıt doğrulanamadı."); }
+            if (hasCe) { const v = JSON.stringify(p.chatErrors.filter((x) => x && typeof x === "object" && x.wrong && x.correct).slice(-200)); localStorage.setItem("dt_chat_errors_v1", v); if (localStorage.getItem("dt_chat_errors_v1") !== v) throw new Error("Kayıt doğrulanamadı."); }
+            if (xo.length) window.__planMem = null;
             if (hasSrs) {
               const sv = JSON.stringify(p.kelimeCalisma);
               if (sv.length > 8 * 1024 * 1024) throw new Error("kelimeCalisma çok büyük.");
@@ -3596,6 +3730,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             throw writeErr;
           }
           showToast(t("jsonImportedToast"));
+          try { window.dtPlanRender(); } catch (e) {}
           renderLibraryHubView();
           broadcastStorageSyncToModules();
         } catch (err) {
@@ -4196,7 +4331,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
   </script>
 <div class="guide-modal" id="guideModal" aria-hidden="true">
-  <div class="guide-head"><span id="guideTitle">Kullanım Kılavuzu</span><button type="button" onclick="closeGuide()" aria-label="Kapat">&#10005;</button></div>
+  <div class="guide-head"><span id="guideTitle">Kullanım Kılavuzu</span><button type="button" id="guideClose" onclick="closeGuide()" aria-label="Kapat">&#10005;</button></div>
   <div class="guide-body" id="guideBody"></div>
 </div>
 <script id="dt-select">

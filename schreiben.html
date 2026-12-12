@@ -16,7 +16,7 @@
     o.n = o.n || {}; o.hist = o.hist || {}; o.cool = o.cool || {}; o.dead = o.dead || {};
     return o;
   }
-  function wr(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function wr(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { try { if (e && (e.name === "QuotaExceededError" || e.code === 22)) window.parent.postMessage({ type: "dt-quota" }, "*"); } catch (e2) {} } }
   function wait(m) {
     var now = Date.now(), o = rd(), w = 0;
     if ((o.dead[m] || 0) > now) return o.dead[m] - now;
@@ -215,7 +215,6 @@ window.__dtApplyTheme=apply;})();</script>
     outline: none !important;
   }
   button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
-    outline: none !important;
     box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.22);
   }
 
@@ -308,11 +307,12 @@ window.__dtApplyTheme=apply;})();</script>
     }
 
   
-    button:focus, button:focus-visible, [role="button"]:focus, [role="button"]:focus-visible,
+    button:focus, [role="button"]:focus,
     input:focus, textarea:focus, select:focus, summary:focus {
       outline: none !important;
       box-shadow: none !important;
     }
+    button:focus-visible, [role="button"]:focus-visible, summary:focus-visible { box-shadow: none !important; }
 
   /* v22: ortak tipografi - tüm form/buton öğeleri sayfa fontunu kullanır */
   button, input, select, textarea { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -497,7 +497,7 @@ html.dt-dark .ant-done{background:rgba(34,197,94,.14);color:#6ee7b7;border-color
 .dt-soft:disabled{opacity:.5}
 .dt-soft .dti,.dt-soft svg{width:15px;height:15px;margin:0;vertical-align:0;flex:none}
 html.dt-dark .dt-soft{background:rgba(99,102,241,.14);border-color:rgba(139,140,255,.35);color:#c7d2fe}
-html.dt-dark button:not([class*="bg-indigo"]):not(.btn-primary):not(.on):not(.active):not(.kc-btn):not([class*="text-red"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not(.danger):not(.module-tab){color:#a9a6ff!important}
+html.dt-dark button:not([class*="bg-indigo"]):not(.btn-primary):not(.on):not(.active):not(.kc-btn):not([class*="text-red"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not(.danger):not(.module-tab):not(.pri){color:#a9a6ff!important}
 html.dt-dark button:disabled{opacity:.5}
 
 body.dt-embedded header.sticky{display:none!important}
@@ -563,6 +563,70 @@ textarea{resize:none!important}html body input::placeholder,html body textarea::
 html.dt-dark .hex-src-btn.active,html.dt-dark .seg button.on,html.dt-dark .seg>button.active{background:#2b2f63!important;color:#d3d4ff!important;box-shadow:inset 0 0 0 1px #6a6ef0!important}
 html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600,html.dt-dark div.p-3.rounded-xl.border.text-left.border-indigo-600{background-color:#2b2f63!important}
 html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:#d3d4ff!important}
+</style>
+<style id="sc-ext">
+button:focus-visible,a:focus-visible,[role=button]:focus-visible,summary:focus-visible{outline:2px solid #6366f1!important;outline-offset:2px}
+html.dt-dark button:focus-visible,html.dt-dark a:focus-visible,html.dt-dark [role=button]:focus-visible,html.dt-dark summary:focus-visible{outline-color:#8b8cff!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.dt-spin{animation-duration:2s!important;animation-iteration-count:infinite!important}}
+.sc-chip{border-radius:10px!important;font-size:12px!important;font-weight:700!important;min-height:44px;box-sizing:border-box}
+.sc-chips{gap:8px}
+.sc-card{border:1px solid var(--line,#e2e8f0);background:var(--card,#fff);border-radius:16px;padding:14px 16px}
+.sc-sum{display:grid;gap:12px}
+.sc-sum-top{display:flex;align-items:center;gap:14px}
+.sc-ring{position:relative;flex:none;width:80px;height:80px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:conic-gradient(var(--sc-c,#4f46e5) calc(var(--p,0)*1%),var(--line,#e2e8f0) 0);color:var(--ink,#0f172a);font-weight:800;line-height:1.1;z-index:0}
+.sc-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--card,#fff);z-index:-1}
+.sc-ring b{font-size:20px}.sc-ring span{font-size:11px;color:var(--muted,#64748b);font-weight:700}
+.sc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sc-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--accent-soft,#eef2ff);color:var(--ink,#1e293b);border:1px solid var(--line,#e2e8f0)}
+.sc-chip.ok{background:var(--ok-soft,#ecfdf5);color:#047857}.sc-chip.warn{background:var(--warn-soft,#fffbeb);color:#b45309}.sc-chip.err{background:var(--err-soft,#fef2f2);color:#b91c1c}
+html.dt-dark .sc-chip.ok{color:#4ade80}html.dt-dark .sc-chip.warn{color:#fbbf24}html.dt-dark .sc-chip.err{color:#f87171}
+.sc-h{font-size:12px;font-weight:800;color:var(--muted,#64748b);letter-spacing:.02em;margin:0 0 6px}
+.sc-steps{counter-reset:s;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.sc-steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--ink,#1e293b)}
+.sc-steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent,#4f46e5);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+html.dt-dark .sc-steps li::before{color:#0f1117}
+.sc-err{display:grid;gap:8px;font-size:14px;line-height:1.55;color:var(--ink,#1e293b)}
+.sc-row{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:start}
+.sc-lab{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--muted,#64748b);padding-top:2px}
+.sc-fixrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.sc-old{text-decoration:line-through;color:var(--muted,#64748b)}.sc-new{font-weight:800;color:#b91c1c}
+html.dt-dark .sc-new{color:#f87171}
+.sc-ex{border-left:3px solid var(--accent,#4f46e5);background:var(--accent-soft,#eef2ff);border-radius:8px;padding:8px 10px}
+.sc-try-s{font-weight:700}
+.sc-try-r{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sc-try-i{flex:1 1 140px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line,#cbd5e1);background:var(--card,#fff);color:var(--ink,#0f172a);font-size:14px}
+.sc-try-o{margin-top:6px;font-weight:700;font-size:13.5px}.sc-try-o.ok{color:#047857}.sc-try-o.no{color:#b91c1c}
+html.dt-dark .sc-try-i{background:#1e2230;border-color:#2c3246;color:#e7e9f0}html.dt-dark .sc-try-o.ok{color:#4ade80}html.dt-dark .sc-try-o.no{color:#f87171}
+.sc-ex i{display:block;color:var(--muted,#64748b);font-size:13px;margin-top:2px}
+.sc-act{display:flex;flex-wrap:wrap;gap:8px}
+.sc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#cbd5e1);background:var(--card,#fff);color:var(--ink,#1e293b);font-size:13px;font-weight:800;cursor:pointer}
+.sc-btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+html.dt-dark .sc-btn.pri{background:#5b57e6;border-color:#5b57e6;color:#fff!important}
+html.dt-dark .sc-btn:not(.pri){color:var(--ink,#e7e9f0)!important}
+.sc-btn:disabled{opacity:.5}
+.sc-count{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-size:12px;font-weight:700;color:var(--muted,#64748b);margin-top:6px}
+.sc-bar{flex:1 1 120px;height:6px;border-radius:99px;background:var(--line,#e2e8f0);overflow:hidden;min-width:80px}
+.sc-bar>i{display:block;height:100%;background:#f59e0b;border-radius:99px}
+.sc-bar.full>i{background:#16a34a}
+.sc-topics{display:grid;gap:8px}
+.sc-topic{text-align:left;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#e2e8f0);background:var(--card-soft,#f8fafc);color:var(--ink,#1e293b);font-size:13px;line-height:1.45;font-weight:600;cursor:pointer;width:100%}
+html.dt-dark .sc-topic{color:var(--ink,#e7e9f0)!important}
+.sc-topic small{display:block;color:var(--muted,#64748b);font-weight:600;margin-top:2px}
+.sc-model{white-space:pre-wrap;line-height:1.8;font-size:15px;color:var(--ink,#1e293b);background:var(--card-soft,#fffdfa);border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:14px}
+.sc-delta{font-weight:800}.sc-delta.up{color:#047857}.sc-delta.down{color:#b91c1c}
+html.dt-dark .sc-delta.up{color:#4ade80}html.dt-dark .sc-delta.down{color:#f87171}
+.fx-pop .sc-err{font-size:13.5px}
+.fx-pop{color:var(--ink,#1f2937)}.fx-pop .sc-mt{margin-top:6px}.fx-pop .sc-small{font-size:12px;color:var(--muted,#6b7280)}.fx-pop .sc-good{font-weight:700;color:#047857}
+.sc-tag-err{background:#fee2e2;color:#b91c1c}.sc-tag-sty{background:#e0f2fe;color:#0369a1}.sc-tag-log{background:#ffedd5;color:#c2410c}
+html.dt-dark .fx-pop .sc-good{color:#4ade80}html.dt-dark .sc-tag-err{background:rgba(239,68,68,.18);color:#fca5a5}html.dt-dark .sc-tag-sty{background:rgba(56,189,248,.16);color:#7dd3fc}html.dt-dark .sc-tag-log{background:rgba(245,158,11,.18);color:#fcd34d}
+html.dt-dark #mainContainer .text-emerald-600,html.dt-dark #mainContainer .text-emerald-700{color:#4ade80!important}html.dt-dark #mainContainer .text-red-600{color:#f87171!important}
+.fx-pop{padding-right:44px}.fx-pop .fx-pop-x{width:36px;height:36px}
+.fx-pop{max-height:62vh;overflow:auto}
+#mainContainer button:not(.inline-fix-badge),#mainContainer summary,#mainContainer input:not([type=file]):not([type=checkbox]),#mainContainer select{min-height:44px!important}
+#mainContainer button:not(.inline-fix-badge):not(.w-full):not([class*="flex-1"]){min-width:44px}
+#mainContainer .dt-soft{min-height:44px!important}
+.inline-fix-badge{position:relative}.inline-fix-badge::after{content:"";position:absolute;inset:-14px -10px}
+@media(min-width:700px){.sc-row{grid-template-columns:96px 1fr}.sc-topics{grid-template-columns:repeat(3,1fr)}}
 </style>
 <style id="dt-tablet-w">
 @media (min-width:761px){
@@ -835,7 +899,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (!ms) return;
       const m = modelCoolMap(); m[model] = Date.now() + ms;
       localStorage.setItem(MODEL_COOL_KEY, JSON.stringify(m));
-    } catch {}
+    } catch (e) { try { notifyQuota(e); } catch {} }
   }
   const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "B2+", "C1"];
 
@@ -843,10 +907,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   const GRAMMAR_CATEGORIES = [
     { id: "Satzbau & Verbstellung", label: "Satzbau & Verbstellung", desc: "Cümle dizilimi, Nebensatz fiil sonda, Inversion ve bağlaç sonrası sözcük sırası" },
     { id: "Kasus & Präpositionen", label: "Kasus & Präpositionen", desc: "Akkusativ / Dativ / Genitiv çekimleri ve doğru edat seçimi" },
-    { id: "Verben & Konjugation", label: "Verben & Konjugation", desc: "Fiil çekimi, zamanlar, Passiv ve Konjunktiv I/II" },
+    { id: "Verben & Konjugation", label: "Verben & Konjugation", desc: "Fiil çekimi, zamanlar, Passiv, Konjunktiv I (dolaylı anlatım kipi) ve Konjunktiv II (dilek-şart kipi)" },
     { id: "Artikel, Genus & Adjektivdeklination", label: "Artikel, Genus & Adjektivdeklination", desc: "der/die/das artikelleri, çoğul biçimler ve sıfat çekimi" },
     { id: "Rechtschreibung & Groß-/Kleinschreibung", label: "Rechtschreibung & Groß-/Kleinschreibung", desc: "İsimlerde büyük harf, ä/ö/ü/ß yazımı ve bitişik/ayrı yazım" },
-    { id: "Zeichensetzung", label: "Zeichensetzung", desc: "Virgül kuralları (özellikle yan cümle ve infinitif grupları öncesi)" },
+    { id: "Zeichensetzung", label: "Zeichensetzung", desc: "Virgül kuralları, özellikle yan cümle ve infinitif grupları öncesi" },
     { id: "Wortschatz & Ausdruck", label: "Wortschatz & Ausdruck", desc: "Kelime seçimi, kalıp ifadeler ve seviyeye uygun anlatım" }
   ];
 
@@ -888,7 +952,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (isHigher) {
       return {
         shortLabel: `telc · ${textType}`,
-        sourceLabel: `Offizielle telc Schriftlicher Ausdruck Skala (${textType})`,
+        sourceLabel: `telc tarzı ölçek (${textType})`,
         totalMax: 48,
         criteria: [
           { name: "I. Aufgabenbewältigung & Inhalt", maxPoints: 12, desc: `Soru metnine tam sadakat, derinlikli argümantasyon: ${typeFocus}.` },
@@ -902,7 +966,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (isMid) {
       return {
         shortLabel: `telc · ${textType}`,
-        sourceLabel: `Offizielle telc Schriftlicher Ausdruck Skala (${textType})`,
+        sourceLabel: `telc tarzı ölçek (${textType})`,
         totalMax: 20,
         criteria: [
           { name: "I. Aufgabenbewältigung / Inhalt", maxPoints: 5, desc: `Verilen konunun ve tüm alt noktaların anlaşılır biçimde işlenmesi: ${typeFocus}.` },
@@ -915,12 +979,12 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     return {
       shortLabel: `telc · ${textType}`,
-      sourceLabel: `Offizielle telc Schriftlicher Ausdruck Skala (${textType})`,
+      sourceLabel: `telc tarzı ölçek (${textType})`,
       totalMax: 16,
       criteria: [
         { name: "I. Aufgabenbewältigung / Inhalt", maxPoints: 4, desc: `Sorulan temel konu noktalarına kısa ve anlaşılır yanıt verilmesi (${typeFocus}).` },
         { name: "II. Kommunikative Gestaltung", maxPoints: 4, desc: "Basit ama düzenli giriş–gelişme–sonuç sırası ve temel bağlaçlar (und, aber, weil, deshalb)." },
-        { name: "III. Korrektheit (Grammatik & Orthografie)", maxPoints: 4, desc: "Temel fiil çekimi (Präsens/Perfekt), basit cümle sırası ve isimlerde büyük harf." },
+        { name: "III. Korrektheit (Grammatik & Orthografie)", maxPoints: 4, desc: "Temel fiil çekimi (Präsens: geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf." },
         { name: "IV. Wortschatz", maxPoints: 4, desc: `uygun düzeyde temel görüş bildirme ve günlük kelimelerin doğru kullanımı.` }
       ]
     };
@@ -1156,10 +1220,16 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   /* =========================================================================
      HELPERS & PERSISTENCE
      ========================================================================= */
+  function isQuotaErr(e) { return !!e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014); }
+  function notifyQuota(e) { if (isQuotaErr(e)) { try { window.parent.postMessage({ type: "dt-quota" }, "*"); } catch (e2) {} } }
   function loadJsonStorage(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      if (!raw) return JSON.parse(JSON.stringify(fallback));
+      const val = JSON.parse(raw);
+      if (Array.isArray(fallback)) return Array.isArray(val) ? val.filter(x => x !== null && x !== undefined) : JSON.parse(JSON.stringify(fallback));
+      if (fallback && typeof fallback === "object" && (val === null || typeof val !== "object" || Array.isArray(val))) return JSON.parse(JSON.stringify(fallback));
+      return val;
     } catch {
       return JSON.parse(JSON.stringify(fallback));
     }
@@ -1173,6 +1243,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       if (!ok) { try { showToast("⚠ Kayıt doğrulanamadı: veri telefona yazılamadı!", 7000, "err"); } catch {} }
       return ok;
     } catch (err) {
+      notifyQuota(err);
       console.error(`Kayıt başarısız (${key}):`, err);
       try { showToast("⚠ Kayıt başarısız (depolama dolu olabilir): " + String(err && err.name || err), 7000, "err"); } catch {}
       return false;
@@ -1206,6 +1277,27 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       state.saveTitleDraft = d.saveTitleDraft || "";
     }
   }
+
+  function wordCount(t) { return (String(t || "").match(/[A-Za-zÀ-ÿĞğİıŞşÇç0-9][A-Za-zÀ-ÿĞğİıŞşÇç0-9'’-]*/g) || []).length; }
+  function targetWords() { const l = state.level; return l === "C1" ? 250 : (l === "B2+" || l === "B2") ? 150 : l === "B1" ? 100 : 60; }
+  function friendlyAiError(err) {
+    const m = String((err && err.message) || err || "");
+    const st = Number(err && err.httpStatus) || 0;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.";
+    if (/API key not valid|API_KEY_INVALID|HTTP 40[013]/i.test(m) || st === 400 && /key/i.test(m) || st === 401 || st === 403) return "Yapay zekâ anahtarı geçersiz görünüyor. Menüden anahtarı kontrol et.";
+    if (/anahtarı kayıtlı değil/i.test(m) || (!getApiKey() && /anahtar|API key/i.test(m))) return "Yapay zekâ anahtarı kayıtlı değil. Menüden anahtarı ekle.";
+    if (/429|quota|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return "Şu an çok fazla istek var. Birkaç dakika sonra tekrar dene.";
+    if (/503|UNAVAILABLE|overloaded/i.test(m) || st === 503) return "Yapay zekâ servisi şu an yoğun. Birkaç dakika sonra tekrar dene.";
+    if (/timeout|zaman aşımı|aborted/i.test(m)) return "Yanıt zamanında gelmedi. Tekrar dene.";
+    if (/Failed to fetch|NetworkError|network|offline|Load failed/i.test(m)) return "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.";
+    if (/JSON|Unexpected|Boş yanıt/i.test(m)) return "Yapay zekâ yanıtı okunamadı. Tekrar dene.";
+    return "Yapay zekâ şu an yanıt vermiyor. Biraz sonra tekrar dene.";
+  }
+  function scaleLabelOf(l) { l = String(l || "telc"); const m = l.match(/^Offizielle telc Schriftlicher Ausdruck Skala \((.+)\)$/); return m ? `telc tarzı ölçek (${m[1]})` : l; }
+  function textType_label() { return state.textType; }
+  function glossBlock(AL) { return AL === "Türkisch" ? `TERMINOLOGIE auf Türkisch (immer genau diese Begriffe verwenden, deutschen Begriff dabei nennen, z. B. "Perfekt (konuşma dilinde geçmiş zaman)"): Präsens = geniş zaman, Präteritum = yazı dilinde geçmiş zaman, Perfekt = konuşma dilinde geçmiş zaman, Plusquamperfekt = geçmişten önceki geçmiş zaman, Konjunktiv II = dilek-şart kipi, Konjunktiv I = dolaylı anlatım kipi.\n` : ""; }
+  function stripTags(v) { return String(v == null ? "" : v).replace(/<[^>]+>/g, "").trim(); }
+  function aiLang() { try { const l = localStorage.getItem("deutsch_portal_lang"); return l === "de" ? "Deutsch" : l === "en" ? "Englisch" : "Türkisch"; } catch (e) { return "Türkisch"; } }
 
   function showToast(msg, ms = 4000, tone = "info") {
     const el = document.getElementById("toastBox");
@@ -1581,7 +1673,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
         .trim();
 
       if (!extracted) {
-        showToast("Sayfalardan metin okunamadı. Fotoğrafların netliğini kontrol edin.", 4500, "warn");
+        showToast("Sayfalardan metin okunamadı. Fotoğrafların net olduğundan emin ol.", 4500, "warn");
       } else {
         if (target === "essay") {
           state.essayText = state.essayText.trim()
@@ -1786,23 +1878,22 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     if (kind === "err") {
       const e = (res.errors || [])[idx];
       if (!e) return;
-      html = `<span class="fx-pop-tag" style="background:#fee2e2;color:#b91c1c;">${esc(e.category || "Hata")}</span>
-        <div><strong>Sen yazdın:</strong> <s style="color:#6b7280;">${esc(e.wrong)}</s> &rarr; <strong style="color:#dc2626;">${esc(e.correct)}</strong></div>
-        ${e.explanation ? `<div style="margin-top:6px;color:#374151;">${esc(e.explanation)}</div>` : ""}`;
+      html = `<span class="fx-pop-tag sc-tag-err">${esc(e.category || "Hata")}</span>
+        ${errDetailHtml(e, { fix: true, study: true })}`;
     } else if (kind === "sty") {
       const sg = (res.naturalnessSuggestions || [])[idx];
       if (!sg) return;
-      html = `<span class="fx-pop-tag" style="background:#e0f2fe;color:#0369a1;">💡 Üslup önerisi</span>
+      html = `<span class="fx-pop-tag sc-tag-sty">Üslup önerisi</span>
         <div><strong>Senin ifaden:</strong> ${esc(sg.original)}</div>
-        <div style="margin-top:4px;"><strong>Daha doğal:</strong> <span style="color:#047857;font-weight:700;">${esc(sg.natural)}</span></div>
-        ${sg.reasonTr ? `<div style="margin-top:6px;color:#374151;">${esc(sg.reasonTr)}</div>` : ""}
-        <div style="margin-top:6px;font-size:12px;color:#6b7280;">Bu bir hata değil. Hata sayısına ve puana girmez.</div>`;
+        <div class="sc-mt"><strong>Daha doğal:</strong> <span class="sc-good">${esc(sg.natural)}</span></div>
+        ${sg.reasonTr ? `<div class="sc-mt">${esc(sg.reasonTr)}</div>` : ""}
+        <div class="sc-mt sc-small">Bu bir hata değil. Hata sayısına ve puana girmez.</div>`;
     } else if (kind === "log") {
       const lg = (res.logicNotes || [])[idx];
       if (!lg) return;
-      html = `<span class="fx-pop-tag" style="background:#ffedd5;color:#c2410c;">⚠️ Mantık notu</span>
-        <div style="color:#374151;">${esc(lg.noteTr)}</div>
-        <div style="margin-top:6px;font-size:12px;color:#6b7280;">Dilbilgisi hatası değil. Hata sayısına girmez.</div>`;
+      html = `<span class="fx-pop-tag sc-tag-log">Mantık notu</span>
+        <div>${esc(lg.noteTr)}</div>
+        <div class="sc-mt sc-small">Dilbilgisi hatası değil. Hata sayısına girmez.</div>`;
     }
     let pop = document.getElementById("fxPop");
     if (!pop) { pop = document.createElement("div"); pop.id = "fxPop"; pop.className = "fx-pop"; document.body.appendChild(pop); }
@@ -1810,7 +1901,26 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     pop.style.display = "";
     pop.querySelector(".fx-pop-x").addEventListener("click", () => { pop.style.display = "none"; });
   }
+  function tryNorm(x) { return String(x || "").toLowerCase().replace(/[.,;:!?„“"]/g, "").replace(/\s+/g, " ").trim(); }
   document.addEventListener("click", (ev) => {
+    const tb = ev.target && ev.target.closest ? ev.target.closest("[data-try-check]") : null;
+    if (tb) {
+      const box = tb.closest("[data-try-ans]"); if (!box) return;
+      const ans = box.getAttribute("data-try-ans"), inp = box.querySelector(".sc-try-i"), out = box.querySelector(".sc-try-o");
+      if (!inp.value.trim()) { inp.focus(); return; }
+      const ok = tryNorm(inp.value) === tryNorm(ans);
+      out.className = "sc-try-o " + (ok ? "ok" : "no");
+      out.textContent = ok ? "Doğru ✓" : "Doğrusu: " + ans;
+      return;
+    }
+    const sr = ev.target && ev.target.closest ? ev.target.closest("[data-study-rule]") : null;
+    if (sr) {
+      const pp = document.getElementById("fxPop"); if (pp) pp.style.display = "none";
+      state.activeTab = "antrenman";
+      antStartRule(sr.getAttribute("data-study-rule"));
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
     const t = ev.target && ev.target.closest ? ev.target.closest("[data-pop]") : null;
     const pop = document.getElementById("fxPop");
     if (t && !ev.target.closest("[data-jump-note]")) {
@@ -1842,11 +1952,13 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
   }
 
   async function collectErrorsChunked(essay) {
+    if (!getApiKey()) throw new Error("Yapay zekâ anahtarı kayıtlı değil");
     const chunks = splitEssayIntoChunks(essay);
     const all = [];
     const allSugg = [];
     let okChunks = 0;
     let lastErr = null;
+    const AL = aiLang();
     const runChunk = async (chunk, i) => {
       const prompt = `Du bist ein präziser Deutschlehrer und Korrektor. Prüfe den folgenden Textabschnitt (Abschnitt ${i + 1} von ${chunks.length} eines Schülertextes) SATZ FÜR SATZ und melde JEDEN echten Fehler – auch kleine (Kommas, Adjektivendungen, Artikel, Groß-/Kleinschreibung).
 
@@ -1858,15 +1970,22 @@ WAS KEIN FEHLER IST: korrekte, aber umgangssprachliche oder weniger elegante For
 
 REGELN:
 - Gib NIEMALS HTML-Tags aus. Alle Felder sind Klartext.
-- "wrong" MUSS eine exakte, zusammenhängende Zeichenfolge aus dem Abschnitt sein, so kurz wie möglich (bei Formfehlern nur das betroffene Wort bzw. die betroffene Wortgruppe, z. B. "eine alte Gebäude"). Bei fehlendem Komma die Wörter um die Stelle angeben (z. B. "Tag und" -> "Tag, und").
+- "wrong" MUSS eine exakte, zusammenhängende Zeichenfolge aus dem Abschnitt sein, so kurz wie möglich (bei Formfehlern nur das betroffene Wort bzw. die betroffene Wortgruppe, z. B. "eine alte Gebäude"). Bei fehlendem Komma die Wörter um die Stelle angeben (z. B. "Ich glaube dass er kommt" -> "Ich glaube, dass er kommt"). Vor und/oder nur dann ein Komma melden, wenn ein Nebensatz oder eine Infinitivgruppe davor endet; ein fehlendes Komma zwischen zwei Hauptsätzen mit und/oder ist KEIN Fehler.
 - "correct" ist die korrigierte Form genau dieser Stelle.
 - "category" exakt eine von: "Satzbau & Verbstellung", "Kasus & Präpositionen", "Verben & Konjugation", "Artikel, Genus & Adjektivdeklination", "Rechtschreibung & Groß-/Kleinschreibung", "Zeichensetzung", "Wortschatz & Ausdruck"
-- - "rule": exakt eine ID aus dieser Liste: artikel_genus (falsches Genus bzw. falscher Artikel), kasus_artikel (falscher Kasus bei Artikel/Pronomen/Possessivwort), adj_ending (Adjektivendung), dativ_plural_n (fehlendes oder überflüssiges -n im Dativ Plural), plural_form (falsche Pluralform), subj_verb (Subjekt-Verb-Kongruenz, Singular/Plural), modal_conj (Modalverb-Konjugation, z. B. "möchtet" statt "möchte"), verb_conj (sonstige Konjugation), verb_position (Verbstellung), prep_case (falsche Präposition oder falscher Kasus nach Präposition), verb_prep (feste Verb-Präposition-Verbindung), tense_form (Partizip/Tempus/Hilfsverb), passiv_konj (Passiv/Konjunktiv), negation (kein/nicht), caps (Groß-/Kleinschreibung), compound (Zusammensetzung/Komposita), spelling (Rechtschreibung), comma (Komma), word_choice (falsches oder unpassendes Wort), other. Passt keine ID, schreibe "neu:<kurzer türkischer Name>".
+- - "rule": exakt eine ID aus dieser Liste: artikel_genus (falsches Genus bzw. falscher Artikel), kasus_artikel (falscher Kasus bei Artikel/Pronomen/Possessivwort), adj_ending (Adjektivendung), dativ_plural_n (fehlendes oder überflüssiges -n im Dativ Plural), plural_form (falsche Pluralform), subj_verb (Subjekt-Verb-Kongruenz, Singular/Plural), modal_conj (Modalverb-Konjugation, z. B. "Ich kannst kommen" -> "Ich kann kommen"), verb_conj (sonstige Konjugation), verb_position (Verbstellung), prep_case (falsche Präposition oder falscher Kasus nach Präposition), verb_prep (feste Verb-Präposition-Verbindung), tense_form (Partizip/Tempus/Hilfsverb), passiv_konj (Passiv/Konjunktiv), negation (kein/nicht), caps (Groß-/Kleinschreibung), compound (Zusammensetzung/Komposita), spelling (Rechtschreibung), comma (Komma), word_choice (falsches oder unpassendes Wort), other. Passt keine ID, schreibe "neu:<kurzer Name auf ${AL}>".
 - "kind": "small" wenn die Korrektur ein rein lokaler Eingriff ist: nur EIN Wort ändert sich (Form, Endung, Artikel, Kasus, Plural, Konjugation, Schreibung, Groß-/Kleinschreibung ODER Austausch durch ein anderes einzelnes Wort, eine Präposition oder Konjunktion) bzw. ein Satzzeichen, und Satzbau, Wortstellung und Satzlänge bleiben unverändert. "structure" nur wenn die Wortstellung geändert, mehrere Wörter ergänzt/gestrichen/ersetzt, ein Satz oder Nebensatz neu gebildet werden muss oder der Satz unverständlich ist. Im Zweifel "small".
-- "explanation": auf Türkisch in 2-3 Sätzen: warum falsch, welche Regel gilt, wie die richtige Form gebildet wird.
-- "suggestions": "original" MUSS exakt im Abschnitt stehen; "natural" ist die natürlichere Formulierung; "reasonTr" kurz auf Türkisch.
+- Die Erklärung richtet sich an eine Lernerin bzw. einen Lerner auf Niveau B2 mit türkischer Muttersprache. Schreibe auf ${AL} in einfachen, kurzen Sätzen, ohne Fachjargon. Verwende nur die Fachwörter, die der Lernende im Unterricht kennt (z. B. Akkusativ, Nebensatz, Artikel).
+- "problem": EIN kurzer Satz auf ${AL}: was genau in dieser Stelle falsch ist (z. B. "Nach deshalb muss das Verb vor das Subjekt.").
+- "why": 1-2 Sätze auf ${AL}: die Regel in einfachen Worten und wie man die richtige Form bildet. Wenn der Unterschied zum Türkischen die Ursache sein kann (z. B. Verb am Satzende, keine Artikel, Kasusendungen), erwähne ihn kurz.
+- "exampleDe": EIN kurzer, korrekter deutscher Beispielsatz (B1-B2), der dieselbe Regel zeigt, aber ANDERE Wörter und ein anderes Thema als der Schülertext verwendet.
+- "exampleTr": die Übersetzung von "exampleDe" auf ${AL}.
+- "practiceDe": EIN weiterer kurzer deutscher Satz (andere Wörter als im Schülertext und in "exampleDe"), der dieselbe Regel prüft. Genau die Stelle, an der die Regel greift, wird durch "____" ersetzt (nur eine Lücke, ein bis drei Wörter).
+- "practiceAnswer": die Wörter, die in die Lücke gehören. Der Satz muss mit genau dieser Antwort korrekt sein und es darf keine andere Lösung naheliegen.
+- "suggestions": "original" MUSS exakt im Abschnitt stehen; "natural" ist die natürlichere Formulierung; "reasonTr" kurz auf ${AL}.
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON: {"errors":[{"wrong":"","correct":"","category":"","rule":"","kind":"small","explanation":""}],"suggestions":[{"original":"","natural":"","reasonTr":""}]}
+${glossBlock(AL)}
+Antworte AUSSCHLIESSLICH mit gültigem JSON: {"errors":[{"wrong":"","correct":"","category":"","rule":"","kind":"small","problem":"","why":"","exampleDe":"","exampleTr":"","practiceDe":"","practiceAnswer":""}],"suggestions":[{"original":"","natural":"","reasonTr":""}]}
 
 Abschnitt:
 ${chunk}`;
@@ -1894,8 +2013,7 @@ ${chunk}`;
       batch.forEach(r => { all.push(...r.list); allSugg.push(...(r.sugg || [])); if (r.model) model = r.model; });
     }
     if (okChunks === 0) {
-      const detail = lastErr?.message ? ` Son hata: ${lastErr.message}` : "";
-      throw new Error(`Hiçbir metin parçası taranamadı. Birkaç saniye sonra tekrar dene.${detail}`);
+      throw lastErr || new Error("Yanıt okunamadı");
     }
 
     const seen = new Set();
@@ -1912,7 +2030,12 @@ ${chunk}`;
         category: normalizeGrammarCategory(e?.category),
         rule: antNormRule(e?.rule, e?.category),
         kind: e?.kind === "structure" ? "structure" : "small",
-        explanation: String(e?.explanation || "").trim()
+        problem: stripTags(e?.problem),
+        why: stripTags(e?.why),
+        exampleDe: stripTags(e?.exampleDe),
+        exampleTr: stripTags(e?.exampleTr),
+        ...(() => { const pd = stripTags(e?.practiceDe), pa = stripTags(e?.practiceAnswer); return pd.includes("____") && (pd.match(/____/g) || []).length === 1 && pa && pa.length < 60 ? { practiceDe: pd, practiceAnswer: pa } : {}; })(),
+        explanation: [stripTags(e?.problem), stripTags(e?.why)].filter(Boolean).join(" ") || stripTags(e?.explanation)
       });
     });
     clean.forEach(e => { e.kind = fixKindOf(e); });
@@ -1941,12 +2064,13 @@ ${chunk}`;
     state.analyzeProgress = "Metin parça parça taranıyor...";
     renderApp();
 
+    const AL = aiLang();
     const rubric = getOfficialTelcRubric(state.level, state.textType);
     const hasCustom = Boolean((state.customRubric || "").trim());
 
     const rubricBlock = hasCustom
       ? `BENUTZERDEFINIERTER KORREKTURSCHLÜSSEL / BEWERTUNGSKRITERIEN (VERBINDLICH — JEDEN HAUPT- UND UNTERPUNKT EINZELN BEWERTEN UND BEGRÜNDEN):\n${state.customRubric.trim()}`
-      : `OFFIZIELLE TELC-BEWERTUNGSKRITERIEN (${rubric.sourceLabel}, Gesamtpunktzahl ${rubric.totalMax}):\n` +
+      : `BEWERTUNGSKRITERIEN IM TELC-STIL (${textType_label()}, Gesamtpunktzahl ${rubric.totalMax}):\n` +
         rubric.criteria.map(c => `- ${c.name} (max. ${c.maxPoints} P.): ${c.desc}`).join("\n");
 
     const taskBlock = (state.taskPrompt || "").trim()
@@ -1957,7 +2081,7 @@ ${chunk}`;
     try {
       collected = await collectErrorsChunked(essay);
     } catch (err) {
-      showToast(`Hata taraması başarısız: ${err.message || err}`, 5500, "err");
+      showToast(friendlyAiError(err), 5500, "err");
       state.isAnalyzing = false;
       renderApp();
       return;
@@ -1981,10 +2105,17 @@ WICHTIGE ANWEISUNGEN FÜR DIE AUSGABE:
 ${knownErrorsBlock}
 3. Detaillierte Punktetabelle ("scoring"):
    - Zerlege die Kriterien in ALLE Hauptkategorien und ALLE im Korrekturschlüssel genannten Unterpunkte ("subCriteria", z. B. Einleitung/Schluss, Argumente wiederholt, Eigene Argumente + Erklärung, Heimatland + Begründung + Beispiel, Groß-/Kleinschreibung, Rechtschreibung, Zeichensetzung).
-   - Vergib realistische Punktzahlen (inkl. Dezimalwerte wie 1.5, 3.5, 4.5 falls im Schlüssel vorgesehen) und schreibe bei JEDEM Haupt- und Unterkriterium glasklar auf Türkisch, WARUM Punkte gegeben oder abgezogen wurden und WAS konkret im Schülertext fehlt.
+   - Vergib realistische Punktzahlen (inkl. Dezimalwerte wie 1.5, 3.5, 4.5 falls im Schlüssel vorgesehen) und schreibe bei JEDEM Haupt- und Unterkriterium glasklar auf ${AL}, WARUM Punkte gegeben oder abgezogen wurden und WAS konkret im Schülertext fehlt.
 3b. Inhaltlich-logische Hinweise ("logicNotes"): Melde NUR Sätze, die grammatisch korrekt sind, aber inhaltlich ein Problem haben: Widerspruch zur eigenen Position oder zu einem früheren Satz, Abweichung von der Aufgabenstellung, unlogische Begründung oder unsinnige Aussage. Höchstens 4 Einträge; wenn es keine gibt, gib ein leeres Array aus. Das sind KEINE Grammatikfehler und dürfen die Grammatik-/Rechtschreibbewertung nicht beeinflussen. "naturalnessSuggestions" enthält nur korrekte, aber verbesserungswürdige Formulierungen (max. 4) und ebenfalls keine Fehler.
 4. Gliederung & Strukturprüfung ("gliederungCheck"):
-   - Prüfe alle strukturellen Bausteine (Einleitung, These/Fragestellung, Argumente mit Begründung & Beispiel, Gegenargument/Einschränkung, Schlussfolgerung) und erkläre konkret auf Türkisch: "whatIsPresentTr" (was im Text vorhanden ist) und "missingOrFixTr" (was genau fehlt oder wie es konkret verbessert wird).
+   - Prüfe alle strukturellen Bausteine (Einleitung, These/Fragestellung, Argumente mit Begründung & Beispiel, Gegenargument/Einschränkung, Schlussfolgerung) und erkläre konkret auf ${AL}: "whatIsPresentTr" (was im Text vorhanden ist) und "missingOrFixTr" (was genau fehlt oder wie es konkret verbessert wird).
+
+5. ${glossBlock(AL)}Regeln für die Rückmeldung an eine Lernerin bzw. einen Lerner (B2, türkische Muttersprache):
+   - Bei JEDEM Kriterium und Unterpunkt mindestens eine konkrete Stelle oder ein Stichwort aus dem Schülertext nennen, damit die Punktzahl nachvollziehbar ist.
+   - Bei Punktabzug immer sagen, was genau zum nächsten Punkt fehlt (z. B. "Für +1 Punkt: ein Beispiel mit Zahl oder persönlicher Erfahrung ergänzen").
+   - "max" jedes Kriteriums MUSS der Maximalpunktzahl aus der Kriterienliste entsprechen; "totalScore" ist die Summe der Kriterien und "maxScore" die Summe aller "max"-Werte.
+   - Der Umfang des Textes (Wortanzahl: ${wordCount(essay)}, Richtwert ca. ${targetWords()} Wörter) gehört zur Aufgabenbewältigung; ein deutlich zu kurzer Text wird dort abgewertet.
+   - "nextStepsTr": genau 3 konkrete, kurze Arbeitsschritte auf ${AL} für den nächsten Text, nach Wirkung sortiert. Jeder Schritt beginnt mit einem Verb und enthält, wenn möglich, ein kurzes deutsches Beispiel (z. B. "Nutze mehr Konnektoren: Außerdem, jedoch, deshalb. Beispiel: Deshalb benutze ich ...").
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON:
 {
@@ -1992,28 +2123,28 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     {
       "part": "Strukturabschnitt",
       "status": "ok | partial | missing",
-      "whatIsPresentTr": "Was der Schüler in diesem Teil geschrieben hat (Türkisch)",
-      "missingOrFixTr": "Was fehlt oder wie der Abschnitt konkret verbessert werden kann (Türkisch)"
+      "whatIsPresentTr": "Was der Schüler in diesem Teil geschrieben hat (${AL})",
+      "missingOrFixTr": "Was fehlt oder wie der Abschnitt konkret verbessert werden kann (${AL})"
     }
   ],
   "scoring": {
-    "scaleLabel": "${hasCustom ? "Özel Puanlama Kriterleri (Korrekturschlüssel)" : rubric.sourceLabel}",
+    "scaleLabel": "${hasCustom ? "Özel Puanlama Kriterleri" : rubric.sourceLabel}",
     "totalScore": 0,
-    "maxScore": ${hasCustom ? 25 : rubric.totalMax},
-    "levelVerdictTr": "Gesamteinschätzung auf Türkisch",
+    "maxScore": ${hasCustom ? 0 : rubric.totalMax},
+    "levelVerdictTr": "Gesamteinschätzung auf ${AL}",
     "criteria": [
       {
         "name": "Hauptkriterium Name",
         "score": 0,
-        "max": 5,
-        "commentTr": "Kurzbewertung auf Türkisch",
-        "deductionReasonTr": "Glasklare Begründung auf Türkisch, warum diese Punktzahl vergeben bzw. wofür Punkte abgezogen wurden",
+        "max": 0,
+        "commentTr": "Kurzbewertung auf ${AL}",
+        "deductionReasonTr": "Glasklare Begründung auf ${AL}, warum diese Punktzahl vergeben bzw. wofür Punkte abgezogen wurden",
         "subCriteria": [
           {
             "name": "Unterpunkt Name",
             "score": 0,
-            "max": 2,
-            "reasonTr": "Konkrete Begründung auf Türkisch zu diesem Unterpunkt"
+            "max": 0,
+            "reasonTr": "Konkrete Begründung auf ${AL} zu diesem Unterpunkt"
           }
         ]
       }
@@ -2023,35 +2154,45 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     {
       "original": "Etwas unnatürlicher Ausdruck, exakt aus dem Schülertext",
       "natural": "Natürliche, idiomatische Formulierung",
-      "reasonTr": "Erklärung auf Türkisch, warum dies natürlicher klingt"
+      "reasonTr": "Erklärung auf ${AL}, warum dies natürlicher klingt"
     }
   ],
   "logicNotes": [
     {
       "sentence": "Ein vollständiger Satz, exakt (Zeichen für Zeichen) aus dem Schülertext kopiert",
-      "noteTr": "Kurze Erklärung auf Türkisch (1-2 Sätze), warum der Satz inhaltlich/logisch problematisch ist"
+      "noteTr": "Kurze Erklärung auf ${AL} (1-2 Sätze), warum der Satz inhaltlich/logisch problematisch ist"
     }
   ],
-  "teacherAdviceTr": "3-4 Sätze konstruktiver Lehrerrat auf Türkisch für den nächsten Aufsatz."
+  "nextStepsTr": ["Schritt 1", "Schritt 2", "Schritt 3"],
+  "teacherAdviceTr": "1-2 Sätze Gesamtrat auf ${AL}"
 }
 
 Schülertext:
 ${essay}`;
 
     try {
-      const res = await callGeminiWithFallback(
-        [{ text: prompt }],
-        { responseMimeType: "application/json", temperature: 0 }
-      );
-
-      const rawJson = (res?.data?.candidates?.[0]?.content?.parts || [])
-        .map(p => p.text || "")
-        .join("")
-        .trim()
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/i, "");
-
-      const parsed = JSON.parse(rawJson);
+      let res = { model: collected.model };
+      let parsed = {};
+      let scoreFailed = false;
+      try {
+        res = await callGeminiWithFallback(
+          [{ text: prompt }],
+          { responseMimeType: "application/json", temperature: 0 }
+        );
+        const rawJson = (res?.data?.candidates?.[0]?.content?.parts || [])
+          .map(p => p.text || "")
+          .join("")
+          .trim()
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/i, "");
+        parsed = JSON.parse(rawJson);
+        if (!parsed || typeof parsed !== "object") throw new Error("JSON");
+      } catch (scoreErr) {
+        /* Puanlama alınamazsa tarama sonuçları kaybolmasın */
+        parsed = {};
+        scoreFailed = true;
+        res = { model: collected.model };
+      }
 
       const cleanErrors = collected.errors;
 
@@ -2075,12 +2216,22 @@ ${essay}`;
           }))
         : [];
 
-      const sumScore = cleanCriteria.length
+      let sumScore = cleanCriteria.length
         ? Math.round(cleanCriteria.reduce((acc, c) => acc + c.score, 0) * 10) / 10
         : (Number(rawScoring.totalScore) || 0);
-      const sumMax = cleanCriteria.length
+      let sumMax = cleanCriteria.length
         ? Math.round(cleanCriteria.reduce((acc, c) => acc + c.max, 0) * 10) / 10
-        : (Number(rawScoring.maxScore) || rubric.totalMax);
+        : (Number(rawScoring.maxScore) || (hasCustom ? 0 : rubric.totalMax));
+      /* Yapay zekâ bazı ana kriterleri atladıysa toplam eksik görünmesin: resmi ölçekte toplam üst sınır sabittir */
+      if (!hasCustom && sumMax !== rubric.totalMax) {
+        const rs = Number(rawScoring.totalScore), rm = Number(rawScoring.maxScore);
+        if (rm === rubric.totalMax && isFinite(rs) && rs >= 0 && rs <= rm) { sumScore = Math.round(rs * 10) / 10; sumMax = rm; }
+        else if (sumMax > 0 && sumMax < rubric.totalMax) { sumScore = Math.round((sumScore / sumMax) * rubric.totalMax * 10) / 10; sumMax = rubric.totalMax; }
+      }
+      const prevRes = state.analysisResult;
+      const prevAttempt = prevRes && prevRes.scoring && String(prevRes.taskPrompt || "").trim() === String(state.taskPrompt || "").trim() && prevRes.textType === state.textType && String(prevRes.originalText || "").trim() !== essay
+        ? { score: Number(prevRes.scoring.totalScore) || 0, max: Number(prevRes.scoring.maxScore) || 0, errors: (prevRes.errors || []).length, words: wordCount(prevRes.originalText) }
+        : (prevRes && prevRes.prevAttempt && String(prevRes.originalText || "").trim() === essay ? prevRes.prevAttempt : null);
 
       state.analysisResult = {
         createdAt: new Date().toLocaleString("tr-TR"),
@@ -2094,7 +2245,7 @@ ${essay}`;
         grammarMap,
         gliederungCheck: Array.isArray(parsed.gliederungCheck) ? parsed.gliederungCheck : [],
         scoring: {
-          scaleLabel: String(rawScoring.scaleLabel || rubric.sourceLabel),
+          scaleLabel: hasCustom ? String(rawScoring.scaleLabel || "Özel Puanlama Kriterleri") : rubric.sourceLabel,
           totalScore: sumScore,
           maxScore: sumMax,
           levelVerdictTr: String(rawScoring.levelVerdictTr || ""),
@@ -2115,7 +2266,12 @@ ${essay}`;
           sentence: String(x?.sentence || "").replace(/<[^>]+>/g, "").trim(),
           noteTr: String(x?.noteTr || "").replace(/<[^>]+>/g, "").trim()
         })).filter(x => x.sentence && x.noteTr && essay.includes(x.sentence)).slice(0, 4),
-        teacherAdviceTr: String(parsed.teacherAdviceTr || "")
+        teacherAdviceTr: String(parsed.teacherAdviceTr || ""),
+        nextStepsTr: (Array.isArray(parsed.nextStepsTr) ? parsed.nextStepsTr : []).map(x => stripTags(x)).filter(Boolean).slice(0, 4),
+        wordCount: wordCount(essay),
+        targetWords: targetWords(),
+        prevAttempt,
+        scoreFailed
       };
 
       const defaultTitle = `${state.textType} – ${new Date().toLocaleDateString("tr-TR")}`;
@@ -2137,9 +2293,9 @@ ${essay}`;
       persistActiveDraft();
       state.activeTab = "analysis";
       window.scrollTo({ top: 0, behavior: "auto" });
-      showToast(`Analiz tamamlandı: ${cleanErrors.length} hata bulundu${antAdded ? `, ${antAdded} tanesi Alıştırma'ya eklendi` : ""}${collected.failedChunks ? ` (${collected.failedChunks} parça taranamadı, tekrar dene)` : ""}.`, 4500, collected.failedChunks ? "warn" : "info");
+      if (scoreFailed) showToast(`${cleanErrors.length} hata bulundu ama puanlama alınamadı. Puanı almak için tekrar analiz et.`, 6000, "warn"); else showToast(`Analiz tamamlandı: ${cleanErrors.length} hata bulundu${antAdded ? `, ${antAdded} tanesi Alıştırma'ya eklendi` : ""}${collected.failedChunks ? ` (${collected.failedChunks} parça taranamadı, tekrar dene)` : ""}.`, 4500, collected.failedChunks ? "warn" : "info");
     } catch (err) {
-      showToast(`Analiz Hatası: ${err.message || err}`, 5500, "err");
+      showToast(friendlyAiError(err), 5500, "err");
     } finally {
       state.isAnalyzing = false;
       renderApp();
@@ -2205,6 +2361,167 @@ ${essay}`;
      ========================================================================= */
   const drawerOpen = key => (key === "criteria" ? Boolean(state.criteriaOpen) : state.drawers[key] !== false);
 
+  /* ---- Hata kartı: ne yanlış, neden, doğrusu, benzer örnek ---- */
+  function errDetailHtml(e, opts) {
+    opts = opts || {};
+    const rule = e.rule || antNormRule("", e.category);
+    const problem = e.problem || "";
+    const why = e.why || "";
+    const legacy = !problem && !why ? (e.explanation || "") : "";
+    const rows = [];
+    if (opts.fix) rows.push(`<div class="sc-row"><span class="sc-lab">Yanlış</span><span class="sc-old">${esc(e.wrong)}</span></div><div class="sc-row"><span class="sc-lab">Doğrusu</span><span class="sc-new">${esc(e.correct)}</span></div>`);
+    if (problem) rows.push(`<div class="sc-row"><span class="sc-lab">Ne yanlış</span><span>${esc(problem)}</span></div>`);
+    if (why) rows.push(`<div class="sc-row"><span class="sc-lab">Neden</span><span>${esc(why)}</span></div>`);
+    if (legacy) rows.push(`<div class="sc-row"><span class="sc-lab">Neden</span><span>${esc(legacy)}</span></div>`);
+    if (!why && !legacy && rule !== "other") rows.push(`<div class="sc-row"><span class="sc-lab">Kural</span><span>${esc(antRuleTip(rule))}</span></div>`);
+    if (e.exampleDe) rows.push(`<div class="sc-row"><span class="sc-lab">Benzer örnek</span><div class="sc-ex"><strong>${esc(e.exampleDe)}</strong>${e.exampleTr ? `<i>${esc(e.exampleTr)}</i>` : ""}</div></div>`);
+    if (e.practiceDe && e.practiceAnswer) rows.push(`<div class="sc-row"><span class="sc-lab">Kendini dene</span><div class="sc-try" data-try-ans="${esc(e.practiceAnswer)}"><div class="sc-try-s">${esc(e.practiceDe)}</div><div class="sc-try-r"><input type="text" class="sc-try-i" placeholder="Boşluğu yaz" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="sc-btn" data-try-check>Cevabı kontrol et</button></div><div class="sc-try-o" aria-live="polite"></div></div></div>`);
+    if (opts.study && rule) rows.push(`<div class="sc-act"><button type="button" class="sc-btn" data-study-rule="${esc(rule)}">Bu kuralı çalış</button></div>`);
+    return `<div class="sc-err">${rows.join("")}</div>`;
+  }
+
+  /* Düzeltilmiş tam metin: tüm hatalar uygulanır */
+  function correctedEssay(res) {
+    const src = String(res.originalText || "");
+    const errs = Array.isArray(res.errors) ? res.errors : [];
+    const ms = placeErrors(src, errs).sort((a, b) => b.start - a.start);
+    let out = src;
+    ms.forEach(m => { out = out.slice(0, m.start) + String(errs[m.idx].correct) + out.slice(m.end); });
+    return out;
+  }
+
+  /* Sonuç sayfasının üstündeki özet */
+  function renderSummaryCard(res) {
+    const sc = res.scoring || {};
+    const tot = Number(sc.totalScore) || 0, max = Number(sc.maxScore) || 0;
+    const pct = max > 0 ? Math.round(tot / max * 100) : 0;
+    const col = pct >= 70 ? "#16a34a" : pct >= 50 ? "#d97706" : "#dc2626";
+    const errs = Array.isArray(res.errors) ? res.errors : [];
+    const words = res.wordCount || wordCount(res.originalText);
+    const target = res.targetWords || targetWords();
+    const per100 = words > 0 ? (errs.length / words * 100) : 0;
+    const gm = (Array.isArray(res.grammarMap) && res.grammarMap.length ? res.grammarMap : buildGrammarErrorMap(errs)).filter(c => c.count > 0).sort((a, b) => b.count - a.count);
+    const crit = (sc.criteria || []).filter(c => Number(c.max) > 0).map(c => ({ n: c.name, r: (Number(c.score) || 0) / Number(c.max) })).sort((a, b) => a.r - b.r);
+    const chips = [];
+    chips.push(`<span data-dtt="1" class="sc-chip ${errs.length === 0 ? "ok" : errs.length > 6 ? "err" : "warn"}">${errs.length} hata</span>`);
+    if (words) chips.push(`<span data-dtt="1" class="sc-chip">100 kelimede ${per100.toFixed(1)} hata</span>`);
+    if (words) chips.push(`<span data-dtt="1" class="sc-chip ${words >= target ? "ok" : "warn"}">${words} kelime · hedef ${target}</span>`);
+    if (gm[0]) chips.push(`<span data-dtt="1" class="sc-chip err">En sık hata: ${esc(gm[0].label)}</span>`);
+    if (crit[0] && crit[0].r < 1) chips.push(`<span data-dtt="1" class="sc-chip warn">En zayıf kriter: ${esc(crit[0].n)}</span>`);
+    const pa = res.prevAttempt;
+    let delta = "";
+    if (pa && pa.max > 0 && max > 0) {
+      const dp = Math.round((pct - Math.round(pa.score / pa.max * 100)));
+      const de = errs.length - pa.errors;
+      delta = `<div class="text-sm mt-2">Önceki denemene göre: <span class="sc-delta ${dp >= 0 ? "up" : "down"}">${dp >= 0 ? "+" : ""}${dp} puan yüzdesi</span> · <span class="sc-delta ${de <= 0 ? "up" : "down"}">${de <= 0 ? "" : "+"}${de} hata</span></div>`;
+    }
+    const steps = (res.nextStepsTr || []);
+    if (res.scoreFailed) {
+      return `
+      <section class="sc-card sc-sum" id="scSummary">
+        <div class="font-extrabold text-base" style="color:var(--ink,#0f172a)">Puanlama alınamadı</div>
+        <div class="text-sm leading-relaxed" style="color:var(--muted,#475569)">Hatalar bulundu ama puan ve yapı değerlendirmesi hazırlanamadı. Tekrar analiz ettirerek puanı alabilirsin.</div>
+        <div class="sc-chips">${chips.join("")}</div>
+        <div class="sc-act"><button type="button" class="sc-btn pri" id="retryAnalyzeBtn">Tekrar analiz et</button><button type="button" class="sc-btn" id="copyCorrectedBtn">Düzeltilmiş metni kopyala</button></div>
+      </section>`;
+    }
+    return `
+      <section class="sc-card sc-sum" id="scSummary">
+        <div class="sc-sum-top">
+          <div class="sc-ring" style="--sc-c:${col};--p:${Math.max(2, Math.min(100, pct))}"><b>${formatPts(tot)}</b><span>/ ${formatPts(max)}</span></div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-base" style="color:var(--ink,#0f172a)">%${pct} · ${esc(scaleLabelOf(sc.scaleLabel))}</div>
+            ${sc.levelVerdictTr ? `<div class="text-sm leading-relaxed mt-1" style="color:var(--muted,#475569)">${esc(sc.levelVerdictTr)}</div>` : ""}
+          </div>
+        </div>
+        <div class="sc-chips">${chips.join("")}</div>
+        ${delta}
+        ${steps.length ? `<div><div class="sc-h">Bir sonraki yazıda yapacakların</div><ol class="sc-steps">${steps.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol></div>` : ""}
+        <div class="sc-act">
+          <button type="button" class="sc-btn" id="copyCorrectedBtn">Düzeltilmiş metni kopyala</button>
+          <button type="button" class="sc-btn pri" id="rewriteFromCorrectedBtn">Düzeltilmiş metinle yeniden yaz</button>
+        </div>
+      </section>`;
+  }
+
+  /* ---- Konu önerileri ---- */
+  const TOPIC_BANK = {
+    Stellungnahme: [
+      ["Homeoffice", "Immer mehr Unternehmen erlauben ihren Mitarbeitern, von zu Hause aus zu arbeiten. Nehmen Sie Stellung: Ist Homeoffice für Arbeitnehmer und Unternehmen vorteilhaft?"],
+      ["Soziale Medien und Jugendliche", "Viele Jugendliche verbringen mehrere Stunden am Tag in sozialen Netzwerken. Sollte die Nutzungszeit für unter 16-Jährige begrenzt werden?"],
+      ["Handyverbot an Schulen", "In einigen Ländern sind Smartphones im Unterricht verboten. Sind Sie für ein generelles Handyverbot an Schulen?"],
+      ["Online-Vorlesungen", "Immer mehr Universitäten bieten Online-Vorlesungen an. Sollten Studierende selbst entscheiden dürfen, ob sie digital oder in Präsenz teilnehmen?"],
+      ["Autofreie Innenstädte", "Mehrere Städte planen, Autos aus den Innenstädten zu verbannen. Wie stehen Sie zu diesem Vorschlag?"],
+      ["Pflichtjahr für junge Menschen", "Manche Politiker fordern ein soziales Pflichtjahr für alle jungen Erwachsenen. Nehmen Sie dazu Stellung."],
+      ["Fleischkonsum", "Immer mehr Menschen essen weniger Fleisch. Sollten Kantinen und Mensen nur noch vegetarisches Essen anbieten?"],
+      ["Studiengebühren", "In manchen Ländern müssen Studierende hohe Studiengebühren zahlen. Sollte ein Studium für alle kostenlos sein?"]
+    ],
+    Erörterung: [
+      ["Studium im Ausland", "Erörtern Sie Vor- und Nachteile eines Studiums im Ausland und kommen Sie zu einem begründeten Fazit."],
+      ["Künstliche Intelligenz im Alltag", "Erörtern Sie, welche Chancen und Risiken der Einsatz von künstlicher Intelligenz im Alltag mit sich bringt."],
+      ["Online-Shopping", "Immer mehr Menschen kaufen im Internet ein. Erörtern Sie Vor- und Nachteile des Online-Shoppings für Kunden und Innenstädte."],
+      ["Stadt oder Land", "Erörtern Sie, ob das Leben in der Großstadt oder auf dem Land für junge Familien besser geeignet ist."],
+      ["Viertagewoche", "Einige Firmen testen eine Viertagewoche bei vollem Gehalt. Erörtern Sie Vor- und Nachteile für Beschäftigte und Betriebe."],
+      ["Bargeldloses Bezahlen", "Immer häufiger wird bargeldlos bezahlt. Erörtern Sie Vor- und Nachteile dieser Entwicklung."],
+      ["Massentourismus", "Beliebte Reiseziele leiden unter dem Massentourismus. Erörtern Sie Vor- und Nachteile des Tourismus für eine Region."],
+      ["Computerspiele", "Viele Jugendliche spielen regelmäßig Computerspiele. Erörtern Sie positive und negative Auswirkungen."]
+    ]
+  };
+  function topicSuggestions() {
+    const bank = TOPIC_BANK[state.textType] || TOPIC_BANK.Stellungnahme;
+    const off = (state.topicOffset || 0) % bank.length;
+    return [0, 1, 2].map(i => bank[(off + i) % bank.length]);
+  }
+  function topicTaskText(t) {
+    const tail = state.textType === "Erörterung"
+      ? "\nGehen Sie auf folgende Punkte ein: Vorteile, Nachteile, Ihr Fazit mit Begründung und ein Beispiel aus Ihrem Heimatland."
+      : "\nGehen Sie auf folgende Punkte ein: Ihre Meinung mit Begründung, ein Beispiel aus Ihrem Heimatland und ein Gegenargument.";
+    return t[1] + tail;
+  }
+
+  function updateEssayCount() {
+    const el = document.getElementById("essayCount");
+    if (!el) return;
+    const n = wordCount(state.essayText), t = targetWords();
+    el.querySelector("[data-wc]").textContent = `${n} kelime · hedef en az ${t}`;
+    const bar = el.querySelector(".sc-bar");
+    bar.classList.toggle("full", n >= t);
+    bar.firstElementChild.style.width = Math.min(100, Math.round(n / t * 100)) + "%";
+  }
+
+  /* ---- Model metin ---- */
+  async function generateModelText() {
+    const res = state.analysisResult;
+    if (!res || state.modelLoading) return;
+    state.modelLoading = true; renderApp();
+    const AL = aiLang();
+    const task = String(res.taskPrompt || "").trim() || "(keine Aufgabe angegeben: leite das Thema aus dem Schülertext ab)";
+    const prompt = `Du bist ein erfahrener telc-Prüfer und Deutschlehrer. Schreibe einen Mustertext zur folgenden Aufgabe: Textsorte "${res.textType}", Niveau ${res.level === "C1" ? "C1" : "B2"}, ca. ${targetWords()} Wörter. Der Text muss gut gegliedert sein (Einleitung, Argumente mit Begründung und Beispiel, Gegenargument, Schluss), nutze passende Konnektoren und Redemittel, bleibe sprachlich erreichbar für eine B2-Lernerin bzw. einen B2-Lerner.
+
+Aufgabe:
+${task}
+
+Schülertext zur Orientierung am Thema (nicht kopieren):
+${String(res.originalText || "").slice(0, 1200)}
+
+Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"Mustertext mit Absätzen (\\n\\n zwischen Absätzen)","notesTr":["3-5 kurze Hinweise auf ${AL}: Welches Redemittel, welchen Konnektor oder welchen Aufbau hat der Mustertext genutzt und warum wirkt das gut? Jeweils mit einem kurzen deutschen Zitat aus dem Mustertext."]}`;
+    try {
+      const r = await callGeminiWithFallback([{ text: prompt }], { responseMimeType: "application/json", temperature: 0.4 });
+      const raw = (r?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+      const j = JSON.parse(raw);
+      const text = stripTags(j.text);
+      if (!text) throw new Error("Boş yanıt");
+      res.modelText = { text, notes: (Array.isArray(j.notesTr) ? j.notesTr : []).map(stripTags).filter(Boolean).slice(0, 6) };
+      state.openResultPanels.panel7_model = true;
+      persistActiveDraft();
+    } catch (err) {
+      showToast(friendlyAiError(err), 5000, "err");
+    } finally {
+      state.modelLoading = false; renderApp();
+    }
+  }
+
+
   function renderDrawer(key, title, badgeHtml, hint, contentHtml) {
     const open = drawerOpen(key);
     return `
@@ -2259,7 +2576,7 @@ ${essay}`;
         </div>
         <details class="rounded-xl border border-gray-200 bg-white">
           <summary class="px-3.5 py-2.5 flex items-center justify-between text-xs font-extrabold text-gray-800">
-            <span>Varsayılan telc ölçeği</span><span class="sum-caret text-gray-400">&#9660;</span>
+            <span>telc tarzı ölçek</span><span class="sum-caret text-gray-400">&#9660;</span>
           </summary>
           <div class="px-3 pb-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             ${rubric.criteria.map(c => `
@@ -2273,6 +2590,15 @@ ${essay}`;
       `)}
 
       ${renderDrawer("task", "Konu veya Soru", "", "Sınav sorusunu yaz veya fotoğrafla ekle", `
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="sc-h" style="margin:0">Konu seç</div>
+            <button type="button" id="moreTopicsBtn" class="sc-btn" style="min-height:44px">Başka konular</button>
+          </div>
+          <div class="sc-topics">
+            ${topicSuggestions().map((t, i) => `<button type="button" class="sc-topic" data-pick-topic="${i}"><strong>${esc(t[0])}</strong><small>${esc(t[1].slice(0, 92))}${t[1].length > 92 ? "…" : ""}</small></button>`).join("")}
+          </div>
+        </div>
         <textarea id="taskPromptTextarea" rows="4"
                   placeholder="Soruyu veya konuyu yaz"
                   class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm leading-relaxed resize-y focus:outline-none focus:border-indigo-600">${esc(state.taskPrompt)}</textarea>
@@ -2288,6 +2614,7 @@ ${essay}`;
         <textarea id="essayTextarea" rows="10"
                   placeholder="Almanca ${esc(state.textType)} metnini yaz"
                   class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm sm:text-base leading-relaxed resize-y focus:outline-none focus:border-indigo-600">${esc(state.essayText)}</textarea>
+        <div class="sc-count" id="essayCount"><span data-wc></span><div class="sc-bar"><i style="width:0"></i></div></div>
         ${renderOcrQueueBlock("essay", "Fotoğraf Ekle")}
       `)}
 
@@ -2447,10 +2774,8 @@ ${essay}`;
                 <span class="sum-caret text-gray-400 text-xs ml-auto">&#9660;</span>
               </summary>
               <div class="px-3.5 pb-3.5">
-                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-1.5">
-                  ${esc(normalizeGrammarCategory(e.category))}
-                </span>
-                <p class="text-xs sm:text-sm text-gray-800 leading-relaxed">${esc(e.explanation)}</p>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-2">${esc(normalizeGrammarCategory(e.category))}</span>
+                ${errDetailHtml(e, { study: true })}
               </div>
             </details>
           `).join("")}
@@ -2462,7 +2787,7 @@ ${essay}`;
     const p4Html = `
       <div class="bg-gray-900 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 mb-4">
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold uppercase tracking-wider text-gray-400">${esc(score.scaleLabel || "telc")}</div>
+          <div class="text-xs font-bold uppercase tracking-wider text-gray-400">${esc(scaleLabelOf(score.scaleLabel))}</div>
           <div class="text-xs sm:text-sm text-gray-200 mt-1 leading-relaxed">${esc(score.levelVerdictTr || "")}</div>
         </div>
         <div class="text-right shrink-0">
@@ -2602,13 +2927,22 @@ ${essay}`;
       </div>
     `;
 
+    const p7Html = res.modelText
+      ? `<div class="sc-model">${esc(res.modelText.text)}</div>
+         ${(res.modelText.notes || []).length ? `<div class="sc-h" style="margin-top:12px">Bu metinde neye dikkat et</div><ol class="sc-steps">${res.modelText.notes.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol>` : ""}
+         <div class="sc-act" style="margin-top:12px"><button type="button" class="sc-btn" id="copyModelBtn">Model metni kopyala</button><button type="button" class="sc-btn" id="modelTextBtn" ${state.modelLoading ? "disabled" : ""}>${state.modelLoading ? "Hazırlanıyor..." : "Başka bir model metin yaz"}</button></div>`
+      : `<p class="text-sm" style="color:var(--muted,#475569)">Aynı konuda iyi yapılandırılmış ve doğru Redemittel kullanan bir örnek metin yazılır. Kendi metninle karşılaştırıp neyi farklı yaptığını görürsün.</p>
+         <div class="sc-act" style="margin-top:10px"><button type="button" class="sc-btn pri" id="modelTextBtn" ${state.modelLoading ? "disabled" : ""}>${state.modelLoading ? "Hazırlanıyor..." : "Model metin yaz"}</button></div>`;
+
     return `
+      ${renderSummaryCard(res)}
       ${wrapPanel("panel1_text", "1. Öğretmen Düzeltmeli Metin", `${errors.length} Düzeltme`, "info", p1Html)}
       ${wrapPanel("panel2_map", "2. Sınıflandırılmış Dilbilgisi Hata Haritası", `${activeCats} Kategoride ${errors.length} Hata`, "err", p2Html)}
       ${wrapPanel("panel3_notes", "3. Detaylı Öğretmen Hata Açıklamaları", `${errors.length} Açıklama`, "err", p3Html)}
-      ${wrapPanel("panel4_score", "4. Puan Tablosu & Kırılan Puan Gerekçeleri", `${formatPts(totalScore)} / ${formatPts(maxScore)} Puan (%${pct})`, "info", p4Html)}
-      ${wrapPanel("panel5_gliederung", "5. Gliederung & Yapı Kontrolü", `${(res.gliederungCheck || []).length} Bölüm`, "warn", p5Html)}
+      ${res.scoreFailed ? "" : wrapPanel("panel4_score", "4. Puan Tablosu & Kırılan Puan Gerekçeleri", `${formatPts(totalScore)} / ${formatPts(maxScore)} Puan (%${pct})`, "info", p4Html)}
+      ${res.scoreFailed ? "" : wrapPanel("panel5_gliederung", "5. Gliederung & Yapı Kontrolü", `${(res.gliederungCheck || []).length} Bölüm`, "warn", p5Html)}
       ${wrapPanel("panel6_natural", "6. Doğallık Önerileri & Öğretmen Tavsiyesi", `${(res.naturalnessSuggestions || []).length + (res.logicNotes || []).length} Öneri`, "info", p6Html)}
+      ${wrapPanel("panel7_model", "7. Örnek Model Metin", res.modelText ? "Hazır" : "", "info", p7Html)}
 
 
     `;
@@ -2661,6 +2995,54 @@ ${essay}`;
     document.getElementById("essayTextarea")?.addEventListener("input", e => {
       state.essayText = e.target.value;
       persistActiveDraft();
+      updateEssayCount();
+    });
+    updateEssayCount();
+
+    document.getElementById("moreTopicsBtn")?.addEventListener("click", () => {
+      state.topicOffset = (state.topicOffset || 0) + 3;
+      renderApp();
+    });
+    root.querySelectorAll("[data-pick-topic]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const t = topicSuggestions()[Number(btn.getAttribute("data-pick-topic"))];
+        if (!t) return;
+        state.taskPrompt = topicTaskText(t);
+        persistActiveDraft();
+        renderApp();
+        showToast(`Konu eklendi: ${t[0]}`, 2200, "info");
+      });
+    });
+
+    document.getElementById("copyCorrectedBtn")?.addEventListener("click", async () => {
+      if (!state.analysisResult) return;
+      const txt = correctedEssay(state.analysisResult);
+      try { await navigator.clipboard.writeText(txt); showToast("Düzeltilmiş metin kopyalandı.", 2400, "info"); }
+      catch (e) {
+        const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+        let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+        ta.remove(); showToast(ok ? "Düzeltilmiş metin kopyalandı." : "Kopyalanamadı.", 2400, ok ? "info" : "err");
+      }
+    });
+    document.getElementById("rewriteFromCorrectedBtn")?.addEventListener("click", () => {
+      const res = state.analysisResult; if (!res) return;
+      state.essayText = correctedEssay(res);
+      state.taskPrompt = res.taskPrompt || state.taskPrompt;
+      state.drawers.essay = true;
+      state.activeTab = "workspace";
+      persistActiveDraft();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "auto" });
+      showToast("Düzeltilmiş metin yazı alanına eklendi. Geliştirip yeniden analiz ettirebilirsin.", 4000, "info");
+    });
+    document.getElementById("retryAnalyzeBtn")?.addEventListener("click", () => {
+      if (!state.essayText && state.analysisResult) state.essayText = state.analysisResult.originalText || "";
+      runTeacherEvaluation();
+    });
+    document.getElementById("modelTextBtn")?.addEventListener("click", () => generateModelText());
+    document.getElementById("copyModelBtn")?.addEventListener("click", async () => {
+      const t = state.analysisResult?.modelText?.text; if (!t) return;
+      try { await navigator.clipboard.writeText(t); showToast("Model metin kopyalandı.", 2400, "info"); } catch (e) { showToast("Kopyalanamadı.", 2400, "err"); }
     });
 
     /* Multi-Page OCR Queue Bindings */
@@ -3423,7 +3805,7 @@ ${essay}`;
     prep_case: { tr: "Edat ve hal", tip: "mit / von / bei / aus / zu / nach / seit → Dativ. für / durch / gegen / ohne / um → Akkusativ. in / an / auf / vor: nerede? Dativ, nereye? Akkusativ." },
     verb_prep: { tr: "Fiil + edat kalıpları", tip: "Fiili edatıyla birlikte öğren: sich gewöhnen an + Akk., sich freuen über + Akk., warten auf + Akk., teilnehmen an + Dativ." },
     tense_form: { tr: "Partizip ve zamanlar", tip: "Partizip II: geschrieben (düzensiz), gemacht (düzenli). Yardımcı fiil: çoğu fiil hat ile, hareket ve durum değişimi ist ile." },
-    passiv_konj: { tr: "Passiv ve Konjunktiv", tip: "Passiv: werden + Partizip II (Das Haus wird gebaut; çoğul: Häuser werden gebaut). Konjunktiv II: würde + mastar ya da hätte / wäre." },
+    passiv_konj: { tr: "Passiv ve Konjunktiv", tip: "Passiv: werden + Partizip II (Das Haus wird gebaut; çoğul: Häuser werden gebaut). Konjunktiv II (dilek-şart kipi): würde + mastar ya da hätte / wäre." },
     negation: { tr: "Olumsuzlama (kein / nicht)", tip: "İsimle kein: kein Geld. Fiil ve sıfatla nicht: nicht gut. Çift olumsuzlama yok: niemand antwortet." },
     caps: { tr: "Büyük / küçük harf", tip: "Almancada bütün isimler büyük harfle başlar: die Schüler, der Vorteil. Fiil ve sıfat küçük başlar." },
     compound: { tr: "Bileşik kelime", tip: "Bileşik kelime bitişik yazılır, artikeli son kelime belirler, araya bağ harfi girebilir: Verbrennungsmotor, Studentenwohnheim." },
@@ -3465,7 +3847,7 @@ ${essay}`;
     } catch (e) {}
     return { v: 1, items: [], essays: [], rs: {} };
   }
-  function antSave(d) { try { localStorage.setItem(ANT_KEY, JSON.stringify(d)); } catch (e) {} }
+  function antSave(d) { try { localStorage.setItem(ANT_KEY, JSON.stringify(d)); } catch (e) { notifyQuota(e); } }
   function antHash(s) { let h = 5381; s = String(s); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function antNorm(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
   function antRuleLabel(id) { return String(id).startsWith("x:") ? id.slice(2) : ((ANT_RULES[id] || ANT_RULES.other).tr); }
@@ -3514,7 +3896,7 @@ ${essay}`;
       const fixed = sentence.includes(wrong) ? sentence.replace(wrong, correct) : correct;
       const id = antHash(sentence + "|" + wrong);
       if (d.items.some(x => x.id === id)) return;
-      d.items.push({ id, rule: e.rule || antNormRule("", e.category), cat: e.category || "", wrong, correct, sentence, fixed, expl: String(e.explanation || ""), t: Date.now(), due: 0, reps: 0, lapses: 0 });
+      d.items.push({ id, rule: e.rule || antNormRule("", e.category), cat: e.category || "", wrong, correct, sentence, fixed, expl: String(e.explanation || ""), ex: e.exampleDe ? { de: String(e.exampleDe), tr: String(e.exampleTr || "") } : null, t: Date.now(), due: 0, reps: 0, lapses: 0 });
       added++;
     });
     const words = (essay.match(/\S+/g) || []).length;
@@ -3705,6 +4087,7 @@ ${essay}`;
       <div class="mt-2 rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm text-gray-900 leading-relaxed">${antMark(it.fixed, it.correct)}</div>
       ${!right && antNorm(ant.ans) !== antNorm(it.sentence) ? `<div class="text-xs text-gray-500 mt-2">Senin cümlen: ${esc(ant.ans)}</div>` : ""}
       <div class="mt-3 text-sm text-gray-700">${esc(it.expl || "")}</div>
+      ${it.ex && it.ex.de ? `<div class="sc-ex mt-3 text-sm"><span class="sc-lab" style="display:block;margin-bottom:2px">Benzer örnek</span><strong>${esc(it.ex.de)}</strong>${it.ex.tr ? `<i>${esc(it.ex.tr)}</i>` : ""}</div>` : ""}
       <div class="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-xs text-gray-700"><strong class="text-gray-900">${esc(antRuleLabel(it.rule))}:</strong> ${esc(antRuleTip(it.rule))}</div>
       <div class="mt-4 flex flex-wrap gap-2">
         ${ant.ok === null ? "" : right
@@ -3746,7 +4129,7 @@ ${essay}`;
           <div class="rounded-xl border border-gray-200 p-3">
             <div class="text-sm"><span class="text-red-600 font-bold line-through">${esc(e.wrong)}</span> → <span class="text-emerald-700 font-extrabold">${esc(e.correct)}</span></div>
             <div class="text-[11px] font-bold text-indigo-600 mt-1">${esc(antRuleLabel(e.rule))}</div>
-            <div class="text-xs text-gray-600 mt-1">${esc(e.explanation || "")}</div>
+            <div class="mt-2">${errDetailHtml(e, {})}</div>
           </div>`).join("") || '<div class="text-sm text-emerald-700 font-bold">Hata bulunamadı.</div>'}</div>
         <p class="text-xs text-gray-500 mt-3">Hataların Alıştırma'ya eklendi.</p>
         <div class="mt-3 flex gap-2">${ant.dayMode ? antBtn('data-ant="dnext"', "Bitir") : antBtn('data-ant="wnew"', "Yeni yazı") + antBtn('data-ant="home"', "Başa dön", "ghost")}</div>`, top);
@@ -3775,7 +4158,7 @@ ${essay}`;
         </div>
         <div class="relative mt-2">
           <canvas id="antCv" class="ant-paper w-full rounded-xl border border-gray-300" style="height:${ant.cvH}px"></canvas>
-          <div id="antEr" style="position:absolute;left:0;top:0;display:none;pointer-events:none;border:2px solid #6b7280;border-radius:999px;background:rgba(107,114,128,.12)"></div>
+          <div id="antEr" style="position:absolute;left:0;top:0;display:none;pointer-events:none;border:2px solid currentColor;border-radius:999px;background:rgba(107,114,128,.12);color:var(--muted,#6b7280)"></div>
         </div>
         <div class="mt-2 flex flex-wrap items-center gap-2">
           ${antBtn('data-ant="ocr"', ant.ocrBusy ? "Okunuyor…" : "Yazıyı metne çevir", "", ant.ocrBusy ? "disabled" : "")}
@@ -3810,7 +4193,7 @@ ${essay}`;
       if (ant.dayMode) { const dd = antLoad(); const lv = ant.focus ? antRs(dd, ant.focus).lvl : 1; antDayMark(2, lv >= 2 ? [1] : []); }
       ant.result = { n: errs.length, rate: errs.length * 100 / Math.max(words, 1), errors: errs, focusLine };
     } catch (err) {
-      showToast(`Kontrol edilemedi: ${err.message || err}`, 5000, "err");
+      showToast(friendlyAiError(err), 5000, "err");
     } finally {
       ant.busy = false; renderApp();
     }
@@ -3924,7 +4307,7 @@ ${essay}`;
       if (!out) { showToast("Yazı okunamadı. Daha büyük ve net yazmayı dene.", 4000, "warn"); }
       else { ant.text = ant.text.trim() ? ant.text.trim() + "\n" + out : out; ant.strokes = []; ant.cvH = 460; }
     } catch (err) {
-      showToast(`Yazı okunamadı: ${err.message || err}`, 5000, "err");
+      showToast(friendlyAiError(err), 5000, "err");
     } finally {
       ant.ocrBusy = false; renderApp();
     }
@@ -3985,7 +4368,10 @@ ${essay}`;
     if (ta) ta.addEventListener("input", () => { ant.text = ta.value; });
   }
 
+  let lastRenderedTab = "";
   function renderApp() {
+    if (lastRenderedTab && lastRenderedTab !== state.activeTab) { const pp = document.getElementById("fxPop"); if (pp) pp.style.display = "none"; }
+    lastRenderedTab = state.activeTab;
     syncTopSchreibenActionBar();
     document.querySelectorAll(".nav-tab-btn").forEach(btn => {
       const active = btn.getAttribute("data-nav-tab") === state.activeTab;
@@ -4168,6 +4554,270 @@ ${essay}`;
 (function initModuleFullI18nV21() {
   const EXACT = {
     de: {
+      "Daha doğal:": "Natürlicher:",
+      "Schreiben fotoğraf yükleme hatası:": "Fehler beim Foto-Upload:",
+      "Adsız dosya": "Unbenannte Datei",
+      "Almanca kalıp boş bırakılamaz.": "Die deutsche Wendung darf nicht leer sein.",
+      "Anahtar yok": "Kein Schlüssel",
+      "Bağlantı kurulamadı. Anahtarını ve internetini kontrol et.": "Verbindung fehlgeschlagen. Prüfe deinen Schlüssel und deine Internetverbindung.",
+      "Bağlantı çalışıyor.": "Die Verbindung funktioniert.",
+      "Boş yanıt": "Leere Antwort",
+      "Bu bir hata değil. Hata sayısına ve puana girmez.": "Das ist kein Fehler. Er zählt nicht zur Fehlerzahl und nicht zur Punktzahl.",
+      "Dilbilgisi hatası değil. Hata sayısına girmez.": "Das ist kein Grammatikfehler. Er zählt nicht zur Fehlerzahl.",
+      "Bu bölümde henüz kalıp yok. Yukarıdan yeni kalıp ekleyebilirsin.": "In diesem Abschnitt gibt es noch keine Wendungen. Oben kannst du neue hinzufügen.",
+      "Doğrusu:": "Richtig ist:",
+      "Eksik ✕": "Fehlt ✕",
+      "Eklenti bulunamadi:": "Plugin nicht gefunden:",
+      "Gecici dosya zaman asimi": "Zeitüberschreitung bei der temporären Datei",
+      "Indirilenler zaman asimi": "Zeitüberschreitung beim Download-Ordner",
+      "Indirilenler:": "Downloads:",
+      "Fotoğraf alanı bulunamadı. Sayfayı yenileyip tekrar dene.": "Der Fotobereich wurde nicht gefunden. Lade die Seite neu und versuche es erneut.",
+      "Fotoğraf okunamadı": "Das Foto konnte nicht gelesen werden",
+      "Fotoğraf okunamadı →": "Das Foto konnte nicht gelesen werden →",
+      "Fotoğraf verisi okunamadı.": "Die Fotodaten konnten nicht gelesen werden.",
+      "Geçerli bir fotoğraf seçilemedi. JPG veya PNG dene.": "Es konnte kein gültiges Foto gewählt werden. Versuche JPG oder PNG.",
+      "Geçersiz yedek dosyası.": "Ungültige Sicherungsdatei.",
+      "Güncelle": "Aktualisieren",
+      "Henüz analiz yok": "Noch keine Analyse",
+      "Yazmaya Başla": "Mit dem Schreiben beginnen",
+      "Henüz kaydedilmiş bir analiz yok. Bir metni analiz ettikten sonra alttaki": "Noch keine gespeicherte Analyse. Nachdem du einen Text analysiert hast, kannst du ihn im Feld darunter",
+      "kutusundan isim vererek kaydedebilirsin.": "mit einem Namen speichern.",
+      "Kalıp silindi.": "Wendung gelöscht.",
+      "Kayıt adı boş olamaz.": "Der Name darf nicht leer sein.",
+      "Kayıt adı güncellendi.": "Name aktualisiert.",
+      "Kayıt kütüphaneden silindi.": "Eintrag aus der Bibliothek gelöscht.",
+      "Kayıt Kütüphanesindeki": "In der Bibliothek",
+      "Kayıt Kütüphanesine Kaydet": "In der Bibliothek speichern",
+      "Kütüphanede henüz kayıtlı bir çalışma bulunmuyor.": "In der Bibliothek ist noch keine Arbeit gespeichert.",
+      "Lütfen Almanca kalıbı yaz.": "Bitte gib die deutsche Wendung ein.",
+      "Lütfen önce Almanca metnini yaz ya da fotoğrafını ekle.": "Schreibe zuerst deinen deutschen Text oder füge ein Foto hinzu.",
+      "Metin parça parça taranıyor...": "Der Text wird abschnittsweise geprüft...",
+      "Puanlama ve yapı kontrolü hazırlanıyor...": "Bewertung und Strukturprüfung werden vorbereitet...",
+      "Yeni analiz hazırlanıyor...": "Neue Analyse wird vorbereitet...",
+      "Redemittel kalıbı güncellendi.": "Redemittel aktualisiert.",
+      "Yeni Redemittel kalıbı eklendi.": "Neues Redemittel hinzugefügt.",
+      "Redemittel kütüphanesi varsayılan kalıplara sıfırlandı.": "Die Redemittel-Bibliothek wurde auf die Standardwendungen zurückgesetzt.",
+      "Sayfa": "Seite",
+      "Sayfalar okunamadı": "Die Seiten konnten nicht gelesen werden",
+      "Sayfalardan metin okunamadı. Fotoğrafların net olduğundan emin ol.": "Aus den Seiten konnte kein Text gelesen werden. Achte darauf, dass die Fotos scharf sind.",
+      "Senin ifaden:": "Dein Ausdruck:",
+      "Tam Analizi & Yazıyı Aç": "Vollständige Analyse und Text öffnen",
+      "Tarayıcı önbelleği temizlenirse veya yeni bir APK sürümü yüklersen kayıtlı yazılarını ve özel Redemittel kalıplarını kaybetmemek için JSON yedeği alabilirsin.": "Damit du gespeicherte Texte und eigene Redemittel nicht verlierst, wenn der Browser-Cache gelöscht oder eine neue APK installiert wird, kannst du eine JSON-Sicherung erstellen.",
+      "Tüm Kütüphaneyi Yedekle": "Ganze Bibliothek sichern",
+      "Yanıt okunamadı": "Die Antwort konnte nicht gelesen werden",
+      "Yanıt zamanında gelmedi": "Die Antwort kam nicht rechtzeitig",
+      "Yapay zekâ anahtarı": "KI-Schlüssel",
+      "Yapay zekâ anahtarı kaydedildi.": "KI-Schlüssel gespeichert.",
+      "Yapay zekâ anahtarı kayıtlı değil": "Kein KI-Schlüssel gespeichert",
+      "Yapay zekâ anahtarı kayıtlı değil. Menüden yapay zekâ anahtarını ekle.": "Kein KI-Schlüssel gespeichert. Füge ihn im Menü hinzu.",
+      "Yapay zekâ özelliklerini kullanmak için anahtarını bir kez gir. Tüm modüllerde geçerli olur.": "Gib deinen Schlüssel einmal ein, um die KI-Funktionen zu nutzen. Er gilt in allen Modulen.",
+      "Yedek dosyası başarıyla yüklendi.": "Sicherungsdatei erfolgreich geladen.",
+      "Yedek hazırlandı.": "Sicherung erstellt.",
+      "hata kategorilere göre sayılır ve en sık tekrarlayan konular en üstte gösterilir.": "Fehler werden nach Kategorie gezählt, die häufigsten Themen stehen oben.",
+      "yazıda tespit edilen toplam": "in den Texten gefundene Fehler insgesamt",
+      "Çalışma alanı temizlendi.": "Arbeitsbereich geleert.",
+      "Önce en az bir sayfa fotoğrafı ekle.": "Füge zuerst mindestens ein Foto hinzu.",
+      "Örnek Stellungnahme metni yüklendi.": "Beispieltext zur Stellungnahme geladen.",
+      "Özel Puanlama Kriterleri": "Eigene Bewertungskriterien",
+      "İsmi Değiştir": "Umbenennen",
+      "Oturum yenilendi; çalışma alanı sıfırlandı.": "Sitzung erneuert, Arbeitsbereich zurückgesetzt.",
+      "Geri": "Zurück",
+      "Daha fazla": "Mehr",
+      "Tamam": "OK",
+      "Akademik giriş–gelişme–sonuç düzeni, paragraf geçişleri ve üst düzey Konnektoren.": "Akademischer Aufbau aus Einleitung, Hauptteil und Schluss, Absatzübergänge und anspruchsvolle Konnektoren.",
+      "Basit ama düzenli giriş–gelişme–sonuç sırası ve temel bağlaçlar (und, aber, weil, deshalb).": "Einfacher, aber geordneter Aufbau aus Einleitung, Hauptteil und Schluss mit einfachen Konnektoren wie und, aber, weil, deshalb.",
+      "Cümle dizilimi, fiil çekimi, Kasus/Präpositionen ve büyük-küçük harf doğruluğu.": "Satzbau, Verbkonjugation, Kasus und Präpositionen sowie korrekte Groß- und Kleinschreibung.",
+      "Karmaşık yan cümleler, Passiv, Konjunktiv I/II, Nominalisierung ve imla/virgül.": "Komplexe Nebensätze, Passiv, Konjunktiv I/II, Nominalisierung sowie Rechtschreibung und Kommasetzung.",
+      "Mantıklı paragraf mimarisi, uygun giriş/kapanış ve cümleler arası bağlayıcı akış.": "Logischer Absatzaufbau, passende Einleitung und Schluss und ein verbindender Fluss zwischen den Sätzen.",
+      "Net kişisel pozisyon, gerekçeli savunma ve karşı görüşe değinme": "Klare eigene Position, begründete Verteidigung und Eingehen auf die Gegenseite",
+      "Pro ve Contra argümanların dengeli karşılaştırılması ve mantıklı sonuç çıkarımı": "Ausgewogener Vergleich von Pro- und Contra-Argumenten und ein logisches Fazit",
+      "Temel fiil çekimi (Präsens: geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf.": "Einfache Verbkonjugation (Präsens, Perfekt), einfacher Satzbau und Großschreibung der Nomen.",
+      "hedef seviyeye uygun geniş, nüanslı kelime hazinesi ve nesnel üslup.": "Ein breiter, nuancierter Wortschatz auf dem Zielniveau und ein sachlicher Stil.",
+      "hedef seviyeye uygun yeterli kelime çeşitliliği ve açık anlatım.": "Ausreichende Wortschatzvielfalt auf dem Zielniveau und klarer Ausdruck.",
+      "uygun düzeyde temel görüş bildirme ve günlük kelimelerin doğru kullanımı.": "Einfache Meinungsäußerung auf passendem Niveau und richtiger Gebrauch alltäglicher Wörter.",
+      "Boş bırakırsan telc tarzı ölçek kullanılır.": "Ohne Eingabe gilt die Skala im telc-Stil.",
+      "telc tarzı ölçek": "Skala im telc-Stil",
+      "Kendini dene": "Probiere es selbst",
+      "Cevabı kontrol et": "Antwort prüfen",
+      "Boşluğu yaz": "Lücke ausfüllen",
+      "Doğru ✓": "Richtig ✓",
+      "1. Öğretmen Düzeltmeli Metin": "1. Korrigierter Text",
+      "2. Sınıflandırılmış Dilbilgisi Hata Haritası": "2. Grammatik-Fehlerkarte nach Kategorien",
+      "3. Detaylı Öğretmen Hata Açıklamaları": "3. Fehlererklärungen im Detail",
+      "4. Puan Tablosu & Kırılan Puan Gerekçeleri": "4. Punktetabelle und Gründe für Punktabzüge",
+      "5. Gliederung & Yapı Kontrolü": "5. Gliederung und Strukturprüfung",
+      "6. Doğallık Önerileri & Öğretmen Tavsiyesi": "6. Natürlichkeit und Lehrerempfehlung",
+      ": Küçük hata, metinde doğrusu yazıldı. Renkli kısım değişen yerdir, dokununca açıklama çıkar.": ": Kleiner Fehler, die richtige Form steht im Text. Der farbige Teil wurde geändert, tippe darauf für die Erklärung.",
+      "çizili": "durchgestrichen",
+      "yeni": "neu",
+      ": Yapı değişen hata.": ": Fehler mit geänderter Satzstruktur.",
+      "mavi": "blau",
+      "turuncu": "orange",
+      ": Üslup önerisi ·": ": Stilvorschlag ·",
+      ": Mantık notu. İkisi de hata sayılmaz.": ": Logik-Hinweis. Beides zählt nicht als Fehler.",
+      "Bu metindeki toplam": "Insgesamt",
+      "hata, dilbilgisi ve yazım başlıkları altında sınıflandırılıp sayılmıştır. Bir başlığa dokunup hataları görebilirsin.": "Fehler wurden nach Grammatik- und Rechtschreibkategorien gezählt. Tippe auf eine Kategorie, um die Fehler zu sehen.",
+      "Cümle dizilimi, Nebensatz fiil sonda, Inversion ve bağlaç sonrası sözcük sırası": "Satzbau, Verb am Ende im Nebensatz, Inversion und Wortstellung nach Konjunktionen",
+      "Akkusativ / Dativ / Genitiv çekimleri ve doğru edat seçimi": "Akkusativ, Dativ, Genitiv und die richtige Präposition",
+      "Fiil çekimi, zamanlar, Passiv, Konjunktiv I (dolaylı anlatım kipi) ve Konjunktiv II (dilek-şart kipi)": "Verbkonjugation, Zeiten, Passiv und Konjunktiv I/II",
+      "der/die/das artikelleri, çoğul biçimler ve sıfat çekimi": "Artikel der/die/das, Pluralformen und Adjektivendungen",
+      "İsimlerde büyük harf, ä/ö/ü/ß yazımı ve bitişik/ayrı yazım": "Großschreibung der Nomen, ä/ö/ü/ß sowie Zusammen- und Getrenntschreibung",
+      "Virgül kuralları, özellikle yan cümle ve infinitif grupları öncesi": "Kommaregeln, besonders vor Nebensätzen und Infinitivgruppen",
+      "Kelime seçimi, kalıp ifadeler ve seviyeye uygun anlatım": "Wortwahl, feste Wendungen und niveaugerechter Ausdruck",
+      "Tam Puan": "Volle Punkte",
+      "Kısmi Puan": "Teilpunkte",
+      "Puan Alınamadı": "Keine Punkte",
+      "Bekleyen tekrar": "Offene Wiederholungen",
+      "100 kelimede hata": "Fehler pro 100 Wörter",
+      "Bugünkü çalışma": "Heutiges Training",
+      "Tekrar": "Wiederholung",
+      "Başla": "Starten",
+      "Devam et": "Weitermachen",
+      "Bugün tamam ✓": "Für heute erledigt ✓",
+      "Serbest yazı": "Freies Schreiben",
+      "Şu an çalıştığın kurallar": "Regeln, an denen du gerade arbeitest",
+      "Çalış": "Üben",
+      "Henüz aktif kural yok.": "Noch keine aktive Regel.",
+      "Bekleyen tekrar yok": "Keine offenen Wiederholungen",
+      "Aktif kural yok": "Keine aktive Regel",
+      "Yazı Yaz": "Text schreiben",
+      "Kart bulunamadı.": "Karte nicht gefunden.",
+      "Başa dön": "Zurück zum Start",
+      "Bu cümlede hata var. Düzelt:": "In diesem Satz steckt ein Fehler. Korrigiere ihn:",
+      "Kontrol et": "Prüfen",
+      "Doğru": "Richtig",
+      "Doğrusu şu:": "Richtig ist:",
+      "Zor": "Schwer",
+      "İyi": "Gut",
+      "Kolay": "Leicht",
+      "Benimki de doğru": "Meine Version ist auch richtig",
+      "Yaz": "Schreiben",
+      "Cümle kur": "Sätze bilden",
+      "Gerçek yazı": "Echter Text",
+      "Yazmaya başla": "Losschreiben",
+      "Kayıtlı hata yok": "Keine gespeicherten Fehler",
+      "Bu kuralı kullanarak kısa bir paragraf yaz (en az 25 kelime). Bu kuralda en fazla 1 hata yaparsan sonraki kademeye geçersin.": "Schreibe mit dieser Regel einen kurzen Absatz mit mindestens 25 Wörtern. Machst du bei dieser Regel höchstens 1 Fehler, kommst du auf die nächste Stufe.",
+      "Paragraf yaz": "Absatz schreiben",
+      "Bu kural yerleşti.": "Diese Regel sitzt.",
+      "Yazı yaz": "Text schreiben",
+      "Bugünkü çalışma tamam ✓": "Heutiges Training erledigt ✓",
+      "Tekrar bitti": "Wiederholung beendet",
+      "Yarın yeni tekrarlar seni bekliyor.": "Morgen warten neue Wiederholungen auf dich.",
+      "Hatalarını doğru yazdıkça kartlar daha seyrek gelir.": "Je öfter du deine Fehler richtig schreibst, desto seltener kommen die Karten.",
+      "Hata bulunamadı.": "Keine Fehler gefunden.",
+      "Hataların Alıştırma'ya eklendi.": "Deine Fehler wurden zur Übung hinzugefügt.",
+      "Bitir": "Beenden",
+      "Yeni yazı": "Neuer Text",
+      "Serbest": "Frei",
+      "Almanca yaz. Bitince hataların bulunur ve Alıştırma'ya eklenir.": "Schreibe auf Deutsch. Danach werden deine Fehler gesucht und zur Übung hinzugefügt.",
+      "Odaklanacağın kural": "Regel, auf die du dich konzentrierst",
+      "Konu:": "Thema:",
+      "Başka konu": "Anderes Thema",
+      "Klavye": "Tastatur",
+      "Kalem": "Stift",
+      "Silgi": "Radierer",
+      "Boyut": "Größe",
+      "Kalınlık": "Stärke",
+      "Geri al": "Rückgängig",
+      "Okunuyor…": "Wird gelesen…",
+      "Yazıyı metne çevir": "Handschrift in Text umwandeln",
+      "Okunan metin": "Erkannter Text",
+      "Kontrol ediliyor…": "Wird geprüft…",
+      "Şu an tekrar edecek hata yok.": "Gerade gibt es nichts zu wiederholen.",
+      "Önce kalemle bir şeyler yaz.": "Schreibe zuerst etwas mit dem Stift.",
+      "Yazı okunamadı. Daha büyük ve net yazmayı dene.": "Die Schrift konnte nicht gelesen werden. Schreibe größer und deutlicher.",
+      "En az 15 kelime yaz.": "Schreibe mindestens 15 Wörter.",
+      "Sonraki seviyeye geçtin.": "Du bist eine Stufe weiter.",
+      "Artikel ve cinsiyet (der/die/das)": "Artikel und Genus (der/die/das)",
+      "Her ismi artikeliyle birlikte öğren. Cümlede önce 'bu ismin cinsiyeti ne?' diye sor. Sıfat ve zamir ona uyar.": "Lerne jedes Nomen mit seinem Artikel. Frage dich im Satz zuerst: Welches Genus hat dieses Nomen? Adjektiv und Pronomen richten sich danach.",
+      "Hal ekleri (Nominativ / Akkusativ / Dativ)": "Kasus (Nominativ, Akkusativ, Dativ)",
+      "Fiile sor: özne kim (Nominativ)? Neyi (Akkusativ)? Kime (Dativ)? Artikeli buna göre seç: der → den (Akkusativ, eril), dem (Dativ).": "Frage das Verb: Wer ist das Subjekt (Nominativ)? Wen oder was (Akkusativ)? Wem (Dativ)? Wähle den Artikel danach: der → den (Akkusativ, maskulin), dem (Dativ).",
+      "Sıfat ekleri": "Adjektivendungen",
+      "Artikel hali göstermiyorsa sıfat gösterir: ein gutes Haus, ein guter Mann. Dativ ve çoğulda çoğu zaman -en olur: mit dem guten Freund.": "Zeigt der Artikel den Kasus nicht, zeigt ihn das Adjektiv: ein gutes Haus, ein guter Mann. Im Dativ und im Plural steht oft -en: mit dem guten Freund.",
+      "Dativ çoğulda -n": "-n im Dativ Plural",
+      "İsim sadece Dativ çoğulda -n alır: mit den Freunden. Nominativ ve Akkusativ çoğulda yok: die Schüler. Zaten -n veya -s ile biten çoğula ekleme: den Frauen, den Autos.": "Das Nomen bekommt -n nur im Dativ Plural: mit den Freunden. Im Nominativ und Akkusativ Plural nicht: die Schüler. Endet der Plural schon auf -n oder -s, kommt nichts dazu: den Frauen, den Autos.",
+      "Çoğul biçimi": "Pluralform",
+      "Çoğulu isimle birlikte öğren: das Gebäude → die Gebäude, das Problem → die Probleme.": "Lerne den Plural zusammen mit dem Nomen: das Gebäude → die Gebäude, das Problem → die Probleme.",
+      "Özne ile fiil uyumu": "Übereinstimmung von Subjekt und Verb",
+      "Önce özneyi bul: tekil mi çoğul mu? Fiil ona uyar: der Autor hat, die Leute sind. 'Leute' çoğuldur.": "Finde zuerst das Subjekt: Singular oder Plural? Das Verb richtet sich danach: der Autor hat, die Leute sind. „Leute“ ist Plural.",
+      "möchte, kann, muss çekimi": "Konjugation von möchte, kann, muss",
+      "er/sie/man/es ile sonda -t yok: er möchte, man kann, sie muss. -t sadece ihr ile gelir: ihr möchtet.": "Bei er/sie/man/es steht kein -t am Ende: er möchte, man kann, sie muss. Das -t steht nur bei ihr: ihr möchtet.",
+      "Fiil çekimi": "Verbkonjugation",
+      "Fiilin sonu özneye göre değişir: ich mache, er macht, wir machen. Düzensizlerde kök değişir: er gibt, er liest.": "Die Verbendung richtet sich nach dem Subjekt: ich mache, er macht, wir machen. Bei unregelmäßigen Verben ändert sich der Stamm: er gibt, er liest.",
+      "Fiil yeri": "Verbstellung",
+      "Ana cümlede çekimli fiil 2. sıradadır. dass / weil / wenn / ob cümlesinde çekimli fiil en sondadır: ..., dass sie mit anderen sprechen können.": "Im Hauptsatz steht das konjugierte Verb an Position 2. Im Nebensatz mit dass / weil / wenn / ob steht es am Ende: ..., dass sie mit anderen sprechen können.",
+      "Edat ve hal": "Präposition und Kasus",
+      "mit / von / bei / aus / zu / nach / seit → Dativ. für / durch / gegen / ohne / um → Akkusativ. in / an / auf / vor: nerede? Dativ, nereye? Akkusativ.": "mit / von / bei / aus / zu / nach / seit → Dativ. für / durch / gegen / ohne / um → Akkusativ. in / an / auf / vor: Wo? Dativ. Wohin? Akkusativ.",
+      "Fiil + edat kalıpları": "Verb und Präposition",
+      "Fiili edatıyla birlikte öğren: sich gewöhnen an + Akk., sich freuen über + Akk., warten auf + Akk., teilnehmen an + Dativ.": "Lerne das Verb zusammen mit seiner Präposition: sich gewöhnen an + Akk., sich freuen über + Akk., warten auf + Akk., teilnehmen an + Dativ.",
+      "Partizip ve zamanlar": "Partizip und Zeiten",
+      "Partizip II: geschrieben (düzensiz), gemacht (düzenli). Yardımcı fiil: çoğu fiil hat ile, hareket ve durum değişimi ist ile.": "Partizip II: geschrieben (unregelmäßig), gemacht (regelmäßig). Hilfsverb: die meisten Verben mit haben, Bewegung und Zustandsänderung mit sein.",
+      "Passiv ve Konjunktiv": "Passiv und Konjunktiv",
+      "Passiv: werden + Partizip II (Das Haus wird gebaut; çoğul: Häuser werden gebaut). Konjunktiv II (dilek-şart kipi): würde + mastar ya da hätte / wäre.": "Passiv: werden + Partizip II (Das Haus wird gebaut; Plural: Häuser werden gebaut). Konjunktiv II: würde + Infinitiv oder hätte / wäre.",
+      "Olumsuzlama (kein / nicht)": "Verneinung (kein / nicht)",
+      "İsimle kein: kein Geld. Fiil ve sıfatla nicht: nicht gut. Çift olumsuzlama yok: niemand antwortet.": "Mit Nomen kein: kein Geld. Mit Verb und Adjektiv nicht: nicht gut. Keine doppelte Verneinung: niemand antwortet.",
+      "Büyük / küçük harf": "Groß- und Kleinschreibung",
+      "Almancada bütün isimler büyük harfle başlar: die Schüler, der Vorteil. Fiil ve sıfat küçük başlar.": "Im Deutschen werden alle Nomen großgeschrieben: die Schüler, der Vorteil. Verben und Adjektive schreibt man klein.",
+      "Bileşik kelime": "Zusammengesetzte Wörter",
+      "Bileşik kelime bitişik yazılır, artikeli son kelime belirler, araya bağ harfi girebilir: Verbrennungsmotor, Studentenwohnheim.": "Zusammengesetzte Wörter schreibt man zusammen, das letzte Wort bestimmt den Artikel, dazwischen kann ein Fugenelement stehen: Verbrennungsmotor, Studentenwohnheim.",
+      "Yazım": "Rechtschreibung",
+      "Kelimeyi doğru yazılışıyla öğren: ß / ss, ä ö ü, çift ünsüz.": "Lerne das Wort mit der richtigen Schreibung: ß / ss, ä ö ü, Doppelkonsonanten.",
+      "Virgül": "Komma",
+      "dass / weil / wenn / ob ve Relativsatz'dan önce virgül gelir. zu + mastar gruplarında çoğu zaman virgül gerekir.": "Vor dass / weil / wenn / ob und vor Relativsätzen steht ein Komma. Bei Infinitivgruppen mit zu ist das Komma oft nötig.",
+      "Kelime seçimi": "Wortwahl",
+      "Kelimeyi örnek cümleyle öğren. Yanında kullanılan fiil ve edatla birlikte al.": "Lerne das Wort mit einem Beispielsatz. Nimm das Verb und die Präposition, die dazugehören, gleich mit.",
+      "Diğer": "Sonstiges",
+      "Düzeltmeyi oku, doğru cümleyi bir kez kendin yaz.": "Lies die Korrektur und schreibe den richtigen Satz einmal selbst.",
+      "Bir arkadaşına nasıl yardım ettiğini anlat.": "Erzähle, wie du einem Freund geholfen hast.",
+      "Son tatilini anlat.": "Erzähle von deinem letzten Urlaub.",
+      "Yaşadığın şehrin iyi ve kötü yanlarını yaz.": "Schreibe über die guten und schlechten Seiten deiner Stadt.",
+      "Verdiğin bir kararı ve sebeplerini açıkla.": "Erkläre eine Entscheidung, die du getroffen hast, und deine Gründe.",
+      "Nasıl ders çalıştığını anlat.": "Erzähle, wie du lernst.",
+      "Çocukluğundan bir anıyı anlat.": "Erzähle eine Erinnerung aus deiner Kindheit.",
+      "Gelecek planlarını yaz.": "Schreibe über deine Zukunftspläne.",
+      "Değiştirmek istediğin bir alışkanlığını ve nedenini yaz.": "Schreibe über eine Gewohnheit, die du ändern möchtest, und warum.",
+      "İdeal bir gününü anlat.": "Beschreibe deinen idealen Tag.",
+      "Yapay zekâ hakkındaki fikrini yaz.": "Schreibe deine Meinung zu künstlicher Intelligenz.",
+      "Bir lokantaya ya da bir yere gittiğin günü anlat.": "Erzähle von einem Tag im Restaurant oder an einem anderen Ort.",
+      "Yaşadığın bir sorunu ve çözümünü anlat.": "Erzähle von einem Problem, das du hattest, und seiner Lösung.",
+      "Yanlış": "Falsch",
+      "Doğrusu": "Richtig",
+      "Ne yanlış": "Was falsch ist",
+      "Neden": "Warum",
+      "Kural": "Regel",
+      "Benzer örnek": "Ähnliches Beispiel",
+      "Bu kuralı çalış": "Diese Regel üben",
+      "Düzeltilmiş metni kopyala": "Korrigierten Text kopieren",
+      "Düzeltilmiş metinle yeniden yaz": "Mit korrigiertem Text neu schreiben",
+      "Bir sonraki yazıda yapacakların": "Das machst du im nächsten Text",
+      "Konu seç": "Thema wählen",
+      "Başka konular": "Andere Themen",
+      "Model metin yaz": "Mustertext schreiben",
+      "Başka bir model metin yaz": "Anderen Mustertext schreiben",
+      "Model metni kopyala": "Mustertext kopieren",
+      "Hazırlanıyor...": "Wird erstellt...",
+      "Hazır": "Fertig",
+      "7. Örnek Model Metin": "7. Mustertext",
+      "Bu metinde neye dikkat et": "Darauf achtest du im Mustertext",
+      "Aynı konuda iyi yapılandırılmış ve doğru Redemittel kullanan bir örnek metin yazılır. Kendi metninle karşılaştırıp neyi farklı yaptığını görürsün.": "Zum gleichen Thema wird ein gut gegliederter Mustertext mit passenden Redemitteln geschrieben. Vergleiche ihn mit deinem Text, um zu sehen, was anders ist.",
+      "Puanlama alınamadı": "Bewertung nicht möglich",
+      "Hatalar bulundu ama puan ve yapı değerlendirmesi hazırlanamadı. Tekrar analiz ettirerek puanı alabilirsin.": "Fehler wurden gefunden, aber Punkte und Strukturprüfung konnten nicht erstellt werden. Analysiere erneut, um die Punkte zu erhalten.",
+      "Tekrar analiz et": "Erneut analysieren",
+      "Üslup önerisi": "Stilvorschlag",
+      "Mantık notu": "Logik-Hinweis",
+      "Alıştırma": "Übung",
+      "Önceki denemene göre:": "Im Vergleich zu deinem letzten Versuch:",
+      "Düzeltilmiş metin kopyalandı.": "Korrigierter Text kopiert.",
+      "Kopyalanamadı.": "Kopieren nicht möglich.",
+      "Model metin kopyalandı.": "Mustertext kopiert.",
+      "Düzeltilmiş metin yazı alanına eklendi. Geliştirip yeniden analiz ettirebilirsin.": "Der korrigierte Text steht im Schreibfeld. Verbessere ihn und analysiere erneut.",
+      "Yapay zekâ anahtarı kayıtlı değil. Menüden anahtarı ekle.": "Kein KI-Schlüssel gespeichert. Füge ihn im Menü hinzu.",
+      "Şu an çok fazla istek var. Birkaç dakika sonra tekrar dene.": "Gerade gibt es zu viele Anfragen. Versuche es in ein paar Minuten erneut.",
+      "Yanıt zamanında gelmedi. Tekrar dene.": "Die Antwort kam nicht rechtzeitig. Versuche es erneut.",
+      "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.": "Keine Internetverbindung. Prüfe die Verbindung und versuche es erneut.",
+      "Yapay zekâ yanıtı okunamadı. Tekrar dene.": "Die KI-Antwort konnte nicht gelesen werden. Versuche es erneut.",
+      "Yapay zekâ anahtarı geçersiz görünüyor. Menüden anahtarı kontrol et.": "Der KI-Schlüssel scheint ungültig. Prüfe ihn im Menü.",
+      "Yapay zekâ şu an yanıt vermiyor. Biraz sonra tekrar dene.": "Die KI antwortet gerade nicht. Versuche es später erneut.",
       "Okuma Metni": "Lesetext",
       "Metin Oluştur": "Text erstellen",
       "Seviye, uzunluk, konu": "Niveau, Länge, Thema",
@@ -4479,9 +5129,272 @@ ${essay}`;
       "Anahtarı Temizle": "Schlüssel löschen",
       "Ses": "Audio",
       "Hız": "Geschwindigkeit",
-      "Hız seç": "Geschwindigkeit wählen"
     },
     en: {
+      "Daha doğal:": "More natural:",
+      "Schreiben fotoğraf yükleme hatası:": "Photo upload error:",
+      "Adsız dosya": "Untitled file",
+      "Almanca kalıp boş bırakılamaz.": "The German phrase cannot be empty.",
+      "Anahtar yok": "No key",
+      "Bağlantı kurulamadı. Anahtarını ve internetini kontrol et.": "Connection failed. Check your key and your internet connection.",
+      "Bağlantı çalışıyor.": "The connection works.",
+      "Boş yanıt": "Empty response",
+      "Bu bir hata değil. Hata sayısına ve puana girmez.": "This is not an error. It does not count toward the error total or the score.",
+      "Dilbilgisi hatası değil. Hata sayısına girmez.": "This is not a grammar error. It does not count toward the error total.",
+      "Bu bölümde henüz kalıp yok. Yukarıdan yeni kalıp ekleyebilirsin.": "There are no phrases in this section yet. You can add new ones above.",
+      "Doğrusu:": "Correct:",
+      "Eksik ✕": "Missing ✕",
+      "Eklenti bulunamadi:": "Plugin not found:",
+      "Gecici dosya zaman asimi": "Temporary file timed out",
+      "Indirilenler zaman asimi": "Downloads folder timed out",
+      "Indirilenler:": "Downloads:",
+      "Fotoğraf alanı bulunamadı. Sayfayı yenileyip tekrar dene.": "The photo area was not found. Reload the page and try again.",
+      "Fotoğraf okunamadı": "The photo could not be read",
+      "Fotoğraf okunamadı →": "The photo could not be read →",
+      "Fotoğraf verisi okunamadı.": "The photo data could not be read.",
+      "Geçerli bir fotoğraf seçilemedi. JPG veya PNG dene.": "No valid photo could be selected. Try JPG or PNG.",
+      "Geçersiz yedek dosyası.": "Invalid backup file.",
+      "Güncelle": "Update",
+      "Henüz analiz yok": "No analysis yet",
+      "Yazmaya Başla": "Start writing",
+      "Henüz kaydedilmiş bir analiz yok. Bir metni analiz ettikten sonra alttaki": "No saved analysis yet. After analyzing a text, you can save it",
+      "kutusundan isim vererek kaydedebilirsin.": "by entering a name in the box.",
+      "Kalıp silindi.": "Phrase deleted.",
+      "Kayıt adı boş olamaz.": "The name cannot be empty.",
+      "Kayıt adı güncellendi.": "Name updated.",
+      "Kayıt kütüphaneden silindi.": "Entry deleted from the library.",
+      "Kayıt Kütüphanesindeki": "In the library",
+      "Kayıt Kütüphanesine Kaydet": "Save to library",
+      "Kütüphanede henüz kayıtlı bir çalışma bulunmuyor.": "No work is saved in the library yet.",
+      "Lütfen Almanca kalıbı yaz.": "Please enter the German phrase.",
+      "Lütfen önce Almanca metnini yaz ya da fotoğrafını ekle.": "First write your German text or add a photo.",
+      "Metin parça parça taranıyor...": "The text is being checked section by section...",
+      "Puanlama ve yapı kontrolü hazırlanıyor...": "Preparing the score and structure check...",
+      "Yeni analiz hazırlanıyor...": "Preparing a new analysis...",
+      "Redemittel kalıbı güncellendi.": "Redemittel updated.",
+      "Yeni Redemittel kalıbı eklendi.": "New Redemittel added.",
+      "Redemittel kütüphanesi varsayılan kalıplara sıfırlandı.": "The Redemittel library was reset to the default phrases.",
+      "Sayfa": "Page",
+      "Sayfalar okunamadı": "The pages could not be read",
+      "Sayfalardan metin okunamadı. Fotoğrafların net olduğundan emin ol.": "No text could be read from the pages. Make sure the photos are sharp.",
+      "Senin ifaden:": "Your phrase:",
+      "Tam Analizi & Yazıyı Aç": "Open full analysis and text",
+      "Tarayıcı önbelleği temizlenirse veya yeni bir APK sürümü yüklersen kayıtlı yazılarını ve özel Redemittel kalıplarını kaybetmemek için JSON yedeği alabilirsin.": "To avoid losing saved texts and your own Redemittel if the browser cache is cleared or a new APK is installed, you can make a JSON backup.",
+      "Tüm Kütüphaneyi Yedekle": "Back up the whole library",
+      "Yanıt okunamadı": "The response could not be read",
+      "Yanıt zamanında gelmedi": "The response did not arrive in time",
+      "Yapay zekâ anahtarı": "AI key",
+      "Yapay zekâ anahtarı kaydedildi.": "AI key saved.",
+      "Yapay zekâ anahtarı kayıtlı değil": "No AI key saved",
+      "Yapay zekâ anahtarı kayıtlı değil. Menüden yapay zekâ anahtarını ekle.": "No AI key saved. Add it from the menu.",
+      "Yapay zekâ özelliklerini kullanmak için anahtarını bir kez gir. Tüm modüllerde geçerli olur.": "Enter your key once to use the AI features. It applies to all modules.",
+      "Yedek dosyası başarıyla yüklendi.": "Backup file loaded successfully.",
+      "Yedek hazırlandı.": "Backup created.",
+      "hata kategorilere göre sayılır ve en sık tekrarlayan konular en üstte gösterilir.": "errors are counted by category, and the most frequent topics are shown first.",
+      "yazıda tespit edilen toplam": "errors found across texts in total",
+      "Çalışma alanı temizlendi.": "Workspace cleared.",
+      "Önce en az bir sayfa fotoğrafı ekle.": "Add at least one page photo first.",
+      "Örnek Stellungnahme metni yüklendi.": "Sample Stellungnahme text loaded.",
+      "Özel Puanlama Kriterleri": "Custom scoring criteria",
+      "İsmi Değiştir": "Rename",
+      "Oturum yenilendi; çalışma alanı sıfırlandı.": "Session refreshed, workspace reset.",
+      "Geri": "Back",
+      "Daha fazla": "More",
+      "Tamam": "OK",
+      "Akademik giriş–gelişme–sonuç düzeni, paragraf geçişleri ve üst düzey Konnektoren.": "Academic structure of introduction, body and conclusion, paragraph transitions and advanced connectors.",
+      "Basit ama düzenli giriş–gelişme–sonuç sırası ve temel bağlaçlar (und, aber, weil, deshalb).": "Simple but orderly introduction, body and conclusion with basic connectors such as und, aber, weil, deshalb.",
+      "Cümle dizilimi, fiil çekimi, Kasus/Präpositionen ve büyük-küçük harf doğruluğu.": "Sentence structure, verb conjugation, case and prepositions, and correct capitalization.",
+      "Karmaşık yan cümleler, Passiv, Konjunktiv I/II, Nominalisierung ve imla/virgül.": "Complex subordinate clauses, passive, subjunctive I/II, nominalization, spelling and commas.",
+      "Mantıklı paragraf mimarisi, uygun giriş/kapanış ve cümleler arası bağlayıcı akış.": "Logical paragraph structure, suitable opening and closing, and connected flow between sentences.",
+      "Net kişisel pozisyon, gerekçeli savunma ve karşı görüşe değinme": "A clear personal position, a reasoned defense and a response to the opposing view",
+      "Pro ve Contra argümanların dengeli karşılaştırılması ve mantıklı sonuç çıkarımı": "A balanced comparison of pro and contra arguments and a logical conclusion",
+      "Temel fiil çekimi (Präsens: geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf.": "Basic verb conjugation (Präsens: simple present, Perfekt: spoken past tense), simple word order and capitalized nouns.",
+      "hedef seviyeye uygun geniş, nüanslı kelime hazinesi ve nesnel üslup.": "A broad, nuanced vocabulary at the target level and an objective style.",
+      "hedef seviyeye uygun yeterli kelime çeşitliliği ve açık anlatım.": "Enough vocabulary variety at the target level and clear expression.",
+      "uygun düzeyde temel görüş bildirme ve günlük kelimelerin doğru kullanımı.": "Basic expression of opinions at a suitable level and correct use of everyday words.",
+      "Boş bırakırsan telc tarzı ölçek kullanılır.": "Leave empty to use the telc-style scale.",
+      "telc tarzı ölçek": "telc-style scale",
+      "Kendini dene": "Try it yourself",
+      "Cevabı kontrol et": "Check answer",
+      "Boşluğu yaz": "Fill in the gap",
+      "Doğru ✓": "Correct ✓",
+      "1. Öğretmen Düzeltmeli Metin": "1. Corrected Text",
+      "2. Sınıflandırılmış Dilbilgisi Hata Haritası": "2. Grammar Error Map by Category",
+      "3. Detaylı Öğretmen Hata Açıklamaları": "3. Detailed Error Explanations",
+      "4. Puan Tablosu & Kırılan Puan Gerekçeleri": "4. Score Table and Reasons for Lost Points",
+      "5. Gliederung & Yapı Kontrolü": "5. Outline and Structure Check",
+      "6. Doğallık Önerileri & Öğretmen Tavsiyesi": "6. Naturalness and Teacher Advice",
+      ": Küçük hata, metinde doğrusu yazıldı. Renkli kısım değişen yerdir, dokununca açıklama çıkar.": ": Small error, the correct form is written in the text. The colored part was changed, tap it for the explanation.",
+      "çizili": "crossed out",
+      "yeni": "new",
+      ": Yapı değişen hata.": ": Error where the structure changed.",
+      "mavi": "blue",
+      "turuncu": "orange",
+      ": Üslup önerisi ·": ": Style suggestion ·",
+      ": Mantık notu. İkisi de hata sayılmaz.": ": Logic note. Neither counts as an error.",
+      "Bu metindeki toplam": "In this text, a total of",
+      "hata, dilbilgisi ve yazım başlıkları altında sınıflandırılıp sayılmıştır. Bir başlığa dokunup hataları görebilirsin.": "errors were counted by grammar and spelling category. Tap a category to see its errors.",
+      "Cümle dizilimi, Nebensatz fiil sonda, Inversion ve bağlaç sonrası sözcük sırası": "Sentence structure, verb at the end in subordinate clauses, inversion and word order after conjunctions",
+      "Akkusativ / Dativ / Genitiv çekimleri ve doğru edat seçimi": "Accusative, dative, genitive and choosing the right preposition",
+      "Fiil çekimi, zamanlar, Passiv, Konjunktiv I (dolaylı anlatım kipi) ve Konjunktiv II (dilek-şart kipi)": "Verb conjugation, tenses, passive and subjunctive I/II",
+      "der/die/das artikelleri, çoğul biçimler ve sıfat çekimi": "Articles der/die/das, plural forms and adjective endings",
+      "İsimlerde büyük harf, ä/ö/ü/ß yazımı ve bitişik/ayrı yazım": "Capitalizing nouns, ä/ö/ü/ß and writing words together or apart",
+      "Virgül kuralları, özellikle yan cümle ve infinitif grupları öncesi": "Comma rules, especially before subordinate clauses and infinitive groups",
+      "Kelime seçimi, kalıp ifadeler ve seviyeye uygun anlatım": "Word choice, set phrases and level-appropriate expression",
+      "Tam Puan": "Full points",
+      "Kısmi Puan": "Partial points",
+      "Puan Alınamadı": "No points",
+      "Bekleyen tekrar": "Reviews due",
+      "100 kelimede hata": "Errors per 100 words",
+      "Bugünkü çalışma": "Today's practice",
+      "Tekrar": "Review",
+      "Başla": "Start",
+      "Devam et": "Continue",
+      "Bugün tamam ✓": "Done for today ✓",
+      "Serbest yazı": "Free writing",
+      "Şu an çalıştığın kurallar": "Rules you are working on",
+      "Çalış": "Practice",
+      "Henüz aktif kural yok.": "No active rule yet.",
+      "Bekleyen tekrar yok": "No reviews due",
+      "Aktif kural yok": "No active rule",
+      "Yazı Yaz": "Write a text",
+      "Kart bulunamadı.": "Card not found.",
+      "Başa dön": "Back to start",
+      "Bu cümlede hata var. Düzelt:": "This sentence has an error. Fix it:",
+      "Kontrol et": "Check",
+      "Doğru": "Correct",
+      "Doğrusu şu:": "The correct version:",
+      "Zor": "Hard",
+      "İyi": "Good",
+      "Kolay": "Easy",
+      "Benimki de doğru": "My version is also correct",
+      "Yaz": "Write",
+      "Cümle kur": "Build sentences",
+      "Gerçek yazı": "Real text",
+      "Yazmaya başla": "Start writing",
+      "Kayıtlı hata yok": "No saved errors",
+      "Bu kuralı kullanarak kısa bir paragraf yaz (en az 25 kelime). Bu kuralda en fazla 1 hata yaparsan sonraki kademeye geçersin.": "Write a short paragraph using this rule, at least 25 words. If you make at most 1 error with this rule, you move to the next level.",
+      "Paragraf yaz": "Write a paragraph",
+      "Bu kural yerleşti.": "You have mastered this rule.",
+      "Yazı yaz": "Write a text",
+      "Bugünkü çalışma tamam ✓": "Today's practice done ✓",
+      "Tekrar bitti": "Review finished",
+      "Yarın yeni tekrarlar seni bekliyor.": "New reviews are waiting for you tomorrow.",
+      "Hatalarını doğru yazdıkça kartlar daha seyrek gelir.": "The more often you write your errors correctly, the less often the cards come back.",
+      "Hata bulunamadı.": "No errors found.",
+      "Hataların Alıştırma'ya eklendi.": "Your errors were added to Practice.",
+      "Bitir": "Finish",
+      "Yeni yazı": "New text",
+      "Serbest": "Free",
+      "Almanca yaz. Bitince hataların bulunur ve Alıştırma'ya eklenir.": "Write in German. Afterwards your errors are found and added to Practice.",
+      "Odaklanacağın kural": "Rule to focus on",
+      "Konu:": "Topic:",
+      "Başka konu": "Another topic",
+      "Klavye": "Keyboard",
+      "Kalem": "Pen",
+      "Silgi": "Eraser",
+      "Boyut": "Size",
+      "Kalınlık": "Thickness",
+      "Geri al": "Undo",
+      "Okunuyor…": "Reading…",
+      "Yazıyı metne çevir": "Convert handwriting to text",
+      "Okunan metin": "Recognized text",
+      "Kontrol ediliyor…": "Checking…",
+      "Şu an tekrar edecek hata yok.": "There is nothing to review right now.",
+      "Önce kalemle bir şeyler yaz.": "Write something with the pen first.",
+      "Yazı okunamadı. Daha büyük ve net yazmayı dene.": "The writing could not be read. Try writing larger and clearer.",
+      "En az 15 kelime yaz.": "Write at least 15 words.",
+      "Sonraki seviyeye geçtin.": "You moved up a level.",
+      "Artikel ve cinsiyet (der/die/das)": "Articles and gender (der/die/das)",
+      "Her ismi artikeliyle birlikte öğren. Cümlede önce 'bu ismin cinsiyeti ne?' diye sor. Sıfat ve zamir ona uyar.": "Learn every noun together with its article. In a sentence, first ask: what is the gender of this noun? Adjectives and pronouns follow it.",
+      "Hal ekleri (Nominativ / Akkusativ / Dativ)": "Cases (nominative, accusative, dative)",
+      "Fiile sor: özne kim (Nominativ)? Neyi (Akkusativ)? Kime (Dativ)? Artikeli buna göre seç: der → den (Akkusativ, eril), dem (Dativ).": "Ask the verb: who is the subject (nominative)? What (accusative)? To whom (dative)? Choose the article accordingly: der → den (accusative, masculine), dem (dative).",
+      "Sıfat ekleri": "Adjective endings",
+      "Artikel hali göstermiyorsa sıfat gösterir: ein gutes Haus, ein guter Mann. Dativ ve çoğulda çoğu zaman -en olur: mit dem guten Freund.": "If the article does not show the case, the adjective does: ein gutes Haus, ein guter Mann. In the dative and plural it is often -en: mit dem guten Freund.",
+      "Dativ çoğulda -n": "-n in the dative plural",
+      "İsim sadece Dativ çoğulda -n alır: mit den Freunden. Nominativ ve Akkusativ çoğulda yok: die Schüler. Zaten -n veya -s ile biten çoğula ekleme: den Frauen, den Autos.": "The noun only takes -n in the dative plural: mit den Freunden. Not in the nominative and accusative plural: die Schüler. If the plural already ends in -n or -s, add nothing: den Frauen, den Autos.",
+      "Çoğul biçimi": "Plural form",
+      "Çoğulu isimle birlikte öğren: das Gebäude → die Gebäude, das Problem → die Probleme.": "Learn the plural together with the noun: das Gebäude → die Gebäude, das Problem → die Probleme.",
+      "Özne ile fiil uyumu": "Subject-verb agreement",
+      "Önce özneyi bul: tekil mi çoğul mu? Fiil ona uyar: der Autor hat, die Leute sind. 'Leute' çoğuldur.": "Find the subject first: singular or plural? The verb follows it: der Autor hat, die Leute sind. “Leute” is plural.",
+      "möchte, kann, muss çekimi": "Conjugating möchte, kann, muss",
+      "er/sie/man/es ile sonda -t yok: er möchte, man kann, sie muss. -t sadece ihr ile gelir: ihr möchtet.": "With er/sie/man/es there is no -t at the end: er möchte, man kann, sie muss. The -t only comes with ihr: ihr möchtet.",
+      "Fiil çekimi": "Verb conjugation",
+      "Fiilin sonu özneye göre değişir: ich mache, er macht, wir machen. Düzensizlerde kök değişir: er gibt, er liest.": "The verb ending depends on the subject: ich mache, er macht, wir machen. Irregular verbs change the stem: er gibt, er liest.",
+      "Fiil yeri": "Verb position",
+      "Ana cümlede çekimli fiil 2. sıradadır. dass / weil / wenn / ob cümlesinde çekimli fiil en sondadır: ..., dass sie mit anderen sprechen können.": "In a main clause the conjugated verb is in second position. In clauses with dass / weil / wenn / ob it is at the end: ..., dass sie mit anderen sprechen können.",
+      "Edat ve hal": "Preposition and case",
+      "mit / von / bei / aus / zu / nach / seit → Dativ. für / durch / gegen / ohne / um → Akkusativ. in / an / auf / vor: nerede? Dativ, nereye? Akkusativ.": "mit / von / bei / aus / zu / nach / seit → dative. für / durch / gegen / ohne / um → accusative. in / an / auf / vor: where? dative. Where to? accusative.",
+      "Fiil + edat kalıpları": "Verb and preposition patterns",
+      "Fiili edatıyla birlikte öğren: sich gewöhnen an + Akk., sich freuen über + Akk., warten auf + Akk., teilnehmen an + Dativ.": "Learn the verb together with its preposition: sich gewöhnen an + acc., sich freuen über + acc., warten auf + acc., teilnehmen an + dative.",
+      "Partizip ve zamanlar": "Participle and tenses",
+      "Partizip II: geschrieben (düzensiz), gemacht (düzenli). Yardımcı fiil: çoğu fiil hat ile, hareket ve durum değişimi ist ile.": "Past participle: geschrieben (irregular), gemacht (regular). Auxiliary: most verbs take haben, movement and change of state take sein.",
+      "Passiv ve Konjunktiv": "Passive and subjunctive",
+      "Passiv: werden + Partizip II (Das Haus wird gebaut; çoğul: Häuser werden gebaut). Konjunktiv II (dilek-şart kipi): würde + mastar ya da hätte / wäre.": "Passive: werden + past participle (Das Haus wird gebaut; plural: Häuser werden gebaut). Subjunctive II: würde + infinitive or hätte / wäre.",
+      "Olumsuzlama (kein / nicht)": "Negation (kein / nicht)",
+      "İsimle kein: kein Geld. Fiil ve sıfatla nicht: nicht gut. Çift olumsuzlama yok: niemand antwortet.": "With nouns use kein: kein Geld. With verbs and adjectives use nicht: nicht gut. No double negation: niemand antwortet.",
+      "Büyük / küçük harf": "Capital and lowercase letters",
+      "Almancada bütün isimler büyük harfle başlar: die Schüler, der Vorteil. Fiil ve sıfat küçük başlar.": "In German all nouns start with a capital letter: die Schüler, der Vorteil. Verbs and adjectives start with a lowercase letter.",
+      "Bileşik kelime": "Compound words",
+      "Bileşik kelime bitişik yazılır, artikeli son kelime belirler, araya bağ harfi girebilir: Verbrennungsmotor, Studentenwohnheim.": "Compound words are written together, the last word decides the article, and a linking letter may sit in between: Verbrennungsmotor, Studentenwohnheim.",
+      "Yazım": "Spelling",
+      "Kelimeyi doğru yazılışıyla öğren: ß / ss, ä ö ü, çift ünsüz.": "Learn the word with its correct spelling: ß / ss, ä ö ü, double consonants.",
+      "Virgül": "Comma",
+      "dass / weil / wenn / ob ve Relativsatz'dan önce virgül gelir. zu + mastar gruplarında çoğu zaman virgül gerekir.": "A comma comes before dass / weil / wenn / ob and before relative clauses. Infinitive groups with zu often need a comma.",
+      "Kelime seçimi": "Word choice",
+      "Kelimeyi örnek cümleyle öğren. Yanında kullanılan fiil ve edatla birlikte al.": "Learn the word with an example sentence. Take the verb and preposition that go with it.",
+      "Diğer": "Other",
+      "Düzeltmeyi oku, doğru cümleyi bir kez kendin yaz.": "Read the correction and write the correct sentence once yourself.",
+      "Bir arkadaşına nasıl yardım ettiğini anlat.": "Describe how you helped a friend.",
+      "Son tatilini anlat.": "Describe your last vacation.",
+      "Yaşadığın şehrin iyi ve kötü yanlarını yaz.": "Write about the good and bad sides of the city you live in.",
+      "Verdiğin bir kararı ve sebeplerini açıkla.": "Explain a decision you made and your reasons.",
+      "Nasıl ders çalıştığını anlat.": "Describe how you study.",
+      "Çocukluğundan bir anıyı anlat.": "Describe a memory from your childhood.",
+      "Gelecek planlarını yaz.": "Write about your plans for the future.",
+      "Değiştirmek istediğin bir alışkanlığını ve nedenini yaz.": "Write about a habit you want to change and why.",
+      "İdeal bir gününü anlat.": "Describe your ideal day.",
+      "Yapay zekâ hakkındaki fikrini yaz.": "Write your opinion about artificial intelligence.",
+      "Bir lokantaya ya da bir yere gittiğin günü anlat.": "Describe a day you went to a restaurant or another place.",
+      "Yaşadığın bir sorunu ve çözümünü anlat.": "Describe a problem you had and how you solved it.",
+      "Yanlış": "Wrong",
+      "Doğrusu": "Correct",
+      "Ne yanlış": "What is wrong",
+      "Neden": "Why",
+      "Kural": "Rule",
+      "Benzer örnek": "Similar example",
+      "Bu kuralı çalış": "Practice this rule",
+      "Düzeltilmiş metni kopyala": "Copy corrected text",
+      "Düzeltilmiş metinle yeniden yaz": "Rewrite from corrected text",
+      "Bir sonraki yazıda yapacakların": "What to do in your next text",
+      "Konu seç": "Choose a topic",
+      "Başka konular": "More topics",
+      "Model metin yaz": "Write a model text",
+      "Başka bir model metin yaz": "Write another model text",
+      "Model metni kopyala": "Copy model text",
+      "Hazırlanıyor...": "Preparing...",
+      "Hazır": "Ready",
+      "7. Örnek Model Metin": "7. Model Text",
+      "Bu metinde neye dikkat et": "What to notice in this text",
+      "Aynı konuda iyi yapılandırılmış ve doğru Redemittel kullanan bir örnek metin yazılır. Kendi metninle karşılaştırıp neyi farklı yaptığını görürsün.": "A well-structured example text with suitable Redemittel is written on the same topic. Compare it with your own text to see what is different.",
+      "Puanlama alınamadı": "Scoring failed",
+      "Hatalar bulundu ama puan ve yapı değerlendirmesi hazırlanamadı. Tekrar analiz ettirerek puanı alabilirsin.": "Errors were found, but the score and structure check could not be prepared. Analyze again to get the score.",
+      "Tekrar analiz et": "Analyze again",
+      "Üslup önerisi": "Style suggestion",
+      "Mantık notu": "Logic note",
+      "Alıştırma": "Practice",
+      "Önceki denemene göre:": "Compared with your last attempt:",
+      "Düzeltilmiş metin kopyalandı.": "Corrected text copied.",
+      "Kopyalanamadı.": "Could not copy.",
+      "Model metin kopyalandı.": "Model text copied.",
+      "Düzeltilmiş metin yazı alanına eklendi. Geliştirip yeniden analiz ettirebilirsin.": "The corrected text is in the writing area. Improve it and analyze again.",
+      "Yapay zekâ anahtarı kayıtlı değil. Menüden anahtarı ekle.": "No AI key saved. Add it from the menu.",
+      "Şu an çok fazla istek var. Birkaç dakika sonra tekrar dene.": "There are too many requests right now. Try again in a few minutes.",
+      "Yanıt zamanında gelmedi. Tekrar dene.": "The response did not arrive in time. Try again.",
+      "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.": "No internet connection. Check your connection and try again.",
+      "Yapay zekâ yanıtı okunamadı. Tekrar dene.": "The AI response could not be read. Try again.",
+      "Yapay zekâ anahtarı geçersiz görünüyor. Menüden anahtarı kontrol et.": "The AI key looks invalid. Check it in the menu.",
+      "Yapay zekâ şu an yanıt vermiyor. Biraz sonra tekrar dene.": "The AI is not responding right now. Try again later.",
       "Okuma Metni": "Reading text",
       "Metin Oluştur": "Create text",
       "Seviye, uzunluk, konu": "Level, length, topic",
@@ -4793,7 +5706,6 @@ ${essay}`;
       "Anahtarı Temizle": "Clear Key",
       "Ses": "Audio",
       "Hız": "Geschwindigkeit",
-      "Hız seç": "Select Speed"
     }
   };
 
@@ -4801,12 +5713,18 @@ ${essay}`;
     de: {
       "Konu yaz, örn. Energiewende": "Lesethema eingeben (z. B. Vertikale Landwirtschaft, Energiewende)...",
       "Kelime, Türkçe anlam veya Almanca açıklama ara...": "Wort, Bedeutung oder Erklärung suchen...",
+      "Almanca yaz…": "Schreibe auf Deutsch…",
+      "yapay zekâ anahtarını yapıştır...": "KI-Schlüssel einfügen",
+      "Kalemle yazdığın metin burada görünür": "Der mit dem Stift geschriebene Text erscheint hier",
       "Ders adı": "Lektionsname..."
     },
     en: {
       "Konu yaz, örn. Energiewende": "Enter reading topic (e.g., Vertikale Landwirtschaft, Energiewende)...",
       "Kelime, Türkçe anlam veya Almanca açıklama ara...": "Search word, meaning, or explanation...",
       "Sınav sorusunu, grafik bilgisini veya tartışma konusunu buraya eksiz yaz ya da aşağıdan sayfa fotoğraflarını ekle...": "Enter exam prompt, chart details, or topic here, or add page photos below...",
+      "Almanca yaz…": "Write in German…",
+      "yapay zekâ anahtarını yapıştır...": "Paste your AI key",
+      "Kalemle yazdığın metin burada görünür": "The text you write with the pen appears here",
       "Ders adı": "Lesson name..."
     }
   };
@@ -4846,6 +5764,7 @@ ${essay}`;
     if ((m = core.match(/^SEÇİLMİŞ\s+(\d+)\s+GÖLGELEME İFADESİ \/ CÜMLESİ$/i))) {
       return lang === "de" ? `AUSGEWÄHLTE ${m[1]} SHADOWING-SÄTZE / AUSDRÜCKE` : `SELECTED ${m[1]} SHADOWING PHRASES / SENTENCES`;
     }
+    if ((m = core.match(/^telc tarzı ölçek \((.+)\)$/))) { return lang === "de" ? `Skala im telc-Stil (${m[1]})` : `telc-style scale (${m[1]})`; }
     if (core === "Varsayılan telc ölçeği") { return lang === "de" ? "Standard telc-Skala" : "Default telc rubric"; }
     if ((m = core.match(/^Varsayılan telc ölçeği\s*\((.+)\)$/))) {
       return lang === "de" ? `Standard telc-Skala (${m[1]})` : `Default telc rubric (${m[1]})`;
@@ -4913,6 +5832,65 @@ ${essay}`;
   })();
   function extraPatterns(core, lang) {
     let m;
+    if (lang !== "tr") {
+      let q;
+      const de = lang === "de";
+      if ((q = core.match(/^([+-]?\d+) hata$/))) return de ? `${q[1]} ${Math.abs(Number(q[1])) === 1 ? "Fehler" : "Fehler"}` : `${q[1]} ${Math.abs(Number(q[1])) === 1 ? "error" : "errors"}`;
+      if ((q = core.match(/^100 kelimede ([\d.,]+) hata$/))) return de ? `${q[1]} Fehler pro 100 Wörter` : `${q[1]} errors per 100 words`;
+      if ((q = core.match(/^(\d+) kelime · hedef (en az )?(\d+)$/))) return de ? `${q[1]} Wörter · Ziel ${q[2] ? "mindestens " : ""}${q[3]}` : `${q[1]} words · target ${q[2] ? "at least " : ""}${q[3]}`;
+      if ((q = core.match(/^En sık hata: (.+)$/))) return de ? `Häufigster Fehler: ${q[1]}` : `Most frequent error: ${q[1]}`;
+      if ((q = core.match(/^En zayıf kriter: (.+)$/))) return de ? `Schwächstes Kriterium: ${q[1]}` : `Weakest criterion: ${q[1]}`;
+      if ((q = core.match(/^([+-]?\d+) puan yüzdesi$/))) return de ? `${q[1]} Prozentpunkte` : `${q[1]} percentage points`;
+      const tx = x => translateString(x, lang);
+      const one = n => Number(n) === 1;
+      if ((q = core.match(/^(\d+) Düzeltme$/))) return de ? `${q[1]} ${one(q[1]) ? "Korrektur" : "Korrekturen"}` : `${q[1]} ${one(q[1]) ? "correction" : "corrections"}`;
+      if ((q = core.match(/^(\d+) Kategoride (\d+) Hata$/))) return de ? `${q[2]} Fehler in ${q[1]} ${one(q[1]) ? "Kategorie" : "Kategorien"}` : `${q[2]} ${one(q[2]) ? "error" : "errors"} in ${q[1]} ${one(q[1]) ? "category" : "categories"}`;
+      if ((q = core.match(/^(\d+) Hata \(%(\d+)\)$/))) return de ? `${q[1]} Fehler (${q[2]} %)` : `${q[1]} ${one(q[1]) ? "error" : "errors"} (${q[2]}%)`;
+      if ((q = core.match(/^([\d.,]+) \/ ([\d.,]+) Puan \(%(\d+)\)$/))) return de ? `${q[1]} / ${q[2]} Punkte (${q[3]} %)` : `${q[1]} / ${q[2]} points (${q[3]}%)`;
+      if ((q = core.match(/^(\d+) Açıklama$/))) return de ? `${q[1]} ${one(q[1]) ? "Erklärung" : "Erklärungen"}` : `${q[1]} ${one(q[1]) ? "explanation" : "explanations"}`;
+      if ((q = core.match(/^%(\d+) Başarı$/))) return de ? `${q[1]} % Erfolg` : `${q[1]}% success`;
+      if ((q = core.match(/^([\d.,]+) \/ ([\d.,]+) · (Tam Puan|Kısmi Puan|Puan Alınamadı)$/))) return `${q[1]} / ${q[2]} · ${tx(q[3])}`;
+      if ((q = core.match(/^(\d+) Bölüm$/))) return de ? `${q[1]} ${one(q[1]) ? "Abschnitt" : "Abschnitte"}` : `${q[1]} ${one(q[1]) ? "section" : "sections"}`;
+      if ((q = core.match(/^· (\d+) hatalı cümleni düzelt$/))) return de ? `· Korrigiere ${one(q[1]) ? "1 fehlerhaften Satz" : q[1] + " fehlerhafte Sätze"}` : `· Fix ${q[1]} ${one(q[1]) ? "sentence" : "sentences"} with errors`;
+      if ((q = core.match(/^· (.+)$/))) { const r = tx(q[1]); if (r !== q[1]) return `· ${r}`; }
+      if ((q = core.match(/^(\d+) hata · Seviye (\d)\/3 · (.+)$/))) return de ? `${q[1]} Fehler · Stufe ${q[2]}/3 · ${tx(q[3])}` : `${q[1]} ${one(q[1]) ? "error" : "errors"} · Level ${q[2]}/3 · ${tx(q[3])}`;
+      if ((q = core.match(/^Seviye (\d)\/3 · (.+)$/))) return de ? `Stufe ${q[1]}/3 · ${tx(q[2])}` : `Level ${q[1]}/3 · ${tx(q[2])}`;
+      if ((q = core.match(/^Bu kuralla yaptığın hatalı cümleleri kendin düzeltirsin\. Doğru: (\d+)\/5$/))) return de ? `Du korrigierst deine fehlerhaften Sätze zu dieser Regel selbst. Richtig: ${q[1]}/5` : `You correct your own sentences with errors for this rule. Correct: ${q[1]}/5`;
+      if ((q = core.match(/^Gerçek yazılarında sınanıyor\. Art arda 3 yazıda \(en az 60 kelime\) bu kuralda en fazla 1 hata yap\. Şu an: (\d)\/3$/))) return de ? `Die Regel wird in echten Texten geprüft. Mache in 3 Texten hintereinander mit mindestens 60 Wörtern höchstens 1 Fehler bei dieser Regel. Aktuell: ${q[1]}/3` : `This rule is tested in real texts. Make at most 1 error with it in 3 texts in a row of at least 60 words. Now: ${q[1]}/3`;
+      if ((q = core.match(/^%(\d+) · telc tarzı ölçek \((.+)\)$/))) return de ? `${q[1]} % · Skala im telc-Stil (${q[2]})` : `${q[1]}% · telc-style scale (${q[2]})`;
+      if ((q = core.match(/^"(.+)" Kayıt Kütüphanesine kaydedildi\.$/))) return de ? `„${q[1]}“ wurde in der Bibliothek gespeichert.` : `"${q[1]}" was saved to the library.`;
+      if ((q = core.match(/^"(.+)" kaydı geri yüklendi\.$/))) return de ? `„${q[1]}“ wurde wiederhergestellt.` : `"${q[1]}" was restored.`;
+      if ((q = core.match(/^Fotoğraf okunamadı → (.+?)\. Galeri yerine 'Dosyalar' ile seçmeyi dene\.$/))) return de ? `Das Foto konnte nicht gelesen werden → ${q[1]}. Wähle statt der Galerie lieber „Dateien“.` : `The photo could not be read → ${q[1]}. Try choosing it from "Files" instead of the gallery.`;
+      if ((q = core.match(/^(\d+) dosya okunamadı: (.+)$/))) return de ? `${q[1]} ${one(q[1]) ? "Datei" : "Dateien"} konnten nicht gelesen werden: ${q[2]}` : `${q[1]} ${one(q[1]) ? "file" : "files"} could not be read: ${q[2]}`;
+      if ((q = core.match(/^(\d+) fotoğraf eklendi\. (\d+) dosya okunamadı\. JPG\/PNG dene\.$/))) return de ? `${q[1]} Fotos hinzugefügt, ${q[2]} Dateien konnten nicht gelesen werden. Versuche JPG oder PNG.` : `${q[1]} photos added, ${q[2]} files could not be read. Try JPG or PNG.`;
+      if ((q = core.match(/^(\d+) sayfa sıraya eklendi \(Toplam: (\d+) sayfa\)\.$/))) return de ? `${q[1]} ${one(q[1]) ? "Seite" : "Seiten"} zur Warteschlange hinzugefügt, insgesamt ${q[2]}.` : `${q[1]} ${one(q[1]) ? "page" : "pages"} added to the queue, ${q[2]} in total.`;
+      if ((q = core.match(/^(\d+) sayfa sırayla okundu ve birleştirildi\.$/))) return de ? `${q[1]} ${one(q[1]) ? "Seite wurde" : "Seiten wurden"} der Reihe nach gelesen und zusammengefügt.` : `${q[1]} ${one(q[1]) ? "page was" : "pages were"} read in order and merged.`;
+      if ((q = core.match(/^Sayfa (\d+)$/))) return de ? `Seite ${q[1]}` : `Page ${q[1]}`;
+      if ((q = core.match(/^Metin parça parça taranıyor \((\d+)\/(\d+)\)\.\.\.$/))) return de ? `Der Text wird abschnittsweise geprüft (${q[1]}/${q[2]})...` : `The text is being checked section by section (${q[1]}/${q[2]})...`;
+      if ((q = core.match(/^Model zinciri \((\d+)\) test ediliyor\.\.\.$/))) return de ? `Modellkette (${q[1]}) wird getestet...` : `Testing model chain (${q[1]})...`;
+      if ((q = core.match(/^Kayıt başarısız \((.+)\): (.+)$/))) return de ? `Speichern fehlgeschlagen (${q[1]}): ${q[2]}` : `Saving failed (${q[1]}): ${q[2]}`;
+      if ((q = core.match(/^Kayıt başarısız \((.+)\):$/))) return de ? `Speichern fehlgeschlagen (${q[1]}):` : `Saving failed (${q[1]}):`;
+      if ((q = core.match(/^Yedek hazır: (.+)$/))) return de ? `Sicherung bereit: ${q[1]}` : `Backup ready: ${q[1]}`;
+      if ((q = core.match(/^Daha doğal: (.+)$/))) return de ? `Natürlicher: ${q[1]}` : `More natural: ${q[1]}`;
+      if ((q = core.match(/^Schreiben fotoğraf yükleme hatası: (.+)$/))) return de ? `Fehler beim Foto-Upload: ${q[1]}` : `Photo upload error: ${q[1]}`;
+      if ((q = core.match(/^Soru metnine tam sadakat, derinlikli argümantasyon: (.+)\.$/))) return de ? `Volle Treue zur Aufgabenstellung und tiefgehende Argumentation: ${tx(q[1])}.` : `Full fidelity to the prompt and in-depth argumentation: ${tx(q[1])}.`;
+      if ((q = core.match(/^Verilen konunun ve tüm alt noktaların anlaşılır biçimde işlenmesi: (.+)\.$/))) return de ? `Verständliche Bearbeitung des Themas und aller Teilpunkte: ${tx(q[1])}.` : `Clear treatment of the topic and all sub-points: ${tx(q[1])}.`;
+      if ((q = core.match(/^Sorulan temel konu noktalarına kısa ve anlaşılır yanıt verilmesi \((.+)\)\.$/))) return de ? `Kurze, verständliche Antwort auf die wichtigsten Themenpunkte: ${tx(q[1])}.` : `A short, clear answer to the main points of the topic: ${tx(q[1])}.`;
+      if ((q = core.match(/^Analiz tamamlandı: (\d+) hata bulundu(?:, (\d+) tanesi Alıştırma'ya eklendi)?(?: \((\d+) parça taranamadı, tekrar dene\))?\.$/))) {
+        const n = q[1], added = q[2], failed = q[3];
+        return de
+          ? `Analyse abgeschlossen: ${n} ${one(n) ? "Fehler" : "Fehler"} gefunden${added ? `, ${added} davon zur Übung hinzugefügt` : ""}${failed ? ` (${failed} Abschnitte konnten nicht geprüft werden, versuche es erneut)` : ""}.`
+          : `Analysis complete: ${n} ${one(n) ? "error" : "errors"} found${added ? `, ${added} added to Practice` : ""}${failed ? ` (${failed} sections could not be checked, try again)` : ""}.`;
+      }
+      if ((q = core.match(/^(\d+)\. hata açıklamasına git$/))) return de ? `Zur Erklärung von Fehler ${q[1]}` : `Go to the explanation of error ${q[1]}`;
+      if ((q = core.match(/^Doğrusu: (.+)$/))) return de ? `Richtig ist: ${q[1]}` : `Correct answer: ${q[1]}`;
+      if ((q = core.match(/^Senin cümlen: (.+)$/))) return de ? `Dein Satz: ${q[1]}` : `Your sentence: ${q[1]}`;
+      if ((q = core.match(/^(.+) kuralında (\d+) hata\.( Sonraki seviyeye geçtin\.)?$/))) return de ? `${tx(q[1])}: ${q[2]} Fehler.${q[3] ? " Du bist eine Stufe weiter." : ""}` : `${tx(q[1])}: ${q[2]} ${one(q[2]) ? "error" : "errors"}.${q[3] ? " You moved up a level." : ""}`;
+      if ((q = core.match(/^Seviye atladın: (.+)$/))) return de ? `Stufe geschafft: ${tx(q[1])}` : `Level up: ${tx(q[1])}`;
+      if ((q = core.match(/^(\d+) hata · 100 kelimede ([\d.,]+)$/))) return de ? `${q[1]} Fehler · ${q[2]} pro 100 Wörter` : `${q[1]} ${one(q[1]) ? "error" : "errors"} · ${q[2]} per 100 words`;
+      if ((q = core.match(/^Konu eklendi: (.+)$/))) return de ? `Thema hinzugefügt: ${q[1]}` : `Topic added: ${q[1]}`;
+      if ((q = core.match(/^(\d+) hata bulundu ama puanlama alınamadı\. Puanı almak için tekrar analiz et\.$/))) return de ? `${q[1]} Fehler gefunden, aber die Bewertung ist fehlgeschlagen. Analysiere erneut, um die Punkte zu erhalten.` : `${q[1]} errors found, but scoring failed. Analyze again to get the score.`;
+    }
     if ((m = core.match(/^(\d+\.\s*.+?)\s*\/\s*(Giriş|Tez Sunma|Katılma & Gerekçelendirme|Yarı Katılma|Karşı Çıkma|Karşılaştırma & Tartım|Sonuç|Konumlandırma|Olumlu Argümanlar|Kısıtlama|Karşı Argümanlar)$/))) {
       const T = {"Giriş":"Introduction","Tez Sunma":"Stating the Thesis","Katılma & Gerekçelendirme":"Agreement & Justification","Yarı Katılma":"Partial Agreement","Karşı Çıkma":"Opposition","Karşılaştırma & Tartım":"Comparison & Weighing","Sonuç":"Conclusion","Konumlandırma":"Positioning","Olumlu Argümanlar":"Pro Arguments","Kısıtlama":"Limitation","Karşı Argümanlar":"Counter-Arguments"};
       return lang === "de" ? m[1] : `${m[1]} / ${T[m[2]]}`;
@@ -4976,6 +5954,12 @@ ${essay}`;
         el.setAttribute("placeholder", targetPh);
       }
       el._lastPh = targetPh;
+    });
+
+    base.querySelectorAll("[aria-label]").forEach((el) => {
+      if (el._origAria === undefined) el._origAria = el.getAttribute("aria-label") || "";
+      const t = translateString(el._origAria, lang);
+      if (el.getAttribute("aria-label") !== t) el.setAttribute("aria-label", t);
     });
 
     base.querySelectorAll("[title]").forEach((el) => {
@@ -5157,7 +6141,7 @@ ${essay}`;
 (function(){
   var TITLE='.acc-head>span:first-child,[data-toggle-drawer] span.font-extrabold:first-child,.hex-acc-title,.dlg-h,.kc-h1,[data-gr-acc] span.font-extrabold:first-child,.dt-title';
   var SUB='#dailyOpts>summary,.dlg-more-sugg>summary';
-  var H40='#aiGenBtn,#lkMake,.dt-chipgrid>button,#dlgGen,#hrEmptyAi,#hrEmptyFile,#step1AiLessonBtn,#step1AddAudioBtn',H36='#topSaveLesenBtn,#topSaveSchreibenBtn,#topSaveHoerenBtn,#topSaveGrammatikBtn';function hh(b,pr){try{if(b.matches(H36))return'40px';if(b.matches(H40))return'40px';}catch(e){}return pr?'40px':'36px';}
+  var H40='#aiGenBtn,#lkMake,.dt-chipgrid>button,#dlgGen,#hrEmptyAi,#hrEmptyFile,#step1AiLessonBtn,#step1AddAudioBtn',H36='#topSaveLesenBtn,#topSaveSchreibenBtn,#topSaveHoerenBtn,#topSaveGrammatikBtn';function hh(b,pr){return'44px';}
 var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-lvl-btn,.hex-topic-chip,.dlg-seg .hoeren-mode-btn,.kc-chip';
   var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,svg:1,SVG:1};
   function prim(cs){var m=(cs.backgroundColor||'').match(/\d+/g);if(!m||m.length<3)return false;var r=+m[0],g=+m[1],b=+m[2],a=m[3]===undefined?1:+m[3];return a>.5&&b>150&&r<120&&g<120;}
