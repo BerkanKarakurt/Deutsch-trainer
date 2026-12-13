@@ -996,9 +996,10 @@ window.__dtApplyTheme=apply;})();</script>
     gap: 10px;
   }
   .spinner-circle {
-    width: 18px;
-    height: 18px;
-    border: 2.5px solid #e0e7ff;
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border: 3px solid var(--line, #e2e8f0);
     border-top-color: var(--accent);
     border-radius: 50%;
     animation: spinAnim 0.8s linear infinite;
@@ -1565,7 +1566,7 @@ window.__dtApplyTheme=apply;})();</script>
 #hoerenExamRoot.active { display: block; }
 
 .c1-wrap{display:block}.c1-head{display:flex;gap:12px;align-items:center;margin-bottom:12px}.c1-title{font-weight:800;color:var(--ink);font-size:1rem}.c1-note{font-size:.8125rem;color:var(--muted)}.c1-err{color:var(--err)}
-.c1-btn{min-height:44px;padding:8px 16px}.c1-seg,.c1-tabs,.c1-nav{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.c1-seg .c1-btn,.c1-tabs .c1-btn{flex:1 1 0;min-width:96px}
+.c1-clockrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.c1-clock{font:800 22px/1 ui-monospace,Menlo,monospace;padding:10px 14px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);color:var(--ink,#1e293b);white-space:nowrap}.c1-clock.low{color:#dc2626;border-color:#fca5a5}html.dt-dark .c1-clock{background:#1b2232;border-color:#2d3750;color:#f1f5f9}.c1-btn{min-height:44px;padding:8px 16px}#c1Gen,#c1Restore{display:block;width:100%;min-height:48px;border-radius:14px;font-size:15px;font-weight:800;margin:0 0 8px}.c1-seg,.c1-tabs,.c1-nav{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.c1-seg .c1-btn,.c1-tabs .c1-btn{flex:1 1 0;min-width:96px}
 .c1-inst{color:var(--ink);font-size:.9rem;margin:8px 0}.c1-list{margin:6px 0 12px;padding-left:20px;color:var(--ink);font-size:.875rem}.c1-sub{margin:10px 0 6px;color:var(--ink);font-size:1rem}
 .c1-player{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card-soft);margin:6px 0 12px}
 .c1-count{font-size:1.5rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}.c1-bar{flex:1 1 100%;height:8px;border-radius:99px;background:var(--line);overflow:hidden}.c1-bar>div{height:100%;background:var(--accent);width:0}
@@ -1942,6 +1943,9 @@ html.dt-dark .dlg-line.on{background:#26305a!important}
 /* ===== Ortak standart: yükleme göstergesi, ilerleme çubuğu, ses çubuğu, oynat düğmeleri ===== */
 .spinner-circle,.dt-spin{width:24px;height:24px;border:3px solid var(--line,#e2e8f0);border-top-color:var(--accent,#4f46e5);border-radius:50%;animation:spinAnim .8s linear infinite;flex-shrink:0;display:inline-block;box-sizing:border-box}
 .dt-spin.sm{width:16px;height:16px;border-width:2px;vertical-align:-3px}
+.dtfacts{display:flex;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:18px;padding:12px 0;margin:0 0 12px}.dtfacts span{flex:1;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted,#64748b);line-height:1.3;padding:0 6px}.dtfacts span+span{border-left:1px solid var(--line,#e2e8f0)}.dtfacts b{display:block;font-size:20px;color:var(--ink,#1e293b)}html.dt-dark .dtfacts{background:#1b2232;border-color:#2d3750}html.dt-dark .dtfacts span+span{border-color:#2d3750}html.dt-dark .dtfacts b{color:#f1f5f9}
+.dtparts{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}.dtparts>div{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:16px;padding:12px}.dtparts i{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#6366f1,#4338ca);color:#fff;font:800 18px/44px system-ui,sans-serif;text-align:center;font-style:normal}.dtparts b{display:block;font-size:15px;color:var(--ink,#1e293b)}.dtparts small{display:block;font-size:12.5px;font-weight:600;color:var(--muted,#64748b);margin-top:2px}
+html.dt-dark .dtparts>div{background:#1b2232;border-color:#2d3750}html.dt-dark .dtparts b{color:#f1f5f9}
 .pbar-track,.dlg-bar{height:8px;background:var(--line,#e2e8f0);border-radius:999px;overflow:hidden;margin:8px 0}
 .pbar-fill,.dlg-bar i{background:var(--accent,#4f46e5)!important;border-radius:999px}
 .dlg-bar i{display:block;height:100%;transition:width .3s}
@@ -7286,7 +7290,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       return;
     }
     if (d.type === "dt-telc-open") {
+      const wasT = window.__telc;
       window.__telc = d.part === "hoeren" ? "hoeren" : "";
+      if (window.__telc === wasT) return;
       try {
         if (window.__telc) { c1Body(true); if (hexState.mode !== "exam") switchHoerenTopMode("exam"); C1.open = true; renderHoerenExamView(); }
         else { c1Body(false); c1Stop(); C1.open = false; if (hexState.mode === "exam") renderHoerenExamView(); }
@@ -8420,7 +8426,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   const C1_RUN_KEY = "dt_telc_c1h_run";
   const C1_TOPICS = ["Studienorganisation und Beratung", "Lernen und Prüfungsvorbereitung", "Auslandssemester und Internationalisierung", "Wohnen und Alltag am Campus", "Wissenschaftliches Arbeiten und Bibliothek", "Digitale Lehre und Lernplattformen", "Studienfinanzierung und Nebenjobs", "Praktikum und Berufseinstieg"];
   const C1 = {
-    open: false, started: false, gen: false, genMsg: "", genTok: 0, parts: {}, exam: null, teil: 1,
+    open: false, started: false, gen: false, genMsg: "", genTok: 0, parts: {}, pend: {}, partErr: {}, exam: null, teil: 1,
     phase: { 1: "idle", 2: "idle", 3: "idle" }, readLeft: { 1: 0, 2: 0, 3: 0 }, readEnd: 0, readSecs: { 1: 60, 2: 90, 3: 60 },
     xferSecs: 300, xferEnd: 0, xferLeft: 0, heard: { 1: false, 2: false, 3: false }, ans: { 1: {}, 2: {}, 3: {} }, au: {}, submitted: false, res: null,
     el: null, pos: 0, tick: null, xferTick: null, prepTick: null, building: false, ctl: { cancel: false, dayDead: false }, saveT: null, internal: false
@@ -8540,20 +8546,39 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     if (!getApiKey()) { showToast(c1X("Sınav üretmek için yapay zekâ anahtarı gerekli. Menüden gir.", "Für die Erstellung ist ein KI-Schlüssel nötig. Im Menü eintragen.", "An AI key is needed to create the exam. Enter it in the menu."), 3800, "warn"); return; }
     const tok = ++C1.genTok; C1.gen = true; C1.genMsg = ""; renderHoerenExamView();
     const need = [1, 2, 3].filter(t => !C1.parts[t]);
-    const res = await Promise.allSettled(need.map(t => c1GenPart(t)));
-    if (tok !== C1.genTok) return;
-    let firstErr = null;
-    res.forEach((r, i) => { if (r.status === "fulfilled") C1.parts[need[i]] = r.value; else if (!firstErr) firstErr = r.reason; });
-    C1.gen = false;
-    if ([1, 2, 3].every(t => C1.parts[t])) {
-      C1.exam = { t1: C1.parts[1], t2: C1.parts[2], t3: C1.parts[3], created: Date.now() };
-      C1.parts = {}; C1.teil = 1; C1.started = false; C1.heard = { 1: false, 2: false, 3: false };
-      c1Save(); renderHoerenExamView(); c1BuildAll();
-    } else {
-      C1.genMsg = c1X("Sınav oluşturulamadı. Tekrar dene.", "Die Prüfung konnte nicht erstellt werden. Bitte erneut versuchen.", "The exam could not be created. Please try again.") + " " + friendlyAiError(firstErr);
-      renderHoerenExamView();
+    const ps = {}; need.forEach(t => { ps[t] = c1GenPart(t); ps[t].catch(() => {}); });
+    let t1;
+    try { t1 = C1.parts[1] || await ps[1]; } catch (err) {
+      if (tok !== C1.genTok) return;
+      C1.gen = false;
+      C1.genMsg = c1X("Sınav oluşturulamadı. Tekrar dene.", "Die Prüfung konnte nicht erstellt werden. Bitte erneut versuchen.", "The exam could not be created. Please try again.") + " " + friendlyAiError(err);
+      renderHoerenExamView(); return;
     }
+    if (tok !== C1.genTok) return;
+    C1.gen = false;
+    C1.exam = { t1, t2: C1.parts[2] || null, t3: C1.parts[3] || null, created: Date.now() };
+    C1.parts = {}; C1.teil = 1; C1.started = false; C1.heard = { 1: false, 2: false, 3: false }; C1.pend = {}; C1.partErr = {};
+    const exam = C1.exam;
+    [2, 3].forEach(t => { if (!exam["t" + t]) { C1.pend[t] = true; c1PartWait(exam, t, ps[t]); } });
+    c1Save(); renderHoerenExamView(); c1BuildAll();
   }
+  function c1PartWait(exam, t, promise) {
+    promise.then(v => {
+      if (C1.exam !== exam) return;
+      exam["t" + t] = v; delete C1.pend[t]; delete C1.partErr[t];
+      c1Save(); c1BuildAll(); c1Refresh();
+    }).catch(err => {
+      if (C1.exam !== exam) return;
+      delete C1.pend[t]; C1.partErr[t] = friendlyAiError(err); c1Refresh();
+    });
+  }
+  function c1WaitHtml(t) {
+    if (C1.partErr && C1.partErr[t]) return `<p class="c1-note c1-err">${c1X(`Teil ${t} hazırlanamadı.`, `Teil ${t} konnte nicht erstellt werden.`, `Part ${t} could not be created.`)} ${escapeHtml(C1.partErr[t])}</p><button type="button" class="btn btn-primary c1-btn" data-c1retry="${t}">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button>`;
+    const au = C1.au[t];
+    if (au && au.status === "err") return `<p class="c1-note c1-err">${escapeHtml(au.err)}</p><button type="button" class="btn btn-primary c1-btn" id="c1RetryAudio">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button>`;
+    return `<p class="c1-note">${c1X(`Teil ${t} hazırlanıyor.`, `Teil ${t} wird vorbereitet.`, `Part ${t} is being prepared.`)}</p>`;
+  }
+  const c1PartReady = (t) => t === 1 || !!(C1.exam && C1.exam["t" + t] && (C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready")));
 
   /* ---------- Ton ---------- */
   function c1Voices(sp) {
@@ -8601,7 +8626,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
   async function c1BuildAll() {
     const exam = C1.exam; if (!exam || C1.building) return;
     if (!getApiKey()) { C1.genMsg = c1X("Yapay zekâ anahtarı gerekli.", "KI-Schlüssel nötig.", "AI key needed."); c1Refresh(); return; }
-    const parts = [1, 2, 3].filter(t => !C1.heard[t]);
+    const parts = [1, 2, 3].filter(t => !C1.heard[t] && exam["t" + t]);
     const ctl = C1.ctl = { cancel: false, dayDead: false };
     parts.forEach(t => {
       const au = C1.au[t] || (C1.au[t] = { status: "idle", done: 0, total: 0, url: "", dur: 0, err: "", plan: null, rec: null });
@@ -8626,14 +8651,24 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       try { au.url = URL.createObjectURL(dtPcmToWav(all, rate)); au.dur = total / (rate * 2); au.status = "ready"; } catch (e) { au.status = "err"; au.err = "Audio"; }
     });
     c1Refresh();
+    if ([1, 2, 3].some(t => exam["t" + t] && !C1.heard[t] && !(C1.au[t] && (C1.au[t].status === "ready" || C1.au[t].status === "err")))) c1BuildAll();
   }
   const c1AllReady = () => [1, 2, 3].every(t => C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready"));
 
   /* ---------- Speicher für unterbrochene Prüfung ---------- */
+  const C1_TOTAL_MS = 45 * 60000;
+  const c1ClockLeft = () => Math.max(0, C1.tRun ? C1.tEnd - Date.now() : (C1.tLeft == null ? C1_TOTAL_MS : C1.tLeft));
+  const c1ClkFmt = (ms) => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+  setInterval(() => { const el = document.getElementById("c1Clock"); if (el) { const l = c1ClockLeft(); el.textContent = c1ClkFmt(l); el.classList.toggle("low", l <= 300000); } }, 1000);
+  function c1ClockToggle() {
+    if (C1.tRun) { C1.tLeft = c1ClockLeft(); C1.tRun = false; if (C1.el && !C1.el.paused) { try { C1.el.pause(); } catch (e) {} } }
+    else { C1.tRun = true; C1.tEnd = Date.now() + (C1.tLeft == null ? C1_TOTAL_MS : C1.tLeft); if (C1.phase[C1.teil] === "paused") c1ResumeAudio(); }
+    c1Save(); c1Refresh();
+  }
   function c1Save() {
     if (C1.saveT) { clearTimeout(C1.saveT); C1.saveT = null; }
     if (!C1.exam || C1.submitted) return;
-    try { localStorage.setItem(C1_RUN_KEY, JSON.stringify({ exam: C1.exam, ans: C1.ans, heard: C1.heard, xferEnd: C1.xferEnd, t: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(C1_RUN_KEY, JSON.stringify({ exam: C1.exam, ans: C1.ans, heard: C1.heard, xferEnd: C1.xferEnd, tLeft: c1ClockLeft(), t: Date.now() })); } catch (e) {}
   }
   const c1SaveSoon = () => { if (C1.saveT) clearTimeout(C1.saveT); C1.saveT = setTimeout(c1Save, 400); };
   function c1Peek() {
@@ -8651,6 +8686,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     [1, 2, 3].forEach(t => { C1.phase[t] = C1.heard[t] ? "done" : "idle"; });
     C1.teil = C1.heard[3] ? 3 : C1.heard[2] ? 3 : C1.heard[1] ? 2 : 1;
     if (C1.heard[3]) { C1.started = true; C1.xferEnd = Number(o.xferEnd) || 0; c1StartXfer(C1.xferEnd || 0); }
+    if (C1.started || C1.heard[1]) { C1.started = true; C1.tLeft = Number(o.tLeft) > 0 ? Number(o.tLeft) : C1_TOTAL_MS; C1.tRun = false; }
     renderHoerenExamView();
     if ([1, 2, 3].some(t => !C1.heard[t])) c1BuildAll();
   }
@@ -8663,7 +8699,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     ["1", "2", "3"].forEach(t => { if (C1.phase[t] === "reading") C1.phase[t] = "idle"; else if (C1.phase[t] === "listening") C1.phase[t] = "paused"; });
     if (C1.open && C1.exam) c1Refresh();
   }
-  const c1Unlocked = (t) => t === 1 || C1.phase[t - 1] === "done";
+  const c1Unlocked = (t) => t === 1 || (C1.phase[t - 1] === "done" && c1PartReady(t));
   function c1StartReading(t) {
     if (C1.phase[t] !== "idle" || C1.heard[t] || !c1Unlocked(t)) return;
     if ([1, 2, 3].some(k => k !== t && ["reading", "listening", "paused"].includes(C1.phase[k]))) { showToast(c1X("Önce çalışan bölümü bitir.", "Beenden Sie zuerst den laufenden Teil.", "Finish the running part first."), 2600, "warn"); return; }
@@ -8703,7 +8739,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     if (C1.saveT) { clearTimeout(C1.saveT); C1.saveT = null; }
     Object.values(C1.au).forEach(a => { try { a.url && URL.revokeObjectURL(a.url); } catch (e) {} });
     if (C1.el) { try { C1.el.pause(); } catch (e) {} }
-    C1.au = {}; C1.parts = {}; C1.exam = null; C1.teil = 1; C1.started = false; C1.phase = { 1: "idle", 2: "idle", 3: "idle" }; C1.heard = { 1: false, 2: false, 3: false }; C1.ans = { 1: {}, 2: {}, 3: {} };
+    C1.au = {}; C1.parts = {}; C1.pend = {}; C1.partErr = {}; C1.exam = null; C1.teil = 1; C1.started = false; C1.phase = { 1: "idle", 2: "idle", 3: "idle" }; C1.heard = { 1: false, 2: false, 3: false }; C1.ans = { 1: {}, 2: {}, 3: {} };
     C1.submitted = false; C1.res = null; C1.el = null; C1.xferLeft = 0; C1.xferEnd = 0; C1.genMsg = ""; C1.pos = 0;
     if (!keepRun) { try { localStorage.removeItem(C1_RUN_KEY); } catch (e) {} }
   }
@@ -8743,7 +8779,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       h += `<span class="c1-count" id="c1Count">${c1Fmt(C1.readLeft[t])}</span><span class="c1-note">${c1X("Okuma süresi", "Lesezeit", "Reading time")}</span>`;
     } else if (ph === "listening" || ph === "paused") {
       h += `<span class="c1-note">${ph === "paused" ? c1X("Ses kesildi. Kaldığı yerden devam eder.", "Das Audio wurde unterbrochen. Es läuft an derselben Stelle weiter.", "The audio was interrupted. It continues from the same point.") : c1X("Metin yalnızca bir kez çalınır.", "Der Text wird nur einmal gespielt.", "The text is played only once.")}</span>`
-        + (ph === "paused" ? `<button type="button" class="btn btn-primary c1-btn" id="c1Resume">${c1X("Devam et", "Fortsetzen", "Resume")}</button>` : "")
+
         + `<div class="c1-bar"><div id="c1Bar" style="width:${Math.round(C1.pos * 100)}%"></div></div>`;
     } else h += `<span class="c1-note">${c1X("Dinleme bitti", "Hören beendet", "Listening finished")}</span>`;
     return h + `</div>`;
@@ -8799,22 +8835,23 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
   }
   function c1Render(root) {
     const ex = C1.exam;
-    let h = `<div class="hex-card c1-wrap"><div class="c1-head"><div><div class="c1-title">telc Deutsch C1 Hochschule · Hörverstehen</div></div></div>`;
+    let h = ex ? `<div class="c1-seg c1-topbar"><button type="button" class="btn c1-btn" id="c1TopReset">${c1X("Sınavı Sıfırla", "Prüfung zurücksetzen", "Reset exam")}</button><button type="button" class="btn btn-primary c1-btn" id="c1TopSave">${C1.savedFlag ? c1X("Kaydedildi ✓", "Gespeichert ✓", "Saved ✓") : c1X("Sınavı Kaydet", "Prüfung speichern", "Save exam")}</button></div>` : "";
+    if (ex && C1.started && !C1.submitted) { const l = c1ClockLeft(); h += `<div class="c1-clockrow"><div class="c1-clock${l <= 300000 ? " low" : ""}" id="c1Clock" role="timer">${c1ClkFmt(l)}</div><button type="button" class="btn c1-btn" id="c1ClockBtn">${C1.tRun ? c1X("Süreyi durdur", "Zeit anhalten", "Pause timer") : c1X("Süreyi başlat", "Zeit starten", "Start timer")}</button></div>`; }
+    h += `<div class="hex-card c1-wrap">`;
     if (!ex) {
       if (C1.gen) {
-        h += `<p class="c1-inst"><b>${c1X("Metinler oluşturuluyor", "Die Texte werden erstellt", "Creating the texts")}</b></p><div class="c1-bar c1-bar-ind"><div></div></div><p class="c1-note">${c1X("Bu işlem birkaç dakika sürebilir.", "Das kann einige Minuten dauern.", "This can take a few minutes.")}</p><button type="button" class="btn c1-btn" id="c1Cancel">${c1X("İptal", "Abbrechen", "Cancel")}</button></div>`;
+        h += `<p class="c1-inst"><b>${c1X("Metinler oluşturuluyor", "Die Texte werden erstellt", "Creating the texts")}</b></p><div class="spinner-row"><div class="spinner-circle"></div></div><p class="c1-note">${c1X("Bu işlem birkaç dakika sürebilir.", "Das kann einige Minuten dauern.", "This can take a few minutes.")}</p><button type="button" class="btn c1-btn" id="c1Cancel">${c1X("İptal", "Abbrechen", "Cancel")}</button></div>`;
       } else {
         const run = c1Peek();
-        h += `<p class="c1-inst">${c1X("Her metin yalnızca bir kez çalınır. Üç bölümün ardından cevapları aktarmak için 5 dakikan olur.", "Jeder Text wird nur einmal gespielt. Nach Teil 3 haben Sie 5 Minuten, um Ihre Lösungen zu übertragen.", "Each text is played only once. After Teil 3 you have 5 minutes to transfer your answers.")}</p>
-      <ul class="c1-list"><li>Teil 1 Globalverstehen · ${c1X("8 kısa konuşma, 10 ifade", "8 Äußerungen, 10 Aussagen", "8 statements, 10 sentences")} · ${c1Pts(1)}</li><li>Teil 2 Detailverstehen · ${c1X("konuşma, 10 görev", "Gespräch, 10 Aufgaben", "conversation, 10 tasks")} · ${c1Pts(2)}</li><li>Teil 3 Informationstransfer · ${c1X("sunum, 10 bilgi", "Vortrag, 10 Informationen", "lecture, 10 pieces of information")} · ${c1Pts(3)}</li></ul>
-      <p class="c1-note">${c1X("Sınavdan önce sesler hazırlanır. Bu yaklaşık 2 ila 4 dakika sürer.", "Vor dem Beginn werden die Audios vorbereitet. Das dauert etwa 2 bis 4 Minuten.", "The audio is prepared before the exam starts. This takes about 2 to 4 minutes.")}</p>
+        h += `<div class="dtfacts"><span><b>3</b>${c1X("bölüm", "Teile", "parts")}</span><span><b>≈40 ${c1X("dk", "Min.", "min")}</b>${c1X("süre", "Zeit", "time")}</span><span><b>48</b>${c1X("puan", "Punkte", "points")}</span></div><div class="dtparts"><div><i>1</i><span><b>Globalverstehen</b><small>${c1X("8 kısa konuşma, 10 ifade · 8 puan", "8 kurze Beiträge, 10 Aussagen · 8 Punkte", "8 short statements, 10 items · 8 points")}</small></span></div><div><i>2</i><span><b>Detailverstehen</b><small>${c1X("Konuşma, 10 görev · 20 puan", "Gespräch, 10 Aufgaben · 20 Punkte", "Conversation, 10 tasks · 20 points")}</small></span></div><div><i>3</i><span><b>Informationstransfer</b><small>${c1X("Sunum, 10 bilgi · 20 puan", "Vortrag, 10 Angaben · 20 Punkte", "Lecture, 10 details · 20 points")}</small></span></div></div><p class="c1-inst">${c1X("Her metin yalnızca bir kez çalınır. Üç bölümün ardından cevapları aktarmak için 5 dakikan olur.", "Jeder Text wird nur einmal gespielt. Nach Teil 3 haben Sie 5 Minuten, um Ihre Lösungen zu übertragen.", "Each text is played only once. After Teil 3 you have 5 minutes to transfer your answers.")}</p>
+      <p class="c1-note">${c1X("Sınav, ilk bölümün sesi hazır olunca başlar. Diğer bölümler arka planda hazırlanır.", "Die Prüfung beginnt, sobald Teil 1 bereit ist. Die anderen Teile werden im Hintergrund vorbereitet.", "The exam starts as soon as part 1 is ready. The other parts are prepared in the background.")}</p>
       ${C1.genMsg ? `<p class="c1-note c1-err">${escapeHtml(C1.genMsg)}</p>` : ""}
       ${run ? `<button type="button" class="btn btn-primary c1-btn" id="c1Restore">${c1X("Yarım kalan sınava devam et", "Unterbrochene Prüfung fortsetzen", "Continue unfinished exam")}</button> ` : ""}<button type="button" class="btn ${run ? "" : "btn-primary"} c1-btn" id="c1Gen">${C1.genMsg && Object.keys(C1.parts).length ? c1X("Tekrar dene", "Erneut versuchen", "Try again") : c1X("Sınavı başlat", "Prüfung starten", "Start exam")}</button></div>`;
       }
       root.innerHTML = h; c1Bind(root); return;
     }
     if (!C1.started && !C1.submitted) {
-      const { done, total } = c1PrepStats(), ready = c1AllReady(), errs = [1, 2, 3].filter(t => C1.au[t] && C1.au[t].status === "err");
+      const { done, total } = c1PrepStats(), ready = !!(C1.heard[1] || (C1.au[1] && C1.au[1].status === "ready")), errs = [1, 2, 3].filter(t => C1.au[t] && C1.au[t].status === "err");
       h += `<p class="c1-inst"><b>${ready ? c1X("Sınav hazır.", "Die Prüfung ist bereit.", "The exam is ready.") : c1X("Sesler hazırlanıyor", "Die Audios werden vorbereitet", "Preparing the audio")}</b></p>`;
       if (!ready && !errs.length) h += `<div class="c1-bar"><div style="width:${total ? Math.round(done / total * 100) : 0}%"></div></div><p class="c1-note">${done} / ${total || "…"} · <span id="c1PrepInfo">${c1PrepInfo()}</span></p><p class="c1-note">${c1X("Dakikada en fazla 3 ses isteği gönderilebilir. Sınav, sesler hazır olunca başlar.", "Pro Minute sind höchstens 3 Audio-Anfragen möglich. Die Prüfung beginnt, wenn alle Audios bereit sind.", "At most 3 audio requests per minute are possible. The exam starts when all audio is ready.")}</p>`;
       if (errs.length) h += `<p class="c1-note c1-err">${escapeHtml(C1.au[errs[0]].err)}</p><button type="button" class="btn btn-primary c1-btn" id="c1RetryAudio">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button> `;
@@ -8824,22 +8861,30 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     }
     if (C1.teil === 4 || C1.submitted) { root.innerHTML = h + c1ResultHtml() + `</div>`; c1Bind(root); return; }
     const t = C1.teil, xfer = C1.phase[3] === "done";
-    h += `<div class="c1-tabs">${[1, 2, 3].map(k => `<button type="button" class="btn c1-btn ${C1.teil === k ? "btn-primary" : ""}" data-c1tab="${k}" ${c1Unlocked(k) ? "" : "disabled"}>Teil ${k}</button>`).join("")}</div>`;
+    h += `<div class="c1-tabs">${[1, 2, 3].map(k => `<button type="button" class="btn c1-btn ${C1.teil === k ? "btn-primary" : ""}" data-c1tab="${k}">Teil ${k}</button>`).join("")}</div>`;
     if (xfer) h += `<div class="c1-player"><span class="c1-count" id="c1Count">${c1Fmt(C1.xferLeft)}</span><span class="c1-note">${c1X("Cevapları cevap kâğıdına aktarma süresi", "Zeit zum Übertragen der Lösungen auf den Antwortbogen", "Time to transfer the answers to the answer sheet")}</span></div>`;
-    const show = C1.phase[t] !== "idle";
+    const show = true;
     h += `<h3 class="c1-sub">Teil ${t} ${c1TeilName(t)}</h3><div class="c1-note">${c1Pts(t)}</div>${c1Inst(t)}${c1PlayerHtml(t)}${show ? c1TaskHtml(t) : ""}
-      <div class="c1-nav">${t < 3 ? `<button type="button" class="btn btn-primary c1-btn" data-c1tab="${t + 1}" ${C1.phase[t] === "done" ? "" : "disabled"}>${c1X(`Teil ${t + 1}'e geç`, `Weiter zu Teil ${t + 1}`, `Continue to Teil ${t + 1}`)}</button>` : `<button type="button" class="btn btn-primary c1-btn" id="c1Submit" ${C1.phase[3] === "done" ? "" : "disabled"}>${c1X("Sınavı teslim et", "Prüfung abgeben", "Submit exam")}</button>`}<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("Sınavı bırak", "Prüfung abbrechen", "Quit exam")}</button></div>`;
+      <div class="c1-nav">${t < 3 ? `<button type="button" class="btn btn-primary c1-btn c1-next" data-c1tab="${t + 1}" ${C1.phase[t] === "done" && c1Unlocked(t + 1) ? "" : "disabled"}>${c1X(`Teil ${t + 1}'e geç`, `Weiter zu Teil ${t + 1}`, `Continue to Teil ${t + 1}`)}</button>${C1.phase[t] === "done" && !c1Unlocked(t + 1) ? c1WaitHtml(t + 1) : ""}` : `<button type="button" class="btn btn-primary c1-btn" id="c1Submit" ${C1.phase[3] === "done" ? "" : "disabled"}>${c1X("Sınavı teslim et", "Prüfung abgeben", "Submit exam")}</button>`}<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("Sınavı bırak", "Prüfung abbrechen", "Quit exam")}</button></div>`;
     root.innerHTML = h + `</div>`; c1Bind(root);
   }
   function c1Bind(root) {
     const on = (id, fn) => { const e = document.getElementById(id); if (e) e.addEventListener("click", fn); };
+    on("c1TopReset", () => { if (!confirm(c1X("Sınav sıfırlansın mı? Cevapların silinir.", "Prüfung zurücksetzen? Deine Antworten gehen verloren.", "Reset the exam? Your answers will be deleted."))) return; c1Reset(); renderHoerenExamView(); });
+    on("c1TopSave", () => { c1Save(); C1.savedFlag = true; c1Refresh(); setTimeout(() => { C1.savedFlag = false; try { c1Refresh(); } catch (e) {} }, 2500); });
+    on("c1ClockBtn", c1ClockToggle);
     on("c1Gen", c1Generate); on("c1Restore", c1Restore); on("c1New", () => { c1Reset(); renderHoerenExamView(); });
     on("c1Submit", () => c1Submit(false));
     on("c1Cancel", () => { if (C1.exam && C1.started && !C1.submitted && !confirm(c1X("Sınav silinecek. Devam edilsin mi?", "Die Prüfung wird verworfen. Fortfahren?", "The exam will be discarded. Continue?"))) return; c1Reset(); renderHoerenExamView(); });
-    on("c1Begin", () => { C1.started = true; C1.teil = [1, 2, 3].find(k => C1.phase[k] !== "done") || 3; c1Save(); c1Refresh(); });
+    on("c1Begin", () => { C1.started = true; C1.tLeft = C1_TOTAL_MS; C1.tRun = true; C1.tEnd = Date.now() + C1.tLeft; C1.teil = [1, 2, 3].find(k => C1.phase[k] !== "done") || 3; c1Save(); c1Refresh(); });
     on("c1StartRead", () => c1StartReading(C1.teil)); on("c1Resume", c1ResumeAudio);
+    on("c1PlayToggle", () => { if (C1.el && !C1.el.paused) { try { C1.el.pause(); } catch (e) {} } else c1ResumeAudio(); });
     on("c1RetryAudio", () => { C1.genMsg = ""; c1BuildAll(); });
-    root.querySelectorAll("[data-c1tab]").forEach(b => b.addEventListener("click", () => { const k = Number(b.getAttribute("data-c1tab")); if (!c1Unlocked(k)) return; C1.teil = k; c1Refresh(); }));
+    root.querySelectorAll("[data-c1retry]").forEach(b => b.addEventListener("click", () => {
+      const t = Number(b.getAttribute("data-c1retry")), exam = C1.exam; if (!exam || C1.pend[t]) return;
+      delete C1.partErr[t]; C1.pend[t] = true; c1PartWait(exam, t, c1GenPart(t)); c1Refresh();
+    }));
+    root.querySelectorAll("[data-c1tab]").forEach(b => b.addEventListener("click", () => { const k = Number(b.getAttribute("data-c1tab")); if (b.classList.contains("c1-next") && !c1Unlocked(k)) return; C1.teil = k; c1Refresh(); }));
     root.querySelectorAll("[data-t1]").forEach(s => s.addEventListener("change", () => { C1.ans[1][s.getAttribute("data-t1")] = s.value; c1SaveSoon(); }));
     root.querySelectorAll("[data-t2]").forEach(s => s.addEventListener("change", () => { C1.ans[2][s.getAttribute("data-t2")] = s.value; c1SaveSoon(); }));
     root.querySelectorAll("[data-t3]").forEach(s => s.addEventListener("input", () => { C1.ans[3][s.getAttribute("data-t3")] = s.value; c1SaveSoon(); }));
@@ -11522,5 +11567,6 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
   document.addEventListener('visibilitychange',function(){if(document.hidden)close();});
 })();
 </script>
+<script>window.addEventListener("message",function(e){if(e.data&&e.data.type==="dt-telc-open"){setTimeout(function(){try{parent.postMessage({type:"dt-telc-ack"},"*")}catch(x){}},160)}});</script>
 </body>
 </html>

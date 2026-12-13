@@ -2558,7 +2558,12 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
   .dtg ul{margin:0;padding-left:18px;color:#334155;list-style:disc}
   .dtg li{margin:2px 0}
   .tc-wrap{display:flex;flex-direction:column;gap:14px}
+.dtparts{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}.dtparts>div{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px}.dtparts i{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#6366f1,#4338ca);color:#fff;font:800 18px/44px system-ui,sans-serif;text-align:center;font-style:normal}.dtparts b{display:block;font-size:15px;color:#1e293b}.dtparts small{display:block;font-size:12.5px;font-weight:600;color:#64748b;margin-top:2px}
+  html.dt-dark .dtparts>div{background:rgb(21 24 34)!important;border-color:rgb(42 48 66)!important}html.dt-dark .dtparts b{color:#f1f5f9!important}
+  .dtfacts{display:flex;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:12px 0;margin:0 0 12px}.dtfacts span{flex:1;text-align:center;font-size:12.5px;font-weight:700;color:#64748b;line-height:1.3;padding:0 6px}.dtfacts span+span{border-left:1px solid #e2e8f0}.dtfacts b{display:block;font-size:20px;color:#1e293b}
+  html.dt-dark .dtfacts{background:rgb(21 24 34)!important;border-color:rgb(42 48 66)!important}html.dt-dark .dtfacts span+span{border-color:rgb(42 48 66)!important}html.dt-dark .dtfacts b{color:#f1f5f9!important}
   .tc-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
+  .tc-tabs{display:flex;gap:8px}.tc-tabs .tc-btn{flex:1;min-height:44px}
   .tc-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
   .tc-h b{font-size:14px;font-weight:800;color:#0f172a}
   .tc-pts{font-size:12px;font-weight:800;color:#4338ca;background:#eef2ff;border-radius:99px;padding:3px 10px}
@@ -4128,6 +4133,28 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     throw e;
   }
 
+  function tcRerender() {
+    const sc = document.scrollingElement, y = sc ? sc.scrollTop : 0;
+    renderApp();
+    if (sc) sc.scrollTop = y;
+  }
+  function tcFinishPart(exId, n, promise) {
+    promise.then(v => {
+      delete tcPend[exId + ":" + n];
+      const ex = state.activeExam;
+      if (!ex || ex.id !== exId) return;
+      if (n === 2) ex.telc.t2 = v; else { ex.telc.t3 = v.t3; ex.telc.t4 = v.t4; }
+      if (ex.telc.t2 && ex.telc.t3) {
+        autosaveLesen("exam");
+        showToast(tcL("telc C1 sınavı hazır: 3 Teil, 48 puan.", "telc-C1-Prüfung bereit: 3 Teile, 48 Punkte.", "telc C1 exam ready: 3 parts, 48 points."), 3200, "info");
+      }
+      tcRerender();
+    }).catch(err => {
+      delete tcPend[exId + ":" + n];
+      console.warn("[telc]", err && err.message);
+      if (state.activeExam && state.activeExam.id === exId) tcRerender();
+    });
+  }
   async function generateTelcC1Exam({ regenerate = false } = {}) {
     stopGermanSpeech(true);
     const picked = [];
@@ -4146,19 +4173,21 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     state.examSaved = false;
     renderApp();
     try {
-      const [t1, t2, t34] = await Promise.all([
-        tcGenPart(tcPromptT1(angle(0)) + extra + div, tcValidateT1, cfg),
-        tcGenPart(tcPromptT2(angle(1)) + extra + div, tcValidateT2, cfg),
-        tcGenPart(tcPromptT3(angle(2)) + extra + div, tcValidateT3, cfg)
-      ]);
+      const exId = `exam_${Date.now()}`;
+      const meta = { angles: [angle(0), angle(1), angle(2)], extra: extra + div };
+      const p1 = tcGenPart(tcPromptT1(meta.angles[0]) + meta.extra, tcValidateT1, cfg);
+      const p2 = tcGenPart(tcPromptT2(meta.angles[1]) + meta.extra, tcValidateT2, cfg);
+      const p3 = tcGenPart(tcPromptT3(meta.angles[2]) + meta.extra, tcValidateT3, cfg);
+      p2.catch(() => {}); p3.catch(() => {});
+      const t1 = await p1;
       recentTopicsAdd("telcc1", ...(userTopic ? [] : topics));
       state.activeExam = {
-        id: `exam_${Date.now()}`, kind: TELC_ID,
+        id: exId, kind: TELC_ID,
         examHeaderTag: "telc C1 Hochschule · Leseverstehen",
         title: t1.title || topics[0], topic: userTopic || topics.join(" | "),
         totalPointsLabel: `${TELC_MAX} Punkte`, textLevel: "C1", vocabLevel: "C1",
         letteredParagraphs: true, paragraphs: [], keyWords: [], tasks: [],
-        telc: { t1, t2, t3: t34.t3, t4: t34.t4 },
+        telc: { t1, t2: null, t3: null, t4: null }, telcMeta: meta,
         telcAns: { t1: [], t2: [], t3: [], t4: "" }, telcResult: null,
         createdAt: new Date().toLocaleString("tr-TR")
       };
@@ -4166,8 +4195,9 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       state.examTextCollapsed = false;
       state.examSaveName = `telc C1 Hochschule – ${state.activeExam.title}`;
       dtTimer.total = TELC_MINUTES * 60; dtTimer.left = dtTimer.total; dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0;
-      autosaveLesen("exam");
-      showToast(tcL("telc C1 sınavı hazır: 3 Teil, 48 puan.", "telc-C1-Prüfung bereit: 3 Teile, 48 Punkte.", "telc C1 exam ready: 3 parts, 48 points."), 3200, "info");
+      tcPend[exId + ":2"] = true; tcPend[exId + ":3"] = true;
+      showToast(tcL("Teil 1 hazır. Diğer bölümler hazırlanıyor.", "Teil 1 ist bereit. Die anderen Teile werden vorbereitet.", "Part 1 is ready. The other parts are being prepared."), 3200, "info");
+      tcFinishPart(exId, 2, p2); tcFinishPart(exId, 3, p3);
     } catch (err) {
       if (err && err.telcInvalid) {
         console.warn("[telc]", err.message);
@@ -4181,7 +4211,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 
   function tcKey(ex) {
     const T = ex.telc;
-    return { t1: T.t1.solution.slice(), t2: T.t2.questions.map(q => q.answer), t3: T.t3.statements.map(s => s.answer), t4: T.t4.answer };
+    return { t1: T.t1.solution.slice(), t2: T.t2 ? T.t2.questions.map(q => q.answer) : [], t3: T.t3 ? T.t3.statements.map(s => s.answer) : [], t4: T.t4 ? T.t4.answer : "" };
   }
   function tcScore(ex) {
     const K = tcKey(ex), A = ex.telcAns || {};
@@ -4228,6 +4258,12 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     </div>`;
   }
 
+  const tcPend = {};
+  function tcWaitHtml(ex, n) {
+    if (tcPend[ex.id + ":" + n]) return `<div class="p-3 flex items-center gap-2.5"><div class="dt-spin"></div><div class="tc-instr">${esc(tcL(`Teil ${n === 2 ? 2 : 3} hazırlanıyor. Teil 1'e başlayabilirsin.`, `Teil ${n === 2 ? 2 : 3} wird vorbereitet. Du kannst mit Teil 1 beginnen.`, `Part ${n === 2 ? 2 : 3} is being prepared. You can start with part 1.`))}</div></div>`;
+    return `<div class="p-3"><div class="tc-instr">${esc(tcL(`Teil ${n === 2 ? 2 : 3} hazırlanamadı.`, `Teil ${n === 2 ? 2 : 3} konnte nicht erstellt werden.`, `Part ${n === 2 ? 2 : 3} could not be created.`))}</div><button type="button" data-dtb="1" class="tc-btn pri" data-tcretry="${n}">${esc(tcL("Tekrar dene", "Erneut versuchen", "Try again"))}</button></div>`;
+  }
+
   function renderTelcExam(ex) {
     const T = ex.telc, A = ex.telcAns || { t1: [], t2: [], t3: [], t4: "" }, R = ex.telcResult, locked = !!R, K = tcKey(ex);
     const letters = (s) => s.split("").map(v => ({ v, label: v }));
@@ -4246,20 +4282,20 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       <div class="tc-q"><div class="tc-qt"><b>${tcL("Boşluk", "Lücke", "Gap")} ${i + 1}</b></div>
         ${tcOpts("t1", i, letters("abcdefgh"), A.t1 && A.t1[i], K.t1[i], locked)}
         ${tcFb(locked, A.t1 && A.t1[i] === K.t1[i], K.t1[i], T.t1.reasons[i])}</div>`).join("");
-    const paras2 = T.t2.paragraphs.map(p => `<p><b class="tc-pl">${p.id}</b>${esc(p.text)}</p>`).join("");
-    const qs2 = T.t2.questions.map((q, i) => `
+    const paras2 = !T.t2 ? "" : T.t2.paragraphs.map(p => `<p><b class="tc-pl">${p.id}</b>${esc(p.text)}</p>`).join("");
+    const qs2 = !T.t2 ? "" : T.t2.questions.map((q, i) => `
       <div class="tc-q"><div class="tc-qt"><b>${7 + i}</b><span class="passage-prose">${esc(q.text)}</span></div>
         ${tcOpts("t2", i, letters("abcde"), A.t2 && A.t2[i], q.answer, locked)}
         ${tcFb(locked, A.t2 && A.t2[i] === q.answer, q.answer, q.evidence)}</div>`).join("");
-    const qs3 = T.t3.statements.map((s, i) => `
+    const qs3 = !T.t3 ? "" : T.t3.statements.map((s, i) => `
       <div class="tc-q"><div class="tc-qt"><b>${13 + i}</b><span class="passage-prose">${esc(s.text)}</span></div>
         ${tcOpts("t3", i, stmtOpts, A.t3 && A.t3[i], s.answer, locked)}
         ${tcFb(locked, A.t3 && A.t3[i] === s.answer, stmtLabel(s.answer), s.evidence || (s.answer === "nicht" ? tcL("Metinde ne doğrulanıyor ne çürütülüyor.", "Im Text weder bestätigt noch widerlegt.", "Neither confirmed nor contradicted in the text.") : ""))}</div>`).join("");
-    const o4 = T.t4.options.map(o => ({ v: o.id, label: o.text }));
-    const text3 = T.t3.text.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join("");
+    const o4 = !T.t4 ? [] : T.t4.options.map(o => ({ v: o.id, label: o.text }));
+    const text3 = !T.t3 ? "" : T.t3.text.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join("");
     const done = tcAnswered(ex);
     const card = (n, name, pts, instr, inner) => `
-      <section class="tc-card">
+      <section class="tc-card" id="tcCard${n}">
         <div class="tc-h"><b>Teil ${n} · ${esc(name)}</b><span class="tc-pts">${pts} P</span></div>
         <div class="tc-instr">${esc(instr)}</div>${inner}
       </section>`;
@@ -4285,18 +4321,19 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
           <b id="tcProg">${esc(tcL("Cevaplanan", "Beantwortet", "Answered"))}: ${done} / 24</b></div>
         <div id="examTimerBox" class="dt-timer tc-timer"></div>
       </section>
+      <div class="tc-tabs" role="tablist">${[1, 2, 3].map(k => `<button type="button" data-dtb="1" class="tc-btn" data-tcjump="${k}">Teil ${k}</button>`).join("")}</div>
       ${card(1, "Textrekonstruktion", 12, tcL("Metinde altı cümle eksik. a–h cümlelerinden hangisi hangi boşluğa (1–6) uyar? Dikkat: İki cümle hiçbir boşluğa uymaz.", "Im Text fehlen sechs Sätze. Welcher Satz (a–h) passt in welche Lücke (1–6)? Achtung: Zwei Sätze passen in keine Lücke!", "Six sentences are missing from the text. Which sentence (a–h) fits which gap (1–6)? Note: Two sentences do not fit any gap."),
         `<div class="tc-text passage-prose">${T.t1.title ? `<h3>${esc(T.t1.title)}</h3>` : ""}${body1}</div>
          <ul class="tc-sents passage-prose">${sents1}</ul>${gaps1}`)}
       ${card(2, "Selektives Verstehen", 12, tcL("Hangi paragraf (a–e) hangi ifadeye uyar? Her ifade tek bir paragrafa uyar; bir paragrafa birden çok ifade uyabilir.", "Welcher Abschnitt (a–e) passt zu welcher Aussage? Jede Aussage passt zu genau einem Abschnitt; zu einem Abschnitt können mehrere Aussagen passen.", "Which section (a–e) matches which statement? Each statement matches exactly one section; a section can match several statements."),
-        `<div class="tc-text passage-prose">${T.t2.title ? `<h3>${esc(T.t2.title)}</h3>` : ""}${paras2}</div>${qs2}`)}
+        !T.t2 ? tcWaitHtml(ex, 2) : `<div class="tc-text passage-prose">${T.t2.title ? `<h3>${esc(T.t2.title)}</h3>` : ""}${paras2}</div>${qs2}`)}
       ${card(3, "Detailverstehen", 22, tcL("Metni oku. İfadeler metindeki sırayı izler. Her ifade için richtig, falsch veya nicht im Text seç.", "Lesen Sie den Text. Die Aussagen folgen dem Text. Entscheiden Sie: richtig, falsch oder nicht im Text.", "Read the text. The statements follow the order of the text. Choose richtig, falsch or nicht im Text."),
-        `<div class="tc-text passage-prose">${T.t3.title ? `<h3>${esc(T.t3.title)}</h3>` : ""}${text3}</div>${qs3}
+        !T.t3 ? tcWaitHtml(ex, 3) : `<div class="tc-text passage-prose">${T.t3.title ? `<h3>${esc(T.t3.title)}</h3>` : ""}${text3}</div>${qs3}
          <div class="tc-sub"><b>Globalverstehen</b><span class="tc-pts">2 P</span></div>
          <div class="tc-instr">${esc(tcL("Teil 3 metni için en uygun başlığı seç.", "Welche Überschrift passt am besten zum Text?", "Which headline fits the text best?"))}</div>
          <div class="tc-q"><div class="tc-qt"><b>24</b><span class="passage-prose">${esc(T.t4.question)}</span></div>${tcOpts("t4", 0, o4, A.t4, K.t4, locked, true)}${tcFb(locked, A.t4 === K.t4, K.t4, T.t4.reason || "")}</div>`)}
       <div class="tc-actions">
-        <button type="button" data-dtb="1" class="tc-btn pri" id="tcCheckBtn" ${locked ? "disabled" : ""}>${esc(tcL("Cevapları Kontrol Et", "Antworten prüfen", "Check answers"))}</button>
+        <button type="button" data-dtb="1" class="tc-btn pri" id="tcCheckBtn" ${locked || !T.t2 || !T.t3 ? "disabled" : ""}>${esc(tcL("Cevapları Kontrol Et", "Antworten prüfen", "Check answers"))}</button>
         <button type="button" data-dtb="1" class="tc-btn" id="tcResetBtn">${esc(tcL("Cevapları Temizle", "Antworten löschen", "Clear answers"))}</button>
       </div>
       ${result}
@@ -4332,7 +4369,19 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       tcLive(ex);
       autosaveLesen("exam");
     }));
+    root.querySelectorAll("[data-tcjump]").forEach(b => b.addEventListener("click", () => {
+      const el = document.getElementById("tcCard" + b.getAttribute("data-tcjump")); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    root.querySelectorAll("[data-tcretry]").forEach(b => b.addEventListener("click", () => {
+      const n = Number(b.getAttribute("data-tcretry")), m = ex.telcMeta;
+      if (!m || tcPend[ex.id + ":" + n]) return;
+      tcPend[ex.id + ":" + n] = true;
+      const cfg = { ...DIVERSE_CFG, maxOutputTokens: 8192 };
+      tcFinishPart(ex.id, n, tcGenPart((n === 2 ? tcPromptT2(m.angles[1]) : tcPromptT3(m.angles[2])) + m.extra, n === 2 ? tcValidateT2 : tcValidateT3, cfg));
+      tcRerender();
+    }));
     document.getElementById("tcCheckBtn")?.addEventListener("click", () => {
+      if (!ex.telc.t2 || !ex.telc.t3) return;
       ex.telcResult = tcScore(ex);
       autosaveLesen("exam");
       try {
@@ -4749,13 +4798,13 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     const box = document.getElementById("examTimerBox"); if (!box) return;
     const running = !!dtTimer.endAt, over = dtTimer.left <= 0;
     box.innerHTML = `<div class="dt-timer-row">
-      <div><div class="dt-timer-lbl">Sınav süresi</div><div id="examTimerClock" class="dt-timer-clock">${dtTimerFmt(dtTimer.left)}</div></div>
+      <div><div class="dt-timer-lbl">${esc(tcL("Sınav süresi", "Prüfungszeit", "Exam time"))}</div><div id="examTimerClock" class="dt-timer-clock">${dtTimerFmt(dtTimer.left)}</div></div>
       <div class="dt-timer-acts">
-        <button type="button" id="examTimerGo" class="dt-timer-btn pri">${running ? "Duraklat" : (over || dtTimer.left < dtTimer.total ? "Devam et" : "Süreyi başlat")}</button>
-        <button type="button" id="examTimerReset" class="dt-timer-btn">Süreyi sıfırla</button>
+        <button type="button" id="examTimerGo" class="dt-timer-btn pri">${esc(running ? tcL("Süreyi durdur", "Zeit anhalten", "Pause timer") : tcL("Süreyi başlat", "Zeit starten", "Start timer"))}</button>
+        <button type="button" id="examTimerReset" class="dt-timer-btn">${esc(tcL("Süreyi sıfırla", "Zeit zurücksetzen", "Reset timer"))}</button>
       </div></div>
       <div class="dt-timer-track"><div id="examTimerBar" class="dt-timer-fill" style="width:${100 * dtTimer.left / dtTimer.total}%"></div></div>
-      <div class="dt-timer-chips">${(state.activeExam && state.activeExam.kind === TELC_ID ? [45, 65, 90] : [20, 30, 45, 60]).map(m => `<button type="button" class="dt-timer-chip ${dtTimer.total === m * 60 ? "on" : ""}" data-tmin="${m}">${m} dk</button>`).join("")}</div>`;
+      ${state.activeExam && state.activeExam.kind === TELC_ID ? "" : `<div class="dt-timer-chips">${[20, 30, 45, 60].map(m => `<button type="button" class="dt-timer-chip ${dtTimer.total === m * 60 ? "on" : ""}" data-tmin="${m}">${m} dk</button>`).join("")}</div>`}`;
     box.classList.toggle("warn", dtTimer.left <= 300 && dtTimer.left > 0 && running);
     box.querySelector("#examTimerGo").addEventListener("click", () => {
       if (dtTimer.endAt) { dtTimerTick(); dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0; }
@@ -4776,12 +4825,12 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     const isTelcEx = Boolean(ex && ex.kind === TELC_ID && window.__telc);
 
     root.innerHTML = `
-      ${isTelcSel ? "" : renderLevelSelectors()}
+      ${isTelcSel ? `<div class="dtfacts"><span><b>3</b>${esc(tcL("bölüm", "Teile", "parts"))}</span><span><b>${TELC_MINUTES} ${esc(tcL("dk", "Min.", "min"))}</b>${esc(tcL("süre", "Zeit", "time"))}</span><span><b>48</b>${esc(tcL("puan", "Punkte", "points"))}</span></div><div class="dtparts"><div><i>1</i><span><b>Textrekonstruktion</b><small>${esc(tcL("6 boşluk, 8 cümle · 12 puan", "6 Lücken, 8 Sätze · 12 Punkte", "6 gaps, 8 sentences · 12 points"))}</small></span></div><div><i>2</i><span><b>Selektives Verstehen</b><small>${esc(tcL("6 ifade, 5 paragraf · 12 puan", "6 Aussagen, 5 Absätze · 12 Punkte", "6 statements, 5 paragraphs · 12 points"))}</small></span></div><div><i>3</i><span><b>Detailverstehen und Globalverstehen</b><small>${esc(tcL("11 ifade, 1 başlık · 24 puan", "11 Aussagen, 1 Überschrift · 24 Punkte", "11 statements, 1 headline · 24 points"))}</small></span></div></div>` : renderLevelSelectors()}
 
       <!-- Two-Layer Input Cards: Layer A (Exam Model) & Layer B (Responsible Topic) -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         <!-- Layer A: Exam Model -->
-        <section data-acc="Sınav Modeli" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-2.5">
+        <section data-acc="Sınav Modeli" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-2.5" ${isTelcSel ? 'style="display:none"' : ""}>
           ${isTelcSel ? "" : `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
@@ -4896,7 +4945,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       </div>
 
       <!-- Exam Configuration Card (Page Length + Question Count + Bottom Generate Button) -->
-      <section data-acc="Sınav Ayarları" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-3">
+      <section data-acc="Sınav Ayarları" ${isTelcSel ? 'data-telcbtn="1" class="space-y-3"' : 'class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-3"'}>
         ${isTelcSel ? "" : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
@@ -4945,7 +4994,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         `}
 
         <!-- Bottom-Aligned Primary Action Buttons -->
-        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+        <div class="${isTelcSel ? "" : "pt-2 border-t border-slate-100 "}flex flex-wrap items-center justify-end gap-2">
           ${ex ? `
             <button type="button" id="examBottomRegenBtn" ${state.isGeneratingExam ? "disabled" : ""}
                     class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-extrabold text-slate-800 transition">
@@ -4953,8 +5002,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             </button>
           ` : ""}
           <button type="button" id="generateA4ExamBtn" ${state.isGeneratingExam ? "disabled" : ""}
-                  class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-white shadow-xs transition">
-            ${state.isGeneratingExam ? "Oluşturuluyor…" : "Sınavı Oluştur"}
+                  ${isTelcSel ? 'style="display:block;width:100%;min-height:48px;border-radius:14px;font-size:15px"' : ""} class="${isTelcSel ? "" : "px-4 py-2 rounded-xl text-xs sm:text-sm"} bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 font-extrabold text-white shadow-xs transition">
+            ${state.isGeneratingExam ? "Oluşturuluyor…" : (isTelcSel ? esc(tcL("Sınavı başlat", "Prüfung starten", "Start exam")) : "Sınavı Oluştur")}
           </button>
         </div>
 
@@ -5837,7 +5886,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   function enhanceAccordions(root) {
     root.querySelectorAll("section").forEach(sec => {
       if (sec.parentElement && sec.parentElement.closest("section")) return;
-      if (sec.querySelector("[data-toggle-collapse]")) return;
+      if (sec.querySelector("[data-toggle-collapse]") || sec.hasAttribute("data-telcbtn")) return;
       let title = sec.getAttribute("data-acc");
       if (!title) {
         const h = sec.querySelector("h1,h2,h3");
@@ -5979,6 +6028,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       return;
     }
     if (d.type === "dt-telc-open") {
+      if (!!window.__telc === (d.part === "lesen")) return;
       if (d.part === "lesen") tcEnterMode(); else tcExitMode();
       return;
     }
@@ -6059,6 +6109,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       (isSaved ? "bg-emerald-600 hover:bg-emerald-700" : "bg-indigo-600 hover:bg-indigo-700");
     btn.textContent = isSaved ? "Kaydedildi ✓" : noun + " Kaydet";
     const has = state.activeTab === "exam" ? Boolean(state.activeExam) : Boolean(state.dailyPassage);
+    const hdr = btn.closest("header"); if (hdr) hdr.style.display = (window.__telc && state.activeTab === "exam" && !has) ? "none" : "";
     btn.style.opacity = has ? "" : ".6"; if (rbtn) rbtn.style.opacity = has ? "" : ".6";
     if (window.__dtTranslateNow) window.__dtTranslateNow();
   }
@@ -7866,5 +7917,6 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
   document.addEventListener('visibilitychange',function(){if(document.hidden)close();});
 })();
 </script>
+<script>window.addEventListener("message",function(e){if(e.data&&e.data.type==="dt-telc-open"){setTimeout(function(){try{parent.postMessage({type:"dt-telc-ack"},"*")}catch(x){}},160)}});</script>
 </body>
 </html>

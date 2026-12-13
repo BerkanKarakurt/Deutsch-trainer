@@ -358,6 +358,8 @@ html.dt-dark .kc-steps li:before{color:#10121a}
 .kc-call.warn{background:var(--k-warnbg);color:var(--k-warn)}
 .kc-next{display:block;width:100%;text-align:center;padding:14px;border-radius:14px;background:var(--k-accbg);color:var(--k-acc);font-weight:800;font-size:.92rem;border:0;cursor:pointer;margin:2px 0 14px}
 .kc-next small{display:block;font-weight:600;color:var(--k-mut);font-size:.75rem;margin-top:2px}
+.dtfacts{display:flex;background:var(--k-card,#fff);border:1px solid var(--k-line,#e2e8f0);border-radius:18px;padding:12px 0;margin:0 0 12px}.dtfacts span{flex:1;text-align:center;font-size:12.5px;font-weight:700;color:var(--k-mut,#64748b);line-height:1.3;padding:0 6px}.dtfacts span+span{border-left:1px solid var(--k-line,#e2e8f0)}.dtfacts b{display:block;font-size:20px;color:var(--k-ink,#1e293b)}
+.dtparts{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}.dtparts>div{display:flex;align-items:center;gap:12px;background:var(--k-card,#fff);border:1px solid var(--k-line,#e2e8f0);border-radius:16px;padding:12px}.dtparts i{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#6366f1,#4338ca);color:#fff;font:800 18px/44px system-ui,sans-serif;text-align:center;font-style:normal}.dtparts b{display:block;font-size:15px;color:var(--k-ink,#1e293b)}.dtparts small{display:block;font-size:12.5px;font-weight:600;color:var(--k-mut,#64748b);margin-top:2px}
 .kc-load{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 14px;color:var(--k-mut);font-size:.88rem;text-align:center}
 .kc-spin{width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:3px solid var(--k-line);border-top-color:var(--k-acc);animation:kcSpin .8s linear infinite}
 @keyframes kcSpin{to{transform:rotate(360deg)}}
@@ -2096,6 +2098,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     if (btn.dataset.orig === undefined) btn.dataset.orig = btn.className;
     btn.className = tcm && rbtn ? rbtn.className : btn.dataset.orig;
     btn.disabled = !!(tcm && !has); if (rbtn) rbtn.disabled = !!(tcm && !has);
+    const hdr = btn.closest("header"); if (hdr) hdr.style.display = (tcm && !has) ? "none" : "";
   }
   document.addEventListener("click", () => setTimeout(() => { try { syncTopSaveButton(); } catch (e) {} }, 80));
   document.addEventListener("input", () => setTimeout(() => { try { syncTopSaveButton(); } catch (e) {} }, 80));
@@ -3472,7 +3475,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
       if (ex && !ex.length) ex = null;
       if (!ex) throw new Error(L("Alıştırmalar beklenen biçimde gelmedi.", "Übungen hatten kein erwartetes Format.", "Exercises came back in an unexpected format."));
       rec.exercises = ex; rec.exSets = (rec.exSets || 0) + 1; rec.ui.ans = {}; rec.ui.res = {}; rec.lastScore = null;
-      if (rec.sb === 3) { if (K.rec === rec) sbStart(rec); else rec.tcEnd = 0; }
+      if (rec.sb === 3) { if (K.rec === rec) sbStart(rec); else { rec.tcEnd = 0; rec.tcLeft = 0; } }
       writeLib(rec);
     } catch (e) { if (K.genRec === rec) K.err.e = errMsg(e); }
     if (K.genRec === rec) { K.busy.e = false; K.confirmNew = false; } if (K.rec === rec) render();
@@ -3537,7 +3540,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     return "";
   }
   function loadHtml(k, title) {
-    return `<div class="kc-card kc-load"><div class="kc-spin" data-spin></div><div><b>${esc(title)}</b></div><div class="kc-sec" data-t0="${K.t0[k] || Date.now()}">0 sn</div><div class="kc-bar"><i data-bar></i></div><div class="kc-hint">${esc(L("30–90 saniye sürebilir. Sayaç ilerliyorsa çalışıyor; sayfayı kapatma.", "Kann 30–90 Sekunden dauern. Läuft der Zähler, arbeitet die App.", "May take 30–90 s. If the counter moves, it is working."))}</div></div>`;
+    return `<div class="kc-card kc-load" role="status"><div class="kc-spin"></div><div><b>${esc(title)}</b></div></div>`;
   }
   let tickId = null;
   function ensureTick() { if (!tickId && root.querySelector("[data-spin],.kc-sbt[data-end]")) tickId = setInterval(tick, 250); }
@@ -3617,7 +3620,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   function afterCheck(ex) {
     const t = totals();
     if (t.done === t.n) K.rec.lastScore = t.pct;
-    if (K.rec.sb === 3 && t.done === t.n) { sbEnd = 0; K.rec.tcEnd = 0; try { const d = JSON.parse(localStorage.getItem("dt_telc_c1h") || "{}") || {}; d.sb = { p: Math.round(t.earned), max: 22, t: Date.now() }; localStorage.setItem("dt_telc_c1h", JSON.stringify(d)); window.parent.postMessage({ type: "dt-telc-score" }, "*"); } catch (e) {} }
+    if (K.rec.sb === 3 && t.done === t.n) { sbEnd = 0; K.rec.tcEnd = 0; K.rec.tcLeft = 0; try { const d = JSON.parse(localStorage.getItem("dt_telc_c1h") || "{}") || {}; d.sb = { p: Math.round(t.earned), max: 22, t: Date.now() }; localStorage.setItem("dt_telc_c1h", JSON.stringify(d)); window.parent.postMessage({ type: "dt-telc-score" }, "*"); } catch (e) {} }
     recordResult(ex, K.rec.ui.res[ex.id]);
     persist(); rerenderEx(ex.id); updateChip();
     if (K.rec.sb === 3) { const tm = document.getElementById("kcTm"); if (tm) tm.outerHTML = sbTimerHtml(); }
@@ -3709,9 +3712,9 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
 
   /* ---------- views ---------- */
   function viewPickTc() {
+    const facts = `<div class="dtfacts"><span><b>22</b>${esc(L("boşluk", "Lücken", "gaps"))}</span><span><b>25 ${esc(L("dk", "Min.", "min"))}</b>${esc(L("süre", "Zeit", "time"))}</span><span><b>22</b>${esc(L("puan", "Punkte", "points"))}</span></div>`;
     const cur = tcCur(), n = cur ? Object.keys((cur.ui.ans[cur.exercises[0].id]) || {}).filter((k) => cur.ui.ans[cur.exercises[0].id][k] != null).length : 0;
-    return `<div class="kc-card"><h1 class="kc-h1">telc Deutsch C1 Hochschule</h1><div style="font-weight:800;color:var(--k-acc);margin-bottom:6px">Sprachbausteine</div><p class="kc-sub">${esc(L("1 metin · 22 boşluk · her boşluk için 4 seçenek · 22 puan · 25 dakika", "1 Text · 22 Lücken · 4 Optionen pro Lücke · 22 Punkte · 25 Minuten", "1 text · 22 gaps · 4 options per gap · 22 points · 25 minutes"))}</p>
-      <ul class="tc-rules"><li>${esc(L("Her doğru cevap 1 puan.", "Jede richtige Lösung ergibt 1 Punkt.", "Each correct answer scores 1 point."))}</li><li>${esc(L("Yanlış cevap puan kırmaz.", "Falsche Lösungen geben keinen Punktabzug.", "Wrong answers do not lose points."))}</li><li>${esc(L("Süre dolunca sınav otomatik biter ve değerlendirilir.", "Nach Ablauf der Zeit wird die Prüfung automatisch beendet und ausgewertet.", "When the time is up, the exam ends and is scored automatically."))}</li></ul>
+    return `${facts}<div class="dtparts"><div><i>1</i><span><b>Sprachbausteine</b><small>${esc(L("1 metin, 22 boşluk, 4 seçenek · 22 puan", "1 Text, 22 Lücken, 4 Optionen · 22 Punkte", "1 text, 22 gaps, 4 options · 22 points"))}</small></span></div></div><div class="kc-card"><ul class="tc-rules"><li>${esc(L("Her doğru cevap 1 puan.", "Jede richtige Lösung ergibt 1 Punkt.", "Each correct answer scores 1 point."))}</li><li>${esc(L("Yanlış cevap puan kırmaz.", "Falsche Lösungen geben keinen Punktabzug.", "Wrong answers do not lose points."))}</li><li>${esc(L("Süre dolunca sınav otomatik biter ve değerlendirilir.", "Nach Ablauf der Zeit wird die Prüfung automatisch beendet und ausgewertet.", "When the time is up, the exam ends and is scored automatically."))}</li></ul>
       ${cur ? `<button type="button" class="kc-btn block" data-act="tccont">${esc(L("Sınavı sürdür", "Prüfung fortsetzen", "Continue exam"))} · ${n}/22</button><button type="button" class="kc-btn ghost block tc-sec" style="margin-top:10px" data-act="tcstart">${esc(L("Yeni sınav", "Neue Prüfung", "New exam"))}</button>` : `<button type="button" class="kc-btn block" data-act="tcstart">${esc(L("Sınavı başlat", "Prüfung starten", "Start exam"))}</button>`}</div>`;
   }
   function viewPick() {
@@ -3877,10 +3880,10 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   function sbTimerHtml() {
     const r = K.rec, ex = r.exercises[0], done = !!r.ui.res[ex.id], run = sbEnd && sbEnd > Date.now(), a = r.ui.ans[ex.id] || {};
     const n = ex.items.filter((_, i) => a[i] != null).length;
-    const left = done ? `<span class="tc-t">${esc(L("Sınav tamamlandı", "Prüfung beendet", "Exam finished"))}</span>` : run ? `<b class="kc-sbt tc-t" data-end="${sbEnd}">${sbMin(sbEnd - Date.now())}</b>` : `<button type="button" class="kc-chip" data-act="sbtimer">${esc(L("Süreyi başlat", "Zeit starten", "Start timer"))}</button>`;
+    const left = done ? `<span class="tc-t">${esc(L("Sınav tamamlandı", "Prüfung beendet", "Exam finished"))}</span>` : run ? `<b class="kc-sbt tc-t" data-end="${sbEnd}">${sbMin(sbEnd - Date.now())}</b><button type="button" class="kc-chip" data-act="sbpause">${esc(L("Süreyi durdur", "Zeit anhalten", "Pause timer"))}</button>` : r.tcLeft > 0 ? `<span class="tc-t">${sbMin(r.tcLeft)}</span><button type="button" class="kc-chip" data-act="sbresume">${esc(L("Süreyi başlat", "Zeit starten", "Start timer"))}</button>` : `<button type="button" class="kc-chip" data-act="sbtimer">${esc(L("Süreyi başlat", "Zeit starten", "Start timer"))}</button>`;
     return `<div class="tc-strip" id="kcTm">${left}<span class="tc-n" id="kcCnt">${n}/${ex.items.length}</span>${done ? "" : `<button type="button" class="kc-btn sm" data-act="tcfin">${esc(L("Sınavı bitir", "Prüfung beenden", "Finish exam"))}</button>`}</div>`;
   }
-  function sbStart(r) { sbEnd = Date.now() + SB3_MIN * 60000; if (r) r.tcEnd = sbEnd; }
+  function sbStart(r) { sbEnd = Date.now() + SB3_MIN * 60000; if (r) { r.tcEnd = sbEnd; r.tcLeft = 0; } }
   function viewEx() {
     const r = K.rec;
     if (K.busy.e) return loadHtml("e", tcOn() && r.sb === 3 ? L("Sınav hazırlanıyor…", "Prüfung wird erstellt …", "Preparing exam …") : L("Alıştırmalar hazırlanıyor…", "Übungen werden erstellt …", "Preparing exercises …"));
@@ -4048,6 +4051,8 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     else if (act === "tcpick") { setAns(exId, i, Number(v)); K.sheet = null; rerenderEx(exId); const nx = document.getElementById("tcg" + (i + 1)); if (nx) { nx.scrollIntoView({ behavior: "smooth", block: "center" }); nx.classList.add("flash"); nx.focus({ preventScroll: true }); } }
     else if (act === "tccont") tcCont();
     else if (act === "sbtimer") { sbStart(K.rec); persist(); render(); }
+    else if (act === "sbpause") { if (sbEnd > Date.now()) { K.rec.tcLeft = Math.max(1000, sbEnd - Date.now()); sbEnd = 0; K.rec.tcEnd = 0; persist(); render(); } }
+    else if (act === "sbresume") { if (K.rec.tcLeft > 0) { sbEnd = Date.now() + K.rec.tcLeft; K.rec.tcEnd = sbEnd; K.rec.tcLeft = 0; persist(); render(); } }
     else if (act === "tcagain") { tcRestart(); }
     else if (act === "mix") { const r = newMix(); if (!r) { G.toast(L("Karışık tekrar için yeterli yanlış yok.", "Noch nicht genug falsche Antworten.", "Not enough mistakes yet."), 2600, "warn"); return; } K.rec = r; K.screen = "study"; K.tab = "ex"; K.exMode = "live"; K.err = { l: "", e: "", n: "" }; K.confirmNew = false; K.busy = { l: false, e: false, n: false, w: {} }; persist(); render(); window.scrollTo({ top: 0 }); }
     else if (act === "openrec") openRec(b.dataset.id);
@@ -4166,7 +4171,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     const r = tcCur(); if (!r) { tcNew(); return; }
     K.sheet = null;
     if (K.rec === r) { K.screen = "study"; K.tab = "ex"; K.exMode = "live"; sbEnd = r.tcEnd || 0; render(); } else openRec(r.id);
-    if (!sbEnd && !tcExamDone(K.rec)) { sbStart(K.rec); persist(); render(); }
+    if (!sbEnd && !(K.rec.tcLeft > 0) && !tcExamDone(K.rec)) { sbStart(K.rec); persist(); render(); }
     window.scrollTo({ top: 0 });
   }
   function tcLeave() { if (K.rec && K.rec.sb === 3) { flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; } K.sheet = null; K.dlg = null; render(); tcLockSync(); }
@@ -4583,5 +4588,6 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
   document.addEventListener('visibilitychange',function(){if(document.hidden)close();});
 })();
 </script>
+<script>window.addEventListener("message",function(e){if(e.data&&e.data.type==="dt-telc-open"){setTimeout(function(){try{parent.postMessage({type:"dt-telc-ack"},"*")}catch(x){}},160)}});</script>
 </body>
 </html>

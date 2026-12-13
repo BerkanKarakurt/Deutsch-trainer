@@ -654,6 +654,8 @@ html.dt-dark .tx-root{--tx-card:#171a23;--tx-ink:#e7e9f0;--tx-mut:#a4acbe;--tx-l
 .tx-h1{font-size:20px;font-weight:800;margin:0 0 10px}.tx-h2{font-size:16px;font-weight:800;margin:0 0 8px;display:block}
 .tx-p{margin:0 0 10px}.tx-mut,.tx-p.mut{color:var(--tx-mut)}.tx-lead{font-weight:700;margin:0 0 10px}
 .tx-note{font-size:12.5px;color:var(--tx-mut);margin:6px 0}
+.dtfacts{display:flex;background:var(--tx-card,#fff);border:1px solid var(--tx-line,#e2e8f0);border-radius:18px;padding:12px 0;margin:0 0 12px}.dtfacts span{flex:1;text-align:center;font-size:12.5px;font-weight:700;color:var(--tx-mut,#64748b);line-height:1.3;padding:0 6px}.dtfacts span+span{border-left:1px solid var(--tx-line,#e2e8f0)}.dtfacts b{display:block;font-size:20px;color:var(--tx-ink,#1e293b)}
+.dtparts{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}.dtparts>div{display:flex;align-items:center;gap:12px;background:var(--tx-card,#fff);border:1px solid var(--tx-line,#e2e8f0);border-radius:16px;padding:12px}.dtparts i{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#6366f1,#4338ca);color:#fff;font:800 18px/44px system-ui,sans-serif;text-align:center;font-style:normal}.dtparts b{display:block;font-size:15px;color:var(--tx-ink,#1e293b)}.dtparts small{display:block;font-size:12.5px;font-weight:600;color:var(--tx-mut,#64748b);margin-top:2px}
 .tx-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
 .tx-facts div{border:1px solid var(--tx-line);border-radius:12px;padding:8px 12px}.tx-facts dt{font-size:12px;font-weight:700;color:var(--tx-mut)}.tx-facts dd{margin:0;font-weight:800}
 .tx-quote{margin:0 0 8px;padding:8px 12px;border-left:3px solid var(--tx-acc);background:var(--tx-soft);border-radius:8px}
@@ -673,7 +675,7 @@ html.dt-dark .tx-root{--tx-card:#171a23;--tx-ink:#e7e9f0;--tx-mut:#a4acbe;--tx-l
 .tx-alert{border:1px solid var(--tx-err);color:var(--tx-err);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:700}
 .tx-alert .tx-btn{margin-top:8px}
 .tx-center{text-align:center;padding:32px 16px}
-.tx-spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:txspin .8s linear infinite}.tx-spin.big{width:36px;height:36px;color:var(--tx-acc);margin-bottom:12px}
+.tx-spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:txspin .8s linear infinite}.tx-spin.big{width:24px;height:24px;box-sizing:border-box;border:3px solid var(--tx-line);border-top-color:var(--tx-acc);margin-bottom:12px}
 @keyframes txspin{to{transform:rotate(360deg)}}
 .tx-total{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}.tx-total b{font-size:44px;line-height:1}.tx-total span{font-size:20px;color:var(--tx-mut);font-weight:700}.tx-total em{font-style:normal;font-weight:800;margin-left:auto}
 .tx-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -688,6 +690,7 @@ html.dt-dark .tx-root{--tx-card:#171a23;--tx-ink:#e7e9f0;--tx-mut:#a4acbe;--tx-l
 .tx-err{padding:8px 0;border-top:1px solid var(--tx-line);font-size:14px}.tx-err s{color:var(--tx-err)}.tx-err b{color:var(--tx-ok)}
 .tx-steps{margin:0;padding-left:20px}.tx-steps li{margin-bottom:6px}
 .tx-text{white-space:pre-wrap;line-height:1.8;font-size:15px}
+.tx-clock{white-space:nowrap;flex:none}.tx-bar-in [data-tx="timer"]{white-space:nowrap;flex:none}@media(max-width:480px){.tx-bar-in .tx-ttl{display:none}.tx-bar-in{justify-content:space-between;gap:10px}}
 @media(max-width:420px){.tx-clock{min-width:72px;font-size:20px}.tx-foot-in{gap:8px}.tx-total b{font-size:38px}}
 @media(prefers-reduced-motion:reduce){.tx-spin{animation-duration:2s}}
 .sc-tag-err{background:#fee2e2;color:#b91c1c}.sc-tag-sty{background:#e0f2fe;color:#0369a1}.sc-tag-log{background:#ffedd5;color:#c2410c}
@@ -2605,7 +2608,7 @@ ${essay}`;
     tx.tasks = tasks.length === 2 ? tasks : [];
     tx.result = d.result && typeof d.result === "object" && Array.isArray(d.result.criteria) && typeof d.result.text === "string" ? d.result : null;
     tx.phase = tx.result ? "result" : (tx.tasks.length === 2 && d.phase === "exam" ? "exam" : "start");
-    tx.timerOn = d.timerOn !== false;
+    tx.timerOn = true;
     tx.picked = Number.isInteger(d.picked) && d.picked >= 0 && d.picked < tx.tasks.length ? d.picked : -1;
     tx.text = typeof d.text === "string" ? d.text : "";
     tx.running = !!d.running && Number(d.endsAt) > 0; tx.endsAt = Number(d.endsAt) || 0;
@@ -2613,6 +2616,26 @@ ${essay}`;
     if (tx.running && tx.endsAt <= Date.now()) { tx.running = false; tx.endsAt = 0; tx.remain = 0; }
     if (tx.phase !== "exam") { tx.running = false; tx.endsAt = 0; }
     tx.busy = ""; tx.confirm = ""; tx.loadErr = ""; tx.progress = "";
+  }
+  let txSavedFlag = false;
+  function txToLibrary() {
+    const r = tx.result; if (!r || r.scoreFailed) return false;
+    const pts = { A: 12, B: 8, C: 4, D: 0 };
+    const task = r.task || {};
+    const errs = (Array.isArray(r.errors) ? r.errors : []).filter(e => e && typeof e === "object");
+    const rec = {
+      id: "rec_tc_" + (r.t || Date.now()), title: "telc C1 Hochschule – " + (task.title || "Schriftlicher Ausdruck"),
+      savedAt: new Date().toLocaleString("tr-TR"), createdAt: new Date(r.t || Date.now()).toLocaleString("tr-TR"),
+      textType: "telc C1 Hochschule", level: "C1", taskPrompt: [task.situation, ...(Array.isArray(task.quotes) ? task.quotes : []), task.instruction].filter(Boolean).join(" "),
+      originalText: r.text, modelUsed: r.model || "", errors: errs, grammarMap: [], gliederungCheck: [],
+      scoring: { scaleLabel: "telc C1 Hochschule", totalScore: r.total, maxScore: r.max, levelVerdictTr: r.verdict || "",
+        criteria: (r.criteria || []).map(c => ({ name: c.name, score: pts[c.grade] || 0, max: 12, commentTr: c.comment || "", deductionReasonTr: c.comment || "", subCriteria: [] })) },
+      naturalnessSuggestions: Array.isArray(r.suggestions) ? r.suggestions : [], logicNotes: Array.isArray(r.logicNotes) ? r.logicNotes : [],
+      nextStepsTr: Array.isArray(r.nextSteps) ? r.nextSteps : [], wordCount: r.words, targetWords: 350
+    };
+    const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []); const lib = Array.isArray(cur) ? cur : [];
+    const i = lib.findIndex(x => x.id === rec.id); if (i >= 0) lib[i] = rec; else lib.unshift(rec);
+    saveJsonStorage(STORAGE_KEYS.LIBRARY, lib); return true;
   }
   function txReset() {
     Object.assign(tx, { phase: "start", running: false, endsAt: 0, remain: EXAM_SECONDS, tasks: [], picked: -1, text: "", busy: "", progress: "", result: null, confirm: "", loadErr: "" });
@@ -2826,22 +2849,17 @@ ${essay}`;
   function txHead() {
     const showClock = tx.phase === "exam" && tx.timerOn && !tx.busy;
     const r = txRemain();
-    return `<header class="tx-bar"><div class="tx-bar-in">
+    if (tx.phase !== "exam" && tx.phase !== "result") return "";
+    return `<header class="tx-bar"><div class="tx-bar-in" style="padding-bottom:0"><button type="button" class="tx-btn" data-tx="treset">${tl("Sınavı Sıfırla", "Prüfung zurücksetzen", "Reset exam")}</button><button type="button" class="tx-btn pri" data-tx="tsave">${txSavedFlag ? tl("Kaydedildi ✓", "Gespeichert ✓", "Saved ✓") : tl("Sınavı Kaydet", "Prüfung speichern", "Save exam")}</button></div><div class="tx-bar-in">
       <div class="tx-ttl"><b>telc Deutsch C1 Hochschule</b><span>Schriftlicher Ausdruck</span></div>
-      ${showClock ? `<div class="tx-clock ${r <= 300 ? "low" : ""}" id="txClock" role="timer" aria-label="${esc(tl("Süre", "Zeit", "Time"))}">${fmtClock(r)}</div>` : ""}
+      ${showClock ? `<div class="tx-clock ${r <= 300 ? "low" : ""}" id="txClock" role="timer" aria-label="${esc(tl("Süre", "Zeit", "Time"))}">${fmtClock(r)}</div>${r > 0 ? `<button type="button" class="tx-btn" data-tx="timer">${tx.running ? tl("Süreyi durdur", "Zeit anhalten", "Pause timer") : tl("Süreyi başlat", "Zeit starten", "Start timer")}</button>` : ""}` : ""}
     </div></header>`;
   }
   function txStartHtml() {
     const busy = tx.busy === "tasks";
     return `<section class="tx-card">
-      <h1 class="tx-h1">Schriftlicher Ausdruck</h1>
-      <dl class="tx-facts">
-        <div><dt>${tl("Süre", "Zeit", "Time")}</dt><dd>${tl("70 dakika", "70 Minuten", "70 minutes")}</dd></div>
-        <div><dt>${tl("Puan", "Punkte", "Points")}</dt><dd>48</dd></div>
-        <div><dt>${tl("Uzunluk", "Umfang", "Length")}</dt><dd>${tl("en az 350 kelime", "mindestens 350 Wörter", "at least 350 words")}</dd></div>
-      </dl>
-      <p class="tx-p">${tl("İki konu verilir. Birini seç ve Almanca bir metin yaz.", "Es werden zwei Themen vorgegeben. Wählen Sie ein Thema und schreiben Sie einen Text.", "Two topics are given. Choose one and write a text.")}</p>
-      <label class="tx-opt"><input type="checkbox" data-tx-opt="timerOn" ${tx.timerOn ? "checked" : ""} ${busy ? "disabled" : ""}><span>${tl("70 dakika sayacı", "70 Minuten Zeit messen", "Timed, 70 minutes")}</span></label>
+      <div class="dtfacts"><span><b>70 ${tl("dk", "Min.", "min")}</b>${tl("süre", "Zeit", "time")}</span><span><b>350</b>${tl("en az kelime", "Wörter mind.", "words min.")}</span><span><b>48</b>${tl("puan", "Punkte", "points")}</span></div>
+      <div class="dtparts"><div><i>1</i><span><b>Schriftlicher Ausdruck</b><small>${tl("İki konudan birini seç, Almanca metin yaz", "Eines von zwei Themen wählen, deutschen Text schreiben", "Choose one of two topics, write a German text")}</small></span></div></div>
       ${tx.loadErr ? `<div class="tx-alert" role="alert">${esc(tx.loadErr)}</div>` : ""}
       <button type="button" class="tx-btn pri block" data-tx="start" ${busy ? "disabled" : ""}>${busy ? `<i class="tx-spin"></i>${tl("Konular hazırlanıyor", "Themen werden erstellt", "Preparing topics")}` : tl("Sınavı başlat", "Prüfung starten", "Start exam")}</button>
     </section>`;
@@ -2943,7 +2961,14 @@ ${essay}`;
     const b = ev.target.closest("[data-tx]");
     if (!b) return;
     const a = b.getAttribute("data-tx");
-    if (a === "start") txStart();
+    if (a === "treset") { if (confirm(tl("Sınav sıfırlansın mı? Yazdığın metin silinir.", "Prüfung zurücksetzen? Dein Text geht verloren.", "Reset the exam? Your text will be deleted."))) { txReset(); renderApp(); } }
+    else if (a === "tsave") { txSave(); try { txToLibrary(); } catch (e) { console.warn("[telc save]", e); } txSavedFlag = true; renderApp(); setTimeout(() => { txSavedFlag = false; try { renderApp(); } catch (e) {} }, 2500); }
+    else if (a === "start") txStart();
+    else if (a === "timer") {
+      if (tx.running) { tx.remain = txRemain(); tx.running = false; tx.endsAt = 0; }
+      else if (tx.remain > 0) { tx.running = true; tx.endsAt = Date.now() + tx.remain * 1000; }
+      txSave(); renderApp();
+    }
     else if (a === "submit") { tx.confirm = "submit"; renderApp(); }
     else if (a === "submitno") { tx.confirm = ""; renderApp(); }
     else if (a === "submityes") txSubmit(false);
@@ -4938,6 +4963,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     if (d0 && d0.type === "dt-telc-open" && e.source === window.parent && e.origin === window.location.origin) {
       const wasTelc = window.__telc;
       window.__telc = String(d0.part || "");
+      if (window.__telc === wasTelc) return;
       if (window.__telc === "schreiben") { if (wasTelc === "schreiben") return; txLoad(); }
       else { if (wasTelc === "schreiben") txSave(); if (state.redemittelType === "C1Hochschule") state.redemittelType = "Stellungnahme"; }
       renderApp();
@@ -7018,5 +7044,6 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
   document.addEventListener('visibilitychange',function(){if(document.hidden)close();});
 })();
 </script>
+<script>window.addEventListener("message",function(e){if(e.data&&e.data.type==="dt-telc-open"){setTimeout(function(){try{parent.postMessage({type:"dt-telc-ack"},"*")}catch(x){}},160)}});</script>
 </body>
 </html>

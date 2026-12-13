@@ -2229,7 +2229,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       tr: { start: "Tam sınavı başlat", next: "Sonraki bölüm", fin: "Sınavı bitir", end: "Çık", sh: "Lesen ve Sprachbausteine ortak süre", ask: "Sonraki bölüme geçilsin mi? Bu bölüme geri dönemezsin.", askEnd: "Tam sınav bitirilsin mi?", left: "dk kaldı", of: "Bölüm" },
       de: { start: "Gesamte Prüfung starten", next: "Nächster Teil", fin: "Prüfung beenden", end: "Beenden", sh: "Lesen und Sprachbausteine gemeinsame Zeit", ask: "Zum nächsten Teil wechseln? Du kannst nicht zurück.", askEnd: "Gesamte Prüfung beenden?", left: "Min. übrig", of: "Teil" },
       en: { start: "Start full exam", next: "Next part", fin: "Finish exam", end: "Exit", sh: "Reading and Sprachbausteine share one time", ask: "Move to the next part? You cannot return.", askEnd: "End the full exam?", left: "min left", of: "Part" } };
-    function tfGet() { try { return JSON.parse(localStorage.getItem("dt_telc_full") || "null"); } catch (e) { return null; } }
+    function tfGet() { try { localStorage.removeItem("dt_telc_full"); } catch (e) {} return null; }
     function tfSet(v) { try { if (v) localStorage.setItem("dt_telc_full", JSON.stringify(v)); else localStorage.removeItem("dt_telc_full"); } catch (e) {} }
     function tfRender() {
       var st = tfGet(), on = !!(st && typeof st.i === "number" && st.i < TF_STEPS.length);
@@ -2255,7 +2255,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       window.__telcPart = null;
       var Ls = TELC_L[currentLang] || TELC_L.tr; hubMod = "telc"; closeMenu();
       var inner = document.getElementById("hubInner");
-      inner.innerHTML = '<div class="home-hello">' + Ls.t + '</div><div class="home-hello-sub">' + Ls.sub + '</div><button type="button" class="tf-start" onclick="tfStart()">' + (TF_L[currentLang] || TF_L.tr).start + '</button>' + Ls.parts.map(function (x) {
+      inner.innerHTML = '<div class="home-hello">' + Ls.t + '</div><div class="home-hello-sub">' + Ls.sub + '</div>' + Ls.parts.map(function (x) {
         return '<button type="button" class="home-card" onclick="openTelc(\'' + x[0] + '\')"><span class="home-ico" style="background:#fef3c7"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + TELC_ICO[x[0]] + '</svg></span><span class="home-card-text"><div class="home-card-title">' + x[1] + '</div><div class="home-card-desc">' + x[2] + '</div></span><span class="home-card-arrow">›</span></button>';
       }).join("") + '<section class="plan-card" style="margin-top:14px"><div style="padding:14px 16px" id="telcResBox"></div></section>';
       dtTelcRender(); document.body.classList.remove("tf-on");
@@ -2272,12 +2272,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       switchModule(M);
       document.body.classList.remove("at-hub"); document.body.classList.add("in-section");
       var fr = document.getElementById("frame-" + M);
+      fr.style.transition = "opacity .15s"; fr.style.opacity = "0"; clearTimeout(window.__telcRev); window.__telcRev = setTimeout(function () { fr.style.opacity = ""; }, 1600);
       var send = function () { try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: part }, "*"); } catch (e) {} };
       send(); setTimeout(send, 350); setTimeout(send, 900); fr.addEventListener("load", function () { setTimeout(send, 150); }, { once: true });
       setTimeout(tfRender, 50);
     }
     function dtTelcOff(frameId) { var fr = document.getElementById(frameId); if (!fr) return; try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: "" }, "*"); } catch (e) {} }
     window.addEventListener("message", function (e) { if (e.data && e.data.type === "dt-telc-score") dtTelcRender(); });
+    window.addEventListener("message", function (e) { if (e.data && e.data.type === "dt-telc-ack") { clearTimeout(window.__telcRev); document.querySelectorAll("iframe").forEach(function (f) { f.style.opacity = ""; }); } });
     window.addEventListener("load", function () { setTimeout(dtTelcRender, 400); });
     function t(key) { return (I18N[currentLang] || I18N.tr)[key] || I18N.tr[key] || key; }
     function L3(tr, de, en) { return currentLang === "de" ? de : currentLang === "en" ? en : tr; }
