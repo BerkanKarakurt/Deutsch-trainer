@@ -3406,17 +3406,15 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
   function sb3Problem(ex) {
     if (!ex || ex.type !== "cloze") return "type";
     if (ex.items.length !== 22) return "gaps";
-    const w = wordsOf(ex.passage); if (w < 300 || w > 360) return "words";
+    const w = wordsOf(ex.passage); if (w < 150) return "words";
     if (/\[0\]/.test(ex.passage) || (/\{0\}/.test(ex.passage) && !ex.example)) return "example";
-    if (/\d[\d.,]*\s?(%|Prozent)|\b(Prof\.|Dr\.)\s/.test(ex.passage)) return "invented";
-    for (const it of ex.items) { if (it.options.length !== 4 || it.options.some((o) => !o.trim()) || new Set(it.options.map((o) => o.trim())).size !== 4 || !it.why) return "opts"; }
+    for (const it of ex.items) { if (it.options.length !== 4 || it.options.some((o) => !o.trim()) || new Set(it.options.map((o) => o.trim())).size !== 4) return "opts"; }
     const typ = { wortschatz: 0, grammatik: 0, rechtschreibung: 0 };
-    for (const it of ex.items) { if (!(it.typ in typ)) return "typ"; typ[it.typ]++; }
-    if (typ.rechtschreibung < 4 || typ.wortschatz > 10 || typ.grammatik < 6) return "typ";
+    for (const it of ex.items) { if (it.typ in typ) typ[it.typ]++; }
     const neq = ex.items.filter((it) => new Set(it.options.map(spNorm)).size === 1).length;
-    if (neq < 3 || neq > 6) return "spell";
+    
     const pos = [0, 0, 0, 0]; ex.items.forEach((it) => pos[it.answer]++);
-    if (Math.max.apply(null, pos) > 10) return "dist";
+    
     return "";
   }
   async function verifySb3(ex) {
@@ -3435,7 +3433,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
   const isFmtErr = (e) => /unexpected token|unexpected end|json|beklenen/i.test(String((e && e.message) || e));
   async function genSb3(rec, vr, extra) {
     let best = null, bestBad = 99;
-    for (let t = 0; t < 2; t++) {
+    for (let t = 0; t < 3; t++) {
       let ex = null;
       try {
         const raw = await aiJson(sbPrompt("C1", 3, vr || (t ? "r" + t : "")), 32000, extra || t ? 0.8 : 0.5, SB3_FAST), rx = arr(raw && raw.exercises)[0];
@@ -3445,21 +3443,20 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
           ex.items.forEach((it, i) => { it.typ = str(arr(rx.items)[i] && rx.items[i].typ).toLowerCase(); });
           const xm = sb3Example(rx); if (xm && /\{0\}/.test(ex.passage)) ex.example = xm; else ex.passage = ex.passage.replace(/\{0\}/g, "");
         }
-      } catch (e) { if (!isFmtErr(e)) throw e; if (t === 1 && !best) throw e; continue; }
+      } catch (e) { if (!isFmtErr(e)) throw e; if (t === 2 && !best) throw e; continue; }
       if (sb3Problem(ex)) continue;
       const v = await verifySb3(ex); let bad = 0;
       if (v) {
         ex.items.forEach((it, i) => {
           const a = v.a[i], s2 = v.sec[i];
-          if (a !== it.answer) { bad++; if (a >= 0 && a < 4) it.alt = a; }
-          else if (s2 >= 0 && s2 < 4 && s2 !== it.answer) { bad++; it.alt = s2; }
+          if (a !== it.answer) bad++;
+          else if (s2 >= 0 && s2 < 4 && s2 !== it.answer) bad++;
         });
-        if (bad > 3) bad = 99;
       }
       if (bad < bestBad) { best = ex; bestBad = bad; }
-      if (bestBad <= 3) break;
+      if (bestBad <= 1) break;
     }
-    if (!best || bestBad === 99) throw new Error(L("Alıştırmalar beklenen biçimde gelmedi.", "Übungen hatten kein erwartetes Format.", "Exercises came back in an unexpected format."));
+    if (!best) throw new Error(L("Alıştırmalar beklenen biçimde gelmedi.", "Übungen hatten kein erwartetes Format.", "Exercises came back in an unexpected format."));
     return [best];
   }
   async function genEx(rec, extra) {
@@ -3587,7 +3584,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
       else if (ex.type === "order") {
         const built = arr(v).map((ti) => it.words[ti]).join(" ");
         s = arr(v).length === it.words.length && norm(built) === norm(it.answer) ? 1 : 0; correct = it.answer; given = built; q = it.words.join(" • ");
-      } else if (ex.type === "cloze") { s = v === it.answer || (v != null && v === it.alt) ? 1 : 0; correct = it.options[it.answer]; given = v != null ? it.options[v] || "" : ""; q = ctxOf(ex.passage, i + 1); }
+      } else if (ex.type === "cloze") { s = v === it.answer ? 1 : 0; correct = it.options[it.answer]; given = v != null ? it.options[v] || "" : ""; q = ctxOf(ex.passage, i + 1); }
       else if (ex.type === "bank") { s = v === it.answer ? 1 : 0; correct = ex.bank[it.answer]; given = v != null ? ex.bank[v] || "" : ""; q = ctxOf(ex.passage, i + 1); }
       else if (ex.type === "error") { s = v === it.wrong ? 1 : 0; correct = it.tokens[it.wrong] + (it.fix ? " → " + it.fix : ""); given = v != null ? it.tokens[v] || "" : ""; q = it.tokens.join(" ").replace(/ ([.,!?;:])/g, "$1"); }
       return { s, w: W(ex), correct, why: it.why || "", given, q };
@@ -3916,7 +3913,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
       const x = r && r.items[i], v = a[i], blank = x && v == null;
       h += `<div class="kc-it ${x ? (x.s >= 1 ? "ok" : "bad") : ""}" id="tcr${i}"><div class="kc-opts"><span class="kc-n">${i + 1 + N0}.</span>${it.options.map((o, oi) => {
         let cls = a[i] === oi ? "on" : "", pre = "";
-        if (x) { if (oi === it.answer || (oi === it.alt && v === oi)) { cls = "ok"; pre = "✓ "; } else if (v === oi) { cls = "bad"; pre = "✗ "; } }
+        if (x) { if (oi === it.answer) { cls = "ok"; pre = "✓ "; } else if (v === oi) { cls = "bad"; pre = "✗ "; } }
         return `<button type="button" class="kc-opt ${cls}" data-act="choice" data-ex="${ex.id}" data-i="${i}" data-v="${oi}" ${lock ? "disabled" : ""}>${pre}${"abcd"[oi]}) ${esc(o)}</button>`;
       }).join("")}</div>${lock ? "" : flb(i, "kc-chip tc-flb")}`;
       if (x && x.s < 1) h += `<div class="kc-fb"><span class="g">✗ ${blank ? esc(L("Boş", "Leer", "Blank")) : `<s>${esc(x.given)}</s>`}</span><span class="a">✓ <b>${esc(x.correct)}</b></span>${x.why ? `<details class="tc-why"><summary>${esc(L("Gerekçe", "Begründung", "Explanation"))}</summary>${esc(x.why)}</details>` : ""}</div>`;

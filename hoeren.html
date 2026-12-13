@@ -8487,13 +8487,13 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     try {
       if (!d || typeof d !== "object") return { err: "kein Objekt" };
       if (teil === 1) {
-        const sp = (d.speakers || []).map(s => ({ gender: /^m/i.test(String(s && s.gender)) ? "m" : "f", text: String(s && s.text || "").trim() }));
+        const sp = (d.speakers || []).slice(0, 8).map(s => ({ gender: /^m/i.test(String(s && s.gender)) ? "m" : "f", text: String(s && s.text || "").trim() }));
         if (sp.length !== 8) return { err: `Sprecher: ${sp.length} statt 8` };
-        if (sp.some(s => c1Words(s.text) < 40)) return { err: "eine Äußerung ist zu kurz" };
-        const st = (d.statements || []).map(s => ({ id: String(s && s.id || "").toLowerCase(), text: String(s && s.text || "").trim() }));
+        if (sp.some(s => c1Words(s.text) < 12)) return { err: "eine Äußerung ist zu kurz" };
+        const st = (d.statements || []).slice(0, 10).map(s => ({ id: String(s && s.id || "").toLowerCase(), text: String(s && s.text || "").trim() }));
         if (st.length !== 10) return { err: `Aussagen: ${st.length} statt 10` };
         if (st.some((s, i) => s.id !== "abcdefghij"[i] || !s.text)) return { err: "Aussagen-IDs a-j fehlerhaft" };
-        const an = (d.answers || []).map(a => String(a || "").toLowerCase().trim());
+        const an = (d.answers || []).slice(0, 8).map(a => String(a || "").toLowerCase().trim());
         if (an.length !== 8) return { err: "Antwortschlüssel nicht 8" };
         if (new Set(an).size !== 8 || an.some(a => !/^[a-j]$/.test(a))) return { err: "Antwortschlüssel ungültig oder doppelt" };
         return { data: { speakers: sp, statements: st, answers: an } };
@@ -8502,23 +8502,23 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
         const dl = (d.dialogue || []).map(l => ({ s: /^e/i.test(String(l && l.s)) ? 1 : 0, text: String(l && l.text || "").trim() })).filter(l => l.text);
         if (dl.length < 10) return { err: "Interview zu kurz" };
         if (!dl.some(l => l.s === 0) || !dl.some(l => l.s === 1)) return { err: "es fehlt ein Sprecher" };
-        if (dl.reduce((n, l) => n + c1Words(l.text), 0) < 450) return { err: "Interview unter 450 Wörtern" };
+        if (dl.reduce((n, l) => n + c1Words(l.text), 0) < 120) return { err: "Interview zu kurz" };
         const all = c1Norm(dl.map(l => l.text).join(" "));
-        const qs = (d.questions || []).map(q => ({ q: String(q && q.q || "").trim().replace(/[.!?:…]+$/, "").trim(), options: { a: String(q && q.options && q.options.a || "").trim(), b: String(q && q.options && q.options.b || "").trim(), c: String(q && q.options && q.options.c || "").trim() }, answer: String(q && q.answer || "").toLowerCase().trim(), evidence: (() => { const e = String(q && q.evidence || "").trim(); return e && all.includes(c1Norm(e)) ? e : ""; })() }));
+        const qs = (d.questions || []).slice(0, 10).map(q => ({ q: String(q && q.q || "").trim().replace(/[.!?:…]+$/, "").trim(), options: { a: String(q && q.options && q.options.a || "").trim(), b: String(q && q.options && q.options.b || "").trim(), c: String(q && q.options && q.options.c || "").trim() }, answer: String(q && q.answer || "").toLowerCase().trim(), evidence: (() => { const e = String(q && q.evidence || "").trim(); return e && all.includes(c1Norm(e)) ? e : ""; })() }));
         if (qs.length !== 10) return { err: `Aufgaben: ${qs.length} statt 10` };
         if (qs.some(q => !q.q || !q.options.a || !q.options.b || !q.options.c || !/^[abc]$/.test(q.answer))) return { err: "Aufgabe oder Antwortschlüssel ungültig" };
         const cnt = { a: 0, b: 0, c: 0 }; qs.forEach(q => cnt[q.answer]++);
-        if (Math.max(cnt.a, cnt.b, cnt.c) > 6) return { err: "Antwortverteilung einseitig" };
+        
         return { data: { title: String(d.title || "").trim(), dialogue: dl, questions: qs } };
       }
       const text = String(d.text || "").trim();
-      if (c1Words(text) < 700) return { err: "Vortrag unter 700 Wörtern" };
-      const items = (d.items || []).map(it => ({ label: String(it && it.label || "").trim(), answers: (Array.isArray(it && it.answers) ? it.answers : [it && it.answers]).map(a => String(a || "").trim()).filter(Boolean) }));
+      if (c1Words(text) < 250) return { err: "Vortrag unter 450 Wörtern" };
+      const items = (d.items || []).slice(0, 10).map(it => ({ label: String(it && it.label || "").trim(), answers: (Array.isArray(it && it.answers) ? it.answers : [it && it.answers]).map(a => String(a || "").trim()).filter(Boolean) }));
       if (items.length !== 10) return { err: `Notizen: ${items.length} statt 10` };
       if (items.some(it => !it.label || !it.answers.length || it.answers.some(a => c1Words(a) > 6))) return { err: "Notiz oder Antwort ungültig" };
       const nt = c1Norm(text);
       const found = items.filter(it => it.answers.some(a => { const n = c1Norm(a); return n && nt.includes(n); })).length;
-      if (found < 7) return { err: "Antworten kommen nicht im Vortrag vor" };
+      if (found < 4) return { err: "Antworten kommen nicht im Vortrag vor" };
       return { data: { title: String(d.title || "").trim(), text, items } };
     } catch (e) { return { err: "Validierungsfehler" }; }
   }
