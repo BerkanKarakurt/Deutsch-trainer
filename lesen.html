@@ -2577,9 +2577,11 @@ Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "..
   .tc-qt{display:flex;gap:8px;font-size:13.5px;line-height:1.55;color:#0f172a;margin-bottom:8px}
   .tc-qt b{flex:none;color:#4338ca;min-width:22px}
   .tc-opts{display:flex;flex-wrap:wrap;gap:6px}
-  .tc-opts.wide{flex-direction:column}
-  .tc-opt{appearance:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#334155;font:800 13px/1.2 inherit;font-family:inherit;cursor:pointer}
-  .tc-opt.wide{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 12px;font-weight:600;line-height:1.4}
+  .tc-opts.wide{flex-direction:column}.tc-opts .tc-opt{flex:none}
+  .tc-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:2px solid #c7d2fe}.tc-sub b{font-size:14px;font-weight:800;color:#0f172a}
+  html.dt-dark .tc-sub{border-top-color:rgb(54 60 82)!important}html.dt-dark .tc-sub b{color:rgb(231 233 240)!important}
+  .tc-opt{appearance:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-family:inherit;font-weight:800;font-size:13px;line-height:1.2;cursor:pointer}
+  .tc-opt.wide{display:flex;align-items:center;justify-content:flex-start;min-height:44px!important;gap:10px;text-align:left;padding:8px 12px;font-weight:600;line-height:1.4}
   .tc-opt.wide b{flex:none;color:inherit;font-weight:800}
   .tc-opt.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
   .tc-opt:disabled,html.dt-dark .tc-opt:disabled{cursor:default;opacity:1!important}
@@ -4006,11 +4008,13 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     if (raw.length !== 5) errs.push(`Teil 2: ${raw.length} Abschnitte statt 5`);
     const paras = raw.map((p, i) => ({ id: tcLetter(p && p.id) || ids[i], text: String((p && p.text) || "").trim() }));
     if (paras.map(p => p.id).sort().join("") !== ids.join("")) errs.push("Teil 2: Abschnitt-Ids müssen a bis e sein");
-    if (paras.some(p => tcWc(p.text) < 40)) errs.push("Teil 2: Abschnitt zu kurz (mind. 40 Wörter)");
+    if (paras.some(p => tcWc(p.text) < 100)) errs.push("Teil 2: Abschnitt zu kurz (mind. 100 Wörter)");
+    const t2w = paras.reduce((a, p) => a + tcWc(p.text), 0);
+    if (t2w < 600 || t2w > 1000) errs.push(`Teil 2: Textlänge ${t2w} Wörter (650–850 nötig)`);
     const qs = Array.isArray(d && d.questions) ? d.questions : [];
-    if (qs.length !== 6) errs.push(`Teil 2: ${qs.length} Fragen statt 6`);
+    if (qs.length !== 6) errs.push(`Teil 2: ${qs.length} Aussagen statt 6`);
     const questions = qs.map(q => ({ text: String((q && q.text) || "").trim(), answer: tcLetter(q && q.answer), evidence: String((q && q.evidence) || "") }));
-    if (questions.some(q => !q.text)) errs.push("Teil 2: leere Frage");
+    if (questions.some(q => !q.text)) errs.push("Teil 2: leere Aussage");
     if (questions.some(q => !ids.includes(q.answer))) errs.push("Teil 2: Lösung außerhalb a–e");
     if (new Set(questions.map(q => q.answer)).size < 4) errs.push("Teil 2: Lösungen zu einseitig (mind. 4 verschiedene Abschnitte)");
     errs.push(...tcForbidden(paras.map(p => p.text).join(" ")));
@@ -4035,7 +4039,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     const errs = [];
     const text = String((d && d.text) || "").trim();
     const words = tcWc(text);
-    if (words < 480 || words > 950) errs.push(`Teil 3: Textlänge ${words} Wörter (600–750 nötig)`);
+    if (words < 880 || words > 1350) errs.push(`Teil 3: Textlänge ${words} Wörter (1000–1200 nötig)`);
     const raw = Array.isArray(d && d.statements) ? d.statements : [];
     if (raw.length !== 11) errs.push(`Teil 3: ${raw.length} Aussagen statt 11`);
     const st = raw.map(s => ({ text: String((s && s.text) || "").trim(), answer: tcStmtAns(s && s.answer), evidence: String((s && s.evidence) || "") }));
@@ -4045,9 +4049,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     if (cnt("richtig") < 3 || cnt("falsch") < 3 || cnt("nicht") < 2) errs.push("Teil 3: Verteilung unausgewogen (mind. 3 richtig, 3 falsch, 2 nicht im Text)");
     const h = (d && d.headline) || {};
     const opts = (Array.isArray(h.options) ? h.options : []).map((o, i) => ({ id: tcLetter(o && o.id) || "abc"[i], text: String((o && o.text) || "").trim() }));
-    if (opts.length !== 3 || opts.map(o => o.id).sort().join("") !== "abc" || opts.some(o => !o.text)) errs.push("Teil 4: genau 3 Überschriften a–c nötig");
+    if (opts.length !== 3 || opts.map(o => o.id).sort().join("") !== "abc" || opts.some(o => !o.text)) errs.push("Teil 3: genau 3 Überschriften a–c nötig");
     const hAns = tcLetter(h.answer);
-    if (!"abc".includes(hAns || "z")) errs.push("Teil 4: Lösung außerhalb a–c");
+    if (!"abc".includes(hAns || "z")) errs.push("Teil 3: Überschrift-Lösung außerhalb a–c");
     errs.push(...tcForbidden(text + " " + st.map(s => s.text).join(" ")));
     return {
       errors: errs,
@@ -4056,7 +4060,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           title: String(d.title || "").trim(), text,
           statements: st.map(s => ({ text: s.text, answer: s.answer, evidence: tcEvidence(s.evidence, text) })), words
         },
-        t4: { question: String(h.question || "Welche Überschrift passt am besten zum Text?").trim(), options: opts.sort((a, b) => a.id.localeCompare(b.id)), answer: hAns }
+        t4: { question: String(h.question || "Welche Überschrift passt am besten zum Text?").trim(), options: opts.sort((a, b) => a.id.localeCompare(b.id)), answer: hAns, reason: String(h.reason || "").trim() }
       }
     };
   }
@@ -4066,7 +4070,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 1 "Textrekonstruktion" (Globalverstehen der Struktur).
 Schreibe einen NEUEN, eigenständigen akademischen Informationstext (C1, Stil Wissenschaftsmagazin oder Hochschulinformation) zum Thema: ${topic}.
 REGELN:
-- Textlänge 400 bis 500 Wörter (inklusive der entfernten Sätze).
+- Textlänge 400 bis 500 Wörter (inklusive der entfernten Sätze), gegliedert in 3 bis 5 Absätze (mit \n\n getrennt).
 - Aus dem Text sind genau 6 vollständige Sätze entfernt. An ihrer Stelle steht die Markierung [1] bis [6] (in dieser Reihenfolge, jede genau einmal, als eigener Satzplatz, nie mitten im Satz).
 - "sentences": genau 8 Sätze mit den Ids a bis h in gemischter Reihenfolge: die 6 entfernten Sätze plus 2 Zusatzsätze, die thematisch nah sind, aber an keiner Stelle passen (inhaltlich oder wegen Bezugswörtern, Konnektoren, Artikeln).
 - Jeder entfernte Satz ist nur über Textlogik zuordenbar: Bezugswörter, Konnektoren, Gedankengang.
@@ -4078,25 +4082,33 @@ Antworte NUR mit JSON: {"title":"...","intro":"Ein Satz zur Einführung","text":
   function tcPromptT2(topic) {
     return `[[TELC-T2]]
 Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 2 "Selektives Verstehen".
-Schreibe zum Thema "${topic}" einen NEUEN Text aus genau 5 Abschnitten a bis e (jeder 80 bis 110 Wörter, akademisches C1, eigene Überschrift pro Abschnitt nicht nötig) und genau 6 Fragen.
+Schreibe zum Thema "${topic}" einen NEUEN, hochschulbezogenen Text (Zeitschriftenartikel, Meinungsbeitrag oder Hochschulinformation, akademisches C1) aus genau 5 Abschnitten a bis e. Gesamtlänge 650 bis 850 Wörter (jeder Abschnitt 130 bis 170 Wörter, keine Zwischenüberschriften). Dazu genau 6 Aussagen.
 REGELN:
-- Jede Frage beginnt wie im Original: "In welchem Abschnitt wird ... ?" und ist mit anderen Worten formuliert als der Text (Paraphrase, kein Wortlaut).
-- "answer" ist die Id des passenden Abschnitts (a bis e). Mindestens 4 verschiedene Abschnitte kommen als Lösung vor; ein Abschnitt darf zu mehreren Fragen passen.
-- Die Information jeder Frage steht in genau einem Abschnitt eindeutig; in den anderen Abschnitten höchstens thematisch ähnlich, nicht gleichwertig.
+- Jede Aussage ist ein vollständiger Satz, der Inhalt, Argumentation oder Absicht der Verfasserin/des Verfassers eines Abschnitts mit anderen Worten wiedergibt (Paraphrase, kein Wortlaut), z. B. "Es wird darauf hingewiesen, dass ...". Keine Frageform.
+- "answer" ist die Id des passenden Abschnitts (a bis e). Mindestens 4 verschiedene Abschnitte kommen als Lösung vor; ein Abschnitt darf zu mehreren Aussagen passen. Die Aussagen stehen nicht in der Reihenfolge der Abschnitte.
+- Die Information jeder Aussage steht in genau einem Abschnitt eindeutig; in den anderen Abschnitten höchstens thematisch ähnlich, nicht gleichwertig.
 - "evidence": der wörtliche Beleg (ein Satz) aus dem Abschnitt.
 - Keine echten Personen, keine realen Studien, Institutionen oder Statistiken, keine Prozentzahlen. Sprachlich fehlerfrei.
-Antworte NUR mit JSON: {"title":"...","intro":"Ein Satz zur Einführung","paragraphs":[{"id":"a","text":"..."}],"questions":[{"text":"In welchem Abschnitt wird ... ?","answer":"c","evidence":"..."}]}`;
+Antworte NUR mit JSON: {"title":"...","intro":"Ein Satz zur Einführung","paragraphs":[{"id":"a","text":"..."}],"questions":[{"text":"Aussage als ganzer Satz","answer":"c","evidence":"..."}]}`;
   }
   function tcPromptT3(topic) {
     return `[[TELC-T3]]
-Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 3 "Detailverstehen" und Teil 4 "Globalverstehen".
-Schreibe zum Thema "${topic}" einen NEUEN, zusammenhängenden Text (Essay, Kommentar oder Fachartikel, C1, 600 bis 750 Wörter) und dazu:
+Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 3 "Detailverstehen" (11 Aussagen) mit anschließendem "Globalverstehen" (1 Überschrift) zum selben Text.
+Schreibe zum Thema "${topic}" einen NEUEN, zusammenhängenden, hochschulbezogenen Text (Essay, Kommentar oder Fachartikel, C1) von 1000 bis 1200 Wörtern in 6 bis 9 Absätzen (Absätze mit \n\n getrennt) und dazu:
 - "statements": genau 11 Aussagen in der Reihenfolge des Textes. "answer" ist "richtig", "falsch" oder "nicht im Text". Verteilung: 4 bis 5 richtig, 3 bis 4 falsch, 2 bis 3 nicht im Text. "falsch" widerspricht dem Text eindeutig; "nicht im Text" wird im Text weder bestätigt noch widerlegt, ist aber thematisch plausibel. "evidence" ist der wörtliche Belegsatz (bei "nicht im Text" leer).
-- "headline": eine Globalfrage "Welche Überschrift passt am besten zum Text?" mit genau 3 Optionen a bis c (nur eine trifft den Kern; die anderen zwei sind zu eng oder zu allgemein) und "answer" als Id.
+- "headline": eine Globalfrage "Welche Überschrift passt am besten zum Text?" mit genau 3 Optionen a bis c (nur eine trifft den Kern; die anderen zwei sind zu eng oder zu allgemein) und "answer" als Id sowie "reason" (ein kurzer Satz, warum diese Überschrift passt).
 - Keine echten Personen, keine realen Studien, Institutionen oder Statistiken, keine Prozentzahlen. Sprachlich fehlerfrei, Nomen großschreiben.
-Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","answer":"richtig","evidence":"..."}],"headline":{"question":"Welche Überschrift passt am besten zum Text?","options":[{"id":"a","text":"..."}],"answer":"b"}}`;
+Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","answer":"richtig","evidence":"..."}],"headline":{"question":"Welche Überschrift passt am besten zum Text?","options":[{"id":"a","text":"..."}],"answer":"b","reason":"..."}}`;
   }
 
+  function tcParse(res) {
+    try { return extractJsonFromResponse(res); } catch (e) {
+      const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+      const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+      if (a < 0 || b <= a) throw e;
+      return JSON.parse(raw.slice(a, b + 1).replace(/,\s*([}\]])/g, "$1"));
+    }
+  }
   /* Üretim: her bölüm doğrulanır, hatalıysa en fazla 2 kez yeniden denenir */
   async function tcGenPart(prompt, validate, cfg) {
     let note = "", lastErrs = [];
@@ -4104,7 +4116,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       const res = await callGeminiWithFallback([{ text: prompt + note }], cfg, "exam");
       let errs;
       try {
-        const v = validate(extractJsonFromResponse(res));
+        const v = validate(tcParse(res));
         if (!v.errors.length) return v.clean;
         errs = v.errors;
       } catch (e) { errs = ["JSON ungültig"]; }
@@ -4128,7 +4140,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     const angle = (i) => userTopic ? `${topics[i]} (Teilaspekt ${i + 1}, eigener Blickwinkel)` : topics[i];
     const extra = state.examExtraCriteria.trim() ? `\nZusätzlicher Wunsch des Lernenden: ${state.examExtraCriteria.trim()}` : "";
     const div = regenerate ? diversityBlock("lesenexam", { extraBan: state.activeExam ? [state.activeExam.title, state.activeExam.topic] : [] }) : "";
-    const cfg = DIVERSE_CFG;
+    const cfg = { ...DIVERSE_CFG, maxOutputTokens: 8192 };
 
     state.isGeneratingExam = true;
     state.examSaved = false;
@@ -4155,7 +4167,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       state.examSaveName = `telc C1 Hochschule – ${state.activeExam.title}`;
       dtTimer.total = TELC_MINUTES * 60; dtTimer.left = dtTimer.total; dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0;
       autosaveLesen("exam");
-      showToast(tcL("telc C1 sınavı hazır: 4 bölüm, 48 puan.", "telc-C1-Prüfung bereit: 4 Teile, 48 Punkte.", "telc C1 exam ready: 4 parts, 48 points."), 3200, "info");
+      showToast(tcL("telc C1 sınavı hazır: 3 Teil, 48 puan.", "telc-C1-Prüfung bereit: 3 Teile, 48 Punkte.", "telc C1 exam ready: 3 parts, 48 points."), 3200, "info");
     } catch (err) {
       if (err && err.telcInvalid) {
         console.warn("[telc]", err.message);
@@ -4194,7 +4206,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       let c = "tc-opt" + (wide ? " wide" : "");
       if (locked) { if (o.v === cur) c += cur === key ? " right" : " wrong"; else if (o.v === key) c += " key"; }
       else if (o.v === cur) c += " on";
-      return `<button type="button" class="${c}" data-tc="${g}" data-i="${i}" data-v="${o.v}" aria-pressed="${o.v === cur}" ${locked ? "disabled" : ""}>${wide ? `<b>${o.v}</b><span>${esc(o.label)}</span>` : esc(o.label)}</button>`;
+      return `<button type="button" data-dtb="1" class="${c}" data-tc="${g}" data-i="${i}" data-v="${o.v}" aria-pressed="${o.v === cur}" ${locked ? "disabled" : ""}>${wide ? `<b>${o.v}</b><span>${esc(o.label)}</span>` : esc(o.label)}</button>`;
     }).join("") + `</div>`;
   }
   function tcFb(locked, ok, keyLabel, note) {
@@ -4205,14 +4217,14 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   function renderTelcInfo() {
     const rows = [
       ["Teil 1 · Textrekonstruktion", tcL("6 boşluk, 8 cümle", "6 Lücken, 8 Sätze", "6 gaps, 8 sentences"), 12],
-      ["Teil 2 · Selektives Verstehen", tcL("6 soru, 5 paragraf", "6 Aufgaben, 5 Abschnitte", "6 questions, 5 sections"), 12],
-      ["Teil 3 · Detailverstehen", tcL("11 madde", "11 Aussagen", "11 statements"), 22],
-      ["Teil 4 · Globalverstehen", tcL("1 başlık sorusu", "1 Überschrift", "1 headline question"), 2]
+      ["Teil 2 · Selektives Verstehen", tcL("6 ifade, 5 paragraf", "6 Aussagen, 5 Abschnitte", "6 statements, 5 sections"), 12],
+      ["Teil 3 · Detailverstehen", tcL("11 ifade", "11 Aussagen", "11 statements"), 22],
+      ["Teil 3 · Globalverstehen", tcL("1 başlık", "1 Überschrift", "1 headline"), 2]
     ];
     return `<div class="tc-info">
       <div class="tc-info-t">${esc(tcL("telc C1 Hochschule hazır model. Örnek sınav eklemene gerek yok.", "telc C1 Hochschule ist fertig eingebaut. Kein Beispiel nötig.", "telc C1 Hochschule is built in. No sample exam needed."))}</div>
       ${rows.map(r => `<div class="tc-info-r"><span>${r[0]}</span><span>${esc(r[1])}</span><b>${r[2]} P</b></div>`).join("")}
-      <div class="tc-info-t">${esc(tcL(`Toplam ${TELC_MAX} P · Eşik ${TELC_PASS} P · Önerilen süre ${TELC_MINUTES} dk`, `Gesamt ${TELC_MAX} P · Grenze ${TELC_PASS} P · Empfohlene Zeit ${TELC_MINUTES} Min.`, `Total ${TELC_MAX} P · Pass mark ${TELC_PASS} P · Suggested time ${TELC_MINUTES} min`))}</div>
+      <div class="tc-info-t">${esc(tcL(`Toplam ${TELC_MAX} P · Referans %60 = ${TELC_PASS} P · Önerilen süre ${TELC_MINUTES} dk`, `Gesamt ${TELC_MAX} P · Richtwert 60 % = ${TELC_PASS} P · Empfohlene Zeit ${TELC_MINUTES} Min.`, `Total ${TELC_MAX} P · Guide 60% = ${TELC_PASS} P · Suggested time ${TELC_MINUTES} min`))}</div>
     </div>`;
   }
 
@@ -4242,7 +4254,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     const qs3 = T.t3.statements.map((s, i) => `
       <div class="tc-q"><div class="tc-qt"><b>${13 + i}</b><span class="passage-prose">${esc(s.text)}</span></div>
         ${tcOpts("t3", i, stmtOpts, A.t3 && A.t3[i], s.answer, locked)}
-        ${tcFb(locked, A.t3 && A.t3[i] === s.answer, stmtLabel(s.answer), s.evidence)}</div>`).join("");
+        ${tcFb(locked, A.t3 && A.t3[i] === s.answer, stmtLabel(s.answer), s.evidence || (s.answer === "nicht" ? tcL("Metinde ne doğrulanıyor ne çürütülüyor.", "Im Text weder bestätigt noch widerlegt.", "Neither confirmed nor contradicted in the text.") : ""))}</div>`).join("");
     const o4 = T.t4.options.map(o => ({ v: o.id, label: o.text }));
     const text3 = T.t3.text.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join("");
     const done = tcAnswered(ex);
@@ -4253,38 +4265,39 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       </section>`;
     let result = "";
     if (R) {
-      const names = ["Textrekonstruktion", "Selektives Verstehen", "Detailverstehen", "Globalverstehen"];
+      const names = ["Textrekonstruktion", "Selektives Verstehen", "Detailverstehen", "Globalverstehen"], nums = [1, 2, 3, 3];
       result = `
       <section class="tc-card tc-res ${R.pass ? "pass" : "fail"}" id="tcResult" aria-live="polite">
         <div class="tc-reslbl">${esc(tcL("Tahmini sonuç", "Voraussichtliches Ergebnis", "Estimated result"))}</div>
         <div class="tc-resnum">${R.total} / ${R.max} P</div>
         <div class="tc-resstat">${R.pass ? "&#10003; " : "&#10007; "}${esc(R.pass
-          ? tcL(`Geçme eşiği olan ${TELC_PASS} P aşıldı`, `Bestehensgrenze von ${TELC_PASS} P erreicht`, `Pass mark of ${TELC_PASS} P reached`)
-          : tcL(`Geçme eşiği ${TELC_PASS} P altında`, `Unter der Bestehensgrenze von ${TELC_PASS} P`, `Below the pass mark of ${TELC_PASS} P`))}</div>
-        <div class="tc-resrows">${R.parts.map((p, i) => `<div class="tc-resrow"><span>Teil ${p.n} · ${names[i]}</span><b>${p.pts} / ${p.max} P</b></div>`).join("")}</div>
-        <div class="tc-instr">${esc(tcL(`Eşik: %60 = ${TELC_PASS} P. Boş bırakılan: ${R.blank}. Sprachbausteine ayrıca Grammatik modülünde.`, `Grenze: 60 % = ${TELC_PASS} P. Unbeantwortet: ${R.blank}. Sprachbausteine üben Sie im Grammatik-Modul.`, `Pass mark: 60% = ${TELC_PASS} P. Unanswered: ${R.blank}. Sprachbausteine are in the Grammar module.`))}</div>
+          ? tcL(`%60 referansı olan ${TELC_PASS} P aşıldı`, `Richtwert von ${TELC_PASS} P (60 %) erreicht`, `Guide of ${TELC_PASS} P (60%) reached`)
+          : tcL(`%60 referansı olan ${TELC_PASS} P altında`, `Unter dem Richtwert von ${TELC_PASS} P (60 %)`, `Below the guide of ${TELC_PASS} P (60%)`))}</div>
+        <div class="tc-resrows">${R.parts.map((p, i) => `<div class="tc-resrow"><span>Teil ${nums[i]} · ${names[i]}</span><b>${p.pts} / ${p.max} P</b></div>`).join("")}</div>
+        <div class="tc-instr">${esc(tcL(`Referans: %60 = ${TELC_PASS} P. Boş bırakılan: ${R.blank}. Resmî geçme koşulu tüm yazılı sınavın toplamına bağlıdır.`, `Richtwert: 60 % = ${TELC_PASS} P. Unbeantwortet: ${R.blank}. Bestanden wird über die Gesamtpunktzahl der schriftlichen Prüfung.`, `Guide: 60% = ${TELC_PASS} P. Unanswered: ${R.blank}. Passing is decided by the total of the whole written exam.`))}</div>
       </section>`;
     }
     return `
     <div class="tc-wrap" data-telc="1">
       <section class="tc-card">
         <div class="tc-h"><b>telc C1 Hochschule · Leseverstehen</b><span class="tc-pts">${TELC_MAX} P</span></div>
-        <div class="tc-instr">${esc(tcL(`Önerilen süre ${TELC_MINUTES} dk. Geçme eşiği ${TELC_PASS} P.`, `Empfohlene Zeit ${TELC_MINUTES} Min. Bestehensgrenze ${TELC_PASS} P.`, `Suggested time ${TELC_MINUTES} min. Pass mark ${TELC_PASS} P.`))}
+        <div class="tc-instr">${esc(tcL(`Önerilen süre ${TELC_MINUTES} dk. Referans %60 = ${TELC_PASS} P.`, `Empfohlene Zeit ${TELC_MINUTES} Min. Richtwert 60 % = ${TELC_PASS} P.`, `Suggested time ${TELC_MINUTES} min. Guide 60% = ${TELC_PASS} P.`))}
           <b id="tcProg">${esc(tcL("Cevaplanan", "Beantwortet", "Answered"))}: ${done} / 24</b></div>
         <div id="examTimerBox" class="dt-timer tc-timer"></div>
       </section>
-      ${card(1, "Textrekonstruktion", 12, tcL("Metinde altı cümle eksik. a–h cümlelerinden doğru olanı her boşluğa yerleştir. İki cümle fazladır.", "Im Text fehlen sechs Sätze. Ordnen Sie die Sätze a–h den Lücken 1–6 zu. Zwei Sätze passen nicht.", "Six sentences are missing from the text. Match sentences a–h to gaps 1–6. Two sentences are extra."),
+      ${card(1, "Textrekonstruktion", 12, tcL("Metinde altı cümle eksik. a–h cümlelerinden hangisi hangi boşluğa (1–6) uyar? Dikkat: İki cümle hiçbir boşluğa uymaz.", "Im Text fehlen sechs Sätze. Welcher Satz (a–h) passt in welche Lücke (1–6)? Achtung: Zwei Sätze passen in keine Lücke!", "Six sentences are missing from the text. Which sentence (a–h) fits which gap (1–6)? Note: Two sentences do not fit any gap."),
         `<div class="tc-text passage-prose">${T.t1.title ? `<h3>${esc(T.t1.title)}</h3>` : ""}${body1}</div>
          <ul class="tc-sents passage-prose">${sents1}</ul>${gaps1}`)}
-      ${card(2, "Selektives Verstehen", 12, tcL("Her soru için metindeki uygun paragrafı a–e arasından seç. Bir paragraf birden çok soruya uyabilir.", "Welcher Abschnitt a–e passt zu welcher Aussage? Ein Abschnitt kann mehrfach passen.", "Choose the matching section a–e for each question. A section can fit more than one question."),
+      ${card(2, "Selektives Verstehen", 12, tcL("Hangi paragraf (a–e) hangi ifadeye uyar? Her ifade tek bir paragrafa uyar; bir paragrafa birden çok ifade uyabilir.", "Welcher Abschnitt (a–e) passt zu welcher Aussage? Jede Aussage passt zu genau einem Abschnitt; zu einem Abschnitt können mehrere Aussagen passen.", "Which section (a–e) matches which statement? Each statement matches exactly one section; a section can match several statements."),
         `<div class="tc-text passage-prose">${T.t2.title ? `<h3>${esc(T.t2.title)}</h3>` : ""}${paras2}</div>${qs2}`)}
-      ${card(3, "Detailverstehen", 22, tcL("Metni oku. Her madde için richtig, falsch veya nicht im Text seç.", "Lesen Sie den Text. Entscheiden Sie: richtig, falsch oder nicht im Text.", "Read the text. For each statement choose richtig, falsch or nicht im Text."),
-        `<div class="tc-text passage-prose">${T.t3.title ? `<h3>${esc(T.t3.title)}</h3>` : ""}${text3}</div>${qs3}`)}
-      ${card(4, "Globalverstehen", 2, tcL("Teil 3 metni için en uygun başlığı seç.", "Welche Überschrift passt am besten zum Text aus Teil 3?", "Which headline fits the text from Part 3 best?"),
-        `<div class="tc-q"><div class="tc-qt"><b>24</b><span class="passage-prose">${esc(T.t4.question)}</span></div>${tcOpts("t4", 0, o4, A.t4, K.t4, locked, true)}${tcFb(locked, A.t4 === K.t4, K.t4, "")}</div>`)}
+      ${card(3, "Detailverstehen", 22, tcL("Metni oku. İfadeler metindeki sırayı izler. Her ifade için richtig, falsch veya nicht im Text seç.", "Lesen Sie den Text. Die Aussagen folgen dem Text. Entscheiden Sie: richtig, falsch oder nicht im Text.", "Read the text. The statements follow the order of the text. Choose richtig, falsch or nicht im Text."),
+        `<div class="tc-text passage-prose">${T.t3.title ? `<h3>${esc(T.t3.title)}</h3>` : ""}${text3}</div>${qs3}
+         <div class="tc-sub"><b>Globalverstehen</b><span class="tc-pts">2 P</span></div>
+         <div class="tc-instr">${esc(tcL("Teil 3 metni için en uygun başlığı seç.", "Welche Überschrift passt am besten zum Text?", "Which headline fits the text best?"))}</div>
+         <div class="tc-q"><div class="tc-qt"><b>24</b><span class="passage-prose">${esc(T.t4.question)}</span></div>${tcOpts("t4", 0, o4, A.t4, K.t4, locked, true)}${tcFb(locked, A.t4 === K.t4, K.t4, T.t4.reason || "")}</div>`)}
       <div class="tc-actions">
-        <button type="button" class="tc-btn pri" id="tcCheckBtn" ${locked ? "disabled" : ""}>${esc(tcL("Cevapları Kontrol Et", "Antworten prüfen", "Check answers"))}</button>
-        <button type="button" class="tc-btn" id="tcResetBtn">${esc(tcL("Cevapları Temizle", "Antworten löschen", "Clear answers"))}</button>
+        <button type="button" data-dtb="1" class="tc-btn pri" id="tcCheckBtn" ${locked ? "disabled" : ""}>${esc(tcL("Cevapları Kontrol Et", "Antworten prüfen", "Check answers"))}</button>
+        <button type="button" data-dtb="1" class="tc-btn" id="tcResetBtn">${esc(tcL("Cevapları Temizle", "Antworten löschen", "Clear answers"))}</button>
       </div>
       ${result}
     </div>`;
@@ -4920,6 +4933,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
           </div>
         </div>`}
 
+        ${isTelcSel ? "" : `
         <div>
           <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
             Ek istek
@@ -4928,6 +4942,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
                     placeholder="Örn. yalnızca örnekteki soru tipleri kullanılsın"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm resize-y focus:outline-none focus:border-indigo-600">${esc(state.examExtraCriteria)}</textarea>
         </div>
+        `}
 
         <!-- Bottom-Aligned Primary Action Buttons -->
         <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
@@ -4947,7 +4962,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
           <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-2.5">
             <div class="dt-spin"></div>
             <div class="text-xs font-bold text-indigo-950">
-              ${isTelcSel ? "telc C1 Hochschule sınavı hazırlanıyor: 4 bölüm, kurallar kontrol ediliyor..." : "Seçili sınav modelinin yapısına sadık kalarak sorumlu konu alanında %100 özgün A4 sınav kâğıdı hazırlanıyor..."}
+              ${isTelcSel ? "telc C1 Hochschule sınavı hazırlanıyor: 3 Teil, kurallar kontrol ediliyor..." : "Seçili sınav modelinin yapısına sadık kalarak sorumlu konu alanında %100 özgün A4 sınav kâğıdı hazırlanıyor..."}
             </div>
             <button type="button" class="dt-rc-btn" data-dtb="1" data-ai-cancel style="flex:none;margin-left:auto">Üretimi iptal et</button>
           </div>
@@ -7339,8 +7354,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   "Yeni liste adı": "Name der neuen Liste"
 };
     Object.assign(EXACT.en, EN); Object.assign(EXACT.de, DE);
-    Object.assign(EXACT.en, { "Hazır model: telc C1 Hochschule": "Built-in model: telc C1 Hochschule", "telc C1 Hochschule sınavı hazırlanıyor: 4 bölüm, kurallar kontrol ediliyor...": "Preparing the telc C1 Hochschule exam: 4 parts, checking the format rules..." });
-    Object.assign(EXACT.de, { "Hazır model: telc C1 Hochschule": "Fertiges Modell: telc C1 Hochschule", "telc C1 Hochschule sınavı hazırlanıyor: 4 bölüm, kurallar kontrol ediliyor...": "Die telc-C1-Hochschule-Prüfung wird erstellt: 4 Teile, Regeln werden geprüft..." });
+    Object.assign(EXACT.en, { "Hazır model: telc C1 Hochschule": "Built-in model: telc C1 Hochschule", "telc C1 Hochschule sınavı hazırlanıyor: 3 Teil, kurallar kontrol ediliyor...": "Preparing the telc C1 Hochschule exam: 3 parts, checking the format rules..." });
+    Object.assign(EXACT.de, { "Hazır model: telc C1 Hochschule": "Fertiges Modell: telc C1 Hochschule", "telc C1 Hochschule sınavı hazırlanıyor: 3 Teil, kurallar kontrol ediliyor...": "Die telc-C1-Hochschule-Prüfung wird erstellt: 3 Teile, Regeln werden geprüft..." });
     const PHEN = {}, PHDE = {};
     for (const k of Object.keys(EN)) PHEN[k] = EN[k];
     for (const k of Object.keys(DE)) PHDE[k] = DE[k];

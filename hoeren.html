@@ -1577,6 +1577,10 @@ window.__dtApplyTheme=apply;})();</script>
 .c1-total{text-align:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card-soft);margin-bottom:12px}.c1-big{font-size:2rem;font-weight:800;color:var(--ink)}.c1-badge{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:.75rem;font-weight:800}
 .c1-sc{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line);color:var(--ink)}.c1-ok{color:var(--ok)}.c1-no{color:var(--err)}.c1-half{color:var(--warn)}
 .c1-rev{list-style:none;margin:6px 0;padding:0;font-size:.85rem}.c1-rev li{padding:4px 0}.c1-det{margin:8px 0;color:var(--ink)}.c1-det summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.c1-tx{font-size:.85rem;color:var(--ink)}
+.c1-bar-ind>div{width:40%;animation:c1ind 1.2s ease-in-out infinite alternate}@keyframes c1ind{from{margin-left:0}to{margin-left:60%}}.c1-slide{font-weight:800;color:var(--ink);margin:8px 0;padding:8px 12px;border-left:4px solid var(--accent);background:var(--card-soft);border-radius:8px}
+.c1-it{padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:10px;background:var(--card-soft);color:var(--ink)}.c1-ith{font-weight:700}.c1-ev{margin-top:4px;color:var(--ink);font-weight:400}.c1-ev span{color:var(--muted);font-weight:700}.c1-it.c1-ok .c1-ith{color:var(--ok)}.c1-it.c1-no .c1-ith{color:var(--err)}.c1-it.c1-half .c1-ith{color:var(--warn)}.c1-btn:disabled{opacity:.5;cursor:not-allowed}
+body.c1-on header.topbar,body.c1-on #drawerPanel{display:none!important}
+.c1-nav .c1-btn{flex:1 1 140px}.c1-bar{margin:6px 0}
 .c1-entry{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 @media(max-width:480px){.c1-btn{flex:1 1 auto}}
 .hex-card {
@@ -7284,13 +7288,13 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     if (d.type === "dt-telc-open") {
       window.__telc = d.part === "hoeren" ? "hoeren" : "";
       try {
-        if (window.__telc) { if (hexState.mode !== "exam") switchHoerenTopMode("exam"); C1.open = true; renderHoerenExamView(); }
-        else { c1Stop(); C1.open = false; if (hexState.mode === "exam") renderHoerenExamView(); }
+        if (window.__telc) { c1Body(true); if (hexState.mode !== "exam") switchHoerenTopMode("exam"); C1.open = true; renderHoerenExamView(); }
+        else { c1Body(false); c1Stop(); C1.open = false; if (hexState.mode === "exam") renderHoerenExamView(); }
       } catch (err) {}
       return;
     }
     if (d.type === "dt-section") {
-      if (window.__telc) { window.__telc = ""; try { c1Stop(); C1.open = false; } catch (err) {} }
+      if (window.__telc) { window.__telc = ""; try { c1Body(false); c1Stop(); C1.open = false; } catch (err) {} }
       if (["daily", "exam", "dialog"].includes(d.section) && hexState.mode !== d.section) { try { switchHoerenTopMode(d.section); } catch (err) {} }
       return;
     }
@@ -8410,30 +8414,38 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   }
 
   /* ===================== telc Deutsch C1 Hochschule · Hörverstehen (Prüfungsmodell) ===================== */
-  const C1_START_NR = 47;
+  const C1_START_NR = { 1: 47, 2: 55, 3: 65 };
   const C1_MAX = { 1: 8, 2: 20, 3: 20 };
   const C1_PASS = 29;
+  const C1_RUN_KEY = "dt_telc_c1h_run";
   const C1_TOPICS = ["Studienorganisation und Beratung", "Lernen und Prüfungsvorbereitung", "Auslandssemester und Internationalisierung", "Wohnen und Alltag am Campus", "Wissenschaftliches Arbeiten und Bibliothek", "Digitale Lehre und Lernplattformen", "Studienfinanzierung und Nebenjobs", "Praktikum und Berufseinstieg"];
   const C1 = {
-    open: false, mode: "exam", topic: "", gen: false, genMsg: "", exam: null, teil: 1,
-    phase: { 1: "idle", 2: "idle", 3: "idle" }, readLeft: { 1: 0, 2: 0, 3: 0 }, readSecs: { 1: 60, 2: 180, 3: 60 },
-    xferSecs: 300, xferLeft: 0, xferDone: false, ans: { 1: {}, 2: {}, 3: {} }, au: {}, submitted: false, res: null,
-    el: null, pos: 0, tick: null, xferTick: null
+    open: false, started: false, gen: false, genMsg: "", genTok: 0, parts: {}, exam: null, teil: 1,
+    phase: { 1: "idle", 2: "idle", 3: "idle" }, readLeft: { 1: 0, 2: 0, 3: 0 }, readEnd: 0, readSecs: { 1: 60, 2: 90, 3: 60 },
+    xferSecs: 300, xferEnd: 0, xferLeft: 0, heard: { 1: false, 2: false, 3: false }, ans: { 1: {}, 2: {}, 3: {} }, au: {}, submitted: false, res: null,
+    el: null, pos: 0, tick: null, xferTick: null, prepTick: null, building: false, ctl: { cancel: false, dayDead: false }, saveT: null, internal: false
   };
   window.__c1 = C1;
   const c1X = (tr, de, en) => hxX(tr, de, en);
-  const c1Fmt = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+  const c1Fmt = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
   const c1Words = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
   const c1Norm = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const C1_STOP = new Set(["der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "und", "von", "zu", "zur", "zum", "im", "in", "am", "an", "auf", "bei", "mit", "fuer", "ueber", "als"]);
+  const c1Body = (on) => { try { document.body.classList.toggle("c1-on", !!on); } catch (e) {} };
   function c1Lev(a, b) {
     const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
     let prev = Array.from({ length: n + 1 }, (_, j) => j);
     for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
     return prev[n];
   }
-  const c1Eq = (a, b) => a === b || c1Lev(a, b) <= (Math.max(a.length, b.length) >= 12 ? 2 : Math.max(a.length, b.length) >= 5 ? 1 : 0);
-  /* Teil 3: 2 P voll, 1 P teilweise (mindestens die Hälfte der Kernwörter), Tippfehler werden toleriert */
+  /* Rechtschreibung zählt nicht, solange die Notiz verständlich ist: Tippfehler und andere Wortendungen werden toleriert */
+  const c1Eq = (a, b) => {
+    if (a === b) return true;
+    const lo = a.length <= b.length ? a : b, hi = lo === a ? b : a;
+    if (lo.length >= 5 && hi.startsWith(lo) && hi.length - lo.length <= 3) return true;
+    return c1Lev(a, b) <= (Math.max(a.length, b.length) >= 9 ? 2 : Math.max(a.length, b.length) >= 5 ? 1 : 0);
+  };
+  /* Teil 3: 2 P voll, 1 P teilweise (mindestens die Hälfte der Kernwörter) */
   function c1ScoreGap(user, answers) {
     const u = c1Norm(user); if (!u) return 0;
     const uT = u.split(" ").filter(w => !C1_STOP.has(w)); if (!uT.length) return 0;
@@ -8457,16 +8469,16 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   }
 
   /* ---------- Prompt ---------- */
-  const C1_RULES = `Allgemeine Regeln: Niveau C1, Kontext Hochschule/Studium. Keine realen Personen, Institutionen mit Namen, Studien oder Statistiken erfinden; keine konkreten Prozentzahlen als angebliche Fakten. Natürliche gesprochene Sprache, kein Aufzählungsstil. Antworte AUSSCHLIESSLICH mit gültigem JSON.`;
-  function c1Prompt(teil, topic) {
-    const th = topic ? `Thema: ${topic}.` : `Thema: ${C1_TOPICS[Math.floor(Math.random() * C1_TOPICS.length)]}.`;
-    if (teil === 1) return `Erstelle Teil 1 (Globalverstehen) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung. ${th} Zu Teil 1 gehören 8 kurze, voneinander unabhängige Monologe (je 45 bis 70 Wörter) von 8 verschiedenen Sprecherinnen und Sprechern über Erfahrungen, Pläne oder Meinungen im Studium. Dazu 10 Aussagen a bis j (jeweils ein Satz, in anderen Worten als im Text); genau 8 passen zu je einem Monolog, 2 sind überflüssig und passen zu keinem. Jede Aussage passt zu höchstens einem Monolog.
+  const C1_RULES = `Allgemeine Regeln: Niveau C1, Kontext Hochschule und Studium. Keine realen Personen, keine Namen von Städten, Hochschulen oder Firmen, keine erfundenen Studien und keine konkreten Prozentzahlen oder Statistiken als angebliche Fakten. Natürliche gesprochene Sprache: direkte Ansprache, Gesprächspartikeln wie "also", "nun", "tja", "wissen Sie", kurze und längere Sätze im Wechsel, keine Aufzählungen und keine Listen, keine Markdown-Zeichen, keine Regieanweisungen. Antworte AUSSCHLIESSLICH mit gültigem JSON.`;
+  function c1Prompt(teil) {
+    const th = `Thema: ${C1_TOPICS[Math.floor(Math.random() * C1_TOPICS.length)]}.`;
+    if (teil === 1) return `Erstelle Teil 1 (Globalverstehen) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung. ${th} Zu Teil 1 gehören 8 kurze, voneinander unabhängige Äußerungen (je 60 bis 100 Wörter, Ich-Form, jeweils ca. 30 bis 45 Sekunden gesprochen) von 8 verschiedenen Personen über Erfahrungen, Pläne oder Meinungen im Studium; jede Äußerung beginnt anders. Dazu 10 Aussagen a bis j (jeweils ein Satz, in anderen Worten als im Text, nicht wörtlich aus dem Text); genau 8 passen zu je einer Äußerung, 2 sind überflüssig, passen thematisch aber zum Umfeld und zu keiner Person. Jede Aussage passt zu höchstens einer Person.
 ${C1_RULES}
 Format: {"speakers":[{"gender":"f","text":"..."}, ... genau 8],"statements":[{"id":"a","text":"..."}, ... genau 10 mit id a bis j],"answers":["c","a", ... genau 8 verschiedene Buchstaben, answers[i] = passende Aussage zu speakers[i]]}`;
-    if (teil === 2) return `Erstelle Teil 2 (Detailverstehen) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Radiointerview zwischen einem Moderator (s="M") und einer Expertin oder einem Experten (s="E") mit 14 bis 22 Redebeiträgen, insgesamt 650 bis 900 Wörter. ${th} Dazu 10 Multiple-Choice-Fragen in der Reihenfolge des Gesprächs mit je drei Antworten a, b, c; genau eine ist richtig, die richtigen Antworten sind gleichmäßig verteilt (höchstens 5 mal derselbe Buchstabe).
+    if (teil === 2) return `Erstelle Teil 2 (Detailverstehen) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Radiointerview zwischen einem Moderator (s="M") und einer Expertin oder einem Experten (s="E") mit 14 bis 22 Redebeiträgen, insgesamt 650 bis 900 Wörter. ${th} Dazu 10 Satzanfänge in der Reihenfolge des Gesprächs, jeweils ohne Schlusspunkt und unvollständig, mit je drei möglichen Fortsetzungen a, b, c (ähnlich lang, grammatisch passend); genau eine Fortsetzung ist richtig, die richtigen Lösungen sind gleichmäßig verteilt (höchstens 5 mal derselbe Buchstabe). Die Fortsetzungen paraphrasieren den Text und übernehmen ihn nicht wörtlich. Zu jeder Aufgabe gehört "evidence": ein wörtliches Zitat (5 bis 15 Wörter) aus dem Gespräch, das die richtige Lösung belegt.
 ${C1_RULES}
-Format: {"title":"...","dialogue":[{"s":"M","text":"..."},{"s":"E","text":"..."}],"questions":[{"q":"...","options":{"a":"...","b":"...","c":"..."},"answer":"b"}, ... genau 10]}`;
-    return `Erstelle Teil 3 (Informationstransfer) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Gastvortrag einer einzigen Sprecherin oder eines Sprechers (Vorlesung), 550 bis 750 Wörter, gut gegliedert, mit Einleitung und Schluss. ${th} Dazu 10 Notizen (Stichwörter), die man beim Hören ergänzt, in der Reihenfolge des Vortrags. Jede Notiz hat ein "label" (kurzer Notizanfang, der mit der Lücke endet, z. B. "Hauptziel des Projekts:") und "answers" (1 bis 3 akzeptierte Antworten, je 1 bis 4 Wörter, wörtlich oder fast wörtlich im Vortrag vorkommend).
+Format: {"title":"...","dialogue":[{"s":"M","text":"..."},{"s":"E","text":"..."}],"questions":[{"q":"Satzanfang ...","options":{"a":"...","b":"...","c":"..."},"answer":"b","evidence":"..."}, ... genau 10]}`;
+    return `Erstelle Teil 3 (Informationstransfer) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Vortrag einer einzigen Person (Lehrveranstaltung an der Hochschule) von ca. 10 Minuten Sprechdauer, 1000 bis 1300 Wörter, klar gegliedert, mit Einleitung, drei bis vier Hauptpunkten und Schluss. ${th} Dazu 10 Notizen für eine Folie mit Gliederung (Stichpunkte), die man beim Hören ergänzt, in der Reihenfolge des Vortrags. Jede Notiz hat ein "label" (kurzer Notizanfang, der mit der Lücke endet, z. B. "Hauptziel des Projekts:") und "answers" (1 bis 3 akzeptierte Antworten, je 1 bis 4 Wörter, wörtlich oder fast wörtlich im Vortrag vorkommend).
 ${C1_RULES}
 Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, ... genau 10]}`;
   }
@@ -8477,30 +8489,30 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       if (teil === 1) {
         const sp = (d.speakers || []).map(s => ({ gender: /^m/i.test(String(s && s.gender)) ? "m" : "f", text: String(s && s.text || "").trim() }));
         if (sp.length !== 8) return { err: `Sprecher: ${sp.length} statt 8` };
-        if (sp.some(s => c1Words(s.text) < 25)) return { err: "ein Monolog ist zu kurz" };
+        if (sp.some(s => c1Words(s.text) < 40)) return { err: "eine Äußerung ist zu kurz" };
         const st = (d.statements || []).map(s => ({ id: String(s && s.id || "").toLowerCase(), text: String(s && s.text || "").trim() }));
         if (st.length !== 10) return { err: `Aussagen: ${st.length} statt 10` };
         if (st.some((s, i) => s.id !== "abcdefghij"[i] || !s.text)) return { err: "Aussagen-IDs a-j fehlerhaft" };
         const an = (d.answers || []).map(a => String(a || "").toLowerCase().trim());
         if (an.length !== 8) return { err: "Antwortschlüssel nicht 8" };
         if (new Set(an).size !== 8 || an.some(a => !/^[a-j]$/.test(a))) return { err: "Antwortschlüssel ungültig oder doppelt" };
-        if (10 - new Set(an).size !== 2) return { err: "Zahl überflüssiger Aussagen nicht 2" };
         return { data: { speakers: sp, statements: st, answers: an } };
       }
       if (teil === 2) {
         const dl = (d.dialogue || []).map(l => ({ s: /^e/i.test(String(l && l.s)) ? 1 : 0, text: String(l && l.text || "").trim() })).filter(l => l.text);
         if (dl.length < 10) return { err: "Interview zu kurz" };
         if (!dl.some(l => l.s === 0) || !dl.some(l => l.s === 1)) return { err: "es fehlt ein Sprecher" };
-        if (dl.reduce((n, l) => n + c1Words(l.text), 0) < 400) return { err: "Interview unter 400 Wörtern" };
-        const qs = (d.questions || []).map(q => ({ q: String(q && q.q || "").trim(), options: { a: String(q && q.options && q.options.a || "").trim(), b: String(q && q.options && q.options.b || "").trim(), c: String(q && q.options && q.options.c || "").trim() }, answer: String(q && q.answer || "").toLowerCase().trim() }));
-        if (qs.length !== 10) return { err: `Fragen: ${qs.length} statt 10` };
-        if (qs.some(q => !q.q || !q.options.a || !q.options.b || !q.options.c || !/^[abc]$/.test(q.answer))) return { err: "Frage oder Antwortschlüssel ungültig" };
+        if (dl.reduce((n, l) => n + c1Words(l.text), 0) < 450) return { err: "Interview unter 450 Wörtern" };
+        const all = c1Norm(dl.map(l => l.text).join(" "));
+        const qs = (d.questions || []).map(q => ({ q: String(q && q.q || "").trim().replace(/[.!?:…]+$/, "").trim(), options: { a: String(q && q.options && q.options.a || "").trim(), b: String(q && q.options && q.options.b || "").trim(), c: String(q && q.options && q.options.c || "").trim() }, answer: String(q && q.answer || "").toLowerCase().trim(), evidence: (() => { const e = String(q && q.evidence || "").trim(); return e && all.includes(c1Norm(e)) ? e : ""; })() }));
+        if (qs.length !== 10) return { err: `Aufgaben: ${qs.length} statt 10` };
+        if (qs.some(q => !q.q || !q.options.a || !q.options.b || !q.options.c || !/^[abc]$/.test(q.answer))) return { err: "Aufgabe oder Antwortschlüssel ungültig" };
         const cnt = { a: 0, b: 0, c: 0 }; qs.forEach(q => cnt[q.answer]++);
         if (Math.max(cnt.a, cnt.b, cnt.c) > 6) return { err: "Antwortverteilung einseitig" };
         return { data: { title: String(d.title || "").trim(), dialogue: dl, questions: qs } };
       }
       const text = String(d.text || "").trim();
-      if (c1Words(text) < 300) return { err: "Vortrag unter 300 Wörtern" };
+      if (c1Words(text) < 700) return { err: "Vortrag unter 700 Wörtern" };
       const items = (d.items || []).map(it => ({ label: String(it && it.label || "").trim(), answers: (Array.isArray(it && it.answers) ? it.answers : [it && it.answers]).map(a => String(a || "").trim()).filter(Boolean) }));
       if (items.length !== 10) return { err: `Notizen: ${items.length} statt 10` };
       if (items.some(it => !it.label || !it.answers.length || it.answers.some(a => c1Words(a) > 6))) return { err: "Notiz oder Antwort ungültig" };
@@ -8510,11 +8522,11 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       return { data: { title: String(d.title || "").trim(), text, items } };
     } catch (e) { return { err: "Validierungsfehler" }; }
   }
-  async function c1GenPart(teil, topic) {
+  async function c1GenPart(teil) {
     let hint = "", lastErr = "";
     for (let a = 0; a < 3; a++) { /* 1 Versuch + höchstens 2 Wiederholungen */
       try {
-        const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil, topic) + hint }], { models: EXAM_MODEL_CHAIN, timeoutMs: EXAM_TIMEOUT_MS, generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { models: EXAM_MODEL_CHAIN, timeoutMs: EXAM_TIMEOUT_MS, generationConfig: { responseMimeType: "application/json" } });
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
         const v = c1Validate(teil, JSON.parse(raw));
         if (v.data) return v.data;
@@ -8524,16 +8536,21 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     throw new Error(`Teil ${teil}: ${lastErr}`);
   }
   async function c1Generate() {
+    if (C1.gen) return;
     if (!getApiKey()) { showToast(c1X("Sınav üretmek için yapay zekâ anahtarı gerekli. Menüden gir.", "Für die Erstellung ist ein KI-Schlüssel nötig. Im Menü eintragen.", "An AI key is needed to create the exam. Enter it in the menu."), 3800, "warn"); return; }
-    c1Reset(true); C1.gen = true; C1.genMsg = ""; renderHoerenExamView();
-    try {
-      const topic = C1.topic.trim();
-      const [t1, t2, t3] = await Promise.all([c1GenPart(1, topic), c1GenPart(2, topic), c1GenPart(3, topic)]);
-      C1.exam = { t1, t2, t3, created: Date.now() };
-      C1.teil = 1; C1.gen = false; renderHoerenExamView();
-      c1BuildAll();
-    } catch (err) {
-      C1.gen = false; C1.genMsg = c1X("Sınav oluşturulamadı. Tekrar dene.", "Die Prüfung konnte nicht erstellt werden. Bitte erneut versuchen.", "The exam could not be created. Please try again.") + " " + friendlyAiError(err);
+    const tok = ++C1.genTok; C1.gen = true; C1.genMsg = ""; renderHoerenExamView();
+    const need = [1, 2, 3].filter(t => !C1.parts[t]);
+    const res = await Promise.allSettled(need.map(t => c1GenPart(t)));
+    if (tok !== C1.genTok) return;
+    let firstErr = null;
+    res.forEach((r, i) => { if (r.status === "fulfilled") C1.parts[need[i]] = r.value; else if (!firstErr) firstErr = r.reason; });
+    C1.gen = false;
+    if ([1, 2, 3].every(t => C1.parts[t])) {
+      C1.exam = { t1: C1.parts[1], t2: C1.parts[2], t3: C1.parts[3], created: Date.now() };
+      C1.parts = {}; C1.teil = 1; C1.started = false; C1.heard = { 1: false, 2: false, 3: false };
+      c1Save(); renderHoerenExamView(); c1BuildAll();
+    } else {
+      C1.genMsg = c1X("Sınav oluşturulamadı. Tekrar dene.", "Die Prüfung konnte nicht erstellt werden. Bitte erneut versuchen.", "The exam could not be created. Please try again.") + " " + friendlyAiError(firstErr);
       renderHoerenExamView();
     }
   }
@@ -8551,43 +8568,92 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     (paras.length > 2 ? paras : ex.t3.text.match(/[^.!?]+[.!?]+\s*/g) || [ex.t3.text]).forEach(p => lines.push({ s: 0, de: p.trim() }));
     return { speakers: [{ name: "Dozent", voice: "Orus" }], lines };
   }
-  async function c1DoChunk(rec, c, au) {
+  async function c1DoChunk(rec, c, ctl) {
     let fails = 0, waited = 0, split = false;
     for (;;) {
-      if (au.cancel) return;
+      if (ctl.cancel) return;
       const r = await dlgChunkAudio(rec, c, split);
+      if (ctl.cancel) return;
       if (r) { c.status = "ok"; c.rate = r.rate; c.bytes = r.bytes; c.dur = r.bytes.length / (r.rate * 2); return; }
       const nf = dtTtsNextFree();
-      if (nf > 3600e3) { au.dayDead = true; return; }
+      if (nf > 3600e3) { ctl.dayDead = true; return; }
       if (nf > 0) { if (waited > 240000) return; const w = Math.min(nf + 800, 70000); waited += w; await dlgSleep(w); continue; }
       fails++; if (fails === 2 && c.b > c.a && dtTtsLast.status === 400) split = true;
       if (fails >= 3) return;
       await dlgSleep(1500);
     }
   }
-  async function c1BuildAudio(teil) {
-    const au = C1.au[teil] || (C1.au[teil] = { status: "idle", done: 0, total: 0, url: "", dur: 0, err: "", plan: null, rec: null, cancel: false });
-    if (au.status === "building" || au.status === "ready" || !C1.exam) return;
-    if (!getApiKey()) { au.status = "err"; au.err = c1X("Yapay zekâ anahtarı gerekli.", "KI-Schlüssel nötig.", "AI key needed."); c1Refresh(); return; }
-    const exam = C1.exam;
-    if (!au.rec) {
-      au.rec = c1Rec(teil);
-      au.plan = teil === 2 ? dlgPlan(au.rec) : teil === 3 ? dlgPlan(au.rec) : au.rec.lines.map((l, i) => ({ a: i, b: i, sp: [l.s], status: "pending", bytes: null, rate: 24000, dur: 0 }));
-    }
-    const plan = au.plan; au.status = "building"; au.err = ""; au.dayDead = false; au.total = plan.length; au.done = plan.filter(c => c.status === "ok").length; c1Refresh();
-    const todo = plan.filter(c => c.status !== "ok"); let next = 0;
-    const worker = async () => { while (next < todo.length && !au.cancel && !au.dayDead) { const c = todo[next++]; await c1DoChunk(au.rec, c, au); if (c.status === "ok") { au.done++; c1Refresh(); } } };
+  function c1PrepStats() {
+    let done = 0, total = 0; [1, 2, 3].forEach(t => { const a = C1.au[t]; if (a) { done += a.done || 0; total += a.total || 0; } });
+    return { done, total };
+  }
+  function c1PrepInfo() {
+    const { done, total } = c1PrepStats(), left = Math.max(0, total - done);
+    const nf = C1.building ? dtTtsNextFree() : 0;
+    if (nf > 0 && nf < 3600e3) return c1X(`Sınır: dakikada 3 istek. Bekleme: ${Math.ceil(nf / 1000)} sn`, `Limit: 3 Anfragen pro Minute. Wartezeit: ${Math.ceil(nf / 1000)} s`, `Limit: 3 requests per minute. Waiting: ${Math.ceil(nf / 1000)} s`);
+    const m = Math.max(1, Math.ceil(left / 6));
+    return c1X(`Yaklaşık ${m} dk kaldı`, `Noch ca. ${m} Min.`, `About ${m} min left`);
+  }
+  function c1PrepTickStart() {
+    if (C1.prepTick) clearInterval(C1.prepTick);
+    C1.prepTick = setInterval(() => { if (!C1.building) { clearInterval(C1.prepTick); C1.prepTick = null; return; } const e = document.getElementById("c1PrepInfo"); if (e) e.textContent = c1PrepInfo(); }, 1000);
+  }
+  async function c1BuildAll() {
+    const exam = C1.exam; if (!exam || C1.building) return;
+    if (!getApiKey()) { C1.genMsg = c1X("Yapay zekâ anahtarı gerekli.", "KI-Schlüssel nötig.", "AI key needed."); c1Refresh(); return; }
+    const parts = [1, 2, 3].filter(t => !C1.heard[t]);
+    const ctl = C1.ctl = { cancel: false, dayDead: false };
+    parts.forEach(t => {
+      const au = C1.au[t] || (C1.au[t] = { status: "idle", done: 0, total: 0, url: "", dur: 0, err: "", plan: null, rec: null });
+      if (au.status === "ready") return;
+      if (!au.rec) { au.rec = c1Rec(t); au.plan = t === 1 ? au.rec.lines.map((l, i) => ({ a: i, b: i, sp: [l.s], status: "pending", bytes: null, rate: 24000, dur: 0 })) : dlgPlan(au.rec); }
+      au.total = au.plan.length; au.done = au.plan.filter(c => c.status === "ok").length; au.status = "building"; au.err = "";
+    });
+    C1.building = true; C1.genMsg = ""; c1PrepTickStart(); c1Refresh();
+    const todo = []; parts.forEach(t => { const au = C1.au[t]; if (au.status !== "ready") au.plan.forEach(c => { if (c.status !== "ok") todo.push([t, c]); }); });
+    let next = 0;
+    const worker = async () => { while (next < todo.length && !ctl.cancel && !ctl.dayDead) { const [t, c] = todo[next++]; await c1DoChunk(C1.au[t].rec, c, ctl); if (ctl.cancel) return; if (c.status === "ok") { C1.au[t].done++; c1Refresh(); } } };
     await Promise.all([worker(), worker()]);
-    if (au.cancel || C1.exam !== exam) return;
-    if (!plan.every(c => c.status === "ok")) { au.status = "err"; au.err = au.dayDead ? c1X("Bugünkü ses hakkı doldu.", "Das heutige Audio-Kontingent ist aufgebraucht.", "Today's audio quota is used up.") : c1X("Ses tamamlanamadı.", "Audio konnte nicht fertiggestellt werden.", "Audio could not be completed."); c1Refresh(); return; }
-    const rate = plan[0].rate, gap = new Uint8Array(Math.round(rate * (teil === 1 ? 3 : 0.45)) * 2);
-    let total = 0; plan.forEach((c, i) => { total += c.bytes.length + (i < plan.length - 1 ? gap.length : 0); });
-    const all = new Uint8Array(total); let off = 0;
-    plan.forEach((c, i) => { all.set(c.bytes, off); off += c.bytes.length; if (i < plan.length - 1) off += gap.length; });
-    try { au.url = URL.createObjectURL(dtPcmToWav(all, rate)); au.dur = total / (rate * 2); au.status = "ready"; } catch (e) { au.status = "err"; au.err = "Audio"; }
+    C1.building = false;
+    if (ctl.cancel || C1.exam !== exam) return;
+    parts.forEach(t => {
+      const au = C1.au[t]; if (au.status === "ready") return;
+      if (!au.plan.every(c => c.status === "ok")) { au.status = "err"; au.err = ctl.dayDead ? c1X("Bugünkü ses hakkı doldu.", "Das heutige Audio-Kontingent ist aufgebraucht.", "Today's audio quota is used up.") : c1X("Ses tamamlanamadı.", "Audio konnte nicht fertiggestellt werden.", "Audio could not be completed."); return; }
+      const plan = au.plan, rate = plan[0].rate, gap = new Uint8Array(Math.round(rate * (t === 1 ? 4 : 0.45)) * 2);
+      let total = 0; plan.forEach((c, i) => { total += c.bytes.length + (i < plan.length - 1 ? gap.length : 0); });
+      const all = new Uint8Array(total); let off = 0;
+      plan.forEach((c, i) => { all.set(c.bytes, off); off += c.bytes.length; if (i < plan.length - 1) off += gap.length; });
+      try { au.url = URL.createObjectURL(dtPcmToWav(all, rate)); au.dur = total / (rate * 2); au.status = "ready"; } catch (e) { au.status = "err"; au.err = "Audio"; }
+    });
     c1Refresh();
   }
-  async function c1BuildAll() { for (const t of [1, 2, 3]) { await c1BuildAudio(t); } }
+  const c1AllReady = () => [1, 2, 3].every(t => C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready"));
+
+  /* ---------- Speicher für unterbrochene Prüfung ---------- */
+  function c1Save() {
+    if (C1.saveT) { clearTimeout(C1.saveT); C1.saveT = null; }
+    if (!C1.exam || C1.submitted) return;
+    try { localStorage.setItem(C1_RUN_KEY, JSON.stringify({ exam: C1.exam, ans: C1.ans, heard: C1.heard, xferEnd: C1.xferEnd, t: Date.now() })); } catch (e) {}
+  }
+  const c1SaveSoon = () => { if (C1.saveT) clearTimeout(C1.saveT); C1.saveT = setTimeout(c1Save, 400); };
+  function c1Peek() {
+    try {
+      const o = JSON.parse(localStorage.getItem(C1_RUN_KEY) || "null");
+      if (!o || !o.exam || !o.exam.t1 || !o.exam.t2 || !o.exam.t3 || Date.now() - (o.t || 0) > 12 * 3600e3) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function c1Restore() {
+    const o = c1Peek(); if (!o) return;
+    c1Reset(true);
+    C1.exam = o.exam; C1.ans = { 1: o.ans && o.ans[1] || {}, 2: o.ans && o.ans[2] || {}, 3: o.ans && o.ans[3] || {} };
+    C1.heard = { 1: !!(o.heard && o.heard[1]), 2: !!(o.heard && o.heard[2]), 3: !!(o.heard && o.heard[3]) };
+    [1, 2, 3].forEach(t => { C1.phase[t] = C1.heard[t] ? "done" : "idle"; });
+    C1.teil = C1.heard[3] ? 3 : C1.heard[2] ? 3 : C1.heard[1] ? 2 : 1;
+    if (C1.heard[3]) { C1.started = true; C1.xferEnd = Number(o.xferEnd) || 0; c1StartXfer(C1.xferEnd || 0); }
+    renderHoerenExamView();
+    if ([1, 2, 3].some(t => !C1.heard[t])) c1BuildAll();
+  }
 
   /* ---------- Ablauf: Lesezeit, einmaliges Hören ---------- */
   function c1Stop() {
@@ -8597,138 +8663,186 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     ["1", "2", "3"].forEach(t => { if (C1.phase[t] === "reading") C1.phase[t] = "idle"; else if (C1.phase[t] === "listening") C1.phase[t] = "paused"; });
     if (C1.open && C1.exam) c1Refresh();
   }
+  const c1Unlocked = (t) => t === 1 || C1.phase[t - 1] === "done";
   function c1StartReading(t) {
-    if (C1.phase[t] !== "idle") return;
+    if (C1.phase[t] !== "idle" || C1.heard[t] || !c1Unlocked(t)) return;
     if ([1, 2, 3].some(k => k !== t && ["reading", "listening", "paused"].includes(C1.phase[k]))) { showToast(c1X("Önce çalışan bölümü bitir.", "Beenden Sie zuerst den laufenden Teil.", "Finish the running part first."), 2600, "warn"); return; }
-    C1.phase[t] = "reading"; C1.readLeft[t] = C1.readSecs[t]; c1Refresh();
+    C1.phase[t] = "reading"; C1.readEnd = Date.now() + C1.readSecs[t] * 1000; C1.readLeft[t] = C1.readSecs[t]; c1Refresh();
+    if (C1.tick) clearInterval(C1.tick);
     C1.tick = setInterval(() => {
-      if (C1.readLeft[t] <= 0) return;
-      C1.readLeft[t]--; if (C1.readLeft[t] <= 0) { clearInterval(C1.tick); C1.tick = null; c1Listen(t, true); return; }
-      c1Refresh(true);
-    }, 1000);
+      const left = Math.ceil((C1.readEnd - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(C1.tick); C1.tick = null; C1.readLeft[t] = 0; c1Listen(t); return; }
+      if (left !== C1.readLeft[t]) { C1.readLeft[t] = left; c1Refresh(true); }
+    }, 250);
   }
-  function c1Listen(t, auto) {
-    const au = C1.au[t]; if (!au || au.status !== "ready") { showToast(c1X("Ses henüz hazır değil.", "Das Audio ist noch nicht bereit.", "Audio is not ready yet."), 2600, "warn"); return; }
+  function c1Listen(t) {
+    const au = C1.au[t];
+    if (C1.heard[t] || !au || au.status !== "ready") { if (!C1.heard[t]) { C1.phase[t] = "idle"; showToast(c1X("Ses henüz hazır değil.", "Das Audio ist noch nicht bereit.", "The audio is not ready yet."), 2600, "warn"); c1Refresh(); } return; }
     if (C1.tick) { clearInterval(C1.tick); C1.tick = null; }
     C1.internal = true; try { stopAllPlayback(); } finally { C1.internal = false; }
     if (C1.el) { try { C1.el.pause(); } catch (e) {} }
+    C1.heard[t] = true; c1Save();
     const el = new Audio(au.url); C1.el = el; C1.phase[t] = "listening"; C1.pos = 0;
     el.addEventListener("timeupdate", () => { C1.pos = el.duration ? el.currentTime / el.duration : 0; const b = document.getElementById("c1Bar"); if (b) b.style.width = Math.round(C1.pos * 100) + "%"; });
-    el.addEventListener("ended", () => { C1.phase[t] = "done"; if (t === 3 && C1.mode === "exam") c1StartXfer(); c1Refresh(); });
-    el.play().catch(() => { C1.phase[t] = "paused"; c1Refresh(); });
+    el.addEventListener("pause", () => { if (C1.el === el && !el.ended && C1.phase[t] === "listening") { C1.phase[t] = "paused"; c1Refresh(); } });
+    el.addEventListener("play", () => { if (C1.el === el && C1.phase[t] === "paused") { C1.phase[t] = "listening"; c1Refresh(); } });
+    el.addEventListener("ended", () => { if (C1.el !== el) return; C1.phase[t] = "done"; C1.el = null; if (t === 3) c1StartXfer(0); else c1Save(); c1Refresh(); });
+    el.play().catch(() => { if (C1.el === el) { C1.phase[t] = "paused"; c1Refresh(); } });
     c1Refresh();
   }
-  function c1Pause() { if (C1.el) { try { C1.el.pause(); } catch (e) {} } const t = C1.teil; if (C1.phase[t] === "listening") { C1.phase[t] = "paused"; c1Refresh(); } }
-  function c1Resume() { const t = C1.teil; if (C1.el && C1.phase[t] === "paused") { C1.phase[t] = "listening"; C1.el.play().catch(() => { C1.phase[t] = "paused"; }); c1Refresh(); } }
-  function c1Replay(t) { if (C1.mode !== "practice") return; C1.phase[t] = "idle"; c1Listen(t); }
-  function c1StartXfer() {
-    C1.xferLeft = C1.xferSecs; C1.xferDone = false;
+  function c1ResumeAudio() { const t = C1.teil; const k = [1, 2, 3].find(x => C1.phase[x] === "paused"); if (!k || !C1.el) return; C1.phase[k] = "listening"; C1.el.play().catch(() => { C1.phase[k] = "paused"; c1Refresh(); }); c1Refresh(); }
+  function c1StartXfer(end) {
+    C1.xferEnd = end || (Date.now() + C1.xferSecs * 1000); c1Save();
     if (C1.xferTick) clearInterval(C1.xferTick);
-    C1.xferTick = setInterval(() => { C1.xferLeft--; if (C1.xferLeft <= 0) { clearInterval(C1.xferTick); C1.xferTick = null; C1.xferDone = true; c1Refresh(); } else c1Refresh(true); }, 1000);
+    const tick = () => { C1.xferLeft = Math.ceil((C1.xferEnd - Date.now()) / 1000); if (C1.xferLeft <= 0) { clearInterval(C1.xferTick); C1.xferTick = null; c1Submit(true); } else c1Refresh(true); };
+    C1.xferTick = setInterval(tick, 500); tick();
   }
-  function c1Reset(keepSetup) {
-    c1Stop(); if (C1.xferTick) { clearInterval(C1.xferTick); C1.xferTick = null; } Object.values(C1.au).forEach(a => { a.cancel = true; try { a.url && URL.revokeObjectURL(a.url); } catch (e) {} });
-    C1.au = {}; C1.exam = null; C1.teil = 1; C1.phase = { 1: "idle", 2: "idle", 3: "idle" }; C1.ans = { 1: {}, 2: {}, 3: {} };
-    C1.submitted = false; C1.res = null; C1.el = null; C1.xferLeft = 0; C1.xferDone = false; C1.genMsg = "";
+  function c1Reset(keepRun) {
+    C1.genTok++; C1.gen = false; C1.ctl.cancel = true; C1.building = false;
+    c1Stop(); if (C1.xferTick) { clearInterval(C1.xferTick); C1.xferTick = null; } if (C1.prepTick) { clearInterval(C1.prepTick); C1.prepTick = null; }
+    if (C1.saveT) { clearTimeout(C1.saveT); C1.saveT = null; }
+    Object.values(C1.au).forEach(a => { try { a.url && URL.revokeObjectURL(a.url); } catch (e) {} });
+    if (C1.el) { try { C1.el.pause(); } catch (e) {} }
+    C1.au = {}; C1.parts = {}; C1.exam = null; C1.teil = 1; C1.started = false; C1.phase = { 1: "idle", 2: "idle", 3: "idle" }; C1.heard = { 1: false, 2: false, 3: false }; C1.ans = { 1: {}, 2: {}, 3: {} };
+    C1.submitted = false; C1.res = null; C1.el = null; C1.xferLeft = 0; C1.xferEnd = 0; C1.genMsg = ""; C1.pos = 0;
+    if (!keepRun) { try { localStorage.removeItem(C1_RUN_KEY); } catch (e) {} }
   }
-  function c1Submit() {
+  function c1Submit(auto) {
+    if (C1.submitted || !C1.exam) return;
+    if (C1.xferTick) { clearInterval(C1.xferTick); C1.xferTick = null; }
     c1Stop(); C1.res = c1Score(C1.exam, C1.ans); C1.submitted = true;
+    try { localStorage.removeItem(C1_RUN_KEY); } catch (e) {}
     try { let d = {}; try { d = JSON.parse(localStorage.getItem("dt_telc_c1h") || "{}") || {}; } catch (e) { d = {}; } d.hoeren = { p: C1.res.total, max: 48, t: Date.now() }; localStorage.setItem("dt_telc_c1h", JSON.stringify(d)); } catch (e) {}
-    try { window.parent.postMessage({ type: "dt-telc-score" }, "*"); } catch (e) {} C1.teil = 4; C1.phase = { 1: "done", 2: "done", 3: "done" }; renderHoerenExamView();
+    try { window.parent.postMessage({ type: "dt-telc-score" }, "*"); } catch (e) {}
+    C1.teil = 4; C1.phase = { 1: "done", 2: "done", 3: "done" }; renderHoerenExamView();
+    if (auto === true) showToast(c1X("Süre doldu, sınav teslim edildi.", "Die Zeit ist abgelaufen, die Prüfung wurde abgegeben.", "Time is up, the exam was submitted."), 3500, "info");
   }
   function c1Refresh(light) {
     if (!C1.open || hexState.mode !== "exam") return;
-    if (light) { /* nur Zähler/Balken aktualisieren, Eingaben bleiben unberührt */
-      const t = C1.teil, e = document.getElementById("c1Count"); if (e) e.textContent = c1Fmt(C1.phase[t] === "done" && t === 3 ? C1.xferLeft : C1.readLeft[t]); return;
+    if (light) { /* nur Zähler aktualisieren, Eingaben bleiben unberührt */
+      const e = document.getElementById("c1Count"); if (e) e.textContent = c1Fmt(C1.phase[3] === "done" ? C1.xferLeft : C1.readLeft[C1.teil]); return;
     }
     const root = document.getElementById("hoerenExamRoot"); if (!root) return;
     const f = document.activeElement; const fid = f && f.id && root.contains(f) ? f.id : null; const sel = fid && f.selectionStart != null ? [f.selectionStart, f.selectionEnd] : null;
+    const y = window.scrollY;
     c1Render(root);
-    if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); if (sel) try { n.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+    if (fid) { const n = document.getElementById(fid); if (n) { n.focus({ preventScroll: true }); if (sel) try { n.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+    try { window.scrollTo(0, y); } catch (e) {}
   }
 
   /* ---------- Darstellung ---------- */
+  const c1Dur = (s) => s % 60 === 0 ? c1X(`${s / 60} dakika`, s === 60 ? "1 Minute" : `${s / 60} Minuten`, s === 60 ? "1 minute" : `${s / 60} minutes`) : c1X(`${s} saniye`, `${s} Sekunden`, `${s} seconds`);
   function c1PlayerHtml(t) {
-    const au = C1.au[t] || { status: "idle" }, ph = C1.phase[t], pr = C1.mode === "practice";
-    const names = { 1: c1X("Okuma süresi 1 dk", "Lesezeit 1 Min.", "Reading time 1 min"), 2: c1X("Okuma süresi 3 dk", "Lesezeit 3 Min.", "Reading time 3 min"), 3: c1X("Okuma süresi 1 dk", "Lesezeit 1 Min.", "Reading time 1 min") };
+    const au = C1.au[t] || { status: "idle" }, ph = C1.phase[t];
     let h = `<div class="c1-player">`;
     if (ph === "idle") {
-      if (au.status === "ready") h += `<button type="button" class="btn btn-primary c1-btn" id="c1StartRead">${c1X("Okuma süresini başlat", "Lesezeit starten", "Start reading time")}</button><span class="c1-note">${names[t]} · ${pr ? c1X("sonra ses başlar", "danach startet das Audio", "then the audio starts") : c1X("sonra ses otomatik başlar", "danach startet das Audio automatisch", "then the audio starts automatically")}</span>`;
-      else if (au.status === "err") h += `<span class="c1-note c1-err">${escapeHtml(au.err)}</span><button type="button" class="btn c1-btn" id="c1RetryAudio" data-t="${t}">${c1X("Sesi tekrar dene", "Audio erneut versuchen", "Retry audio")}</button>`;
-      else h += `<span class="c1-note">${c1X("Ses hazırlanıyor", "Audio wird vorbereitet", "Preparing audio")} ${au.done || 0}/${au.total || "…"}</span>`;
+      if (!c1Unlocked(t)) h += `<span class="c1-note">${c1X("Önceki bölüm bitince açılır.", "Dieser Teil folgt nach dem vorherigen Teil.", "This part follows the previous part.")}</span>`;
+      else if (au.status === "ready") h += `<button type="button" class="btn btn-primary c1-btn" id="c1StartRead">Teil ${t} ${c1X("başlat", "beginnen", "start")}</button><span class="c1-note">${c1X("Okuma süresi", "Lesezeit", "Reading time")}: ${c1Dur(C1.readSecs[t])}</span>`;
+      else h += `<span class="c1-note c1-err">${escapeHtml(au.err || c1X("Ses hazır değil.", "Das Audio ist nicht bereit.", "The audio is not ready."))}</span>`;
     } else if (ph === "reading") {
-      h += `<span class="c1-count" id="c1Count">${c1Fmt(C1.readLeft[t])}</span><span class="c1-note">${c1X("Okuma süresi", "Lesezeit", "Reading time")}</span>` + (pr ? `<button type="button" class="btn c1-btn" id="c1SkipRead">${c1X("Hemen dinle", "Jetzt hören", "Listen now")}</button>` : "");
+      h += `<span class="c1-count" id="c1Count">${c1Fmt(C1.readLeft[t])}</span><span class="c1-note">${c1X("Okuma süresi", "Lesezeit", "Reading time")}</span>`;
     } else if (ph === "listening" || ph === "paused") {
-      h += `<span class="c1-note">${ph === "paused" ? c1X("Duraklatıldı", "Pausiert", "Paused") : c1X("Dinleme sürüyor, metin yalnızca bir kez çalınır", "Der Text läuft und wird nur einmal gespielt", "Playing, the text is played only once")}</span>`
-        + (ph === "paused" ? `<button type="button" class="btn btn-primary c1-btn" id="c1Resume">${c1X("Devam et", "Fortsetzen", "Resume")}</button>` : (pr ? `<button type="button" class="btn c1-btn" id="c1Pause">${c1X("Duraklat", "Pause", "Pause")}</button>` : ""))
+      h += `<span class="c1-note">${ph === "paused" ? c1X("Ses kesildi. Kaldığı yerden devam eder.", "Das Audio wurde unterbrochen. Es läuft an derselben Stelle weiter.", "The audio was interrupted. It continues from the same point.") : c1X("Metin yalnızca bir kez çalınır.", "Der Text wird nur einmal gespielt.", "The text is played only once.")}</span>`
+        + (ph === "paused" ? `<button type="button" class="btn btn-primary c1-btn" id="c1Resume">${c1X("Devam et", "Fortsetzen", "Resume")}</button>` : "")
         + `<div class="c1-bar"><div id="c1Bar" style="width:${Math.round(C1.pos * 100)}%"></div></div>`;
-    } else {
-      h += `<span class="c1-note">${c1X("Dinleme bitti", "Hören beendet", "Listening finished")}</span>`;
-      if (t === 3 && C1.mode === "exam" && !C1.submitted) h += C1.xferDone ? `<span class="c1-note">${c1X("Aktarma süresi doldu", "Übertragungszeit abgelaufen", "Transfer time is over")}</span>` : `<span class="c1-note">${c1X("Cevapları aktarma süresi", "Übertragungszeit", "Transfer time")}</span><span class="c1-count" id="c1Count">${c1Fmt(C1.xferLeft)}</span>`;
-      if (pr && !C1.submitted) h += `<button type="button" class="btn c1-btn" id="c1Replay" data-t="${t}">${c1X("Tekrar dinle", "Nochmal hören", "Listen again")}</button>`;
-    }
+    } else h += `<span class="c1-note">${c1X("Dinleme bitti", "Hören beendet", "Listening finished")}</span>`;
     return h + `</div>`;
   }
   function c1TaskHtml(t) {
-    const ex = C1.exam, lock = C1.submitted || (t === 3 && C1.xferDone && C1.mode === "exam");
-    const dis = lock ? "disabled" : "";
+    const ex = C1.exam;
     if (t === 1) {
-      return `<p class="c1-inst">${c1X("Her konuşmacıya uygun ifadeyi seç. İki ifade fazladır.", "Ordnen Sie jedem Sprecher die passende Aussage zu. Zwei Aussagen sind überflüssig.", "Match each speaker with the fitting statement. Two statements are extra.")}</p>
-      <ol class="c1-stm" type="a">${ex.t1.statements.map(s => `<li>${escapeHtml(s.text)}</li>`).join("")}</ol>
-      ${ex.t1.speakers.map((s, i) => `<div class="c1-row"><label for="c1a1_${i}">${c1X("Nr.", "Nr.", "No.")} ${C1_START_NR + i}</label><select id="c1a1_${i}" class="c1-sel" data-t1="${i}" ${dis}><option value="">–</option>${"abcdefghij".split("").map(l => `<option value="${l}" ${C1.ans[1][i] === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`).join("")}`;
+      return `<ol class="c1-stm" type="a">${ex.t1.statements.map(s => `<li>${escapeHtml(s.text)}</li>`).join("")}</ol>
+      ${ex.t1.speakers.map((s, i) => `<div class="c1-row"><label for="c1a1_${i}">${c1X("Nr.", "Nr.", "No.")} ${C1_START_NR[1] + i}</label><select id="c1a1_${i}" class="c1-sel" data-t1="${i}"><option value="">–</option>${"abcdefghij".split("").map(l => `<option value="${l}" ${C1.ans[1][i] === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`).join("")}`;
     }
-    if (t === 2) {
-      return `<p class="c1-inst">${c1X("Her soru için doğru cevabı seç.", "Wählen Sie für jede Frage die richtige Antwort.", "Choose the correct answer for each question.")}</p>` + ex.t2.questions.map((q, i) => `<fieldset class="c1-q"><legend>${i + 1}. ${escapeHtml(q.q)}</legend>${["a", "b", "c"].map(l => `<label class="c1-opt"><input type="radio" name="c1q${i}" value="${l}" data-t2="${i}" ${C1.ans[2][i] === l ? "checked" : ""} ${dis}><span><b>${l}</b> ${escapeHtml(q.options[l])}</span></label>`).join("")}</fieldset>`).join("");
-    }
-    return `<p class="c1-inst">${c1X("Notları kısa kelimelerle tamamla.", "Ergänzen Sie die Notizen mit Stichwörtern.", "Complete the notes with keywords.")}${ex.t3.title ? ` <b>${escapeHtml(ex.t3.title)}</b>` : ""}</p>` + ex.t3.items.map((it, i) => `<div class="c1-gap"><label for="c1a3_${i}">${i + 1}. ${escapeHtml(it.label)}</label><input type="text" id="c1a3_${i}" class="c1-inp" data-t3="${i}" value="${escapeHtml(C1.ans[3][i] || "")}" autocomplete="off" autocapitalize="off" spellcheck="false" ${dis}></div>`).join("");
+    if (t === 2) return ex.t2.questions.map((q, i) => `<fieldset class="c1-q"><legend>${C1_START_NR[2] + i}. ${escapeHtml(q.q)} …</legend>${["a", "b", "c"].map(l => `<label class="c1-opt"><input type="radio" name="c1q${i}" value="${l}" data-t2="${i}" ${C1.ans[2][i] === l ? "checked" : ""}><span><b>${l}</b> ${escapeHtml(q.options[l])}</span></label>`).join("")}</fieldset>`).join("");
+    return (ex.t3.title ? `<p class="c1-slide">${escapeHtml(ex.t3.title)}</p>` : "") + ex.t3.items.map((it, i) => `<div class="c1-gap"><label for="c1a3_${i}">${C1_START_NR[3] + i}. ${escapeHtml(it.label)}</label><input type="text" id="c1a3_${i}" class="c1-inp" data-t3="${i}" value="${escapeHtml(C1.ans[3][i] || "")}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`).join("");
   }
-  const c1Teil = (t) => ({ 1: c1X("Teil 1 · Globalverstehen · 8 P", "Teil 1 · Globalverstehen · 8 P", "Part 1 · Global understanding · 8 pts"), 2: c1X("Teil 2 · Detailverstehen · 20 P", "Teil 2 · Detailverstehen · 20 P", "Part 2 · Detailed understanding · 20 pts"), 3: c1X("Teil 3 · Informationstransfer · 20 P", "Teil 3 · Informationstransfer · 20 P", "Part 3 · Information transfer · 20 pts") })[t];
+  const c1TeilName = (t) => ({ 1: "Globalverstehen", 2: "Detailverstehen", 3: "Informationstransfer" })[t];
+  const c1Pts = (t) => c1X(`${C1_MAX[t]} puan`, `${C1_MAX[t]} Punkte`, `${C1_MAX[t]} points`);
+  function c1Inst(t) {
+    const rd = c1Dur(C1.readSecs[t]);
+    const a = {
+      1: c1X("Sekiz farklı kişiden sekiz açıklama dinleyeceksin. Her kişiye uygun ifadeyi ata. İki ifade hiçbir kişiye uymaz.", "Sie hören acht Äußerungen von acht verschiedenen Personen. Ordnen Sie jeder Person die passende Aussage zu. Zwei Aussagen passen zu keiner Person.", "You will hear eight statements by eight different people. Match each person with the fitting statement. Two statements fit no person."),
+      2: c1X("Bir konuşma dinleyeceksin. Her görev için doğru çözümü seç: a, b veya c.", "Sie hören ein Gespräch. Wählen Sie zu jeder Aufgabe die richtige Lösung a, b oder c.", "You will hear a conversation. For each task choose the correct solution a, b or c."),
+      3: c1X("Bir sunum dinleyeceksin. Eksik bilgileri anahtar kelimelerle tamamla.", "Sie hören einen Vortrag. Ergänzen Sie die fehlenden Informationen in Stichworten.", "You will hear a lecture. Complete the missing information in keywords.")
+    }[t];
+    const b = c1X("Her metni yalnızca bir kez dinlersin.", "Sie hören den Text nur einmal.", "You hear the text only once.");
+    const c = c1X(`Şimdi görevleri oku. Buna ${rd} süren var.`, `Lesen Sie jetzt die Aufgaben. Sie haben dazu ${rd} Zeit.`, `Read the tasks now. You have ${rd} for this.`);
+    return `<p class="c1-inst">${a} ${b}</p>${C1.phase[t] === "reading" ? `<p class="c1-inst"><b>${c}</b></p>` : ""}`;
+  }
+  /* ---------- Ergebnis mit Beleg im Text ---------- */
+  function c1SentenceWith(text, answers) {
+    const ss = String(text || "").replace(/\s+/g, " ").match(/[^.!?]+[.!?]*/g) || [];
+    for (const a of answers) { const n = c1Norm(a); if (!n) continue; const s = ss.find(x => c1Norm(x).includes(n)); if (s) return s.trim(); }
+    return "";
+  }
+  function c1BestTurn(dialogue, optText) {
+    const words = c1Norm(optText).split(" ").filter(w => w.length > 3 && !C1_STOP.has(w)); if (!words.length) return "";
+    let best = "", bs = 1;
+    dialogue.forEach(l => { const n = c1Norm(l.text); const sc = words.filter(w => n.includes(w.slice(0, Math.max(4, w.length - 2)))).length; if (sc > bs) { bs = sc; best = l.text; } });
+    return best;
+  }
   function c1ResultHtml() {
-    if (!C1.submitted) return `<p class="c1-inst">${c1X("Sınav henüz teslim edilmedi.", "Die Prüfung wurde noch nicht abgegeben.", "The exam has not been submitted yet.")}</p><button type="button" class="btn btn-primary c1-btn" id="c1Submit">${c1X("Sınavı teslim et", "Prüfung abgeben", "Submit exam")}</button>`;
-    const r = C1.res, ex = C1.exam;
+    const r = C1.res, ex = C1.exam, nr = c1X("Nr.", "Nr.", "No."), yours = c1X("Cevabın", "Ihre Antwort", "Your answer"), key = c1X("Doğru cevap", "Richtig", "Correct"), tx = c1X("Metinde", "Im Text", "In the text");
     const row = (lab, v, m) => `<div class="c1-sc"><span>${lab}</span><b>${v} / ${m}</b></div>`;
-    const rev1 = r.d1.map((d, i) => `<li class="${d.p ? "c1-ok" : "c1-no"}">${c1X("Nr.", "Nr.", "No.")} ${C1_START_NR + i}: ${escapeHtml(d.u || "–")} · ${c1X("doğru", "richtig", "correct")}: ${d.k}</li>`).join("");
-    const rev2 = r.d2.map((d, i) => `<li class="${d.p ? "c1-ok" : "c1-no"}">${i + 1}: ${escapeHtml(d.u || "–")} · ${c1X("doğru", "richtig", "correct")}: ${d.k}</li>`).join("");
-    const rev3 = r.d3.map((d, i) => `<li class="${d.p === 2 ? "c1-ok" : d.p === 1 ? "c1-half" : "c1-no"}">${i + 1}: ${escapeHtml(d.u || "–")} · ${c1X("anahtar", "Lösung", "key")}: ${escapeHtml(d.k)} (${d.p} P)</li>`).join("");
-    const tr = (sum, body) => `<details class="c1-det"><summary>${sum}</summary>${body}</details>`;
-    return `<div class="c1-total"><span class="c1-badge">${c1X("Tahmini sonuç", "Geschätztes Ergebnis", "Estimated result")}</span><div class="c1-big">${r.total} / 48</div><div class="${r.pass ? "c1-ok" : "c1-no"}">${r.pass ? c1X(`Eşik (${C1_PASS} P) aşıldı`, `Schwelle (${C1_PASS} P) erreicht`, `Threshold (${C1_PASS} pts) reached`) : c1X(`Eşiğin (${C1_PASS} P) altında`, `Unter der Schwelle (${C1_PASS} P)`, `Below the threshold (${C1_PASS} pts)`)}</div><div class="c1-note">${c1X("Geçme eşiği %60", "Bestehensgrenze 60 %", "Pass mark 60%")}</div></div>
-    ${row("Teil 1", r.t1, 8)}${row("Teil 2", r.t2, 20)}${row("Teil 3", r.t3, 20)}
-    ${tr("Teil 1", `<ul class="c1-rev">${rev1}</ul>`)}${tr("Teil 2", `<ul class="c1-rev">${rev2}</ul>`)}${tr("Teil 3", `<ul class="c1-rev">${rev3}</ul>`)}
-    ${tr(c1X("Metinler", "Hörtexte", "Transcripts"), `<div class="c1-tx">${ex.t1.speakers.map((s, i) => `<p><b>${C1_START_NR + i}</b> ${escapeHtml(s.text)}</p>`).join("")}<hr>${ex.t2.dialogue.map(l => `<p><b>${l.s ? "E" : "M"}:</b> ${escapeHtml(l.text)}</p>`).join("")}<hr><p>${escapeHtml(ex.t3.text).replace(/\n+/g, "</p><p>")}</p></div>`)}
-    <button type="button" class="btn c1-btn" id="c1New">${c1X("Yeni sınav", "Neue Prüfung", "New exam")}</button>`;
+    const item = (cls, head, body) => `<li class="c1-it ${cls}"><div class="c1-ith">${head}</div>${body}</li>`;
+    const ev = (s) => s ? `<div class="c1-ev"><span>${tx}:</span> „${escapeHtml(s)}“</div>` : "";
+    const rev1 = r.d1.map((d, i) => item(d.p ? "c1-ok" : "c1-no", `${nr} ${C1_START_NR[1] + i} · ${yours}: ${escapeHtml(d.u || "–")} · ${key}: ${d.k}`, `<div class="c1-ev">${escapeHtml((ex.t1.statements.find(s => s.id === d.k) || {}).text || "")}</div>${ev(ex.t1.speakers[i].text)}`)).join("");
+    const rev2 = r.d2.map((d, i) => { const q = ex.t2.questions[i]; return item(d.p ? "c1-ok" : "c1-no", `${nr} ${C1_START_NR[2] + i} · ${yours}: ${escapeHtml(d.u || "–")} · ${key}: ${d.k}`, `<div class="c1-ev">${escapeHtml(q.q)} … ${escapeHtml(q.options[d.k])}</div>${ev(q.evidence || c1BestTurn(ex.t2.dialogue, q.options[d.k]))}`); }).join("");
+    const rev3 = r.d3.map((d, i) => { const it = ex.t3.items[i]; return item(d.p === 2 ? "c1-ok" : d.p === 1 ? "c1-half" : "c1-no", `${nr} ${C1_START_NR[3] + i} · ${yours}: ${escapeHtml(d.u || "–")} · ${key}: ${escapeHtml(it.answers.join(" / "))} · ${d.p} P`, `<div class="c1-ev">${escapeHtml(it.label)}</div>${ev(c1SentenceWith(ex.t3.text, it.answers))}`); }).join("");
+    const det = (sum, body, open) => `<details class="c1-det" ${open ? "open" : ""}><summary>${sum}</summary>${body}</details>`;
+    return `<div class="c1-total"><span class="c1-badge">${c1X("Tahmini sonuç", "Geschätztes Ergebnis", "Estimated result")}</span><div class="c1-big">${r.total} / 48</div><div class="${r.pass ? "c1-ok" : "c1-no"}">${r.pass ? c1X(`Eşik (${C1_PASS} P) aşıldı`, `Schwelle (${C1_PASS} P) erreicht`, `Threshold (${C1_PASS} pts) reached`) : c1X(`Eşiğin (${C1_PASS} P) altında`, `Unter der Schwelle (${C1_PASS} P)`, `Below the threshold (${C1_PASS} pts)`)}</div></div>
+    ${row("Teil 1 Globalverstehen", r.t1, 8)}${row("Teil 2 Detailverstehen", r.t2, 20)}${row("Teil 3 Informationstransfer", r.t3, 20)}
+    ${det("Teil 1 Globalverstehen", `<ul class="c1-rev">${rev1}</ul>`, true)}${det("Teil 2 Detailverstehen", `<ul class="c1-rev">${rev2}</ul>`)}${det("Teil 3 Informationstransfer", `<ul class="c1-rev">${rev3}</ul>`)}
+    ${det(c1X("Metinler", "Hörtexte", "Transcripts"), `<div class="c1-tx">${ex.t1.speakers.map((s, i) => `<p><b>${C1_START_NR[1] + i}</b> ${escapeHtml(s.text)}</p>`).join("")}<hr>${ex.t2.dialogue.map(l => `<p><b>${l.s ? "E" : "M"}:</b> ${escapeHtml(l.text)}</p>`).join("")}<hr><p>${escapeHtml(ex.t3.text).replace(/\n+/g, "</p><p>")}</p></div>`)}
+    <button type="button" class="btn btn-primary c1-btn" id="c1New">${c1X("Yeni sınav", "Neue Prüfung", "New exam")}</button>`;
   }
   function c1Render(root) {
     const ex = C1.exam;
-    let h = `<div class="hex-card c1-wrap"><div class="c1-head"><div><div class="c1-title">telc Deutsch C1 Hochschule · Hörverstehen</div><div class="c1-note">${c1X("48 P · yaklaşık 40 dk · her metin bir kez", "48 P · ca. 40 Min. · jeder Text einmal", "48 pts · about 40 min · each text once")}</div></div></div>`;
+    let h = `<div class="hex-card c1-wrap"><div class="c1-head"><div><div class="c1-title">telc Deutsch C1 Hochschule · Hörverstehen</div></div></div>`;
     if (!ex) {
-      h += `<div class="c1-seg"><button type="button" class="btn c1-btn ${C1.mode === "exam" ? "btn-primary" : ""}" data-c1mode="exam">${c1X("Sınav modu", "Prüfungsmodus", "Exam mode")}</button><button type="button" class="btn c1-btn ${C1.mode === "practice" ? "btn-primary" : ""}" data-c1mode="practice">${c1X("Alıştırma modu", "Übungsmodus", "Practice mode")}</button></div>
-      <p class="c1-inst">${C1.mode === "exam" ? c1X("Her metin yalnızca bir kez çalınır, okuma süreleri işler.", "Jeder Text wird nur einmal gespielt, die Lesezeiten laufen.", "Each text plays only once and the reading times run.") : c1X("Metinleri tekrar dinleyebilir ve okuma süresini atlayabilirsin.", "Sie können Texte wiederholen und die Lesezeit überspringen.", "You can replay texts and skip the reading time.")}</p>
-      <ul class="c1-list"><li>Teil 1 · ${c1X("8 kısa konuşma, 10 ifade · 8 P", "8 kurze Monologe, 10 Aussagen · 8 P", "8 short monologues, 10 statements · 8 pts")}</li><li>Teil 2 · ${c1X("Radyo röportajı, 10 soru · 20 P", "Radiointerview, 10 Fragen · 20 P", "Radio interview, 10 questions · 20 pts")}</li><li>Teil 3 · ${c1X("Konuk dersi, 10 not · 20 P", "Gastvortrag, 10 Notizen · 20 P", "Guest lecture, 10 notes · 20 pts")}</li></ul>
-      <label class="hex-label" for="c1Topic">${c1X("Konu", "Thema", "Topic")}</label><input type="text" id="c1Topic" class="hex-input c1-inp" value="${escapeHtml(C1.topic)}" placeholder="${escapeHtml(c1X("Boş bırak: rastgele üniversite konusu", "Leer lassen: zufälliges Hochschulthema", "Leave empty for a random university topic"))}">
+      if (C1.gen) {
+        h += `<p class="c1-inst"><b>${c1X("Metinler oluşturuluyor", "Die Texte werden erstellt", "Creating the texts")}</b></p><div class="c1-bar c1-bar-ind"><div></div></div><p class="c1-note">${c1X("Bu işlem birkaç dakika sürebilir.", "Das kann einige Minuten dauern.", "This can take a few minutes.")}</p><button type="button" class="btn c1-btn" id="c1Cancel">${c1X("İptal", "Abbrechen", "Cancel")}</button></div>`;
+      } else {
+        const run = c1Peek();
+        h += `<p class="c1-inst">${c1X("Her metin yalnızca bir kez çalınır. Üç bölümün ardından cevapları aktarmak için 5 dakikan olur.", "Jeder Text wird nur einmal gespielt. Nach Teil 3 haben Sie 5 Minuten, um Ihre Lösungen zu übertragen.", "Each text is played only once. After Teil 3 you have 5 minutes to transfer your answers.")}</p>
+      <ul class="c1-list"><li>Teil 1 Globalverstehen · ${c1X("8 kısa konuşma, 10 ifade", "8 Äußerungen, 10 Aussagen", "8 statements, 10 sentences")} · ${c1Pts(1)}</li><li>Teil 2 Detailverstehen · ${c1X("konuşma, 10 görev", "Gespräch, 10 Aufgaben", "conversation, 10 tasks")} · ${c1Pts(2)}</li><li>Teil 3 Informationstransfer · ${c1X("sunum, 10 bilgi", "Vortrag, 10 Informationen", "lecture, 10 pieces of information")} · ${c1Pts(3)}</li></ul>
+      <p class="c1-note">${c1X("Sınavdan önce sesler hazırlanır. Bu yaklaşık 2 ila 4 dakika sürer.", "Vor dem Beginn werden die Audios vorbereitet. Das dauert etwa 2 bis 4 Minuten.", "The audio is prepared before the exam starts. This takes about 2 to 4 minutes.")}</p>
       ${C1.genMsg ? `<p class="c1-note c1-err">${escapeHtml(C1.genMsg)}</p>` : ""}
-      <button type="button" class="btn btn-primary c1-btn" id="c1Gen" ${C1.gen ? "disabled" : ""}>${C1.gen ? c1X("Sınav oluşturuluyor…", "Prüfung wird erstellt…", "Creating exam…") : c1X("Sınavı oluştur", "Prüfung erstellen", "Create exam")}</button></div>`;
+      ${run ? `<button type="button" class="btn btn-primary c1-btn" id="c1Restore">${c1X("Yarım kalan sınava devam et", "Unterbrochene Prüfung fortsetzen", "Continue unfinished exam")}</button> ` : ""}<button type="button" class="btn ${run ? "" : "btn-primary"} c1-btn" id="c1Gen">${C1.genMsg && Object.keys(C1.parts).length ? c1X("Tekrar dene", "Erneut versuchen", "Try again") : c1X("Sınavı başlat", "Prüfung starten", "Start exam")}</button></div>`;
+      }
       root.innerHTML = h; c1Bind(root); return;
     }
-    h += `<div class="c1-tabs">${[1, 2, 3].map(t => `<button type="button" class="btn c1-btn ${C1.teil === t ? "btn-primary" : ""}" data-c1tab="${t}">Teil ${t}</button>`).join("")}<button type="button" class="btn c1-btn ${C1.teil === 4 ? "btn-primary" : ""}" data-c1tab="4">${c1X("Sonuç", "Ergebnis", "Result")}</button></div>`;
-    if (C1.teil === 4) h += c1ResultHtml();
-    else {
-      const t = C1.teil, show = C1.phase[t] !== "idle" || C1.mode === "practice" || C1.submitted;
-      h += `<h3 class="c1-sub">${c1Teil(t)}</h3>${c1PlayerHtml(t)}${show ? c1TaskHtml(t) : `<p class="c1-note">${c1X("Görevler okuma süresiyle birlikte açılır.", "Die Aufgaben erscheinen mit der Lesezeit.", "The tasks appear with the reading time.")}</p>`}
-      <div class="c1-nav">${t < 3 ? `<button type="button" class="btn btn-primary c1-btn" data-c1tab="${t + 1}">${c1X("Sonraki bölüm", "Weiter", "Next part")}</button>` : `<button type="button" class="btn btn-primary c1-btn" id="c1Submit">${c1X("Sınavı teslim et", "Prüfung abgeben", "Submit exam")}</button>`}</div>`;
+    if (!C1.started && !C1.submitted) {
+      const { done, total } = c1PrepStats(), ready = c1AllReady(), errs = [1, 2, 3].filter(t => C1.au[t] && C1.au[t].status === "err");
+      h += `<p class="c1-inst"><b>${ready ? c1X("Sınav hazır.", "Die Prüfung ist bereit.", "The exam is ready.") : c1X("Sesler hazırlanıyor", "Die Audios werden vorbereitet", "Preparing the audio")}</b></p>`;
+      if (!ready && !errs.length) h += `<div class="c1-bar"><div style="width:${total ? Math.round(done / total * 100) : 0}%"></div></div><p class="c1-note">${done} / ${total || "…"} · <span id="c1PrepInfo">${c1PrepInfo()}</span></p><p class="c1-note">${c1X("Dakikada en fazla 3 ses isteği gönderilebilir. Sınav, sesler hazır olunca başlar.", "Pro Minute sind höchstens 3 Audio-Anfragen möglich. Die Prüfung beginnt, wenn alle Audios bereit sind.", "At most 3 audio requests per minute are possible. The exam starts when all audio is ready.")}</p>`;
+      if (errs.length) h += `<p class="c1-note c1-err">${escapeHtml(C1.au[errs[0]].err)}</p><button type="button" class="btn btn-primary c1-btn" id="c1RetryAudio">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button> `;
+      if (ready) h += `<p class="c1-note">${c1X("Her metin yalnızca bir kez çalınır.", "Jeder Text wird nur einmal gespielt.", "Each text is played only once.")}</p><button type="button" class="btn btn-primary c1-btn" id="c1Begin">${c1X("Sınava başla", "Prüfung beginnen", "Begin exam")}</button> `;
+      h += `<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("İptal", "Abbrechen", "Cancel")}</button></div>`;
+      root.innerHTML = h; c1Bind(root); return;
     }
+    if (C1.teil === 4 || C1.submitted) { root.innerHTML = h + c1ResultHtml() + `</div>`; c1Bind(root); return; }
+    const t = C1.teil, xfer = C1.phase[3] === "done";
+    h += `<div class="c1-tabs">${[1, 2, 3].map(k => `<button type="button" class="btn c1-btn ${C1.teil === k ? "btn-primary" : ""}" data-c1tab="${k}" ${c1Unlocked(k) ? "" : "disabled"}>Teil ${k}</button>`).join("")}</div>`;
+    if (xfer) h += `<div class="c1-player"><span class="c1-count" id="c1Count">${c1Fmt(C1.xferLeft)}</span><span class="c1-note">${c1X("Cevapları cevap kâğıdına aktarma süresi", "Zeit zum Übertragen der Lösungen auf den Antwortbogen", "Time to transfer the answers to the answer sheet")}</span></div>`;
+    const show = C1.phase[t] !== "idle";
+    h += `<h3 class="c1-sub">Teil ${t} ${c1TeilName(t)}</h3><div class="c1-note">${c1Pts(t)}</div>${c1Inst(t)}${c1PlayerHtml(t)}${show ? c1TaskHtml(t) : ""}
+      <div class="c1-nav">${t < 3 ? `<button type="button" class="btn btn-primary c1-btn" data-c1tab="${t + 1}" ${C1.phase[t] === "done" ? "" : "disabled"}>${c1X(`Teil ${t + 1}'e geç`, `Weiter zu Teil ${t + 1}`, `Continue to Teil ${t + 1}`)}</button>` : `<button type="button" class="btn btn-primary c1-btn" id="c1Submit" ${C1.phase[3] === "done" ? "" : "disabled"}>${c1X("Sınavı teslim et", "Prüfung abgeben", "Submit exam")}</button>`}<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("Sınavı bırak", "Prüfung abbrechen", "Quit exam")}</button></div>`;
     root.innerHTML = h + `</div>`; c1Bind(root);
   }
   function c1Bind(root) {
     const on = (id, fn) => { const e = document.getElementById(id); if (e) e.addEventListener("click", fn); };
-    on("c1Gen", c1Generate); on("c1New", () => { c1Reset(); renderHoerenExamView(); }); on("c1Submit", c1Submit);
-    on("c1StartRead", () => c1StartReading(C1.teil)); on("c1SkipRead", () => c1Listen(C1.teil)); on("c1Pause", c1Pause); on("c1Resume", c1Resume);
-    on("c1Replay", () => c1Replay(C1.teil)); on("c1RetryAudio", () => { const a = C1.au[C1.teil]; if (a) a.status = "idle"; c1BuildAudio(C1.teil); });
-    root.querySelectorAll("[data-c1mode]").forEach(b => b.addEventListener("click", () => { C1.mode = b.getAttribute("data-c1mode"); renderHoerenExamView(); }));
-    root.querySelectorAll("[data-c1tab]").forEach(b => b.addEventListener("click", () => { C1.teil = Number(b.getAttribute("data-c1tab")); c1Refresh(); }));
-    document.getElementById("c1Topic")?.addEventListener("input", (e) => { C1.topic = e.target.value; });
-    root.querySelectorAll("[data-t1]").forEach(s => s.addEventListener("change", () => { C1.ans[1][s.getAttribute("data-t1")] = s.value; }));
-    root.querySelectorAll("[data-t2]").forEach(s => s.addEventListener("change", () => { C1.ans[2][s.getAttribute("data-t2")] = s.value; }));
-    root.querySelectorAll("[data-t3]").forEach(s => s.addEventListener("input", () => { C1.ans[3][s.getAttribute("data-t3")] = s.value; }));
+    on("c1Gen", c1Generate); on("c1Restore", c1Restore); on("c1New", () => { c1Reset(); renderHoerenExamView(); });
+    on("c1Submit", () => c1Submit(false));
+    on("c1Cancel", () => { if (C1.exam && C1.started && !C1.submitted && !confirm(c1X("Sınav silinecek. Devam edilsin mi?", "Die Prüfung wird verworfen. Fortfahren?", "The exam will be discarded. Continue?"))) return; c1Reset(); renderHoerenExamView(); });
+    on("c1Begin", () => { C1.started = true; C1.teil = [1, 2, 3].find(k => C1.phase[k] !== "done") || 3; c1Save(); c1Refresh(); });
+    on("c1StartRead", () => c1StartReading(C1.teil)); on("c1Resume", c1ResumeAudio);
+    on("c1RetryAudio", () => { C1.genMsg = ""; c1BuildAll(); });
+    root.querySelectorAll("[data-c1tab]").forEach(b => b.addEventListener("click", () => { const k = Number(b.getAttribute("data-c1tab")); if (!c1Unlocked(k)) return; C1.teil = k; c1Refresh(); }));
+    root.querySelectorAll("[data-t1]").forEach(s => s.addEventListener("change", () => { C1.ans[1][s.getAttribute("data-t1")] = s.value; c1SaveSoon(); }));
+    root.querySelectorAll("[data-t2]").forEach(s => s.addEventListener("change", () => { C1.ans[2][s.getAttribute("data-t2")] = s.value; c1SaveSoon(); }));
+    root.querySelectorAll("[data-t3]").forEach(s => s.addEventListener("input", () => { C1.ans[3][s.getAttribute("data-t3")] = s.value; c1SaveSoon(); }));
     if (window.__dtTranslateNow) window.__dtTranslateNow();
   }
 
@@ -8736,7 +8850,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     const root = document.getElementById("hoerenExamRoot");
     if (!root) return;
     syncTopHoerenSaveButton();
-    if (C1.open && window.__telc === "hoeren") { c1Render(root); return; }
+    if (C1.open && window.__telc === "hoeren") { c1Body(true); c1Render(root); return; }
 
     const ex = hexState.activeExam;
 
