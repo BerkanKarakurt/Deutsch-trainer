@@ -4790,6 +4790,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 
           `}
 
+          ${isTelcSel ? "" : `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <select id="examModelSelect" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
               ${state.activeModelDraft ? `<option value="draft" ${state.selectedModelId === "draft" ? "selected" : ""}>Aktif: ${esc(state.activeModelDraft.name)}</option>` : ""}
@@ -4802,6 +4803,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
               ${state.isAnalyzingLayerA ? "Analiz Ediliyor..." : "Formatı Analiz Et"}
             </button>`}
           </div>
+          `}
 
           ${isTelcSel ? renderTelcInfo() : ""}
 
@@ -4820,6 +4822,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         </section>
 
         <!-- Layer B: Responsible Topic Scope -->
+        ${isTelcSel ? "" : `
         <section data-acc="Konu Kapsamı" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
@@ -4876,6 +4879,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             </div>
           ` : ""}
         </section>
+        `}
       </div>
 
       <!-- Exam Configuration Card (Page Length + Question Count + Bottom Generate Button) -->
