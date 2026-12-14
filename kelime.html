@@ -65,6 +65,59 @@
 })();
 </script>
 
+<script id="dt-gtts">(function () {
+  var OF = window.fetch.bind(window), fails = 0, offUntil = 0, CV = { Aoede: 1, Charon: 1, Fenrir: 1, Kore: 1, Leda: 1, Orus: 1, Puck: 1, Zephyr: 1, Achernar: 1, Algenib: 1, Algieba: 1, Alnilam: 1, Autonoe: 1, Callirrhoe: 1, Despina: 1, Enceladus: 1, Erinome: 1, Gacrux: 1, Iapetus: 1, Laomedeia: 1, Pulcherrima: 1, Rasalgethi: 1, Sadachbia: 1, Sadaltager: 1, Schedar: 1, Sulafat: 1, Umbriel: 1, Vindemiatrix: 1, Zubenelgenubi: 1, Achird: 1 };
+  function key() { try { return (localStorage.getItem("dt_gcloud_tts_key") || "").trim(); } catch (e) { return ""; } }
+  function b64ToBytes(b) { var s = atob(b), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function bytesToB64(a) { var s = "", n = 0x8000; for (var i = 0; i < a.length; i += n) s += String.fromCharCode.apply(null, a.subarray(i, i + n)); return btoa(s); }
+  function pcmOf(w) { if (w.length > 44 && w[0] === 0x52 && w[1] === 0x49) { var dv = new DataView(w.buffer, w.byteOffset, w.byteLength), off = 12; while (off + 8 <= w.length) { var id = String.fromCharCode(w[off], w[off + 1], w[off + 2], w[off + 3]), sz = dv.getUint32(off + 4, true); if (id === "data") return w.subarray(off + 8, Math.min(w.length, off + 8 + sz)); off += 8 + sz + (sz % 2); } return w.subarray(44); } return w; }
+  function voiceName(v) { return "de-DE-Chirp3-HD-" + (CV[v] ? v : "Aoede"); }
+  function chunks(t) {
+    var out = [], cur = "", parts = t.split(/(?<=[.!?…])\s+/);
+    for (var i = 0; i < parts.length; i++) { if ((cur + " " + parts[i]).length > 1800 && cur) { out.push(cur); cur = parts[i]; } else cur = cur ? cur + " " + parts[i] : parts[i]; }
+    if (cur) out.push(cur);
+    return out.length ? out : [t];
+  }
+  async function synth(text, voice) {
+    var r = await OF("https://texttospeech.googleapis.com/v1/text:synthesize?key=" + encodeURIComponent(key()), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: { text: text }, voice: { languageCode: "de-DE", name: voiceName(voice) }, audioConfig: { audioEncoding: "LINEAR16", sampleRateHertz: 24000 } }) });
+    if (!r.ok) { var e = new Error("gtts" + r.status); e.status = r.status; throw e; }
+    var j = await r.json(); if (!j.audioContent) throw new Error("gttsempty");
+    return pcmOf(b64ToBytes(j.audioContent));
+  }
+  async function synthLong(text, voice) { var ps = chunks(text), out = []; for (var i = 0; i < ps.length; i++) out.push(await synth(ps[i], voice)); return out; }
+  function concat(list, gapMs) {
+    var gap = new Uint8Array(Math.round(24000 * gapMs / 1000) * 2), n = 0, i;
+    for (i = 0; i < list.length; i++) n += list[i].length + (i ? gap.length : 0);
+    var o = new Uint8Array(n), p = 0;
+    for (i = 0; i < list.length; i++) { if (i) { o.set(gap, p); p += gap.length; } o.set(list[i], p); p += list[i].length; }
+    return o;
+  }
+  window.dtGcloudTtsTest = async function () { var a = await synth("Guten Tag. Das ist ein Test.", "Aoede"); if (!a.length) throw new Error("gttsempty"); return true; };
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : ((input && input.url) || "");
+    var mm = url.indexOf("generativelanguage.googleapis.com") >= 0 ? /\/models\/([^\/:?]+):generateContent/i.exec(url) : null;
+    if (!mm || !/tts/i.test(mm[1]) || !key() || Date.now() < offUntil || !init || typeof init.body !== "string") return OF(input, init);
+    var b; try { b = JSON.parse(init.body); } catch (e) { return OF(input, init); }
+    var sc = (b.generationConfig || {}).speechConfig || {}, txt = (((b.contents || [])[0] || {}).parts || []).map(function (p) { return p.text || ""; }).join("\n");
+    if (!txt) return OF(input, init);
+    var work;
+    var multi = sc.multiSpeakerVoiceConfig && sc.multiSpeakerVoiceConfig.speakerVoiceConfigs;
+    if (multi && multi.length) {
+      var vm = {}; multi.forEach(function (s) { vm[s.speaker] = (((s.voiceConfig || {}).prebuiltVoiceConfig) || {}).voiceName; });
+      var lines = txt.split("\n").slice(1), items = [];
+      for (var i = 0; i < lines.length; i++) { var m = /^([^:]{1,40}):\s*(.+)$/.exec(lines[i]); if (m && vm[m[1]]) items.push({ v: vm[m[1]], t: m[2] }); else if (items.length && lines[i].trim()) items[items.length - 1].t += " " + lines[i].trim(); }
+      if (!items.length) return OF(input, init);
+      work = (async function () { var out = []; for (var k = 0; k < items.length; k++) out = out.concat(await synthLong(items[k].t, items[k].v)); return concat(out, 350); })();
+    } else {
+      var v = (((sc.voiceConfig || {}).prebuiltVoiceConfig) || {}).voiceName || "Aoede", t = txt.replace(/^Sage deutlich auf Deutsch:\s*/i, "");
+      work = synthLong(t, v).then(function (l) { return concat(l, 120); });
+    }
+    return work.then(function (pcm) {
+      fails = 0;
+      return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: bytesToB64(pcm) } }] }, finishReason: "STOP", index: 0 }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }).catch(function () { if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; } return OF(input, init); });
+  };
+})();</script>
 <script id="dt-lang">(function(){function a(l){if(l==="tr"||l==="de"||l==="en")document.documentElement.lang=l}try{a(localStorage.getItem("deutsch_portal_lang")||"tr")}catch(e){}addEventListener("message",function(e){var d=e.data;if(d&&d.type==="deutsch-lang")a(d.lang)});addEventListener("storage",function(e){if(e.key==="deutsch_portal_lang")a(e.newValue)});window.__dtSetLang=a})();</script>
 <script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
 function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
@@ -718,7 +771,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:#d
     const tok = ++dtSpeakTok;
     dtUnlockAudio(); /* kullanıcı dokunuşu anında sesi aç (WebView otomatik oynatma kuralı) */
     const alive = () => tok === dtSpeakTok && (!hooks.alive || hooks.alive());
-    if (!getKey()) { dtDeviceSpeak(clean, rate, hooks, alive); return; }
+    if (!getKey() || hooks.device) { dtDeviceSpeak(clean, rate, hooks, alive); return; }
     if (hooks.onStart) hooks.onStart();
     try {
       const url = await dtGeminiTts(clean, getKey);
@@ -2644,6 +2697,7 @@ Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, kein
       const label = b.innerHTML;
       b.addEventListener("click", () => {
         dtSpeak(text, rate, o.getKey, {
+          device: true,
           onStart: () => { b.classList.add("busy"); b.textContent = "Hazırlanıyor…"; },
           onEnd: () => { b.classList.remove("busy"); b.innerHTML = label; },
           onError: (m) => { if (o.toast) o.toast("Ses oynatılamadı. " + m, "warn"); }

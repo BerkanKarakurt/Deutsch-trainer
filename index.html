@@ -64,6 +64,59 @@
 })();
 </script>
 
+<script id="dt-gtts">(function () {
+  var OF = window.fetch.bind(window), fails = 0, offUntil = 0, CV = { Aoede: 1, Charon: 1, Fenrir: 1, Kore: 1, Leda: 1, Orus: 1, Puck: 1, Zephyr: 1, Achernar: 1, Algenib: 1, Algieba: 1, Alnilam: 1, Autonoe: 1, Callirrhoe: 1, Despina: 1, Enceladus: 1, Erinome: 1, Gacrux: 1, Iapetus: 1, Laomedeia: 1, Pulcherrima: 1, Rasalgethi: 1, Sadachbia: 1, Sadaltager: 1, Schedar: 1, Sulafat: 1, Umbriel: 1, Vindemiatrix: 1, Zubenelgenubi: 1, Achird: 1 };
+  function key() { try { return (localStorage.getItem("dt_gcloud_tts_key") || "").trim(); } catch (e) { return ""; } }
+  function b64ToBytes(b) { var s = atob(b), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function bytesToB64(a) { var s = "", n = 0x8000; for (var i = 0; i < a.length; i += n) s += String.fromCharCode.apply(null, a.subarray(i, i + n)); return btoa(s); }
+  function pcmOf(w) { if (w.length > 44 && w[0] === 0x52 && w[1] === 0x49) { var dv = new DataView(w.buffer, w.byteOffset, w.byteLength), off = 12; while (off + 8 <= w.length) { var id = String.fromCharCode(w[off], w[off + 1], w[off + 2], w[off + 3]), sz = dv.getUint32(off + 4, true); if (id === "data") return w.subarray(off + 8, Math.min(w.length, off + 8 + sz)); off += 8 + sz + (sz % 2); } return w.subarray(44); } return w; }
+  function voiceName(v) { return "de-DE-Chirp3-HD-" + (CV[v] ? v : "Aoede"); }
+  function chunks(t) {
+    var out = [], cur = "", parts = t.split(/(?<=[.!?…])\s+/);
+    for (var i = 0; i < parts.length; i++) { if ((cur + " " + parts[i]).length > 1800 && cur) { out.push(cur); cur = parts[i]; } else cur = cur ? cur + " " + parts[i] : parts[i]; }
+    if (cur) out.push(cur);
+    return out.length ? out : [t];
+  }
+  async function synth(text, voice) {
+    var r = await OF("https://texttospeech.googleapis.com/v1/text:synthesize?key=" + encodeURIComponent(key()), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: { text: text }, voice: { languageCode: "de-DE", name: voiceName(voice) }, audioConfig: { audioEncoding: "LINEAR16", sampleRateHertz: 24000 } }) });
+    if (!r.ok) { var e = new Error("gtts" + r.status); e.status = r.status; throw e; }
+    var j = await r.json(); if (!j.audioContent) throw new Error("gttsempty");
+    return pcmOf(b64ToBytes(j.audioContent));
+  }
+  async function synthLong(text, voice) { var ps = chunks(text), out = []; for (var i = 0; i < ps.length; i++) out.push(await synth(ps[i], voice)); return out; }
+  function concat(list, gapMs) {
+    var gap = new Uint8Array(Math.round(24000 * gapMs / 1000) * 2), n = 0, i;
+    for (i = 0; i < list.length; i++) n += list[i].length + (i ? gap.length : 0);
+    var o = new Uint8Array(n), p = 0;
+    for (i = 0; i < list.length; i++) { if (i) { o.set(gap, p); p += gap.length; } o.set(list[i], p); p += list[i].length; }
+    return o;
+  }
+  window.dtGcloudTtsTest = async function () { var a = await synth("Guten Tag. Das ist ein Test.", "Aoede"); if (!a.length) throw new Error("gttsempty"); return true; };
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : ((input && input.url) || "");
+    var mm = url.indexOf("generativelanguage.googleapis.com") >= 0 ? /\/models\/([^\/:?]+):generateContent/i.exec(url) : null;
+    if (!mm || !/tts/i.test(mm[1]) || !key() || Date.now() < offUntil || !init || typeof init.body !== "string") return OF(input, init);
+    var b; try { b = JSON.parse(init.body); } catch (e) { return OF(input, init); }
+    var sc = (b.generationConfig || {}).speechConfig || {}, txt = (((b.contents || [])[0] || {}).parts || []).map(function (p) { return p.text || ""; }).join("\n");
+    if (!txt) return OF(input, init);
+    var work;
+    var multi = sc.multiSpeakerVoiceConfig && sc.multiSpeakerVoiceConfig.speakerVoiceConfigs;
+    if (multi && multi.length) {
+      var vm = {}; multi.forEach(function (s) { vm[s.speaker] = (((s.voiceConfig || {}).prebuiltVoiceConfig) || {}).voiceName; });
+      var lines = txt.split("\n").slice(1), items = [];
+      for (var i = 0; i < lines.length; i++) { var m = /^([^:]{1,40}):\s*(.+)$/.exec(lines[i]); if (m && vm[m[1]]) items.push({ v: vm[m[1]], t: m[2] }); else if (items.length && lines[i].trim()) items[items.length - 1].t += " " + lines[i].trim(); }
+      if (!items.length) return OF(input, init);
+      work = (async function () { var out = []; for (var k = 0; k < items.length; k++) out = out.concat(await synthLong(items[k].t, items[k].v)); return concat(out, 350); })();
+    } else {
+      var v = (((sc.voiceConfig || {}).prebuiltVoiceConfig) || {}).voiceName || "Aoede", t = txt.replace(/^Sage deutlich auf Deutsch:\s*/i, "");
+      work = synthLong(t, v).then(function (l) { return concat(l, 120); });
+    }
+    return work.then(function (pcm) {
+      fails = 0;
+      return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: bytesToB64(pcm) } }] }, finishReason: "STOP", index: 0 }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }).catch(function () { if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; } return OF(input, init); });
+  };
+})();</script>
 <script id="dt-lang">(function(){function a(l){if(l==="tr"||l==="de"||l==="en")document.documentElement.lang=l}try{a(localStorage.getItem("deutsch_portal_lang")||"tr")}catch(e){}addEventListener("message",function(e){var d=e.data;if(d&&d.type==="deutsch-lang")a(d.lang)});addEventListener("storage",function(e){if(e.key==="deutsch_portal_lang")a(e.newValue)});window.__dtSetLang=a})();</script>
 <script id="dt-theme">(function(){function mode(){try{return localStorage.getItem("dt_theme")||"system"}catch(e){return "system"}}
 function isDark(m){return m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)}
@@ -1711,6 +1764,10 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
       <label class="field-label" for="globalApiKeyInput" data-i18n="apiLbl">Anahtar</label>
       <div class="field-wrap"><input type="password" id="globalApiKeyInput" class="field-input" placeholder="Anahtarını buraya yapıştır" autocomplete="off" /><button type="button" class="field-eye" id="apiEyeBtn" aria-label="Göster / gizle" onclick="(function(){var i=document.getElementById('globalApiKeyInput');i.type=i.type==='password'?'text':'password'})()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <p class="api-note" id="apiNote" data-i18n="apiNote">Anahtar yalnızca bu cihazda saklanır. İçerik üretirken sadece istediğin metin Google’a gönderilir.</p>
+      <label class="field-label" for="gtKeyInput" id="gtLbl">Google Cloud</label>
+      <div class="field-wrap"><input type="password" id="gtKeyInput" class="field-input" autocomplete="off" /></div>
+      <p class="api-note" id="gtNote"></p>
+      <button type="button" class="btn-secondary" id="gtTestBtn" style="margin-top:8px;width:100%" onclick="testGtKey()"></button>
       <div id="apiTestBox" class="api-test" style="display:none" role="status" aria-live="polite"></div>
       <div class="modal-footer">
         <div class="modal-footer-row">
@@ -2818,8 +2875,24 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       }
     }
 
+    const GT_TXT = {
+      tr: { lbl: "Google Cloud ses anahtarı", ph: "Anahtar", note: "Boşsa kullanılmaz. Doluysa sesler önce Google Cloud ile üretilir, olmazsa Gemini'ye geçilir.", test: "Google Cloud sesini test et", ok: "Google Cloud sesi çalışıyor.", bad: "Google Cloud sesi yanıt vermedi.", none: "Google Cloud anahtarını gir." },
+      de: { lbl: "Google-Cloud-Stimmenschlüssel", ph: "Schlüssel", note: "Leer bedeutet nicht genutzt. Sonst entstehen Stimmen zuerst über Google Cloud, bei Fehlern über Gemini.", test: "Google-Cloud-Stimme testen", ok: "Google-Cloud-Stimme funktioniert.", bad: "Google-Cloud-Stimme hat nicht geantwortet.", none: "Google-Cloud-Schlüssel eingeben." },
+      en: { lbl: "Google Cloud voice key", ph: "Key", note: "Leave empty to skip. Otherwise voices are made with Google Cloud first and fall back to Gemini.", test: "Test Google Cloud voice", ok: "Google Cloud voice works.", bad: "Google Cloud voice did not respond.", none: "Enter the Google Cloud key." }
+    };
+    function gtT() { return GT_TXT[document.documentElement.lang] || GT_TXT.tr; }
+    function gtFill() { const x = gtT(), g = (i) => document.getElementById(i); g("gtLbl").textContent = x.lbl; g("gtKeyInput").placeholder = x.ph; g("gtNote").textContent = x.note; g("gtTestBtn").textContent = x.test; try { g("gtKeyInput").value = localStorage.getItem("dt_gcloud_tts_key") || ""; } catch (e) {} }
+    function gtSave() { const k = (document.getElementById("gtKeyInput").value || "").trim().replace(/^["']|["']$/g, ""); try { if (k) localStorage.setItem("dt_gcloud_tts_key", k); else localStorage.removeItem("dt_gcloud_tts_key"); } catch (e) {} return k; }
+    async function testGtKey() {
+      const x = gtT(), k = gtSave(), btn = document.getElementById("gtTestBtn");
+      if (!k) { apiBox("err", x.none); return; }
+      btn.disabled = true;
+      try { await window.dtGcloudTtsTest(); apiBox("ok", x.ok); } catch (e) { apiBox("err", x.bad + (e && e.status ? " (" + e.status + ")" : "")); }
+      btn.disabled = false;
+    }
     function openApiModal() {
       closeMenu();
+      gtFill();
       const input = document.getElementById("globalApiKeyInput");
       input.value = getBestAvailableKey();
       const tb = document.getElementById("apiTestBox"); if (tb) tb.style.display = "none";
@@ -2896,6 +2969,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     function saveGlobalApiKey() {
       const val = document.getElementById("globalApiKeyInput").value.trim().replace(/^["']|["']$/g, "");
+      const gtk = gtSave();
+      if (!val && gtk) { closeApiModal(); showToast(t("saved")); return; }
       if (!val) { showToast(t("empty")); return; }
       if (val.length < 20 || /\s/.test(val)) { apiBox("err", t("apiShort")); return; }
       try { localStorage.removeItem(KEY_CLEARED_FLAG); } catch (e) {}
