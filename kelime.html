@@ -71,8 +71,15 @@
   var OF = window.fetch.bind(window), fails = 0, offUntil = 0;
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um, on: !!key && lsGet("dt_nvidia_on") !== "0" }; }
-  var FAST = ["deepseek-ai/deepseek-v4-flash", "nvidia/nemotron-3-super-120b-a12b", "meta/llama-3.3-70b-instruct"];
-  var HEAVY = ["qwen/qwen3.5-122b-a10b", "deepseek-ai/deepseek-v4-flash", "nvidia/nemotron-3-super-120b-a12b", "meta/llama-3.3-70b-instruct"];
+  var FAST = [
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+  ];
+
+  var HEAVY = [
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "nvidia/nemotron-3.5-lightning-30b-a3b"
+  ];
   var badM = {};
   function stat(k) { try { var o = JSON.parse(localStorage.getItem("dt_ai_stats") || "{}"); o[k] = (o[k] || 0) + 1; localStorage.setItem("dt_ai_stats", JSON.stringify(o)); } catch (e) {} }
   function cap() { try { var c = window.Capacitor || (window.parent && window.parent.Capacitor) || (window.top && window.top.Capacitor); return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.CapacitorHttp ? c.Plugins.CapacitorHttp : null; } catch (e) { return null; } }
