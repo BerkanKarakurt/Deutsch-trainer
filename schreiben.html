@@ -106,7 +106,16 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
       if (http) { var r = await http.request({ url: url, method: "POST", headers: hd, data: body, readTimeout: opt.timeout || 25000, connectTimeout: 10000 }); status = r.status; data = typeof r.data === "string" ? JSON.parse(r.data) : r.data; }
       else { var f = await OF(url, { method: "POST", headers: hd, body: JSON.stringify(body), signal: ctl.signal }); status = f.status; data = await f.json().catch(function () { return null; }); }
     } finally { clearTimeout(to); }
-    if (status < 200 || status >= 300 || !data) { var e = new Error("nv" + status); e.status = status; throw e; }
+    if (status < 200 || status >= 300 || !data) {
+    var detail = data && data.error
+      ? (data.error.message || JSON.stringify(data.error))
+      : JSON.stringify(data || {});
+
+    var e = new Error("NVIDIA HTTP " + status + ": " + detail);
+    e.status = status;
+    console.error("[Deutsch Trainer NVIDIA]", e.message);
+    throw e;
+  }
     var t = (((data.choices || [])[0] || {}).message || {}).content;
     if (typeof t !== "string") throw new Error("nvempty");
     t = t.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
