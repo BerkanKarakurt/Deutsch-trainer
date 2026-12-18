@@ -71,16 +71,38 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
   var OF = window.fetch.bind(window), fails = 0, offUntil = 0;
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um, on: !!key && lsGet("dt_nvidia_on") !== "0" }; }
-  var FAST = [
-    "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
-  ];
-
-  var HEAVY = [
-    "nvidia/nemotron-3.5-super-vl-120b-a12b",
-    "nvidia/nemotron-3.5-lightning-30b-a3b"
-  ];
+  var FAST = ["nemotron-3.5-lightning", "nemotron-3.5-bolt", "glm-5.3-flash", "minimax-m3.1-flash"];
+  var HEAVY = ["mistral-large-4", "nemotron-3-ultra", "nemotron-3.5-super-vl", "kimi-k3.1", "glm-5.3-flash"];
+  var FAST_IDS = ["nvidia/nemotron-3.5-lightning-30b-a3b", "z-ai/glm-5.3-flash", "minimaxai/minimax-m3.1-flash"];
+  var HEAVY_IDS = ["mistralai/mistral-large-4-1t-a52b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "moonshotai/kimi-k3.1-pro"];
   var badM = {};
+  try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (nw - bm[k] < 864e5) badM[k] = 1; }); } catch (e) {}
+  function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
+  var avail = null, availP = null;
+  function loadAvail() {
+    if (avail) return Promise.resolve(avail);
+    try { var o = JSON.parse(localStorage.getItem("dt_nv_models") || "null"); if (o && Date.now() - o.t < 864e5 && o.ids && o.ids.length) { avail = o.ids; return Promise.resolve(avail); } } catch (e) {}
+    if (availP) return availP;
+    var c = cfg(); if (!c.key) return Promise.resolve(null);
+    var http = cap(), url = "https://integrate.api.nvidia.com/v1/models", hd = { "Accept": "application/json", "Authorization": "Bearer " + c.key };
+    availP = (http ? http.request({ url: url, method: "GET", headers: hd, connectTimeout: 8000, readTimeout: 12000 }).then(function (r) { return r.status >= 200 && r.status < 300 ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : null; })
+      : OF(url, { method: "GET", headers: hd }).then(function (r) { return r.ok ? r.json() : null; })).then(function (d) {
+      var ids = d && d.data ? d.data.map(function (m) { return m.id; }).filter(Boolean) : [];
+      if (ids.length) { avail = ids; try { localStorage.setItem("dt_nv_models", JSON.stringify({ t: Date.now(), ids: ids })); } catch (e) {} }
+      return avail;
+    }).catch(function () { return null; }).then(function (v) { availP = null; return v; });
+    return availP;
+  }
+  var GEN = /(instruct|chat|flash|nemotron|qwen|llama|deepseek|mistral|gemma|glm|kimi)/i, NOT = /(embed|rerank|vision|vlm|guard|safety|reward|parse|clip|ocr|asr|tts|image|diffusion|retriev|-vl|bge)/i;
+  function nrm(x) { return String(x).toLowerCase().replace(/[._]/g, "-"); }
+  function pick(pref, ids, full) {
+    if (!ids) return full;
+    var out = [];
+    pref.forEach(function (k) { var n = nrm(k); for (var i = 0; i < ids.length; i++) if (nrm(ids[i]).indexOf(n) >= 0 && out.indexOf(ids[i]) < 0) { out.push(ids[i]); break; } });
+    if (out.length < 3) ids.filter(function (m) { return GEN.test(m) && !NOT.test(m) && out.indexOf(m) < 0; }).slice(0, 3 - out.length).forEach(function (m) { out.push(m); });
+    return out;
+  }
+
   function stat(k) { try { var o = JSON.parse(localStorage.getItem("dt_ai_stats") || "{}"); o[k] = (o[k] || 0) + 1; localStorage.setItem("dt_ai_stats", JSON.stringify(o)); } catch (e) {} }
   function cap() { try { var c = window.Capacitor || (window.parent && window.parent.Capacitor) || (window.top && window.top.Capacitor); return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.CapacitorHttp ? c.Plugins.CapacitorHttp : null; } catch (e) { return null; } }
   function toMessages(b) {
@@ -97,6 +119,7 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
   async function nvOne(messages, opt) {
     var c = cfg(); if (!c.key) throw new Error("nokey");
     var body = { model: opt.model || c.model, messages: messages, stream: false };
+    if (/nemotron/i.test(body.model)) body.chat_template_kwargs = { enable_thinking: false };
     if (typeof opt.temperature === "number") body.temperature = Math.min(1.5, Math.max(0, opt.temperature));
     if (opt.maxTokens) body.max_tokens = Math.min(8192, opt.maxTokens);
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
@@ -106,28 +129,20 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
       if (http) { var r = await http.request({ url: url, method: "POST", headers: hd, data: body, readTimeout: opt.timeout || 25000, connectTimeout: 10000 }); status = r.status; data = typeof r.data === "string" ? JSON.parse(r.data) : r.data; }
       else { var f = await OF(url, { method: "POST", headers: hd, body: JSON.stringify(body), signal: ctl.signal }); status = f.status; data = await f.json().catch(function () { return null; }); }
     } finally { clearTimeout(to); }
-    if (status < 200 || status >= 300 || !data) {
-    var detail = data && data.error
-      ? (data.error.message || JSON.stringify(data.error))
-      : JSON.stringify(data || {});
-
-    var e = new Error("NVIDIA HTTP " + status + ": " + detail);
-    e.status = status;
-    console.error("[Deutsch Trainer NVIDIA]", e.message);
-    throw e;
-  }
-    var t = (((data.choices || [])[0] || {}).message || {}).content;
+    if (status < 200 || status >= 300 || !data) { var e = new Error("nv" + status); e.status = status; throw e; }
+    var mg = ((data.choices || [])[0] || {}).message || {}, t = mg.content;
     if (typeof t !== "string") throw new Error("nvempty");
     t = t.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
     if (!t) throw new Error("nvempty");
     return t;
   }
   async function nvChat(messages, opt) {
-    var c = cfg(), list = opt.model ? [opt.model] : c.model ? [c.model] : (opt.heavy ? HEAVY : FAST), last;
+    var c = cfg(), last, list;
+    if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
     for (var i = 0; i < list.length; i++) {
       if (badM[list[i]]) continue;
       try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); stat("nv"); return t; }
-      catch (e) { last = e; if (e && (e.status === 404 || e.status === 400 || e.status === 410 || e.status === 422)) { badM[list[i]] = 1; continue; } throw e; }
+      catch (e) { last = e; if (e && (e.status === 404 || e.status === 400 || e.status === 410 || e.status === 422)) { markBad(list[i]); continue; } throw e; }
     }
     throw last || new Error("nvnone");
   }

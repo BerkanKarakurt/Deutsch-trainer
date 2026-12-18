@@ -96,16 +96,38 @@ html body #konuContainer .kc-btn.tc-sec{background:transparent!important;color:v
   var OF = window.fetch.bind(window), fails = 0, offUntil = 0;
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um, on: !!key && lsGet("dt_nvidia_on") !== "0" }; }
-  var FAST = [
-    "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
-  ];
-
-  var HEAVY = [
-    "nvidia/nemotron-3.5-super-vl-120b-a12b",
-    "nvidia/nemotron-3.5-lightning-30b-a3b"
-  ];
+  var FAST = ["nemotron-3.5-lightning", "nemotron-3.5-bolt", "glm-5.3-flash", "minimax-m3.1-flash"];
+  var HEAVY = ["mistral-large-4", "nemotron-3-ultra", "nemotron-3.5-super-vl", "kimi-k3.1", "glm-5.3-flash"];
+  var FAST_IDS = ["nvidia/nemotron-3.5-lightning-30b-a3b", "z-ai/glm-5.3-flash", "minimaxai/minimax-m3.1-flash"];
+  var HEAVY_IDS = ["mistralai/mistral-large-4-1t-a52b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "moonshotai/kimi-k3.1-pro"];
   var badM = {};
+  try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (nw - bm[k] < 864e5) badM[k] = 1; }); } catch (e) {}
+  function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
+  var avail = null, availP = null;
+  function loadAvail() {
+    if (avail) return Promise.resolve(avail);
+    try { var o = JSON.parse(localStorage.getItem("dt_nv_models") || "null"); if (o && Date.now() - o.t < 864e5 && o.ids && o.ids.length) { avail = o.ids; return Promise.resolve(avail); } } catch (e) {}
+    if (availP) return availP;
+    var c = cfg(); if (!c.key) return Promise.resolve(null);
+    var http = cap(), url = "https://integrate.api.nvidia.com/v1/models", hd = { "Accept": "application/json", "Authorization": "Bearer " + c.key };
+    availP = (http ? http.request({ url: url, method: "GET", headers: hd, connectTimeout: 8000, readTimeout: 12000 }).then(function (r) { return r.status >= 200 && r.status < 300 ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : null; })
+      : OF(url, { method: "GET", headers: hd }).then(function (r) { return r.ok ? r.json() : null; })).then(function (d) {
+      var ids = d && d.data ? d.data.map(function (m) { return m.id; }).filter(Boolean) : [];
+      if (ids.length) { avail = ids; try { localStorage.setItem("dt_nv_models", JSON.stringify({ t: Date.now(), ids: ids })); } catch (e) {} }
+      return avail;
+    }).catch(function () { return null; }).then(function (v) { availP = null; return v; });
+    return availP;
+  }
+  var GEN = /(instruct|chat|flash|nemotron|qwen|llama|deepseek|mistral|gemma|glm|kimi)/i, NOT = /(embed|rerank|vision|vlm|guard|safety|reward|parse|clip|ocr|asr|tts|image|diffusion|retriev|-vl|bge)/i;
+  function nrm(x) { return String(x).toLowerCase().replace(/[._]/g, "-"); }
+  function pick(pref, ids, full) {
+    if (!ids) return full;
+    var out = [];
+    pref.forEach(function (k) { var n = nrm(k); for (var i = 0; i < ids.length; i++) if (nrm(ids[i]).indexOf(n) >= 0 && out.indexOf(ids[i]) < 0) { out.push(ids[i]); break; } });
+    if (out.length < 3) ids.filter(function (m) { return GEN.test(m) && !NOT.test(m) && out.indexOf(m) < 0; }).slice(0, 3 - out.length).forEach(function (m) { out.push(m); });
+    return out;
+  }
+
   function stat(k) { try { var o = JSON.parse(localStorage.getItem("dt_ai_stats") || "{}"); o[k] = (o[k] || 0) + 1; localStorage.setItem("dt_ai_stats", JSON.stringify(o)); } catch (e) {} }
   function cap() { try { var c = window.Capacitor || (window.parent && window.parent.Capacitor) || (window.top && window.top.Capacitor); return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.CapacitorHttp ? c.Plugins.CapacitorHttp : null; } catch (e) { return null; } }
   function toMessages(b) {
@@ -122,6 +144,7 @@ html body #konuContainer .kc-btn.tc-sec{background:transparent!important;color:v
   async function nvOne(messages, opt) {
     var c = cfg(); if (!c.key) throw new Error("nokey");
     var body = { model: opt.model || c.model, messages: messages, stream: false };
+    if (/nemotron/i.test(body.model)) body.chat_template_kwargs = { enable_thinking: false };
     if (typeof opt.temperature === "number") body.temperature = Math.min(1.5, Math.max(0, opt.temperature));
     if (opt.maxTokens) body.max_tokens = Math.min(8192, opt.maxTokens);
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
@@ -131,28 +154,20 @@ html body #konuContainer .kc-btn.tc-sec{background:transparent!important;color:v
       if (http) { var r = await http.request({ url: url, method: "POST", headers: hd, data: body, readTimeout: opt.timeout || 25000, connectTimeout: 10000 }); status = r.status; data = typeof r.data === "string" ? JSON.parse(r.data) : r.data; }
       else { var f = await OF(url, { method: "POST", headers: hd, body: JSON.stringify(body), signal: ctl.signal }); status = f.status; data = await f.json().catch(function () { return null; }); }
     } finally { clearTimeout(to); }
-    if (status < 200 || status >= 300 || !data) {
-    var detail = data && data.error
-      ? (data.error.message || JSON.stringify(data.error))
-      : JSON.stringify(data || {});
-
-    var e = new Error("NVIDIA HTTP " + status + ": " + detail);
-    e.status = status;
-    console.error("[Deutsch Trainer NVIDIA]", e.message);
-    throw e;
-  }
-    var t = (((data.choices || [])[0] || {}).message || {}).content;
+    if (status < 200 || status >= 300 || !data) { var e = new Error("nv" + status); e.status = status; throw e; }
+    var mg = ((data.choices || [])[0] || {}).message || {}, t = mg.content;
     if (typeof t !== "string") throw new Error("nvempty");
     t = t.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
     if (!t) throw new Error("nvempty");
     return t;
   }
   async function nvChat(messages, opt) {
-    var c = cfg(), list = opt.model ? [opt.model] : c.model ? [c.model] : (opt.heavy ? HEAVY : FAST), last;
+    var c = cfg(), last, list;
+    if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
     for (var i = 0; i < list.length; i++) {
       if (badM[list[i]]) continue;
       try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); stat("nv"); return t; }
-      catch (e) { last = e; if (e && (e.status === 404 || e.status === 400 || e.status === 410 || e.status === 422)) { badM[list[i]] = 1; continue; } throw e; }
+      catch (e) { last = e; if (e && (e.status === 404 || e.status === 400 || e.status === 410 || e.status === 422)) { markBad(list[i]); continue; } throw e; }
     }
     throw last || new Error("nvnone");
   }
@@ -493,6 +508,184 @@ html.dt-dark .dt-load .dt-spin{border-color:rgba(160,160,200,.28)!important;bord
 html.dt-dark .dt-load .dtl-bar{background:rgb(42 48 66)!important}
 html.dt-dark .dt-load .dtl-fill{background:var(--accent,#8b8cff)!important}
 /*DTC:loadcss:end*/
+/*DTC:wordcss:begin*/
+.word-pop{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-height:calc(100vh - 24px - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));z-index:70;display:none;max-width:560px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 18px 40px rgba(15,23,42,.28);padding:14px;color:#0f172a;font-family:inherit;box-sizing:border-box}
+.word-pop *{box-sizing:border-box}
+.word-pop.show{display:flex;flex-direction:column;overflow:hidden}
+.word-pop-head{flex:none}
+#wordPopBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:2px}
+.word-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #f1f5f9}
+.word-pop-badge{font-size:11px;font-weight:800;color:#4338ca;background:#eef2ff;border:1px solid #c7d2fe;padding:2px 8px;border-radius:8px}
+.word-pop-x{appearance:none;width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:12px;background:#f1f5f9;color:#334155;font:inherit;font-weight:800;cursor:pointer}
+.word-pop-act{display:inline-flex;align-items:center;gap:6px}
+.dtw-sent-tr{margin-top:5px;padding-top:5px;border-top:1px dashed #fde68a;font-style:normal;font-weight:700;color:#475569}
+.dtw-ld .dt-load{margin:4px 0}
+.dtw-ic{width:15px;height:15px;flex:none;vertical-align:-3px}
+html.dt-dark .word-pop{background-color:rgb(23 26 35)!important;border-color:rgb(54 60 82)!important;color:rgb(231 233 240)!important}
+html.dt-dark .word-pop-head{border-bottom-color:rgb(35 40 56)!important}
+html.dt-dark .word-pop-badge{color:rgb(156 150 227)!important;background-color:rgb(88 121 228 / 0.104)!important;border-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .word-pop-x{background-color:rgb(30 34 48)!important;color:rgb(203 209 224)!important}
+html.dt-dark .dtw-sent-tr{border-top-color:rgb(224 196 82 / 0.300)!important;color:rgb(203 209 224)!important}
+/* Bağlam Sözlüğü: ortak kart (tools/common/wordcard.css) */
+.dtw{display:flex;flex-direction:column;gap:8px;padding-right:2px;font-size:13px;line-height:1.45;color:#0f172a;font-family:inherit}
+.dtw *{box-sizing:border-box}
+.dtw-lemma{font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.dtw-pos{font-size:12px;color:#64748b;margin-top:2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dtw-lvl{padding:1px 7px;border-radius:999px;background:#eef2ff;color:#4338ca;font-weight:800;font-size:11px}
+.dtw-snd,.dtw-acts{display:grid;gap:6px}
+.dtw-snd{grid-template-columns:repeat(3,1fr)}
+.dtw-acts{grid-template-columns:repeat(2,1fr)}
+.dtw-btn{appearance:none;display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:6px 8px;border-radius:12px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}
+.dtw-btn:active{transform:scale(.98)}
+.dtw-btn[disabled]{opacity:.6;cursor:default}
+.dtw-btn.busy{opacity:.75}
+.dtw-btn.dtw-gr{border-color:#ddd6fe;background:#f5f3ff;color:#6d28d9}
+.dtw-btn.dtw-cj{border-color:#99f6e4;background:#f0fdfa;color:#0f766e}
+.dtw-btn.on{box-shadow:inset 0 0 0 2px currentColor}
+.dtw-box{padding:9px 11px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc}
+.dtw-lbl{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#64748b;margin-bottom:2px}
+.dtw-tr{background:#eef2ff;border-color:#c7d2fe}.dtw-tr .dtw-lbl{color:#4338ca}
+.dtw-tr-t{font-size:15px;font-weight:800;color:#1e1b4b}
+.dtw-sent{background:#fffbeb;border-color:#fde68a}.dtw-sent .dtw-lbl{color:#92400e}
+.dtw-sent-t{font-style:italic;color:#1e293b}
+.dtw-ex-tr{margin-top:2px;font-size:12.5px;color:#475569}
+.dtw-k{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#64748b;margin-right:4px}
+details.dtw-box>summary{cursor:pointer;font-weight:800;color:#334155;list-style:none;display:flex;align-items:center;min-height:28px}
+details.dtw-box>summary::-webkit-details-marker{display:none}
+details.dtw-box>summary::before{content:"▸ ";color:#64748b;margin-right:3px}
+details.dtw-box[open]>summary::before{content:"▾ "}
+.dtw-panel{padding:10px;border-radius:12px;border:1px solid #e2e8f0;background:#fff}
+.dtw-panel[hidden]{display:none}
+.dtw-load{font-size:12.5px;font-weight:700;color:#64748b}
+.dtw-err{font-size:12.5px;font-weight:700;color:#b91c1c}
+.dtw-pick input{width:100%;min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-size:13px;font-weight:700}
+.dtw-pick{position:absolute;right:10px;top:48px;z-index:60;width:min(250px,82%);max-height:52vh;overflow:auto;padding:6px;border-radius:14px;border:1px solid #c7d2fe;background:#fff;box-shadow:0 12px 30px rgba(15,23,42,.22)}
+.dtw-pick[hidden]{display:none}
+.dtw-opt{display:block;width:100%;text-align:left;appearance:none;border:0;background:transparent;color:#0f172a;font:inherit;font-size:13.5px;font-weight:700;padding:10px 10px;border-radius:10px;cursor:pointer}
+.dtw-opt:active,.dtw-opt:hover{background:#eef2ff}
+.dtw-opt.cur{color:#4338ca}
+.dtw-opt.cur::after{content:"  \2022";}
+.dtw-opt-new{color:#4f46e5;border-top:1px solid #e2e8f0;border-radius:0 0 10px 10px;margin-top:2px}
+.dtw-newrow{padding:6px 4px 4px}
+.dtw-slot{display:inline-flex}
+.dtw-hsave{appearance:none;border:0;border-radius:12px;background:#4f46e5;color:#fff;font:inherit;font-size:11.5px;font-weight:800;padding:4px 10px;min-height:44px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.dtw-hsave.done{background:#059669;cursor:pointer}
+.dtw-savebtn{width:100%;min-height:44px;margin-top:8px;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.dtw-savebtn[disabled]{background:#059669;opacity:.92;cursor:default}
+.dtg{display:flex;flex-direction:column;gap:10px}
+.dtg-step{display:flex;flex-direction:column;gap:5px}
+.dtg-h{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:#334155}
+.dtg-n{width:20px;height:20px;border-radius:50%;background:#6d28d9;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.dtg-tr{padding:8px 10px;border-radius:10px;background:#f5f3ff;font-weight:800;color:#2e1065}
+.dtg-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dtg-chip{padding:2px 9px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-weight:800;font-size:11.5px}
+.dtg-cl{padding:7px 10px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #94a3b8;background:#fff}
+.dtg-cl.main{border-left-color:#4f46e5}.dtg-cl.sub{border-left-color:#f59e0b}.dtg-cl.inf{border-left-color:#14b8a6}
+.dtg-k{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.dtg-t{font-weight:700;color:#0f172a}
+.dtg-note{font-size:12px;color:#475569;margin-top:1px}
+.dtg-row{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed #e2e8f0}
+.dtg-row:last-child{border-bottom:0}
+.dtg-role{flex:none;min-width:92px;padding:1px 8px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:11px;font-weight:800;text-align:center}
+.dtg-focus{padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-weight:700}
+.dtg ul{margin:0;padding-left:18px;color:#334155;list-style:disc}
+.dtg li{margin:2px 0}
+.dtc-lemma{font-weight:800;font-size:15px;margin-bottom:4px;color:#0f172a}
+.dtc-note,.dtc-meta{font-size:12.5px;color:#475569}.dtc-note{font-weight:600}
+.dtc-meta{margin:2px 0 6px}
+.dtc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.dtc-card{border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff}
+.dtc-h{font-weight:800;font-size:12.5px;color:#4338ca;padding:6px 9px;background:#eef2ff;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.dtc-h small{font-size:10.5px;font-weight:700;color:#64748b}
+.dtc-h2{border-radius:8px;margin:8px 0 4px}
+.dtc-scroll{overflow-x:auto}
+.dtc-t{width:100%;border-collapse:collapse;font-size:12.5px;color:#0f172a}
+.dtc-t td,.dtc-t th{padding:5px 9px;vertical-align:top;text-align:left;border-top:1px solid #e2e8f0}
+.dtc-t tr:first-child td{border-top:0}
+.dtc-full{border:1px solid #e2e8f0;min-width:420px}
+.dtc-full th{background:#eef2ff;color:#3730a3;font-weight:800;border-top:0}
+.dtc-t .dtc-p{color:#64748b;white-space:nowrap;width:1%}
+.dtc-case{font-weight:800;white-space:nowrap}
+.dtc-case small{display:block;font-size:10.5px;font-weight:600;color:#64748b}
+html.dt-dark .dtc-lemma,html.dt-dark .dtc-t{color:rgb(231 233 240)!important}
+html.dt-dark .dtc-note,html.dt-dark .dtc-meta,html.dt-dark .dtc-h small,html.dt-dark .dtc-t .dtc-p,html.dt-dark .dtc-case small{color:rgb(154 163 181)!important}
+html.dt-dark .dtc-card,html.dt-dark .dtc-full{background:rgb(21 24 34)!important;border-color:rgb(42 48 66)!important}
+html.dt-dark .dtc-t td,html.dt-dark .dtc-t th{border-top-color:rgb(42 48 66)!important}
+html.dt-dark .dtc-h,html.dt-dark .dtc-full th{background:rgba(99,102,241,.2)!important;color:#c7d2fe!important}
+.dtg-chip small,.dtg-role small{font-weight:600;opacity:.85}
+.dtg-role{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:1px}
+.dtg-role small{font-size:10px}
+.dtg-sent{padding:9px 11px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;line-height:2;font-weight:600;color:#0f172a;margin-bottom:4px}
+.dtg-m{padding:1px 4px;border-radius:6px;font-weight:800}
+.dtg-c0{background:#f1f5f9;color:#334155}
+.dtg-c1{background:#e0e7ff;color:#3730a3}
+.dtg-c2{background:#ffe4e6;color:#9f1239}
+.dtg-c3{background:#d1fae5;color:#065f46}
+.dtg-c4{background:#fef3c7;color:#92400e}
+.dtg-c5{background:#e0f2fe;color:#075985}
+html.dt-dark .dtg-sent{background:rgb(21 24 34)!important;border-color:rgb(42 48 66)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dtg-c0{background:rgb(40 46 62)!important;color:rgb(203 209 224)!important}
+html.dt-dark .dtg-c1{background:rgba(99,102,241,.28)!important;color:#c7d2fe!important}
+html.dt-dark .dtg-c2{background:rgba(244,63,94,.24)!important;color:#fecdd3!important}
+html.dt-dark .dtg-c3{background:rgba(16,185,129,.24)!important;color:#a7f3d0!important}
+html.dt-dark .dtg-c4{background:rgba(245,158,11,.24)!important;color:#fde68a!important}
+html.dt-dark .dtg-c5{background:rgba(14,165,233,.24)!important;color:#bae6fd!important}
+html.dt-dark .dtw-ex-tr,html.dt-dark .dtw-k{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-ex{background:rgb(21 24 34)!important}
+html.dt-dark .dtw{color:rgb(231 233 240)!important}
+html.dt-dark .dtw-pos{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-lvl{background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .dtw-btn{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(88 121 228 / 0.104)!important;color:rgb(156 150 227)!important}
+html.dt-dark .dtw-btn.dtw-gr{border-top-color:rgb(107 82 224 / 0.300)!important;border-right-color:rgb(107 82 224 / 0.300)!important;border-bottom-color:rgb(107 82 224 / 0.300)!important;border-left-color:rgb(107 82 224 / 0.300)!important;background-color:rgb(112 88 228 / 0.092)!important;color:rgb(178 142 235)!important}
+html.dt-dark .dtw-btn.dtw-cj{border-top-color:rgb(82 224 197 / 0.300)!important;border-right-color:rgb(82 224 197 / 0.300)!important;border-bottom-color:rgb(82 224 197 / 0.300)!important;border-left-color:rgb(82 224 197 / 0.300)!important;background-color:rgb(88 228 196 / 0.104)!important;color:rgb(137 240 232)!important}
+html.dt-dark .dtw-box{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important}
+html.dt-dark .dtw-lbl{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-tr{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important}
+html.dt-dark .dtw-tr .dtw-lbl{color:rgb(156 150 227)!important}
+html.dt-dark .dtw-tr-t{color:rgb(203 209 224)!important}
+html.dt-dark .dtw-sent{background-color:rgb(228 200 88 / 0.111)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important}
+html.dt-dark .dtw-sent .dtw-lbl{color:rgb(243 175 134)!important}
+html.dt-dark .dtw-sent-t{color:rgb(231 233 240)!important}
+html.dt-dark details.dtw-box > summary{color:rgb(203 209 224)!important}
+html.dt-dark details.dtw-box > summary::before{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-panel{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .dtw-load{color:rgb(154 163 181)!important}
+html.dt-dark .dtw-err{color:rgb(238 140 140)!important}
+html.dt-dark .dtw-pick input{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;background-color:rgb(23 26 35)!important;color:rgb(231 233 240)!important}
+html.dt-dark .dtw-pick{border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .dtw-opt{color:rgb(231 233 240)!important}
+html.dt-dark .dtw-opt:active,html.dt-dark .dtw-opt:hover{background-color:rgb(88 121 228 / 0.104)!important}
+html.dt-dark .dtw-opt.cur{color:rgb(156 150 227)!important}
+html.dt-dark .dtw-opt-new{color:rgb(144 139 239)!important;border-top-color:rgb(42 48 66)!important}
+html.dt-dark .dtg-h{color:rgb(203 209 224)!important}
+html.dt-dark .dtg-tr{background-color:rgb(112 88 228 / 0.092)!important;color:rgb(175 141 237)!important}
+html.dt-dark .dtg-chip{background-color:rgb(115 88 228 / 0.118)!important;color:rgb(179 143 235)!important}
+html.dt-dark .dtg-cl{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;background-color:rgb(23 26 35)!important}
+html.dt-dark .dtg-k{color:rgb(154 163 181)!important}
+html.dt-dark .dtg-t{color:rgb(231 233 240)!important}
+html.dt-dark .dtg-note{color:rgb(203 209 224)!important}
+html.dt-dark .dtg-row{border-bottom-color:rgb(42 48 66)!important}
+html.dt-dark .dtg-role{background-color:rgb(30 34 48)!important;color:rgb(203 209 224)!important}
+html.dt-dark .dtg-focus{background-color:rgb(228 200 88 / 0.111)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important;color:rgb(240 174 137)!important}
+html.dt-dark .dtg ul{color:rgb(203 209 224)!important}
+/*DTC:wordcss:end*/
+.word-token{cursor:pointer;border-radius:4px;padding:1px 0;transition:background-color .14s ease,color .14s ease}
+.word-token:hover{background:rgb(99 102 241/.14)}
+.word-token.active-word{background:var(--k-acc);color:#fff;border-radius:5px}
+html.dt-dark .word-token.active-word{color:#10121a}
+.word-token.saved-word{border-bottom:2px solid #14b8a6;border-radius:0}
+.kc-opt,.kc-w,.kc-tok{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.kc-opt.wc-on,.kc-w.wc-on,.kc-tok.wc-on{box-shadow:0 0 0 2px var(--k-acc)}
+.kc-hint{font-size:.78rem;color:var(--k-mut);margin:0 0 8px;line-height:1.4}
+.kc-docs{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
+.kc-doc{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-radius:12px;background:var(--k-soft);border:1px solid var(--k-line);min-height:44px;color:var(--k-ink)}
+.kc-doc>span{flex:1;min-width:0}
+.kc-doc b{display:block;font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-doc small{display:block;font-size:.72rem;color:var(--k-mut)}
+.kc-docx{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--k-mut);font-size:1rem;font-weight:800;cursor:pointer}
+.kc-docx:active{background:var(--k-line)}
+.kc-docs-st{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.kc-docs-st span{padding:4px 10px;border-radius:99px;background:var(--k-soft);border:1px solid var(--k-line);font-size:.75rem;font-weight:700;color:var(--k-mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kc-sec{font-weight:800;font-size:1.05rem;color:var(--k-acc);font-variant-numeric:tabular-nums}
 .kc-bar{width:min(260px,80%);height:8px;border-radius:99px;background:var(--k-line);overflow:hidden}
 .kc-bar i{display:block;height:100%;width:2%;background:var(--k-acc);border-radius:99px;transition:width .25s linear}
@@ -2821,7 +3014,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   }
 
   const GR_GLOSS = "Nominativ = yalın hâl, Akkusativ = -i hâli, Dativ = -e hâli, Genitiv = -in hâli, Hauptsatz = ana cümle, Nebensatz = yan cümle, Konjunktion = bağlaç, Verb = fiil, Nomen = isim, Adjektiv = sıfat, Artikel = tanımlık, Präposition = edat, Infinitiv = mastar, Partizip = ortaç, Relativsatz = ilgi cümlesi, Passiv = edilgen çatı, Präsens = geniş zaman, Präteritum = yazı dilinde geçmiş zaman, Perfekt = konuşma dilinde geçmiş zaman, Plusquamperfekt = geçmişten önceki geçmiş zaman, Futur I = gelecek zaman, Futur II = bitmiş gelecek zaman, Konjunktiv II = dilek-şart kipi, Konjunktiv I = dolaylı anlatım kipi, Komparativ = karşılaştırma, Superlativ = en üstünlük";
-  window.__grAI = { friendly: friendlyAiError, gloss: GR_GLOSS, call: callGeminiWithFallback, json: extractJsonFromResponse, toast: showToast, tr: trMsg, esc: esc, saveJson: saveJson, pdf: exportExamPdf };
+  window.__grAI = { friendly: friendlyAiError, gloss: GR_GLOSS, call: callGeminiWithFallback, json: extractJsonFromResponse, toast: showToast, tr: trMsg, esc: esc, saveJson: saveJson, pdf: exportExamPdf, key: getApiKey };
 
   window.addEventListener("message", (ev) => {
     const d = ev && ev.data;
@@ -3272,7 +3465,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
   /* ---------- state ---------- */
   let lastLevel = "B1"; try { const lv = localStorage.getItem(LAST); if (lv && Object.prototype.hasOwnProperty.call(PRESETS, lv)) lastLevel = lv; } catch {}
-  const K = { screen: "pick", topic: "", level: lastLevel, note: "", rec: null, tab: "lesson", busy: { l: false, e: false, n: false, w: {} }, ctl: { l: null, e: null, n: null }, err: { l: "", e: "", n: "" }, confirmNew: false, lastInput: null, exMode: "book", explain: (() => { try { return localStorage.getItem("dt_gk_expl_v1") === "de" ? "de" : "tr"; } catch { return "tr"; } })(), t0: { l: 0, e: 0, n: 0 } };
+  const K = { screen: "pick", topic: "", level: lastLevel, note: "", rec: null, tab: "lesson", busy: { l: false, e: false, n: false, w: {} }, ctl: { l: null, e: null, n: null }, err: { l: "", e: "", n: "" }, confirmNew: false, lastInput: null, docs: [], docBusy: false, exMode: "book", explain: (() => { try { return localStorage.getItem("dt_gk_expl_v1") === "de" ? "de" : "tr"; } catch { return "tr"; } })(), t0: { l: 0, e: 0, n: 0 } };
 
   /* ---------- sanitizers ---------- */
   function sanLesson(j) {
@@ -3494,11 +3687,79 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
   }
   async function aiJson(prompt, maxTok, temp, opts) {
     let lastErr;
+    const parts = docParts(prompt, opts && opts.docs);
     for (let i = 0; i < 2; i++) {
-      const data = await G.call([{ text: prompt }], { temperature: i ? Math.max(0.2, temp - 0.15) : temp, maxOutputTokens: maxTok }, opts);
+      const data = await G.call(parts, { temperature: i ? Math.max(0.2, temp - 0.15) : temp, maxOutputTokens: maxTok }, opts);
       try { return G.json(data); } catch (e) { lastErr = e; }
     }
     throw lastErr;
+  }
+  /* ---------- belge ekleme: foto, PDF, metin ---------- */
+  const DOC_MAX = 4, DOC_IMG_PX = 1600, DOC_PDF_MB = 8, DOC_TXT_KB = 300, DOC_TXT_CH = 20000, DOC_TXT_ALL = 30000, DOC_ALL_MB = 14;
+  const docMem = new Map();
+  const docSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+  const docBytes = (d) => (d.kind === "txt" ? 0 : Math.round(String(d.data || "").length * 0.75));
+  const docIcon = (k) => (k === "pdf" ? "PDF" : k === "txt" ? "TXT" : "IMG");
+  function docsOf(rec) {
+    if (!rec || rec.sb || rec.mix) return [];
+    const m = docMem.get(rec.id); if (m && m.length) return m;
+    return arr(rec.docs).filter((d) => d && d.kind === "txt" && d.text).map((d) => Object.assign({}, d));
+  }
+  function docParts(prompt, docs) {
+    docs = arr(docs); if (!docs.length) return [{ text: prompt }];
+    const parts = []; let extra = "";
+    docs.forEach((d) => { if (d.kind === "txt") extra += `\n--- Dokument "${d.name}" ---\n${d.text}\n--- Ende ---`; else parts.push({ inlineData: { mimeType: d.mime, data: d.data } }); });
+    parts.push({ text: prompt + "\n\nUNTERLAGEN DES LERNENDEN: Beigefügt sind Unterlagen (Vorlesungsnotizen, Skript, Foto oder Text). Nutze ihren Inhalt als Grundlage: Begriffe, Regeln, Beispiele und Schreibweisen aus den Unterlagen übernehmen und sinnvoll ergänzen. Thema, Niveau und das geforderte JSON-Format bleiben maßgeblich. Widersprich den Unterlagen nicht." + extra });
+    return parts;
+  }
+  const docErr = (k) => ({
+    big: L("Bu dosya çok büyük. Fotoğraf ve PDF en çok 8 MB, metin dosyası en çok 300 KB olabilir. Daha küçük bir dosya dene.", "Diese Datei ist zu groß. Fotos und PDF dürfen höchstens 8 MB, Textdateien 300 KB haben. Bitte eine kleinere Datei wählen.", "This file is too big. Photos and PDFs can be up to 8 MB, text files up to 300 KB. Please try a smaller file."),
+    type: L("Bu dosya türü desteklenmiyor. Fotoğraf, PDF veya metin dosyası ekle.", "Dieser Dateityp wird nicht unterstützt. Bitte ein Foto, PDF oder eine Textdatei hinzufügen.", "This file type is not supported. Please add a photo, PDF or text file."),
+    max: L("En çok 4 belge eklenebilir. Önce birini kaldır.", "Es sind höchstens 4 Dokumente möglich. Bitte zuerst eines entfernen.", "You can add up to 4 documents. Please remove one first."),
+    all: L("Belgeler toplamda çok büyük. Önce birini kaldır.", "Die Dokumente sind zusammen zu groß. Bitte zuerst eines entfernen.", "The documents are too big together. Please remove one first."),
+    read: L("Bu dosya okunamadı. Başka bir dosya dene.", "Diese Datei konnte nicht gelesen werden. Bitte eine andere versuchen.", "This file could not be read. Please try another.")
+  })[k];
+  const docRead = (file, mode) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); mode === "text" ? r.readAsText(file) : r.readAsDataURL(file); });
+  async function docImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("img")); i.src = url; });
+      const sc = Math.min(1, DOC_IMG_PX / Math.max(img.naturalWidth, img.naturalHeight, 1));
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function addDocs(files) {
+    files = Array.from(files || []); if (!files.length) return;
+    K.docBusy = true; render();
+    try {
+      for (const f of files) {
+        if (K.docs.length >= DOC_MAX) { G.toast(docErr("max"), 3200, "warn"); break; }
+        const nm = String(f.name || "").slice(0, 80) || "Dokument", ty = String(f.type || ""), ext = (nm.split(".").pop() || "").toLowerCase();
+        const kind = /^image\//.test(ty) || /^(jpe?g|png|webp|heic|gif|bmp)$/.test(ext) ? "img" : ty === "application/pdf" || ext === "pdf" ? "pdf" : /^text\//.test(ty) || /^(txt|md|csv|text)$/.test(ext) ? "txt" : "";
+        if (!kind) { G.toast(docErr("type"), 3200, "warn"); continue; }
+        if (kind === "txt" ? f.size > DOC_TXT_KB * 1024 : f.size > DOC_PDF_MB * 1048576) { G.toast(docErr("big"), 4200, "warn"); continue; }
+        try {
+          let d;
+          if (kind === "txt") {
+            const used = K.docs.reduce((a, x) => a + (x.kind === "txt" ? x.text.length : 0), 0);
+            const t = str(await docRead(f, "text")).slice(0, Math.max(0, Math.min(DOC_TXT_CH, DOC_TXT_ALL - used)));
+            if (!t) { G.toast(docErr("read"), 3200, "warn"); continue; }
+            d = { id: "d" + Date.now() + Math.random().toString(36).slice(2, 5), name: nm, kind, mime: "text/plain", text: t, size: f.size };
+          } else if (kind === "pdf") d = { id: "d" + Date.now() + Math.random().toString(36).slice(2, 5), name: nm, kind, mime: "application/pdf", data: String(await docRead(f)).split(",")[1], size: f.size };
+          else d = { id: "d" + Date.now() + Math.random().toString(36).slice(2, 5), name: nm, kind, mime: "image/jpeg", data: await docImage(f), size: f.size };
+          if (kind !== "txt" && !d.data) throw new Error("empty");
+          if (K.docs.reduce((a, x) => a + docBytes(x), 0) + docBytes(d) > DOC_ALL_MB * 1048576) { G.toast(docErr("all"), 3600, "warn"); continue; }
+          K.docs.push(d);
+        } catch (e) { G.toast(docErr("read"), 3200, "warn"); }
+      }
+    } finally { K.docBusy = false; dtLoadHide("grdoc"); render(); }
+  }
+  function docMeta(d) { return { name: d.name, kind: d.kind, size: d.size, text: d.kind === "txt" ? d.text : undefined }; }
+  function docPickHtml() {
+    const rows = K.docs.map((d, i) => `<div class="kc-doc"><span class="kc-pill">${docIcon(d.kind)}</span><span><b>${esc(d.name)}</b><small>${esc(docSize(d.size))}</small></span><button type="button" class="kc-docx" data-act="docrm" data-i="${i}" aria-label="${esc(L("Belgeyi kaldır", "Dokument entfernen", "Remove document"))}">✕</button></div>`).join("");
+    return `<div class="kc-lab">${esc(L("Belgeler", "Dokumente", "Documents"))}</div>${rows ? `<div class="kc-docs">${rows}</div>` : ""}${K.docBusy ? dtLoadShow("grdoc", { text: L("Belge okunuyor", "Dokument wird gelesen", "Reading document") }) : `<button type="button" class="kc-btn ghost block" data-act="docadd" ${K.docs.length >= DOC_MAX ? "disabled" : ""}>📎 ${esc(L("Belge ekle", "Dokument hinzufügen", "Add document"))}</button>`}<input type="file" id="kcDocIn" hidden multiple accept="image/*,application/pdf,.pdf,.txt,.md,.csv,text/plain"><p class="kc-hint" style="margin-top:6px">${esc(L("Ders notu fotoğrafı, PDF veya metin dosyası. Ders ve alıştırmalar bu belgeye göre hazırlanır.", "Foto von Notizen, PDF oder Textdatei. Lektion und Übungen werden danach erstellt.", "Photo of notes, PDF or text file. The lesson and exercises are built from it."))}</p>`;
   }
   function startGen() {
     const topic = str(K.topic);
@@ -3506,6 +3767,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
     try { localStorage.setItem(LAST, K.level); } catch (e) { window.__dtQuota(e); }
     const fx = sbFix(topic, K.level); K.level = fx.level; K.topic = fx.topic; const sb = sbPart(fx.topic);
     const rec = { id: "gkonu_" + Date.now(), draft: true, sb, topic: fx.topic, title: fx.topic, level: K.level, note: str(K.note), savedAt: new Date().toLocaleString("tr-TR"), expl: K.explain, lesson: null, exercises: null, exSets: 0, lastScore: null, ui: { read: 1, ans: {}, res: {} } };
+    if (!sb && K.docs.length) { docMem.set(rec.id, K.docs.slice()); rec.docs = K.docs.map(docMeta); K.docs = []; }
     K.rec = rec; K.screen = "study"; K.tab = "lesson"; K.err = { l: "", e: "" }; K.confirmNew = false;
     if (sb) { K.tab = "ex"; K.exMode = "live"; rec.title = sbTopic(sb); }
     render(); window.scrollTo({ top: 0 });
@@ -3513,7 +3775,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
     genLesson(rec); genEx(rec, false);
   }
   async function genLesson(rec) {
-    const ctl = genBegin("l"), sg = { signal: ctl.signal }, live = () => K.ctl.l === ctl;
+    const ctl = genBegin("l"), sg = { signal: ctl.signal, docs: docsOf(rec) }, live = () => K.ctl.l === ctl;
     K.busy.l = true; K.t0.l = Date.now(); K.err.l = ""; if (K.rec === rec) render();
     try {
       const part = async (fn) => {
@@ -3553,7 +3815,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
     const missA = !les.nA;
     les.partial = false; les.pending = true; K.err.l = ""; if (K.rec === rec) render();
     try {
-      let r = sanLesson(await aiJson((missA ? lessonPromptA : lessonPromptB)(rec.topic, rec.level, rec.note), 30000, 0.45, { signal: ctl.signal }));
+      let r = sanLesson(await aiJson((missA ? lessonPromptA : lessonPromptB)(rec.topic, rec.level, rec.note), 30000, 0.45, { signal: ctl.signal, docs: docsOf(rec) }));
       if (!live()) return;
       if (!r) throw new Error("x");
       const old = les.sections;
@@ -3628,7 +3890,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
     return [best];
   }
   async function genEx(rec, extra) {
-    const ctl = genBegin("e"), sg = { signal: ctl.signal }, live = () => K.ctl.e === ctl;
+    const ctl = genBegin("e"), sg = { signal: ctl.signal, docs: docsOf(rec) }, live = () => K.ctl.e === ctl;
     K.genRec = rec; K.busy.e = true; K.t0.e = Date.now(); K.err.e = ""; if (K.rec === rec) render();
     try {
       const vr = extra ? Math.random().toString(36).slice(2, 7) : "";
@@ -3690,7 +3952,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     const ctl = genBegin("n"), live = () => K.ctl.n === ctl;
     K.busy.n = true; K.t0.n = Date.now(); K.err.n = ""; if (K.rec === rec) render();
     try {
-      const n = sanNotes(await aiJson(notesPrompt(rec), 12000, 0.35, { signal: ctl.signal }));
+      const n = sanNotes(await aiJson(notesPrompt(rec), 12000, 0.35, { signal: ctl.signal, docs: docsOf(rec) }));
       if (!live()) return;
       if (!n) throw new Error(L("Özet not beklenen biçimde gelmedi.", "Zusammenfassung hatte kein erwartetes Format.", "Summary came back in an unexpected format."));
       rec.notes = n; writeLib(rec);
@@ -3740,6 +4002,505 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stoppen", "Stop")}</button>`; }
   /*DTC:loadjs:end*/
   window.__grLoad = { show: dtLoadShow, hide: dtLoadHide };
+  /* Bağlam Sözlüğü: kelime kartı adaptörü (ortak blok: tools/common/wordcard.js) */
+  const WC_VOCAB = "lesen_trainer_v5_vocab", WC_TOPICS = "lesen_trainer_v5_vocab_topics", WC_LAST = "lesen_trainer_v5_last_vocab_topic", WC_GEN = "Genel";
+  const wcRead = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const wcWrite = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) { try { window.__dtQuota(e); } catch (x) {} } };
+  const wcTopicOf = (w) => (w && w.topic && w.topic !== WC_GEN ? String(w.topic) : WC_GEN);
+  const wcTopicNames = () => { const set = new Set(wcRead(WC_TOPICS).map(String)); wcRead(WC_VOCAB).concat(wcRead("hoeren_library_words_v1")).forEach((w) => { const t = wcTopicOf(w); if (t !== WC_GEN) set.add(t); }); return Array.from(set).sort((a, b) => a.localeCompare(b, "tr")); };
+  const wcSync = () => { try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch (e) {} };
+  /* sadece cihaz sesi (tek kelime ve kısa metin); yapay zekâ sesi yok */
+  function dtStopSpeech() { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} }
+  function dtSpeak(text, rate, getKey, hooks) {
+    hooks = hooks || {};
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) { if (hooks.onEnd) hooks.onEnd(true); return; }
+    try {
+      const ss = window.speechSynthesis;
+      if (!ss || typeof SpeechSynthesisUtterance === "undefined") { if (hooks.onError) hooks.onError(L("Bu cihazda sesli okuma yok.", "Dieses Gerät hat keine Sprachausgabe.", "This device has no speech output.")); if (hooks.onEnd) hooks.onEnd(false); return; }
+      ss.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = "de-DE"; u.rate = Math.max(0.5, Math.min(1.6, Number(rate) || 1));
+      const v = (ss.getVoices() || []).find((x) => /^de(-|_)/i.test(x.lang)); if (v) u.voice = v;
+      u.onstart = () => { if (hooks.onStart) hooks.onStart(); };
+      u.onend = () => { if (hooks.onEnd) hooks.onEnd(true); };
+      u.onerror = () => { if (hooks.onEnd) hooks.onEnd(false); };
+      ss.speak(u);
+    } catch (e) { if (hooks.onError) hooks.onError(L("Ses oynatılamadı.", "Ton konnte nicht abgespielt werden.", "Audio could not be played.")); if (hooks.onEnd) hooks.onEnd(false); }
+  }
+  const dtwCfg = {
+    t: (a, b, c) => L(a, b, c),
+    ai: async (prompt, kind) => G.json(await G.call([{ text: prompt }], kind === "word" ? {} : { temperature: 0.1 }, { rounds: 1 })),
+    getKey: () => G.key(),
+    toast: (m, tone) => G.toast(m, 4500, tone || "info"),
+    err: (e) => G.friendly(e),
+    tokSel: ".word-token,[data-word]",
+    tokens: () => root.querySelectorAll(".word-token"),
+    tokenWord: (el) => el.getAttribute("data-word"),
+    entries: () => wcRead(WC_VOCAB).concat(wcRead("hoeren_library_words_v1")),
+    own: () => wcRead(WC_VOCAB),
+    general: WC_GEN,
+    topics: () => [WC_GEN, ...wcTopicNames()],
+    topicOf: (w) => wcTopicOf(w),
+    lastTopic: () => { try { const t = localStorage.getItem(WC_LAST) || WC_GEN; return t === WC_GEN || wcTopicNames().includes(t) ? t : WC_GEN; } catch (e) { return WC_GEN; } },
+    addTopic: (raw) => {
+      const name = String(raw || "").trim().replace(/\s+/g, " ").slice(0, 40);
+      if (!name) return "";
+      if (name.toLowerCase() === WC_GEN.toLowerCase()) return WC_GEN;
+      const ex = wcTopicNames().find((t) => t.toLowerCase() === name.toLowerCase()); if (ex) return ex;
+      const a = wcRead(WC_TOPICS); a.push(name); wcWrite(WC_TOPICS, a); return name;
+    },
+    add: (entry, topic) => {
+      const lib = wcRead(WC_VOCAB); lib.unshift(Object.assign({ id: `v_${Date.now()}` }, entry)); wcWrite(WC_VOCAB, lib);
+      try { localStorage.setItem(WC_LAST, topic); } catch (e) {}
+      wcSync();
+    },
+    remove: (lemma) => {
+      const lib = wcRead(WC_VOCAB), next = lib.filter((w) => String(w.word || "").toLowerCase() !== String(lemma).toLowerCase());
+      if (next.length !== lib.length) wcWrite(WC_VOCAB, next);
+      wcSync();
+    }
+  };
+  /*DTC:wordjs:begin*/
+  /* Bağlam Sözlüğü: ortak kelime kartı. Modül tarafı (blok dışı): const dtwCfg = {...}. Kullanım: dtWc.open(word, sentence), dtWc.close(), dtWc.matcher(), dtWc.refresh() */
+  const dtConjCache = ((ns,mx)=>({has(k){return this.get(k)!==undefined;},get(k){try{return JSON.parse(localStorage.getItem(ns)||'{}')[k];}catch(e){}},set(k,v){try{const m=JSON.parse(localStorage.getItem(ns)||'{}');delete m[k];m[k]=v;const ks=Object.keys(m);for(let i=0;i<ks.length-mx;i++)delete m[ks[i]];localStorage.setItem(ns,JSON.stringify(m));}catch(e){window.__dtQuota&&window.__dtQuota(e);}return this;}}))('dt_conjcache_v1',500);
+  function dtEsc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  function dtConjPrompt(word) {
+    return `Du bist ein DaF-Grammatiklehrer. Bestimme die Grundform (Lemma) und Wortart des deutschen Wortes "${word}" und gib die Beugung für einen türkischsprachigen Lerner aus.
+  Antworte AUSSCHLIESSLICH mit gültigem JSON, genau in diesem Format (nur den passenden Block füllen, die anderen weglassen):
+  {
+   "lemma": "Grundform (Nomen mit Artikel, z. B. 'der Tisch')",
+   "pos": "verb | noun | adjective | other",
+   "note": "optional: sehr kurzer türkischer Hinweis (z. B. unregelmäßig, trennbar, Hilfsverb sein/haben)",
+   "verb": { "infinitive": "...", "perfektAux": "haben|sein", "partizip2": "...", "tenses": [
+   {"name":"Präsens","forms":["ich ...","du ...","er/sie/es ...","wir ...","ihr ...","sie/Sie ..."]},
+   {"name":"Präteritum","forms":["ich ...","du ...","er/sie/es ...","wir ...","ihr ...","sie/Sie ..."]},
+   {"name":"Perfekt","forms":["ich ...","du ...","er/sie/es ...","wir ...","ihr ...","sie/Sie ..."]},
+   {"name":"Plusquamperfekt","forms":["ich ...","du ...","er/sie/es ...","wir ...","ihr ...","sie/Sie ..."]},
+   {"name":"Futur I","forms":["ich werde ...","du wirst ...","er/sie/es wird ...","wir werden ...","ihr werdet ...","sie/Sie werden ..."]},
+   {"name":"Konjunktiv I","forms":["ich ...","du ...","er/sie/es ...","wir ...","ihr ...","sie/Sie ..."]},
+   {"name":"Konjunktiv II","forms":["ich ...","du ...","er/sie/es ...","wir ...","ihr ...","sie/Sie ..."]},
+   {"name":"Imperativ","forms":["du: ...","ihr: ...","Sie: ..."]} ] },
+   "noun": { "gender": "m|f|n", "singular": {"Nominativ":"der ...","Akkusativ":"...","Dativ":"...","Genitiv":"..."}, "plural": {"Nominativ":"die ...","Akkusativ":"...","Dativ":"...","Genitiv":"..."} },
+   "adjective": { "comparative":"...", "superlative":"am ...", "declension": [
+   {"type":"mit bestimmtem Artikel (der/die/das)","rows":[{"case":"Nominativ","m":"der ... Mann","f":"die ... Frau","n":"das ... Kind","pl":"die ... Leute"},{"case":"Akkusativ","m":"","f":"","n":"","pl":""},{"case":"Dativ","m":"","f":"","n":"","pl":""},{"case":"Genitiv","m":"","f":"","n":"","pl":""}]},
+   {"type":"mit unbestimmtem Artikel (ein/eine)","rows":[...4 Kasus wie oben...]},
+   {"type":"ohne Artikel","rows":[...4 Kasus wie oben...]} ] }
+  }
+  Regeln: Alle Formen vollständig und korrekt ausschreiben, keine Platzhalter "...", kein HTML. Perfekt und Plusquamperfekt mit Hilfsverb UND Partizip II komplett ausschreiben, jeweils mit dem richtigen Hilfsverb (z. B. "ich habe gemacht", "du hast gemacht", "ich bin gegangen", "ich hatte gemacht", "ich war gegangen"); niemals "habe/bin" oder andere Schrägstrich-Varianten. Nomen der n-Deklination (z. B. der Student, der Junge, der Kollege, der Name mit Sonderform) bekommen in allen Formen außer Nominativ Singular die Endung -(e)n (den Studenten, dem Studenten, des Studenten, die Studenten, den Studenten, der Studenten); trage dann in "note" "n-Deklination" ein. Bei Nomen ohne Plural: plural weglassen. Bei anderen Wortarten: pos "other" und nur lemma/note.`;
+  }
+  const DT_CASE_TR = { Nominativ: "yalın hâl", Akkusativ: "-i hâli", Dativ: "-e hâli", Genitiv: "-in hâli" };
+  function dtwT(a, b, c) { return dtwCfg.t(a, b, c); }
+  function dtConjHtml(c) {
+    const e = dtEsc;
+    const caseCell = (k) => `<td class="dtc-case">${e(k)}<small>${e(DT_CASE_TR[k] || "")}</small></td>`;
+    let h = `<div class="dtc-lemma">${e(c.lemma || "")}${c.note ? ` <span class="dtc-note">· ${e(c.note)}</span>` : ""}</div>`;
+    if (c.pos === "verb" && c.verb && Array.isArray(c.verb.tenses)) {
+      if (c.verb.partizip2) h += `<div class="dtc-meta">Partizip II: <strong>${e(c.verb.partizip2)}</strong></div>`;
+      if (c.verb.perfektAux) h += `<div class="dtc-meta">${e(dtwT("Perfekt yardımcı fiili", "Hilfsverb im Perfekt", "Perfect auxiliary"))}: <strong>${e(c.verb.perfektAux)}</strong></div>`;
+      h += '<div class="dtc-grid">';
+      c.verb.tenses.forEach(t => {
+        const g = dtGloss(t.name, DT_TENSE_TR);
+        h += `<div class="dtc-card"><div class="dtc-h">${e(t.name)}${g ? `<small>${e(g)}</small>` : ""}</div><table class="dtc-t">` +
+          (t.forms || []).map(f => { const m = /^(ich|du|er\/sie\/es|wir|ihr|sie\/Sie|Sie)(:?)\s+([\s\S]*)$/.exec(String(f || "").trim()); return m ? `<tr><td class="dtc-p">${e(m[1] + m[2])}</td><td>${e(m[3])}</td></tr>` : `<tr><td colspan="2">${e(f)}</td></tr>`; }).join("") + `</table></div>`;
+      });
+      h += "</div>";
+    } else if (c.pos === "noun" && c.noun) {
+      const cases = ["Nominativ", "Akkusativ", "Dativ", "Genitiv"], n = c.noun;
+      h += `<div class="dtc-scroll"><table class="dtc-t dtc-full"><tr><th>${e(dtwT("Hâl", "Fall", "Case"))}</th><th>${e(dtwT("Tekil", "Singular", "Singular"))}</th>${n.plural ? `<th>${e(dtwT("Çoğul", "Plural", "Plural"))}</th>` : ""}</tr>` +
+        cases.map(k => `<tr>${caseCell(k)}<td>${e((n.singular || {})[k] || "")}</td>${n.plural ? `<td>${e(n.plural[k] || "")}</td>` : ""}</tr>`).join("") + `</table></div>`;
+    } else if (c.pos === "adjective" && c.adjective) {
+      const a = c.adjective;
+      h += `<div class="dtc-meta">${e(dtwT("Karşılaştırma", "Komparativ", "Comparative"))}: <strong>${e(a.comparative || "-")}</strong> · ${e(dtwT("Üstünlük", "Superlativ", "Superlative"))}: <strong>${e(a.superlative || "-")}</strong></div>`;
+      (a.declension || []).forEach(d => {
+        h += `<div class="dtc-h dtc-h2">${e(d.type)}</div><div class="dtc-scroll"><table class="dtc-t dtc-full"><tr><th>${e(dtwT("Hâl", "Fall", "Case"))}</th><th>m</th><th>f</th><th>n</th><th>${e(dtwT("Çoğul", "Plural", "Plural"))}</th></tr>` +
+          (d.rows || []).map(r => `<tr>${caseCell(r.case)}<td>${e(r.m)}</td><td>${e(r.f)}</td><td>${e(r.n)}</td><td>${e(r.pl)}</td></tr>`).join("") + `</table></div>`;
+      });
+    } else {
+      h += `<div class="dtc-meta">${e(dtwT("Bu sözcük çekimlenmez.", "Dieses Wort wird nicht gebeugt.", "This word is not inflected."))}</div>`;
+    }
+    return h;
+  }
+  const DT_ROLE_TR = [[/pr(ä|ae)dikat/i,"yüklem",2],[/subjekt/i,"özne",1],[/akkusativ/i,"-i hâli nesnesi",3],[/dativ/i,"-e hâli nesnesi",3],[/genitiv/i,"tamlayan, -in hâli",3],[/pr(ä|ae)positional/i,"edatlı nesne",3],[/objekt/i,"nesne",3],[/temporal/i,"zaman belirteci",4],[/kausal/i,"neden belirteci",4],[/modal/i,"tarz belirteci",4],[/lokal/i,"yer belirteci",4],[/final/i,"amaç belirteci",4],[/konditional/i,"koşul belirteci",4],[/konzessiv/i,"karşıtlık belirteci",4],[/angabe|adverbial/i,"belirteç",4],[/konnektor|konjunktion/i,"bağlaç",5],[/attribut/i,"tamlayan",5],[/negation/i,"olumsuzluk",5],[/artikel/i,"tanımlık",5]];
+  const DT_KIND_TR = [[/satzgef/i,"ana cümle + yan cümle"],[/satzreihe/i,"bağlı ana cümleler"],[/relativ/i,"ilgi cümlesi"],[/neben/i,"yan cümle"],[/haupt/i,"ana cümle"],[/infinit/i,"mastar grubu"],[/frage/i,"soru cümlesi"],[/passiv/i,"edilgen çatı"]];
+  const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
+  function dtGloss(str, map) {
+    const t = String(str || ""); let g = "";
+    for (const m of map) { if (m[0].test(t)) { g = m[1]; break; } }
+    if (g && map === DT_TENSE_TR && /passiv/i.test(t) && !/edilgen/.test(g)) g += ", edilgen çatı";
+    return g;
+  }
+  function dtRoleInfo(role) { const t = String(role || ""); for (const m of DT_ROLE_TR) { if (m[0].test(t)) return { tr: m[1], c: m[2] }; } return { tr: "", c: 0 }; }
+  function dtColorSentence(sentence, parts) {
+    const e = dtEsc, s = String(sentence || ""), low = s.toLowerCase(); const hits = []; let cur = 0;
+    (parts || []).forEach((p, i) => {
+      const t = String((p && p.part) || "").trim(); if (!t) return;
+      let at = low.indexOf(t.toLowerCase(), cur); if (at < 0) at = low.indexOf(t.toLowerCase());
+      if (at < 0 || hits.some(h => at < h.e && at + t.length > h.s)) return;
+      hits.push({ s: at, e: at + t.length, c: dtRoleInfo(p.role).c, i }); cur = at + t.length;
+    });
+    if (!hits.length) return "";
+    hits.sort((a, b) => a.s - b.s); let out = "", pos = 0;
+    hits.forEach(h => { out += e(s.slice(pos, h.s)) + `<span class="dtg-m dtg-c${h.c}">${e(s.slice(h.s, h.e))}</span>`; pos = h.e; });
+    return `<div class="dtg-sent">${out + e(s.slice(pos))}</div>`;
+  }
+  const dtSentCache = ((ns,mx)=>({has(k){return this.get(k)!==undefined;},get(k){try{return JSON.parse(localStorage.getItem(ns)||'{}')[k];}catch(e){}},set(k,v){try{const m=JSON.parse(localStorage.getItem(ns)||'{}');delete m[k];m[k]=v;const ks=Object.keys(m);for(let i=0;i<ks.length-mx;i++)delete m[ks[i]];localStorage.setItem(ns,JSON.stringify(m));}catch(e){window.__dtQuota&&window.__dtQuota(e);}return this;}}))('dt_sentcache_v1',300);
+  function dtSentencePrompt(sentence, word) {
+    return `Du bist ein erfahrener DaF-Grammatiklehrer. Analysiere diesen deutschen Satz für einen türkischsprachigen Lerner (Niveau B1-C1). Erkläre Schritt für Schritt, einfach und konkret.
+  Satz: "${sentence}"
+  Das angeklickte Wort: "${word}"
+
+  Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch in kurzen, klaren Sätzen; jede "note" höchstens 12 Wörter; Fachbegriffe auf Deutsch):
+  {
+  "translation": "Natürliche türkische Übersetzung des ganzen Satzes",
+  "type": "Satztyp, z. B. Hauptsatz / Satzgefüge / Satzreihe / Fragesatz / Passivsatz",
+  "tense": "Zeitform, z. B. Präteritum Passiv, Perfekt, Konjunktiv II",
+  "clauses": [ { "text": "genauer Teilsatz aus dem Satz", "kind": "Hauptsatz | Nebensatz (Konjunktion) | Relativsatz | Infinitivgruppe", "note": "kurze türkische Erklärung, bei Nebensätzen die Konjunktion und die Verbstellung" } ],
+  "structure": [ { "part": "genauer, zusammenhängender Satzteil, wörtlich aus dem Satz kopiert", "role": "Subjekt | Prädikat | Akkusativobjekt | Dativobjekt | Genitivattribut | Präpositionalobjekt | Temporalangabe | Kausalangabe | Modalangabe | Lokalangabe | Konnektor ...", "note": "max. 8 Wörter, türkisch, z. B. womit der Teil zusammenhängt" } ],
+  "wordOrder": "Türkisch, ein einfacher Satz: warum steht das Verb hier (Position 2 / Satzende) und wie ist das im Türkischen anders",
+  "targetWordRole": "Türkisch, ein Satz: Funktion des Wortes '${word}' (Wortart, Kasus mit türkischem Namen, z. B. Akkusativ = -i hâli, Bezug)",
+  "keyGrammar": ["höchstens 3 sehr kurze Merkpunkte auf Türkisch, jeder mit einem kurzen deutschen Beispiel"]
+  }
+  Regeln: höchstens 4 clauses. "structure" vollständig, in Satzreihenfolge, "part" immer wörtlich aus dem Satz, keine erfundenen Satzteile. Kein HTML.`;
+  }
+  function dtGrammarHtml(a, sentence, word) {
+    const e = dtEsc, T = dtwT;
+    const step = (n, title, inner) => `<div class="dtg-step"><div class="dtg-h"><span class="dtg-n">${n}</span>${e(title)}</div>${inner}</div>`;
+    let n = 0, h = '<div class="dtg">';
+    if (a.translation) h += step(++n, T("Cümle ne diyor?", "Was sagt der Satz?", "What does the sentence say?"), `<div class="dtg-tr">${e(a.translation)}</div>`);
+    const chipOf = (x, map) => { const g = dtGloss(x, map); return `<span class="dtg-chip">${e(x)}${g ? `<small> · ${e(g)}</small>` : ""}</span>`; };
+    const chips = [a.type && chipOf(a.type, DT_KIND_TR), a.tense && chipOf(a.tense, DT_TENSE_TR)].filter(Boolean).join("");
+    const kcls = (k) => /haupt/i.test(k) ? "main" : /neben|relativ/i.test(k) ? "sub" : /infinit/i.test(k) ? "inf" : "";
+    const cl = Array.isArray(a.clauses) ? a.clauses.map(c => { const g = dtGloss(c.kind, DT_KIND_TR); return `<div class="dtg-cl ${kcls(String(c.kind || ""))}"><div class="dtg-k">${e(c.kind || "")}${g ? ` · ${e(g)}` : ""}</div><div class="dtg-t">${e(c.text || "")}</div>${c.note ? `<div class="dtg-note">${e(c.note)}</div>` : ""}</div>`; }).join("") : "";
+    if (chips || cl || a.wordOrder) h += step(++n, T("Cümle nasıl kurulmuş?", "Wie ist der Satz gebaut?", "How is the sentence built?"), (chips ? `<div class="dtg-chips">${chips}</div>` : "") + cl + (a.wordOrder ? `<div class="dtg-note">${e(a.wordOrder)}</div>` : ""));
+    if (Array.isArray(a.structure) && a.structure.length) {
+      h += step(++n, T("Parçalar", "Satzteile", "Parts"), dtColorSentence(sentence, a.structure) + a.structure.map(p => { const ri = dtRoleInfo(p.role); return `<div class="dtg-row"><span class="dtg-role dtg-c${ri.c}">${e(p.role || "")}${ri.tr ? `<small>${e(ri.tr)}</small>` : ""}</span><span><strong>${e(p.part || "")}</strong>${p.note ? `<span class="dtg-note"> · ${e(p.note)}</span>` : ""}</span></div>`; }).join(""));
+    }
+    if (a.targetWordRole) h += step(++n, T("Dokunduğun kelime", "Das angetippte Wort", "The tapped word"), `<div class="dtg-focus">${word ? `<strong>${e(word)}</strong> · ` : ""}${e(a.targetWordRole)}</div>`);
+    if (Array.isArray(a.keyGrammar) && a.keyGrammar.length) h += step(++n, T("Hatırla", "Merke", "Remember"), `<ul>${a.keyGrammar.slice(0, 3).map(k => `<li>${e(k)}</li>`).join("")}</ul>`);
+    return h + "</div>";
+  }
+  /* Tıklanan kelimenin gerçekten içinde olduğu cümleyi bul (z.B., d.h. gibi kısaltmalarda bölme) */
+  function dtSentenceAt(text, offset) {
+    text = String(text || "");
+    const m = text.replace(/\b(?:z\.\s?B|d\.\s?h|u\.\s?a|u\.\s?U|z\.\s?T|s\.\s?o|o\.\s?Ä|i\.\s?d\.\s?R|usw|bzw|ca|Nr|vgl|evtl|ggf|etc|inkl|Dr|Prof|Str|Mio|Mrd|bspw)\./gi, (s) => s.replace(/\./g, "\u0001"));
+    const re = /[.!?]+["“”«»']?(?:\s+|$)/g;
+    let start = 0, r;
+    while ((r = re.exec(m))) {
+      const end = r.index + r[0].length;
+      if (offset < end) return text.slice(start, end).trim();
+      start = end;
+      if (re.lastIndex >= m.length) break;
+    }
+    return text.slice(start).trim();
+  }
+  function dtTokenContext(tok) {
+    const par = tok.closest("p") || tok.parentElement;
+    if (!par) return null;
+    try { const rg = document.createRange(); rg.setStart(par, 0); rg.setEndBefore(tok); return dtSentenceAt(par.textContent, rg.toString().length); } catch (e) { return null; }
+  }
+  function dtwWordPrompt(word, sentence) {
+    return `Du bist ein zweisprachiges Deutsch-Türkisch-Lernerwörterbuch.
+  Erkläre das deutsche Wort "${word}" exakt im Kontext dieses Satzes:
+  "${sentence}"
+
+  Antworte AUSSCHLIESSLICH mit gültigem JSON:
+  {
+    "lemma": "Grundform mit Artikel bei Nomen (z. B. der Einfluss, -e) oder Infinitiv bei Verben",
+    "grammarInfo": "Wortart auf Türkisch mit deutschem Fachbegriff, sehr kurz, getrennt mit ' · ', z. B. 'Fiil (Verb) · dönüşlü · düzensiz' oder 'İsim (Nomen) · der · Çoğul: die Einflüsse' oder 'Sıfat (Adjektiv)'",
+    "turkishMeaning": "Bedeutung in genau diesem Satzkontext auf Türkisch: 1 bis 3 kurze, natürliche Entsprechungen, die passendste zuerst, keine langen Sätze",
+    "germanExplanation": "Einfache Erklärung auf Deutsch in einem kurzen Satz mit leichteren Wörtern als das Zielwort (höchstens Niveau B1) + 1 Synonym, z. B. 'Etwas hat mit einer Sache zu tun. Synonym: betreffen'",
+    "typeTags": "Wörterbuch-Kürzel, mit ' / ' getrennt. Verben z. B. 'refl. V. / unreg. V.' (weitere: 'reg. V.', 'trennb. V.', 'untrennb. V.', 'mod. V.'); Nomen 'm. N.' / 'f. N.' / 'n. N.'; sonst 'Adj.', 'Adv.', 'Präp.', 'Konj.'",
+    "forms": "NUR bei Verben: 'Präsens 3. Pers. / Präteritum / Perfekt (Rektion)', z. B. 'bezieht sich / bezog sich / hat sich bezogen (auf + AKK)'. Bei allen anderen Wortarten leerer String",
+    "wordFamily": "Bis zu 4 echte verwandte Wörter mit Artikel und Kürzel, z. B. 'der Bezug (N.) / bezüglich (Adj.)'. Leerer String, wenn keine sinnvolle Wortfamilie existiert",
+    "example": "Ein eigener kurzer Beispielsatz (B1-B2) mit dem Lemma; NICHT den Kontextsatz wiederholen",
+    "exampleTr": "Natürliche türkische Übersetzung des Beispielsatzes",
+    "sentenceTr": "Natürliche türkische Übersetzung des Kontextsatzes oben, ein Satz, ohne Klammern",
+    "level": "Das tatsächliche CEFR-Niveau genau dieses Wortes in diesem Kontext: A1, A2, B1, B2, C1 oder C2 (nicht das Niveau des Textes, sondern die Schwierigkeit des einzelnen Wortes). Wenn du dir nicht sicher bist, gib einen leeren String zurück"
+  }`;
+  }
+  function dtwIco(n) {
+    const s = (p) => `<svg class="dtw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    if (n === "spk") return s('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>');
+    if (n === "grid") return s('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>');
+    if (n === "ruler") return s('<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2"/><path d="m10 10 2 2"/><path d="m13 7 2 2"/>');
+    return "";
+  }
+  /* d: {lemma,pos,level,meaning,explain,sentence,sentenceTr,example,exampleTr,forms,family,topics:[],pickTopic,savedTopic|null} */
+  function dtWordCardHtml(d) {
+    const e = dtEsc, T = dtwT;
+    return `<div class="dtw">
+      <div class="dtw-pick" data-dtw-pick ${d.savedTopic ? `data-saved="${e(d.savedTopic)}"` : ""} hidden>
+        ${(d.topics || []).map(t => `<button type="button" class="dtw-opt ${t === d.pickTopic ? "cur" : ""}" data-dtw-list="${e(t)}">${e(t)}</button>`).join("")}
+        <button type="button" class="dtw-opt dtw-opt-new" data-dtw-newbtn>${e(T("+ Yeni liste…", "+ Neue Liste…", "+ New list…"))}</button>
+        <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="${e(T("Yeni liste adı", "Name der neuen Liste", "New list name"))}" /><button type="button" class="dtw-savebtn" data-dwa="save">${e(T("Oluştur ve kaydet", "Erstellen und speichern", "Create and save"))}</button></div>
+      </div>
+      <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
+      <div class="dtw-snd">
+        <button type="button" class="dtw-btn" data-dwa="w">${dtwIco("spk")}${e(T("Kelime", "Wort", "Word"))}</button>
+        <button type="button" class="dtw-btn" data-dwa="ws">&#128034; 0.75×</button>
+        <button type="button" class="dtw-btn" data-dwa="s">${dtwIco("spk")}${e(T("Cümle", "Satz", "Sentence"))}</button>
+      </div>
+      <div class="dtw-box dtw-tr"><div class="dtw-lbl">${e(T("Türkçe anlamı", "Türkische Bedeutung", "Turkish meaning"))}</div><div class="dtw-tr-t">${e(d.meaning || "")}</div></div>
+      ${d.explain ? `<details class="dtw-box"><summary>${e(T("Almanca açıklama", "Deutsche Erklärung", "German explanation"))}</summary><div style="margin-top:4px;">${e(d.explain)}</div></details>` : ""}
+      <div class="dtw-box dtw-sent"><div class="dtw-lbl">${e(T("Metinden örnek cümle", "Beispielsatz aus dem Text", "Example sentence from the text"))}</div><div class="dtw-sent-t">„${e(d.sentence || "")}“</div>${d.sentenceTr ? `<div class="dtw-sent-tr">${e(d.sentenceTr)}</div>` : ""}</div>
+      ${d.example ? `<div class="dtw-box dtw-ex"><div class="dtw-lbl">${e(T("Başka bir örnek", "Weiteres Beispiel", "Another example"))}</div><div class="dtw-sent-t">${e(d.example)}</div>${d.exampleTr ? `<div class="dtw-ex-tr">${e(d.exampleTr)}</div>` : ""}</div>` : ""}
+      ${(d.forms || d.family) ? `<details class="dtw-box"><summary>${e(T("Biçimler ve kelime ailesi", "Formen und Wortfamilie", "Forms and word family"))}</summary><div style="margin-top:4px;">${d.forms ? `<div><span class="dtw-k">${e(T("Biçimler", "Formen", "Forms"))}</span> ${e(d.forms)}</div>` : ""}${d.family ? `<div style="margin-top:3px;"><span class="dtw-k">${e(T("Aile", "Familie", "Family"))}</span> ${e(d.family)}</div>` : ""}</div></details>` : ""}
+      <div class="dtw-acts">
+        <button type="button" class="dtw-btn dtw-gr" data-dtb="1" data-dwa="gr">${dtwIco("grid")}${e(T("Cümle analizi", "Satzanalyse", "Sentence analysis"))}</button>
+        <button type="button" class="dtw-btn dtw-cj" data-dtb="1" data-dwa="cj">${dtwIco("ruler")}${e(T("Çekimler", "Beugung", "Inflection"))}</button>
+      </div>
+      <div class="dtw-panel" data-dtw-panel="gr" hidden></div>
+      <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
+    </div>`;
+  }
+  /* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, onRemove()->bool, toast(msg,tone)} */
+  function dtWordCardBind(root, o) {
+    const T = dtwT;
+    const q = (s) => root.querySelector(s);
+    const snd = (sel, text, rate) => {
+      const b = q(`[data-dwa="${sel}"]`); if (!b) return;
+      const label = b.innerHTML;
+      b.addEventListener("click", () => {
+        dtSpeak(text, rate, o.getKey, {
+          device: true,
+          onStart: () => { b.classList.add("busy"); b.textContent = T("Hazırlanıyor…", "Wird vorbereitet…", "Preparing…"); },
+          onEnd: () => { b.classList.remove("busy"); b.innerHTML = label; },
+          onError: (m) => { if (o.toast) o.toast(T("Ses oynatılamadı. ", "Ton konnte nicht abgespielt werden. ", "Audio could not be played. ") + m, "warn"); }
+        });
+      });
+    };
+    snd("w", o.spoken, 1); snd("ws", o.spoken, 0.75); snd("s", o.sentence, 1);
+    const toggle = (key, btn, loader) => {
+      const panel = q(`[data-dtw-panel="${key}"]`); if (!btn || !panel) return;
+      let loaded = false, tok = 0;
+      const lid = "dtwp-" + key;
+      const stop = () => { tok++; dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
+      btn.addEventListener("click", async () => {
+        if (!panel.hidden) { if (!loaded) { stop(); return; } panel.hidden = true; btn.classList.remove("on"); return; }
+        root.querySelectorAll("[data-dtw-panel]").forEach((x) => { x.hidden = true; });
+        root.querySelectorAll(".dtw-gr,.dtw-cj").forEach((x) => x.classList.remove("on"));
+        panel.hidden = false; btn.classList.add("on");
+        const show = () => { try { panel.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} };
+        show();
+        if (loaded) return;
+        const run = async () => {
+          const my = ++tok;
+          panel.innerHTML = dtLoadShow(lid, { text: key === "gr" ? T("Cümle çözümleniyor", "Satz wird analysiert", "Sentence is being analyzed") : T("Çekimler hazırlanıyor", "Formen werden erstellt", "Forms are being prepared"), action: dtlStopHtml("dtw-btn", "data-dtw-stop") });
+          const sb = panel.querySelector("[data-dtw-stop]"); if (sb) sb.addEventListener("click", (ev) => { ev.stopPropagation(); stop(); });
+          try { await loader(panel, () => my === tok); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
+          catch (err) {
+            if (my !== tok) return;
+            dtLoadHide(lid);
+            panel.innerHTML = `<div class="dtw-err">${dtEsc(T("Alınamadı.", "Nicht möglich.", "Failed."))} <button type="button" class="dtw-btn" style="display:inline-flex;margin-left:6px;" data-retry>${dtEsc(T("Tekrar dene", "Erneut versuchen", "Try again"))}</button></div>`;
+            panel.querySelector("[data-retry]").addEventListener("click", run);
+          }
+        };
+        await run();
+      });
+    };
+    toggle("gr", q('[data-dwa="gr"]'), async (panel, live) => {
+      const sk = String(o.word || "").toLowerCase() + "|" + String(o.sentence || "").slice(0, 300);
+      let a = dtSentCache.get(sk);
+      if (!a) {
+        a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence");
+        if (!a || typeof a !== "object" || (!a.translation && !a.structure)) throw new Error("bad");
+        dtSentCache.set(sk, a);
+      }
+      if (live()) panel.innerHTML = dtGrammarHtml(a, o.sentence, o.word);
+    });
+    toggle("cj", q('[data-dwa="cj"]'), async (panel, live) => {
+      const key = String(o.conjWord || o.word).toLowerCase().trim();
+      let c = dtConjCache.get(key);
+      if (!c) {
+        c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj");
+        if (!c || typeof c !== "object" || !c.pos) throw new Error("bad");
+        dtConjCache.set(key, c);
+      }
+      if (live()) panel.innerHTML = dtConjHtml(c);
+    });
+    const inp = q("[data-dtw-newtopic]"), sb = q('[data-dwa="save"]'), pick = q("[data-dtw-pick]"), newRow = q("[data-dtw-newrow]");
+    const slot = (root.parentElement || document).querySelector(".dtw-slot");
+    let hb = null;
+    const savedName = pick ? pick.getAttribute("data-saved") : "";
+    const markSaved = (name) => { if (!hb) return; hb.textContent = "\u2713 " + name; hb.title = T("Listeden çıkarmak için dokun", "Zum Entfernen aus der Liste tippen", "Tap to remove from the list"); hb.disabled = false; hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
+    const markUnsaved = () => { if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.disabled = false; hb.classList.remove("done"); hb.removeAttribute("data-on"); if (pick) pick.removeAttribute("data-saved"); };
+    if (slot && pick) {
+      slot.innerHTML = "";
+      hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
+      if (savedName) markSaved(savedName); else markUnsaved();
+      hb.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (hb.getAttribute("data-on")) {
+          if (o.onRemove && o.onRemove()) { markUnsaved(); if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); }
+          return;
+        }
+        pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none";
+      });
+      const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
+      document.addEventListener("pointerdown", outside, true);
+    }
+    const doSave = (val, newName) => {
+      const topic = o.onSave(val, newName);
+      if (!topic) { if (o.toast) o.toast(T("Yeni liste için bir ad yaz.", "Gib einen Namen für die neue Liste ein.", "Enter a name for the new list."), "warn"); if (inp) inp.focus(); return; }
+      if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
+      markSaved(topic);
+      if (o.toast) o.toast(T("Kaydedildi", "Gespeichert", "Saved") + " ✓ · " + topic, "info");
+    };
+    root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
+    const nb = q("[data-dtw-newbtn]");
+    if (nb) nb.addEventListener("click", () => { if (newRow) { newRow.style.display = ""; if (inp) inp.focus(); } });
+    if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
+  }
+  const dtWc = (() => {
+    const STOP = new Set("der die das den dem des ein eine einen einem einer eines und in im zu zur zum von mit auf an am bei ist sind es er sie wir ihr ich du nicht auch aber oder wie wenn dass nur noch schon als aus für um nach vor über".split(" "));
+    const mem = new Map(), pend = new Map();
+    let seq = 0;
+    const key = (w) => String(w || "").toLowerCase().trim();
+    const clean = (w) => String(w || "").replace(/\([^)]*\)/g, " ").replace(/,.*$/, "").replace(/[;/].*$/, "").replace(/\s+/g, " ").trim();
+    /* kayıtlı kelime işaretleri: kesin eşleşme; der/die/das ve benzeri sadece kendisi kaydedildiyse; kök eşleşmesi yalnız uzun kelimelerde */
+    function matcher() {
+      const exact = new Set(), stems = new Set(), whole = new Set();
+      (dtwCfg.entries() || []).forEach(w => {
+        const raw = clean(w && w.word).toLowerCase().trim();
+        const base = raw.replace(/^(der|die|das)\s+/i, "");
+        const b2 = base.replace(/[^a-zäöüß]/g, "");
+        if (b2) {
+          if (STOP.has(b2) && !/^(der|die|das)\s+/i.test(raw)) whole.add(b2); else if (!STOP.has(b2)) exact.add(b2);
+          const stem = b2.replace(/(en|n|e)$/, "");
+          if (stem.length >= 4 && !/\s/.test(base) && !STOP.has(b2)) stems.add(stem);
+        }
+        const sf = String((w && w.surface) || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
+        if (sf && !STOP.has(sf)) exact.add(sf);
+      });
+      const stemList = Array.from(stems);
+      return (tok) => {
+        const w = String(tok || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
+        if (!w) return false;
+        if (STOP.has(w)) return whole.has(w);
+        if (exact.has(w)) return true;
+        return w.length >= 5 && stemList.some(st => w.startsWith(st) && w.length <= st.length + 3);
+      };
+    }
+    function refresh() {
+      try {
+        const f = matcher();
+        Array.from(dtwCfg.tokens() || []).forEach(t => t.classList.toggle("saved-word", f(dtwCfg.tokenWord(t))));
+      } catch (e) {}
+    }
+    function getInfo(word) {
+      const k = key(word); let i = mem.get(k);
+      if (!i) { try { i = window.dtWcGet && window.dtWcGet(word); } catch (e) { i = null; } if (i && i._v === 2) mem.set(k, i); else i = null; }
+      return i;
+    }
+    function fetchInfo(word, sentence) {
+      const k = key(word); if (pend.has(k)) return pend.get(k);
+      const p = (async () => {
+        const info = await dtwCfg.ai(dtwWordPrompt(word, sentence), "word");
+        if (!info || typeof info !== "object" || !String(info.turkishMeaning || "").trim()) throw new Error(dtwT("Yanıt eksik geldi.", "Die Antwort war unvollständig.", "The answer was incomplete."));
+        info._v = 2; info._ctx = sentence;
+        mem.set(k, info); try { window.dtWcSet && window.dtWcSet(word, info); } catch (e) {}
+        return info;
+      })();
+      pend.set(k, p); const done = () => pend.delete(k); p.then(done, done);
+      return p;
+    }
+    function sheet() {
+      let pop = document.getElementById("wordPop");
+      if (!pop) {
+        pop = document.createElement("div"); pop.id = "wordPop"; pop.className = "word-pop"; pop.setAttribute("role", "dialog");
+        pop.innerHTML = `<div class="word-pop-head"><span class="word-pop-badge"></span><span class="word-pop-act"><span class="dtw-slot"></span><button type="button" class="word-pop-x" id="wordPopClose">&#10005;</button></span></div><div id="wordPopBody"></div>`;
+        document.body.appendChild(pop);
+        pop.querySelector("#wordPopClose").addEventListener("click", close);
+      }
+      const ttl = dtwT("Bağlam Sözlüğü", "Kontextwörterbuch", "Context Dictionary");
+      pop.setAttribute("aria-label", ttl);
+      pop.querySelector(".word-pop-badge").textContent = ttl;
+      pop.querySelector("#wordPopClose").setAttribute("aria-label", dtwT("Kapat", "Schließen", "Close"));
+      return pop;
+    }
+    function isOpen() { const p = document.getElementById("wordPop"); return !!(p && p.classList.contains("show")); }
+    function close() {
+      seq++;
+      const pop = document.getElementById("wordPop");
+      if (pop && pop.classList.contains("show")) {
+        pop.classList.remove("show");
+        try { dtLoadHide("dtwc"); } catch (e) {}
+        try { dtStopSpeech(); } catch (e) {}
+      }
+    }
+    function render(body, word, sentence, info) {
+      const lemma = String(info.lemma || word);
+      const lvl = (String(info.level || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "";
+      const saved = (dtwCfg.own() || []).find(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase());
+      const sTr = (info._ctx && info._ctx === sentence && info.sentenceTr) ? String(info.sentenceTr) : "";
+      body.innerHTML = dtWordCardHtml({
+        lemma, pos: String(info.grammarInfo || ""), level: lvl,
+        meaning: String(info.turkishMeaning || ""), explain: String(info.germanExplanation || ""), sentence, sentenceTr: sTr,
+        example: String(info.example || ""), exampleTr: String(info.exampleTr || ""), forms: String(info.forms || ""), family: String(info.wordFamily || ""),
+        topics: dtwCfg.topics(), pickTopic: saved ? dtwCfg.topicOf(saved) : dtwCfg.lastTopic(), savedTopic: saved ? dtwCfg.topicOf(saved) : null
+      });
+      dtWordCardBind(body, {
+        word, sentence, spoken: clean(lemma) || word, conjWord: lemma || word,
+        getKey: dtwCfg.getKey,
+        callAi: (pr, kind) => dtwCfg.ai(pr, kind),
+        toast: (m, tone) => dtwCfg.toast(m, tone || "info"),
+        onRemove: () => { dtwCfg.remove(lemma); refresh(); return true; },
+        onSave: (topicValue, newName) => {
+          if ((dtwCfg.own() || []).some(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase())) return topicValue === "__new__" ? dtwCfg.general : topicValue;
+          let topic = dtwCfg.general;
+          if (topicValue === "__new__") { topic = dtwCfg.addTopic(newName); if (!topic) return null; }
+          else topic = topicValue || dtwCfg.general;
+          dtwCfg.add({
+            word: lemma, surface: String(word || ""),
+            grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
+            germanExplanation: String(info.germanExplanation || ""), contextSentence: sentence,
+            typeTags: String(info.typeTags || ""), forms: String(info.forms || ""), wordFamily: String(info.wordFamily || ""),
+            example: String(info.example || ""), exampleTr: String(info.exampleTr || ""), enriched: true,
+            level: lvl, topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
+          }, topic);
+          refresh();
+          return topic;
+        }
+      });
+    }
+    async function open(word, sentence) {
+      word = String(word || "").trim(); if (!word) return;
+      sentence = String(sentence || "").trim();
+      const my = ++seq, pop = sheet(), body = pop.querySelector("#wordPopBody");
+      try { dtStopSpeech(); } catch (e) {}
+      pop.querySelector(".dtw-slot").innerHTML = "";
+      pop.classList.add("show");
+      try { if (dtwCfg.onOpen) dtwCfg.onOpen(); } catch (e) {}
+      let info = getInfo(word);
+      if (!info) {
+        body.innerHTML = `<div class="dtw-ld">${dtLoadShow("dtwc", { text: dtwT(`"${word}" çözümleniyor`, `"${word}" wird analysiert`, `"${word}" is being analyzed`) })}</div>`;
+        try { info = await fetchInfo(word, sentence); }
+        catch (err) {
+          if (my !== seq) return;
+          dtLoadHide("dtwc");
+          body.innerHTML = `<div class="dtw-box"><div class="dtw-err">${dtEsc(dtwT("Kelime çözümlenemedi.", "Das Wort konnte nicht analysiert werden.", "The word could not be analyzed."))}<div style="font-weight:500;margin-top:4px;">${dtEsc(dtwCfg.err(err))}</div></div></div><button type="button" class="dtw-btn" data-dtw-retry style="margin-top:8px;width:100%;">&#8635; ${dtEsc(dtwT("Tekrar dene", "Erneut versuchen", "Try again"))}</button>`;
+          const rb = body.querySelector("[data-dtw-retry]"); if (rb) rb.addEventListener("click", () => open(word, sentence));
+          return;
+        }
+        if (my !== seq) return;
+        dtLoadHide("dtwc");
+      }
+      render(body, word, sentence, info);
+    }
+    if (!window.__dtwBound) {
+      window.__dtwBound = true;
+      document.addEventListener("pointerdown", (ev) => {
+        if (!isOpen()) return;
+        const pop = document.getElementById("wordPop"), t = ev.target;
+        if (pop.contains(t) || (t.closest && t.closest(dtwCfg.tokSel || ".word-token"))) return;
+        close();
+      }, true);
+      document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") close(); });
+    }
+    return { open, close, isOpen, matcher, refresh };
+  })();
+  /*DTC:wordjs:end*/
   function loadHtml(k, title, st) {
     const stop = dtlStopHtml("kc-btn ghost sm", `data-act="stopgen" data-k="${k}"`);
     return dtLoadShow("gr" + k, { text: title, step: st && st.step, total: st && st.total, action: stop });
@@ -3758,7 +4519,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     });
     if (k === "e" || ks.indexOf("e") >= 0) { K.genRec = null; K.gst = null; dtLoadHide("sbgen"); }
     K.err = { l: "", e: "", n: "" };
-    if (fresh) { K.screen = "pick"; K.rec = null; K.topic = ""; }
+    if (fresh) { K.docs = (docMem.get(rec.id) || []).slice(); K.screen = "pick"; K.rec = null; K.topic = ""; }
     render(); window.scrollTo({ top: 0 });
   }
   let tickId = null;
@@ -3954,6 +4715,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
       ${sbPart(K.topic) ? `<p class="kc-sub" style="margin:8px 0 0">${esc(sbPart(K.topic) === 3 ? L("telc C1 Hochschule: tek metin, 22 boşluk, her biri için 4 seçenek. Kelime, dilbilgisi ve yazım birlikte sorulur; 22 puan, süre 25 dakika.", "telc C1 Hochschule: ein Text, 22 Lücken mit je 4 Antworten. Wortschatz, Grammatik und Rechtschreibung zusammen; 22 Punkte, 25 Minuten.", "telc C1 Hochschule: one text, 22 gaps with 4 options each. Vocabulary, grammar and spelling together; 22 points, 25 minutes.") : sbPart(K.topic) === 1 ? L("Teil 1 dilbilgisi: metnin içinde 10 boşluk, her biri için 3 seçenek. B2 ve C1 seçilebilir.", "Teil 1 Grammatik: 10 Lücken im Text mit je 3 Antworten. B2 und C1 möglich.", "Part 1 grammar: 10 gaps in a text with 3 options each. B2 and C1 available.") : L("Teil 2 kelime bilgisi: 10 boşluk, 15 kelimelik kutudan seçilir; 5 kelime fazladır. B2 ve C1 seçilebilir.", "Teil 2 Wortschatz: 10 Lücken, Auswahl aus 15 Wörtern; 5 sind überflüssig. B2 und C1 möglich.", "Part 2 vocabulary: 10 gaps, choose from a box of 15 words; 5 are extra. B2 and C1 available."))}</p>` : ""}
       <div class="kc-lab">${esc(L("Ek istek", "Zusatzwunsch", "Extra request"))}</div>
       <textarea id="kcNote" class="kc-note" rows="2" placeholder="${esc(L("Örn. daha çok örnek ver", "z. B. mehr Beispiele", "e.g. more examples"))}">${esc(K.note)}</textarea>
+      ${sbPart(K.topic) ? "" : docPickHtml()}
       <button type="button" class="kc-btn block" style="margin-top:14px" data-act="gen">✨ ${esc(L("Dersi Oluştur", "Lektion erstellen", "Create lesson"))}</button>
     </div>
     ${(() => { const d = readDraft(); return d && (d.lesson || d.exercises) ? `<div class="kc-lab" style="margin-top:16px">${esc(L("Kaydedilmemiş son ders", "Nicht gespeicherte letzte Lektion", "Unsaved last lesson"))}</div><button type="button" class="kc-recent" data-act="openrec" data-id="${esc(d.id)}"><span style="flex:1;min-width:0"><b>${esc(d.topic || d.title)}</b><small>${esc(L("Kütüphanede değil · Kaydet'e basarsan eklenir", "Nicht in der Bibliothek", "Not in library"))}</small></span><span class="kc-pill">${esc(d.level || "")}</span></button>` : ""; })()}
@@ -4115,7 +4877,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     let h = tcx ? (K.err.e ? `<div class="kc-err">${esc(K.err.e)}</div>` : "") : `<div class="kb-modes"><button type="button" class="kc-chip ${live ? "" : "on"}" data-act="exmode" data-v="book">${esc(L("Kitap görünümü", "Buchansicht", "Book view"))}</button><button type="button" class="kc-chip ${live ? "on" : ""}" data-act="exmode" data-v="live">${esc(L("Uygulamada çöz", "In der App lösen", "Solve in app"))}</button>${live ? "" : `<button type="button" class="kc-chip" data-act="pdf" data-v="ex">PDF</button>`}</div>`;
     if (live && r.sb === 3) { h += sbTimerHtml(); if (sbEnd && sbEnd <= Date.now() && !tcExamDone(r)) setTimeout(() => tcFinish(true), 0); }
     if (!live) h += bookExercises();
-    else { h += `<div id="kcScore">${scoreHtml(totals())}</div>`; r.exercises.forEach((ex, i) => { h += exHtml(ex, i); }); }
+    else { if (!r.sb) h += `<p class="kc-hint">${esc(L("Bir kelimeye dokun: anlamını gör. Seçeneklerde basılı tut.", "Wort antippen für die Bedeutung. Bei Antworten gedrückt halten.", "Tap a word for its meaning. Press and hold on answers."))}</p>`; h += `<div id="kcScore">${scoreHtml(totals())}</div>`; r.exercises.forEach((ex, i) => { h += exHtml(ex, i); }); }
     h += `<div style="text-align:center;margin-top:10px"><button type="button" class="kc-btn ghost" data-act="newset">${K.confirmNew ? esc(L("Emin misin? Mevcut cevaplar silinir – tekrar dokun", "Sicher? Antworten gehen verloren – nochmal tippen", "Sure? Answers are lost – tap again")) : "🔄 " + esc(tcx ? L("Yeni sınav", "Neue Prüfung", "New exam") : L("Yeni alıştırma seti üret", "Neues Übungsset", "New exercise set"))}</button></div>`;
     return h;
   }
@@ -4235,6 +4997,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     const r = K.rec, les = r.lesson;
     return `<div class="kc-top${tcOn() && r.sb === 3 ? " kc-tc" : ""}"><div class="kc-toprow"><button type="button" class="kc-back" data-act="back" aria-label="Back">←</button><div class="kc-ttl">${esc(r.title || r.topic)}</div>${r.level ? `<span class="kc-pill">${esc(r.level)}</span>` : ""}${(r.lesson || r.exercises) ? `<button type="button" class="kc-save" data-act="save">${r.draft ? "💾 " + esc(L("Kaydet", "Speichern", "Save")) : "✓ " + esc(L("Kayıtlı", "Gespeichert", "Saved"))}</button>` : ""}</div>
       ${r.sb || r.mix ? "" : `<div class="kc-tabs"><button type="button" class="kc-tab ${K.tab === "lesson" ? "on" : ""}" data-act="tab" data-v="lesson">${esc(L("Ders", "Lektion", "Lesson"))}</button><button type="button" class="kc-tab ${K.tab === "ex" ? "on" : ""}" data-act="tab" data-v="ex">${esc(L("Alıştırmalar", "Übungen", "Exercises"))} <span id="kcChip">${esc(chipText())}</span></button><button type="button" class="kc-tab ${K.tab === "notes" ? "on" : ""}" data-act="tab" data-v="notes">${esc(L("Özet", "Notiz", "Notes"))}</button></div>`}</div>
+      ${arr(r.docs).length ? `<div class="kc-docs-st">${r.docs.map((d) => `<span>📎 ${esc(d.name)}</span>`).join("")}</div>` : ""}
       ${r.sb || r.mix || K.tab === "ex" ? viewEx() : K.tab === "lesson" ? viewLesson() : viewNotes()}`;
   }
   async function exportPdf(kind) {
@@ -4253,6 +5016,76 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     old.replaceWith(tmp.firstElementChild); tcLockSync();
   }
 
+
+  /* ---------- kelime kartı: soru metni ve seçenekler ---------- */
+  const wcOk = () => !!(K.rec && !K.rec.sb && !K.rec.mix && !tcOn() && K.screen === "study" && K.tab === "ex" && K.exMode === "live");
+  const WC_SKIP = "input,textarea,select,button,.kc-n,.kc-src,sup,.kc-fb,.kc-blank,details,.word-token";
+  const WC_WORD = /[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]*[A-Za-zÄÖÜäöüß]/g;
+  function wcWrap(host) {
+    const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && !n.parentElement.closest(WC_SKIP) && /[A-Za-zÄÖÜäöüß]{2}/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const list = []; while (w.nextNode()) list.push(w.currentNode);
+    list.forEach((n) => {
+      const t = n.nodeValue, fr = document.createDocumentFragment(); let last = 0, m; WC_WORD.lastIndex = 0;
+      while ((m = WC_WORD.exec(t))) { if (m.index > last) fr.appendChild(document.createTextNode(t.slice(last, m.index))); const sp = document.createElement("span"); sp.className = "word-token"; sp.setAttribute("data-word", m[0]); sp.textContent = m[0]; fr.appendChild(sp); last = m.index + m[0].length; }
+      if (!last) return; if (last < t.length) fr.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(fr, n);
+    });
+  }
+  function wcDecorate() {
+    if (!wcOk()) return;
+    root.querySelectorAll(".kc-it,.kc-right>div").forEach((it) => { if (it.dataset.wt) return; it.dataset.wt = "1"; wcWrap(it); });
+    try { dtWc.refresh(); } catch (e) {}
+    if (dtWc.isOpen() && !root.querySelector(".word-token.active-word,.wc-on")) dtWc.close();
+  }
+  function wcClear() { root.querySelectorAll(".word-token.active-word,.wc-on").forEach((e) => e.classList.remove("active-word", "wc-on")); }
+  function wcWatch() {
+    const pop = document.getElementById("wordPop"); if (!pop || pop.__wcObs) return; pop.__wcObs = true;
+    new MutationObserver(() => { if (!pop.classList.contains("show")) wcClear(); }).observe(pop, { attributes: true, attributeFilter: ["class"] });
+  }
+  function wcSentence(el) {
+    const it = el.closest(".kc-it,.kc-right>div"); if (!it) return "";
+    const c = it.cloneNode(true); c.querySelectorAll("button,.kc-fb,.kc-n,sup,.kc-src,details").forEach((x) => x.remove());
+    c.querySelectorAll("input").forEach((x) => x.replaceWith(document.createTextNode(" ___ ")));
+    return c.textContent.replace(/\s+/g, " ").trim().slice(0, 300);
+  }
+  function wcOpen(word, el, sentence) {
+    wcClear(); if (el) el.classList.add(el.classList.contains("word-token") ? "active-word" : "wc-on");
+    dtWc.open(word, sentence); wcWatch();
+  }
+  root.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest(".kc-opt,.kc-w,.kc-tok") && Date.now() - wcLP < 700) { e.stopPropagation(); e.preventDefault(); return; }
+    const tk = wcOk() && e.target.closest ? e.target.closest(".word-token") : null; if (!tk) return;
+    wcOpen(tk.getAttribute("data-word"), tk, wcSentence(tk));
+  }, true);
+  let wcLP = 0, wcTm = 0, wcPt = null;
+  const WC_OPT = ".kc-opt,.kc-w,.kc-tok,.kc-bank button";
+  function wcWordAt(btn, x, y) {
+    let word = "";
+    try {
+      let n = null, off = 0;
+      if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (p) { n = p.offsetNode; off = p.offset; } }
+      else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (r) { n = r.startContainer; off = r.startOffset; } }
+      if (n && n.nodeType === 3 && btn.contains(n)) { WC_WORD.lastIndex = 0; let m; const t = n.nodeValue; while ((m = WC_WORD.exec(t))) { if (off >= m.index && off <= m.index + m[0].length) { word = m[0]; break; } } }
+    } catch (err) {}
+    if (!word) { const t = btn.textContent.replace(/^[\s✓✗]*[a-f]\)\s*/i, "").trim(); const ws = t.match(WC_WORD) || []; word = ws.length === 1 ? ws[0] : ws.length ? t : ""; }
+    return word;
+  }
+  root.addEventListener("pointerdown", (e) => {
+    clearTimeout(wcTm); const b = wcOk() && e.target.closest ? e.target.closest(WC_OPT) : null; if (!b) return;
+    wcPt = { x: e.clientX, y: e.clientY };
+    wcTm = setTimeout(() => {
+      const w = wcWordAt(b, wcPt.x, wcPt.y); if (!w) return;
+      wcLP = Date.now();
+      const stem = wcSentence(b), txt = b.textContent.replace(/^[\s✓✗]*[a-f]\)\s*/i, "").trim();
+      wcOpen(w, b, (stem ? stem + " " : "") + (txt && txt !== w ? txt : ""));
+    }, 450);
+  });
+  const wcCancel = () => clearTimeout(wcTm);
+  root.addEventListener("pointermove", (e) => { if (wcPt && Math.hypot(e.clientX - wcPt.x, e.clientY - wcPt.y) > 10) wcCancel(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => root.addEventListener(ev, wcCancel));
+  root.addEventListener("contextmenu", (e) => { if (wcOk() && e.target.closest && e.target.closest(WC_OPT + ",.word-token")) e.preventDefault(); });
+  window.addEventListener("scroll", wcCancel, { passive: true });
+  { let raf = 0; new MutationObserver(() => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; wcDecorate(); }); }).observe(root, { childList: true, subtree: true }); }
+
   /* ---------- events ---------- */
   const exById = (id) => K.rec && arr(K.rec.exercises).find((e) => e.id === id);
   function setAns(exId, i, v) { const u = K.rec.ui; (u.ans[exId] = u.ans[exId] || {})[i] = v; persist(); if (K.rec.sb === 3) { const c = document.getElementById("kcCnt"), e0 = K.rec.exercises[0]; if (c) c.textContent = e0.items.filter((_, k) => u.ans[e0.id][k] != null).length + "/" + e0.items.length; } }
@@ -4262,6 +5095,8 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     if (act === "lvl") { K.level = v; const sp = sbPart(K.topic); if (sp) { K.topic = v === "C1" ? SB3 : sbTopic(sp === 3 ? 1 : sp); if (v !== "C1") K.level = "B2"; } render(); }
     else if (act === "preset") { K.topic = v; render(); }
     else if (act === "gen") startGen();
+    else if (act === "docadd") { const inp = document.getElementById("kcDocIn"); if (inp) inp.click(); }
+    else if (act === "docrm") { K.docs.splice(i, 1); render(); }
     else if (act === "tcstart") { const c = tcCur(); if (c && tcAnsN(c)) tcAskNew(() => { K.dlg = null; tcDrawDlg(); tcNew(); }); else tcNew(); }
     else if (act === "dlgok") { const f = K.dlg && K.dlg.fn; K.dlg = null; tcDrawDlg(); if (f) f(); }
     else if (act === "dlgno") { K.dlg = null; tcDrawDlg(); }
@@ -4341,6 +5176,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   root.addEventListener("focusin", (e) => { if (e.target.dataset && e.target.dataset.a === "gap") K.lastInput = e.target; });
   root.addEventListener("change", (e) => {
     const t = e.target;
+    if (t.id === "kcDocIn") { const fl = Array.from(t.files || []); t.value = ""; addDocs(fl); return; }
     if (t.dataset && t.dataset.a === "match" && K.rec) setAns(t.dataset.ex, Number(t.dataset.i), t.value === "" ? undefined : Number(t.value));
   });
   root.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "kcTopic") startGen(); });
@@ -4398,7 +5234,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     window.scrollTo({ top: 0 });
   }
   function tcLeave() { if (K.rec && K.rec.sb === 3) { flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; } K.sheet = null; K.dlg = null; render(); tcLockSync(); }
-  window.__konu = { has() { return tcOn() ? !!(K.rec && K.rec.exercises) : !!K.rec; }, saved() { return !!(K.rec && !K.rec.draft); }, tcLeave, reset() { if (tcOn()) { const r = K.rec; if (K.busy.e) return; if (!tcValid(r)) { tcEnter(); return; } const go = () => { clearTimeout(ptimer); if (K.rec && K.rec.draft) { try { localStorage.removeItem(DKEY); } catch (e) {} } K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; K.sheet = null; K.dlg = null; sbEnd = 0; render(); tcLockSync(); window.scrollTo({ top: 0 }); G.toast(L("Sınav sıfırlandı.", "Prüfung zurückgesetzt.", "Exam reset."), 2200, "info"); }; if (tcAnsN(r) || tcExamDone(r)) tcDlg(L("Sınav sıfırlansın mı?", "Prüfung zurücksetzen?", "Reset the exam?"), L("Sınav ve cevapların silinir.", "Die Prüfung und deine Antworten werden gelöscht.", "The exam and your answers are deleted."), L("Sıfırla", "Zurücksetzen", "Reset"), go); else go(); return; } flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.note = ""; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); G.toast(L("Yeni ders için hazır. Kaydetmediğin son ders, kaydedilmemiş olarak durur.", "Bereit für ein neues Thema. Die nicht gespeicherte Lektion bleibt als Entwurf.", "Ready for a new topic. An unsaved lesson stays as a draft."), 2800, "info"); }, save() { if (K.rec && (K.rec.lesson || K.rec.exercises)) { if (K.rec.draft) { K.rec.draft = false; try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); const tx = tcOn() && K.rec.sb === 3; G.toast(tx ? L("Sınav kaydedildi ✓", "Prüfung gespeichert ✓", "Exam saved ✓") : L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); try { window.__grSyncLabels(); } catch (e) {} } else G.toast(tcOn() ? L("Önce sınav oluşturulmalı.", "Die Prüfung muss zuerst erstellt werden.", "The exam must be created first.") : L("Önce bir ders oluştur.", "Erstelle zuerst eine Lektion.", "Create a lesson first."), 2600, "warn"); }, 
+  window.__konu = { has() { return tcOn() ? !!(K.rec && K.rec.exercises) : !!K.rec; }, saved() { return !!(K.rec && !K.rec.draft); }, tcLeave, reset() { if (tcOn()) { const r = K.rec; if (K.busy.e) return; if (!tcValid(r)) { tcEnter(); return; } const go = () => { clearTimeout(ptimer); if (K.rec && K.rec.draft) { try { localStorage.removeItem(DKEY); } catch (e) {} } K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; K.sheet = null; K.dlg = null; sbEnd = 0; render(); tcLockSync(); window.scrollTo({ top: 0 }); G.toast(L("Sınav sıfırlandı.", "Prüfung zurückgesetzt.", "Exam reset."), 2200, "info"); }; if (tcAnsN(r) || tcExamDone(r)) tcDlg(L("Sınav sıfırlansın mı?", "Prüfung zurücksetzen?", "Reset the exam?"), L("Sınav ve cevapların silinir.", "Die Prüfung und deine Antworten werden gelöscht.", "The exam and your answers are deleted."), L("Sıfırla", "Zurücksetzen", "Reset"), go); else go(); return; } flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.note = ""; K.docs = []; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); G.toast(L("Yeni ders için hazır. Kaydetmediğin son ders, kaydedilmemiş olarak durur.", "Bereit für ein neues Thema. Die nicht gespeicherte Lektion bleibt als Entwurf.", "Ready for a new topic. An unsaved lesson stays as a draft."), 2800, "info"); }, save() { if (K.rec && (K.rec.lesson || K.rec.exercises)) { if (K.rec.draft) { K.rec.draft = false; try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); const tx = tcOn() && K.rec.sb === 3; G.toast(tx ? L("Sınav kaydedildi ✓", "Prüfung gespeichert ✓", "Exam saved ✓") : L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); try { window.__grSyncLabels(); } catch (e) {} } else G.toast(tcOn() ? L("Önce sınav oluşturulmalı.", "Die Prüfung muss zuerst erstellt werden.", "The exam must be created first.") : L("Önce bir ders oluştur.", "Erstelle zuerst eine Lektion.", "Create a lesson first."), 2600, "warn"); }, 
     open(id) { if (window.__grShowTab) window.__grShowTab("konu"); openRec(id); },
     study(t) { K.topic = String(t || "").slice(0, 120); { const fx = sbFix(K.topic, sbPart(K.topic) === 3 ? "C1" : K.level); K.topic = fx.topic; K.level = fx.level; } K.screen = "pick"; K.rec = null; render(); window.scrollTo({ top: 0 }); },
     telcSb: tcEnter,
