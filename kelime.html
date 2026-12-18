@@ -79,14 +79,15 @@
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (nw - bm[k] < 864e5) badM[k] = 1; }); } catch (e) {}
   function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
   var avail = null, availP = null;
+  function race(p, ms) { return new Promise(function (res, rej) { var t = setTimeout(function () { var e = new Error("nvtimeout"); e.timeout = true; rej(e); }, ms); p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); }); }); }
   function loadAvail() {
     if (avail) return Promise.resolve(avail);
     try { var o = JSON.parse(localStorage.getItem("dt_nv_models") || "null"); if (o && Date.now() - o.t < 864e5 && o.ids && o.ids.length) { avail = o.ids; return Promise.resolve(avail); } } catch (e) {}
     if (availP) return availP;
     var c = cfg(); if (!c.key) return Promise.resolve(null);
     var http = cap(), url = "https://integrate.api.nvidia.com/v1/models", hd = { "Accept": "application/json", "Authorization": "Bearer " + c.key };
-    availP = (http ? http.request({ url: url, method: "GET", headers: hd, connectTimeout: 8000, readTimeout: 12000 }).then(function (r) { return r.status >= 200 && r.status < 300 ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : null; })
-      : OF(url, { method: "GET", headers: hd }).then(function (r) { return r.ok ? r.json() : null; })).then(function (d) {
+    availP = race(http ? http.request({ url: url, method: "GET", headers: hd, connectTimeout: 8000, readTimeout: 12000 }).then(function (r) { return r.status >= 200 && r.status < 300 ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : null; })
+      : OF(url, { method: "GET", headers: hd }).then(function (r) { return r.ok ? r.json() : null; }), 9000).then(function (d) {
       var ids = d && d.data ? d.data.map(function (m) { return m.id; }).filter(Boolean) : [];
       if (ids.length) { avail = ids; try { localStorage.setItem("dt_nv_models", JSON.stringify({ t: Date.now(), ids: ids })); } catch (e) {} }
       return avail;
@@ -124,10 +125,10 @@
     if (opt.maxTokens) body.max_tokens = Math.min(8192, opt.maxTokens);
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
     var http = cap(), status, data;
-    var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, opt.timeout || 25000);
+    var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, opt.timeout || 12000);
     try {
-      if (http) { var r = await http.request({ url: url, method: "POST", headers: hd, data: body, readTimeout: opt.timeout || 25000, connectTimeout: 10000 }); status = r.status; data = typeof r.data === "string" ? JSON.parse(r.data) : r.data; }
-      else { var f = await OF(url, { method: "POST", headers: hd, body: JSON.stringify(body), signal: ctl.signal }); status = f.status; data = await f.json().catch(function () { return null; }); }
+      if (http) { var r = await race(http.request({ url: url, method: "POST", headers: hd, data: body, readTimeout: opt.timeout || 12000, connectTimeout: 8000 }), (opt.timeout || 12000) + 1500); status = r.status; data = typeof r.data === "string" ? JSON.parse(r.data) : r.data; }
+      else { var f = await race(OF(url, { method: "POST", headers: hd, body: JSON.stringify(body), signal: ctl.signal }), (opt.timeout || 12000) + 1500); status = f.status; data = await f.json().catch(function () { return null; }); }
     } finally { clearTimeout(to); }
     if (status < 200 || status >= 300 || !data) { var e = new Error("nv" + status); e.status = status; throw e; }
     var mg = ((data.choices || [])[0] || {}).message || {}, t = mg.content;
@@ -139,10 +140,15 @@
   async function nvChat(messages, opt) {
     var c = cfg(), last, list;
     if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
-    for (var i = 0; i < list.length; i++) {
+    var t0 = Date.now(), tries = 0, maxTries = opt.heavy ? 3 : 2, dl = opt.heavy ? 90000 : 22000;
+    for (var i = 0; i < list.length && tries < maxTries && Date.now() - t0 < dl; i++) {
       if (badM[list[i]]) continue;
-      try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); stat("nv"); return t; }
-      catch (e) { last = e; if (e && (e.status === 404 || e.status === 400 || e.status === 410 || e.status === 422)) { markBad(list[i]); continue; } throw e; }
+      tries++;
+      try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
+      catch (e) { last = e; try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 0, e: String(e && (e.status || e.message)) })); } catch (e3) {}
+        if (e && (e.status === 404 || e.status === 400 || e.status === 410 || e.status === 422)) { markBad(list[i]); continue; }
+        if (e && (e.timeout || e.name === "AbortError")) { badM[list[i]] = Date.now(); continue; }
+        throw e; }
     }
     throw last || new Error("nvnone");
   }

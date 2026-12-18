@@ -2690,19 +2690,41 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     async function testNvKey() {
       const L = localStorage.getItem("deutsch_portal_lang") || "tr";
-      const M = { tr: ["NVIDIA anahtarını yaz.", "NVIDIA bağlantısı çalışıyor.", "NVIDIA bağlantısı kurulamadı.", "NVIDIA anahtarı geçersiz."], de: ["NVIDIA-Schlüssel eingeben.", "NVIDIA-Verbindung funktioniert.", "NVIDIA-Verbindung fehlgeschlagen.", "NVIDIA-Schlüssel ungültig."], en: ["Enter the NVIDIA key.", "NVIDIA connection works.", "NVIDIA connection failed.", "NVIDIA key invalid."] }[L] || null;
+      const M = { tr: ["NVIDIA anahtarını yaz.", "NVIDIA bağlantısı çalışıyor.", "NVIDIA bağlantısı kurulamadı.", "NVIDIA anahtarı geçersiz.", "Model testi", "sn", "cevap yok"], de: ["NVIDIA-Schlüssel eingeben.", "NVIDIA-Verbindung funktioniert.", "NVIDIA-Verbindung fehlgeschlagen.", "NVIDIA-Schlüssel ungültig.", "Modelltest", "s", "keine Antwort"], en: ["Enter the NVIDIA key.", "NVIDIA connection works.", "NVIDIA connection failed.", "NVIDIA key invalid.", "Model test", "s", "no answer"] }[L] || null;
       const key = document.getElementById("nvKeyInput").value.trim();
       if (!key) { apiBox("err", M[0]); return; }
-      const url = "https://integrate.api.nvidia.com/v1/models", hd = { "Accept": "application/json", "Authorization": "Bearer " + key };
+      const hd = { "Accept": "application/json", "Authorization": "Bearer " + key };
+      let C = null; try { C = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp) || null; } catch (e) {}
+      const race = (p, ms) => new Promise((res, rej) => { const tm = setTimeout(() => rej(new Error("timeout")), ms); p.then(v => { clearTimeout(tm); res(v); }, e => { clearTimeout(tm); rej(e); }); });
+      const call = async (method, url, body, ms) => {
+        if (C) { const r = await race(C.request({ url, method, headers: body ? Object.assign({ "Content-Type": "application/json" }, hd) : hd, data: body || undefined, connectTimeout: 8000, readTimeout: ms }), ms + 1500); return { st: r.status, d: typeof r.data === "string" ? (() => { try { return JSON.parse(r.data); } catch (e) { return null; } })() : r.data }; }
+        const r = await race(fetch(url, { method, headers: body ? Object.assign({ "Content-Type": "application/json" }, hd) : hd, body: body ? JSON.stringify(body) : undefined }), ms + 1500); let d = null; try { d = await r.json(); } catch (e) {} return { st: r.status, d };
+      };
+      const box = document.getElementById("apiTestBox");
       try {
-        let C = null; try { C = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp) || null; } catch (e) {}
-        let st, n = 0;
-        if (C) { const r = await C.request({ url, method: "GET", headers: hd, connectTimeout: 10000, readTimeout: 20000 }); st = r.status; try { const d = typeof r.data === "string" ? JSON.parse(r.data) : r.data; n = (d.data || []).length; } catch (e) {} }
-        else { const r = await fetch(url, { method: "GET", headers: hd }); st = r.status; try { n = ((await r.json()).data || []).length; } catch (e) {} }
-        const ok = st >= 200 && st < 300;
-        if (ok) { try { localStorage.removeItem("dt_nv_models"); localStorage.removeItem("dt_nv_bad"); } catch (e) {} }
-        apiBox(ok ? "ok" : "err", ok ? M[1] + " " + n : (st === 401 || st === 403) ? M[3] : M[2] + " " + st);
-      } catch (e) { apiBox("err", M[2]); }
+        const r0 = await call("GET", "https://integrate.api.nvidia.com/v1/models", null, 15000);
+        const ok = r0.st >= 200 && r0.st < 300;
+        if (!ok) { apiBox("err", (r0.st === 401 || r0.st === 403) ? M[3] : M[2] + " " + r0.st); return; }
+        const ids = ((r0.d || {}).data || []).map(m => m.id);
+        try { localStorage.removeItem("dt_nv_models"); localStorage.removeItem("dt_nv_bad"); } catch (e) {}
+        const want = ["nemotron-3.5-lightning", "nemotron-3.5-bolt", "glm-5.3-flash", "minimax-m3.1-flash", "mistral-large-4", "nemotron-3-ultra", "kimi-k3.1"];
+        const nrm = x => String(x).toLowerCase().replace(/[._]/g, "-");
+        const list = []; want.forEach(w => { const id = ids.find(i => nrm(i).indexOf(nrm(w)) >= 0); if (id) list.push(id); });
+        let out = M[1] + " · " + ids.length + "\n" + M[4] + ":";
+        apiBox("ok", out + " …"); if (box) box.style.whiteSpace = "pre-line";
+        for (const id of list) {
+          const t0 = Date.now(); let line;
+          try {
+            const body = { model: id, messages: [{ role: "user", content: "Sag nur: ok" }], max_tokens: 16, stream: false };
+            if (/nemotron/i.test(id)) body.chat_template_kwargs = { enable_thinking: false };
+            const r = await call("POST", "https://integrate.api.nvidia.com/v1/chat/completions", body, 20000);
+            const sec = ((Date.now() - t0) / 1000).toFixed(1);
+            line = (r.st >= 200 && r.st < 300 ? "✓ " : "✕ " + r.st + " ") + sec + " " + M[5];
+          } catch (e) { line = "✕ " + M[6] + " (" + ((Date.now() - t0) / 1000).toFixed(0) + " " + M[5] + ")"; }
+          out += "\n" + id.split("/").pop() + " " + line; apiBox("ok", out + " …"); if (box) box.style.whiteSpace = "pre-line";
+        }
+        apiBox("ok", out); if (box) box.style.whiteSpace = "pre-line";
+      } catch (e) { apiBox("err", M[2] + (e && e.message === "timeout" ? " · " + M[6] : "")); }
     }
 
     function saveGlobalApiKey() {
