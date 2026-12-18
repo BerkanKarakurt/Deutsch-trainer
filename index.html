@@ -2694,6 +2694,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (btn) btn.disabled = false;
     }
 
+    /* Alt modüller (iframe) NVIDIA'ya bu fonksiyon üzerinden bağlanır: telefonun yerel HTTP katmanı burada çalışıyor */
+    window.dtNvHttp = async function (method, url, headers, body, ms) {
+      let C = null; try { C = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp) || null; } catch (e) {}
+      if (C) { const r = await C.request({ url, method, headers, data: body || undefined, connectTimeout: 8000, readTimeout: ms || 12000 }); let d = r.data; if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } } return { status: r.status, data: d }; }
+      const c = new AbortController(), tm = setTimeout(() => c.abort(), ms || 12000);
+      try { const r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: c.signal }); let d = null; try { d = await r.json(); } catch (e) {} return { status: r.status, data: d }; } finally { clearTimeout(tm); }
+    };
     async function testNvKey() {
       const L = localStorage.getItem("deutsch_portal_lang") || "tr";
       const M = { tr: ["NVIDIA anahtarını yaz.", "NVIDIA bağlantısı çalışıyor.", "NVIDIA bağlantısı kurulamadı.", "NVIDIA anahtarı geçersiz.", "Model testi", "sn", "cevap yok"], de: ["NVIDIA-Schlüssel eingeben.", "NVIDIA-Verbindung funktioniert.", "NVIDIA-Verbindung fehlgeschlagen.", "NVIDIA-Schlüssel ungültig.", "Modelltest", "s", "keine Antwort"], en: ["Enter the NVIDIA key.", "NVIDIA connection works.", "NVIDIA connection failed.", "NVIDIA key invalid.", "Model test", "s", "no answer"] }[L] || null;
@@ -2730,6 +2737,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           out += "\n" + id.split("/").pop() + " " + line; apiBox("ok", out + " …"); if (box) box.style.whiteSpace = "pre-line";
         }
         try { const l = JSON.parse(localStorage.getItem("dt_nv_last") || "null"); if (l) out += "\n— " + String(l.m).split("/").pop() + " " + l.s + " " + M[5] + (l.ok ? " ✓" : " ✕ " + (l.e || "")); } catch (e) {}
+        try { const lg = JSON.parse(localStorage.getItem("dt_nv_log") || "[]").slice(-4); if (lg.length) { out += "\nSon istekler:"; lg.forEach(x => { out += "\n" + x.m + " " + x.s + " " + M[5] + " " + x.v + (x.ok ? " ✓" : " ✕ " + (x.e || "")); }); } } catch (e) {}
         try { const st = JSON.parse(localStorage.getItem("dt_ai_stats") || "{}"); out += "\n— Gemini: " + (st.gm || 0) + " · NVIDIA: " + (st.nv || 0); } catch (e) {}
         apiBox("ok", out); if (box) box.style.whiteSpace = "pre-line";
       } catch (e) { apiBox("err", M[2] + (e && e.message === "timeout" ? " · " + M[6] : "")); }
