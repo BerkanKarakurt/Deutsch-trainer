@@ -73,10 +73,10 @@ window.__dtQW = window.__dtQuota;
   var OF = window.fetch.bind(window), fails = 0, offUntil = 0;
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um, on: !!key && lsGet("dt_nvidia_on") !== "0" }; }
-  var FAST = ["nemotron-3.5-lightning", "nemotron-3.5-bolt", "glm-5.3-flash", "minimax-m3.1-flash"];
-  var HEAVY = ["mistral-large-4", "nemotron-3-ultra", "nemotron-3.5-super-vl", "kimi-k3.1", "glm-5.3-flash"];
-  var FAST_IDS = ["nvidia/nemotron-3.5-lightning-30b-a3b", "z-ai/glm-5.3-flash", "minimaxai/minimax-m3.1-flash"];
-  var HEAVY_IDS = ["mistralai/mistral-large-4-1t-a52b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "moonshotai/kimi-k3.1-pro"];
+  var FAST = ["nemotron-3.5-lightning", "nemotron-3.5-bolt", "minimax-m3.1-flash"];
+  var HEAVY = ["nemotron-3-ultra", "mistral-large-4", "kimi-k3.1", "minimax-m3.1-flash"];
+  var FAST_IDS = ["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3.5-bolt-e4b", "minimaxai/minimax-m3.1-flash"];
+  var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "mistralai/mistral-large-4-1t-a52b", "moonshotai/kimi-k3.1-pro", "minimaxai/minimax-m3.1-flash"];
   var badM = {};
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (nw - bm[k] < 864e5) badM[k] = 1; }); } catch (e) {}
   function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
@@ -177,6 +177,20 @@ window.__dtQW = window.__dtQuota;
     var mm = url.indexOf("generativelanguage.googleapis.com") >= 0 ? /\/models\/([^\/:?]+):generateContent/i.exec(url) : null;
     var c = mm ? cfg() : null;
     var lite = mm && /flash-lite/i.test(decodeURIComponent(mm[1]));
+    /* Yalnızca NVIDIA test modu: tüm metin istekleri NVIDIA'ya, Gemini'ye hiç gitmez */
+    if (mm && c.key && lsGet("dt_nv_only") === "1" && init && typeof init.body === "string") {
+      var ob; try { ob = JSON.parse(init.body); } catch (e) { ob = null; }
+      var om = ob && !ob.tools && !ob.toolConfig ? toMessages(ob) : null;
+      if (om) {
+        var og = ob.generationConfig || {};
+        if (/json/i.test(og.responseMimeType || "")) om.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
+        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: !lite, timeout: lite ? 12000 : 40000 }).then(function (t) {
+          return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }).catch(function (e) {
+          return new Response(JSON.stringify({ error: { code: 503, message: "NVIDIA: " + String((e && (e.status || e.message)) || "hata"), status: "UNAVAILABLE" } }), { status: 503, headers: { "Content-Type": "application/json" } });
+        });
+      }
+    }
     if (mm && c.on && !lite && Date.now() >= offUntil && init && typeof init.body === "string") return heavy(input, init);
     if (!mm || !c.on || Date.now() < offUntil || !lite || !init || typeof init.body !== "string") return OF(input, init);
     var b; try { b = JSON.parse(init.body); } catch (e) { return OF(input, init); }
@@ -184,12 +198,18 @@ window.__dtQW = window.__dtQuota;
     var msgs = toMessages(b); if (!msgs) return OF(input, init);
     var gc = b.generationConfig || {}, json = /json/i.test(gc.responseMimeType || "");
     if (json) msgs.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-    return nvChat(msgs, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens }).then(function (t) {
-      fails = 0;
-      return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
-    }).catch(function () {
-      if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; }
-      return OF(input, init);
+    var viaNv = function () {
+      return nvChat(msgs, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens }).then(function (t) {
+        fails = 0;
+        return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
+      });
+    };
+    /* Gemini her zaman önce; NVIDIA yalnızca Gemini hata verince yedek */
+    return OF(input, init).then(function (r) {
+      if (r && r.status !== 429 && r.status < 500) { stat("gm"); return r; }
+      return viaNv().catch(function () { if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; } return r; });
+    }, function (e) {
+      return viaNv().catch(function () { if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; } throw e; });
     });
   };
 })();

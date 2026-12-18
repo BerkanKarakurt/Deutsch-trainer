@@ -1652,6 +1652,8 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
       <label class="field-label" for="nvKeyInput" id="nvLbl">NVIDIA</label>
       <div class="field-wrap"><input type="password" id="nvKeyInput" class="field-input" placeholder="nvapi-…" autocomplete="off" /></div>
       <p class="api-note" id="nvNote">Yedek ve hızlı kısa işler için. NVIDIA ücretsiz hesapta gönderilen metinleri kaydedebilir.</p>
+      <label class="nv-on-row" style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;margin:4px 0 8px"><input type="checkbox" id="nvOnChk" style="width:22px;height:22px" checked /><span id="nvOnLbl">NVIDIA yedek olarak açık</span></label>
+      <label class="nv-on-row" style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;margin:0 0 8px"><input type="checkbox" id="nvOnlyChk" style="width:22px;height:22px" /><span id="nvOnlyLbl">Sadece NVIDIA (test)</span></label>
       <div id="apiTestBox" class="api-test" style="display:none" role="status" aria-live="polite"></div>
       <div class="modal-footer">
         <div class="modal-footer-row">
@@ -2615,6 +2617,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const T = { tr: ["NVIDIA anahtarı", "Yedek ve hızlı kısa işler için. NVIDIA ücretsiz hesapta gönderilen metinleri kaydedebilir."], de: ["NVIDIA-Schlüssel", "Für Backup und schnelle kurze Aufgaben. NVIDIA kann gesendete Texte im kostenlosen Konto speichern."], en: ["NVIDIA key", "For backup and fast short tasks. NVIDIA may store sent texts on the free account."] }[L] || null;
         if (T) { document.getElementById("nvLbl").textContent = T[0]; document.getElementById("nvNote").textContent = T[1]; }
         document.getElementById("nvKeyInput").value = localStorage.getItem("dt_nvidia_key") || "";
+        document.getElementById("nvOnChk").checked = localStorage.getItem("dt_nvidia_on") !== "0";
+        document.getElementById("nvOnlyChk").checked = localStorage.getItem("dt_nv_only") === "1";
+        document.getElementById("nvOnlyLbl").textContent = { tr: "Sadece NVIDIA (test)", de: "Nur NVIDIA (Test)", en: "NVIDIA only (test)" }[L] || "NVIDIA only (test)";
+        document.getElementById("nvOnLbl").textContent = { tr: "NVIDIA yedek olarak açık", de: "NVIDIA als Backup aktiv", en: "NVIDIA backup enabled" }[L] || "NVIDIA backup enabled";
       } catch (e) {}
       const tb = document.getElementById("apiTestBox"); if (tb) tb.style.display = "none";
       document.getElementById("apiModal").classList.add("open");
@@ -2707,7 +2713,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         if (!ok) { apiBox("err", (r0.st === 401 || r0.st === 403) ? M[3] : M[2] + " " + r0.st); return; }
         const ids = ((r0.d || {}).data || []).map(m => m.id);
         try { localStorage.removeItem("dt_nv_models"); localStorage.removeItem("dt_nv_bad"); } catch (e) {}
-        const want = ["nemotron-3.5-lightning", "nemotron-3.5-bolt", "glm-5.3-flash", "minimax-m3.1-flash", "mistral-large-4", "nemotron-3-ultra", "kimi-k3.1"];
+        const want = ["nemotron-3.5-lightning", "nemotron-3.5-bolt", "minimax-m3.1-flash", "nemotron-3-ultra", "mistral-large-4", "kimi-k3.1"];
         const nrm = x => String(x).toLowerCase().replace(/[._]/g, "-");
         const list = []; want.forEach(w => { const id = ids.find(i => nrm(i).indexOf(nrm(w)) >= 0); if (id) list.push(id); });
         let out = M[1] + " · " + ids.length + "\n" + M[4] + ":";
@@ -2715,7 +2721,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         for (const id of list) {
           const t0 = Date.now(); let line;
           try {
-            const body = { model: id, messages: [{ role: "user", content: "Sag nur: ok" }], max_tokens: 16, stream: false };
+            const body = { model: id, messages: [{ role: "user", content: "Almanca kelime: \"Beliebtheit\". Cümle: \"Das duale Studium erfreut sich einer wachsenden Beliebtheit.\" Cevap sadece JSON: {\"tr\":\"Türkçe anlamı\",\"artikel\":\"der/die/das\",\"ornek_tr\":\"cümlenin Türkçesi\",\"aciklama\":\"kısa Almanca açıklama\"}" }], max_tokens: 300, stream: false };
             if (/nemotron/i.test(id)) body.chat_template_kwargs = { enable_thinking: false };
             const r = await call("POST", "https://integrate.api.nvidia.com/v1/chat/completions", body, 20000);
             const sec = ((Date.now() - t0) / 1000).toFixed(1);
@@ -2723,16 +2729,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           } catch (e) { line = "✕ " + M[6] + " (" + ((Date.now() - t0) / 1000).toFixed(0) + " " + M[5] + ")"; }
           out += "\n" + id.split("/").pop() + " " + line; apiBox("ok", out + " …"); if (box) box.style.whiteSpace = "pre-line";
         }
+        try { const l = JSON.parse(localStorage.getItem("dt_nv_last") || "null"); if (l) out += "\n— " + String(l.m).split("/").pop() + " " + l.s + " " + M[5] + (l.ok ? " ✓" : " ✕ " + (l.e || "")); } catch (e) {}
+        try { const st = JSON.parse(localStorage.getItem("dt_ai_stats") || "{}"); out += "\n— Gemini: " + (st.gm || 0) + " · NVIDIA: " + (st.nv || 0); } catch (e) {}
         apiBox("ok", out); if (box) box.style.whiteSpace = "pre-line";
       } catch (e) { apiBox("err", M[2] + (e && e.message === "timeout" ? " · " + M[6] : "")); }
     }
 
     function saveGlobalApiKey() {
-      const val = document.getElementById("globalApiKeyInput").value.trim().replace(/^["']|["']$/g, "");
+      let val = document.getElementById("globalApiKeyInput").value.trim().replace(/^["']|["']$/g, "");
       try {
         const nv = document.getElementById("nvKeyInput").value.trim().replace(/^["']|["']$/g, "");
         if (nv) localStorage.setItem("dt_nvidia_key", nv); else localStorage.removeItem("dt_nvidia_key");
+        localStorage.setItem("dt_nvidia_on", document.getElementById("nvOnChk").checked ? "1" : "0");
+        localStorage.setItem("dt_nv_only", (nv && document.getElementById("nvOnlyChk").checked) ? "1" : "0");
       } catch (e) {}
+      if (!val && localStorage.getItem("dt_nv_only") === "1") { val = "NVIDIA-TEST-MODU-ANAHTAR-0000"; }
       if (!val) { showToast(t("empty")); return; }
       if (val.length < 20 || /\s/.test(val)) { apiBox("err", t("apiShort")); return; }
       try { localStorage.removeItem(KEY_CLEARED_FLAG); } catch (e) {}
