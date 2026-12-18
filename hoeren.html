@@ -156,7 +156,7 @@
   async function nvChat0(messages, opt) {
     var c = cfg(), last, list;
     if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
-    var t0 = Date.now(), tries = 0, maxTries = opt.heavy ? 3 : 2, dl = opt.heavy ? 90000 : 22000;
+    var t0 = Date.now(), tries = 0, maxTries = opt.heavy ? 2 : 2, dl = opt.heavy ? 1200000 : 22000;
     for (var i = 0; i < list.length && tries < maxTries && Date.now() - t0 < dl; i++) {
       if (badM[list[i]]) continue;
       tries++;
@@ -179,7 +179,7 @@
       if (!msgs || hf.length < 2) return orig();
       var gc = b.generationConfig || {}, m2 = msgs.slice();
       if (/json/i.test(gc.responseMimeType || "")) m2.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-      return nvChat(m2, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, timeout: 60000, heavy: true }).then(function (t) {
+      return nvChat(m2, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, timeout: 600000, heavy: true }).then(function (t) {
         return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
       }).catch(orig);
     };
@@ -198,7 +198,7 @@
       if (om) {
         var og = ob.generationConfig || {};
         if (/json/i.test(og.responseMimeType || "")) om.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: !lite, timeout: lite ? 12000 : 40000 }).then(function (t) {
+        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: !lite, timeout: lite ? 12000 : 600000 }).then(function (t) {
           return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
         }).catch(function (e) {
           return new Response(JSON.stringify({ error: { code: 503, message: "NVIDIA: " + String((e && (e.status || e.message)) || "hata"), status: "UNAVAILABLE" } }), { status: 503, headers: { "Content-Type": "application/json" } });
@@ -218,12 +218,10 @@
         return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
       });
     };
-    /* Gemini her zaman önce; NVIDIA yalnızca Gemini hata verince yedek */
-    return OF(input, init).then(function (r) {
-      if (r && r.status !== 429 && r.status < 500) { stat("gm"); return r; }
-      return viaNv().catch(function () { if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; } return r; });
-    }, function (e) {
-      return viaNv().catch(function () { if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; } throw e; });
+    /* Kısa işler (flash-lite): önce NVIDIA, hata verirse Gemini. Ağır işler heavy() içinde: önce Gemini, yedek NVIDIA. */
+    return viaNv().catch(function () {
+      if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; }
+      return OF(input, init);
     });
   };
 })();
@@ -790,8 +788,6 @@ window.__dtApplyTheme=apply;})();</script>
   .text-reader .word-token:hover, .text-reader .word-token:active { background: #e0e7ff; color: #4338ca; box-shadow: 0 0 0 2px #e0e7ff; }
   .text-reader .word-token.active-word { background: #4f46e5; color: #ffffff; border-radius: 5px; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35); }
   .word-token[data-dtm] { cursor: pointer; }
-  .word-token[data-dtm].saved-word { border-bottom: 2px solid #14b8a6; }
-  .text-reader .word-token.saved-word { border-bottom: 2px solid #14b8a6; border-radius: 0; }
   .text-reader .tr-line { margin: -6px 0 12px 0; padding: 6px 10px; border-left: 3px solid #a5b4fc; background: #f5f7ff; color: #475569; font-size: .88em; line-height: 1.55; border-radius: 0 8px 8px 0; }
   .lt-audio{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;font-weight:700;padding:6px 10px;margin-top:8px;border-radius:10px;background:#eef2ff;color:#3730a3}
   .lt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 4px; }
@@ -969,6 +965,10 @@ window.__dtApplyTheme=apply;})();</script>
   html.dt-dark .dtg-role{background-color:rgb(30 34 48)!important;color:rgb(203 209 224)!important}
   html.dt-dark .dtg-focus{background-color:rgb(228 200 88 / 0.111)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important;color:rgb(240 174 137)!important}
   html.dt-dark .dtg ul{color:rgb(203 209 224)!important}
+
+  /* Kayıtlı kelime: tüm modüllerde aynı yeşil alt çizgi */
+  .saved-word{border-bottom:2px solid #16a34a!important;border-radius:0!important}
+  html.dt-dark .saved-word{border-bottom-color:#4ade80!important}
   /*DTC:wordcss:end*/
   .word-pop-badge { font-size: 11px; font-weight: 800; color: #4338ca; background: #eef2ff; border: 1px solid #c7d2fe; padding: 2px 8px; border-radius: 8px; }
   #createProgressBox{padding:0!important;border:0!important;background:none!important}
@@ -3310,36 +3310,150 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   const STORAGE_KEY = "deutsch_trainer_7step_v5";
   const API_KEY_STORAGE = "deutsch_trainer_gemini_key_v5";
 
-  /* ---- Model zinciri + kota/erişim soğuma süresi (kota biten modeli bir süre atla) ---- */
-  const EXAM_MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-  const EXAM_TIMEOUT_MS = 60000;
-  const MODEL_COOL_KEY = "portal_model_cooldown_v1";
-  function modelCoolMap() { try { return JSON.parse(localStorage.getItem(MODEL_COOL_KEY) || "{}") || {}; } catch { return {}; } }
-  function orderByCooldown(models) {
-    const m = modelCoolMap(), now = Date.now();
-    const ok = models.filter((x) => !(m[x] && m[x] > now));
-    return ok.length ? ok : models;
-  }
-  function modelCoolDown(model, status, detail) {
-    try {
-      let ms = 0;
-      if (status === 429) ms = /per ?day|daily|günlük/i.test(detail || "") ? 3 * 3600e3 : 60e3;
-      else if (status === 503 || status === 500 || status === 502 || status === 504) ms = 90e3;
-      else if (status === 408) ms = 60e3;
-      else if (status === 403 || status === 404) ms = (status === 404 && /no longer available|not found/i.test(detail || "")) ? 24 * 3600e3 : 6 * 3600e3;
-      if (!ms) return;
-      const m = modelCoolMap(); m[model] = Date.now() + ms;
-      localStorage.setItem(MODEL_COOL_KEY, JSON.stringify(m));
-    } catch {}
-  }
+  /* ---- Yapay zekâ çağrısı: ortak blok (görev tablosu, model zinciri, bekleme, iptal) ---- */
+  const dtAiCfg = {
+    key: () => getApiKey(), jsonMime: false, requireText: false, abortMsg: "İptal edildi.", noKeyMsg: "Yapay zekâ anahtarı yok",
+    status: (ev) => {
+      lastApiDiagnostic = ev.kind === "http" ? `${ev.model} HTTP ${ev.status}` : ev.kind === "ok" ? `${ev.model} HTTP 200` : "Yanıt zamanında gelmedi";
+      updateApiBadge();
+    },
+    quota: (e) => { try { window.__dtQuota && window.__dtQuota(e); } catch {} }
+  };
+  /*DTC:ai:begin*/
+  /* Ortak Gemini çağrısı (tek kaynak): görev tablosu, model zinciri, bekleme (cooldown), zaman aşımı, iptal.
+     Modül adaptörü (blokun hemen üstünde): const dtAiCfg = { key(), status(ev), quota(e), jsonMime, requireText, abortMsg, noKeyMsg }.
+     NVIDIA yönlendirmesi nv.js içindeki fetch sarmalayıcıdadır; burada yalnızca Gemini adresine normal fetch yapılır. */
+  const dtAi = (function (cfg) {
+    const LITE = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
+    const HEAVY = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
+    /* görev adı -> { label, models, timeoutMs, rounds, budgetMs (0 = sınırsız toplam süre) } */
+    const TASKS = {
+      lite: { label: "Lite", models: LITE, timeoutMs: 15000, rounds: 2, budgetMs: 60000 },
+      flash: { label: "Flash", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 60000 },
+      exam: { label: "Sınav", models: HEAVY, timeoutMs: 900000, rounds: 1, budgetMs: 150000 },
+      write: { label: "Yazma", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 0 },
+      tts: { label: "Ses", models: TTS, timeoutMs: 28000, rounds: 1, budgetMs: 0 },
+      /* Hören: toplam süre sınırı yok; sınav zinciri tek tur, diğerleri iki tur */
+      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 900000, rounds: 2, budgetMs: 0 },
+      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 900000, rounds: 1, budgetMs: 0 },
+      dialog: { label: "Diyalog", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 0 },
+      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 60000, rounds: 2, budgetMs: 0 }
+    };
+    const COOL_KEY = "portal_model_cooldown_v1";
+    const inflight = new Set();
 
-  // Otomatik yedekli görev bazlı model zincirleri
-  const TEXT_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-  const TTS_MODELS = [
-    "gemini-3.8-flash-lite-tts",
-    "gemini-3.8-flash-tts",
-    "gemini-3.1-flash-tts-preview"];
-  const API_TIMEOUT_MS = 30000;
+    function coolMap() { try { return JSON.parse(localStorage.getItem(COOL_KEY) || "{}") || {}; } catch (e) { return {}; } }
+    function order(models) {
+      const m = coolMap(), now = Date.now();
+      const ok = models.filter((x) => !(m[x] && m[x] > now));
+      return ok.length ? ok : models;
+    }
+    function coolDown(model, status, detail) {
+      try {
+        let ms = 0;
+        if (status === 429) ms = /per ?day|daily|günlük/i.test(detail || "") ? 3 * 3600e3 : 60e3;
+        else if (status === 503 || status === 500 || status === 502 || status === 504) ms = 90e3;
+        else if (status === 408) ms = 60e3;
+        else if (status === 403 || status === 404) ms = (status === 404 && /no longer available|not found/i.test(detail || "")) ? 24 * 3600e3 : 6 * 3600e3;
+        if (!ms) return;
+        const m = coolMap(); m[model] = Date.now() + ms;
+        localStorage.setItem(COOL_KEY, JSON.stringify(m));
+      } catch (e) { try { cfg.quota && cfg.quota(e); } catch (e2) {} }
+    }
+    function status(ev) { try { cfg.status && cfg.status(ev); } catch (e) {} }
+    function abortErr() { const e = new Error(cfg.abortMsg || "abort"); e.name = "AbortError"; e.aborted = true; return e; }
+
+    async function one(model, parts, gen, timeoutMs, sig, key, quiet, noCool) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const body = { contents: [{ role: "user", parts }], generationConfig: Object.assign(cfg.jsonMime ? { responseMimeType: "application/json" } : {}, gen) };
+      const ctl = new AbortController();
+      let timedOut = false;
+      if (sig.aborted) throw abortErr();
+      sig.addEventListener("abort", () => ctl.abort(), { once: true });
+      const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
+      const t0 = performance.now();
+      try {
+        const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), signal: ctl.signal });
+        const ms = Math.round(performance.now() - t0);
+        if (!res.ok) {
+          const raw = await res.text().catch(() => "");
+          let detail = raw.slice(0, 150);
+          try { const p = JSON.parse(raw); if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
+          if (!quiet) status({ kind: "http", model, status: res.status });
+          if (!noCool) coolDown(model, res.status, detail);
+          const he = new Error(`${model} HTTP ${res.status}: ${detail}`);
+          he.status = res.status; he.httpStatus = res.status; he.model = model;
+          he.keyInvalid = res.status === 400 && /API_KEY_INVALID|API key not valid|API Key not found/i.test(raw);
+          throw he;
+        }
+        const data = await res.json();
+        if (cfg.requireText) {
+          const text = ((data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim();
+          if (!text) { if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
+        }
+        if (!quiet) status({ kind: "ok", model, ms });
+        return { data, model, httpStatus: res.status, ms };
+      } catch (err) {
+        if (sig.aborted) throw abortErr();
+        if (timedOut) {
+          if (!quiet) status({ kind: "timeout", model });
+          if (!noCool) coolDown(model, 408, "");
+          const te = new Error("Yanıt zamanında gelmedi"); te.timeout = true; te.model = model;
+          throw te;
+        }
+        if (err && err.name === "TypeError" && !err.status) err.network = true;
+        throw err;
+      } finally { clearTimeout(timer); }
+    }
+
+    /* dtAi.call(parts, generationConfig, { task|tier, signal, models, maxModels, fatal(RegExp), timeoutMs, rounds, budgetMs, key, noCool, silent }) -> { data, model, httpStatus, ms } */
+    async function call(parts, gen, o) {
+      o = o || {}; gen = gen || {};
+      const t = TASKS[o.task || o.tier] || TASKS.flash;
+      const baseModels = (o.models || t.models).slice();
+      const timeoutMs = o.timeoutMs || t.timeoutMs;
+      const rounds = o.rounds || t.rounds;
+      const budgetMs = o.budgetMs != null ? o.budgetMs : t.budgetMs;
+      const errors = [];
+      const quiet = !!o.silent, noCool = !!o.noCool;
+      const mk = (msg, flags) => { const e = new Error(msg); Object.assign(e, flags || {}); e.errs = errors; return e; };
+      const key = o.key || cfg.key();
+      if (!key) throw mk(cfg.noKeyMsg || "Yapay zekâ anahtarı yok", { noKey: true });
+      const deadline = budgetMs ? Date.now() + budgetMs : 0;
+      const master = new AbortController();
+      if (o.signal) { if (o.signal.aborted) master.abort(); else o.signal.addEventListener("abort", () => master.abort(), { once: true }); }
+      inflight.add(master);
+      try {
+        for (let round = 0; round < rounds; round++) {
+          if (round > 0) await new Promise((r) => setTimeout(r, 1500));
+          for (const model of order(baseModels).slice(0, o.maxModels || 99)) {
+            if (master.signal.aborted) throw abortErr();
+            let left = timeoutMs;
+            if (deadline) { left = deadline - Date.now(); if (left < 3000) throw mk("Bağlantı yavaş", { slow: true }); }
+            try {
+              return await one(model, parts, gen, Math.min(timeoutMs, left), master.signal, key, quiet, noCool);
+            } catch (err) {
+              if (err && err.aborted) throw abortErr();
+              errors.push(err || new Error(model));
+              if (o.fatal && o.fatal.test(String((err && err.message) || ""))) throw mk(errors.map((e) => (e && e.message) || String(e)).join(" | "), { fatal: true });
+            }
+          }
+        }
+      } finally { inflight.delete(master); }
+      throw mk(errors.slice(0, 6).map((e) => (e && e.message) || String(e)).join(" | "));
+    }
+
+    return {
+      call,
+      cancelAll() { inflight.forEach((c) => { try { c.abort(); } catch (e) {} }); },
+      task(name) { return TASKS[name] || TASKS.flash; },
+      models(name) { return (TASKS[name] || TASKS.flash).models.slice(); }
+    };
+  })(dtAiCfg);
+  /*DTC:ai:end*/
+  const TEXT_MODELS = dtAi.models("write");
+  const TTS_MODELS = dtAi.models("tts");
 
   const STEPS = [
     { num: 1, title: "Audio Hören", short: "Audio", sub: "Metne bakmadan dinle, ana fikri yakala." },
@@ -3617,98 +3731,26 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     return L("Sonuç alınamadı, tekrar dene", "Kein Ergebnis erhalten, versuche es erneut", "No result received, try again");
   }
 
-  /* Single Model Call with 12-Second AbortController Timeout */
+  /* Tek model çağrısı: ortak bloğa ince adaptör */
   async function callGeminiModel(model, parts, opts = {}) {
-    const apiKey = getApiKey();
-    if (!apiKey) return null;
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const body = {
-      contents: [{ role: "user", parts }],
-      generationConfig: opts.generationConfig || {}
-    };
-
-    const controller = new AbortController();
-    let timedOut = false;
-    const timeoutId = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, opts.timeoutMs || API_TIMEOUT_MS);
-
-    const onExternalAbort = () => controller.abort();
-    if (opts.signal) {
-      if (opts.signal.aborted) {
-        clearTimeout(timeoutId);
-        throw new Error("İptal edildi.");
-      }
-      opts.signal.addEventListener("abort", onExternalAbort, { once: true });
-    }
-
+    if (!getApiKey()) return null;
     try {
-      let res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal
-      });
-      if (!res.ok) {
-        const errTxt = await res.text().catch(() => "");
-        let detail = errTxt.slice(0, 180);
-        try {
-          const parsedErr = JSON.parse(errTxt);
-          if (parsedErr?.error?.message) detail = parsedErr.error.message.slice(0, 180);
-        } catch {}
-        lastApiDiagnostic = `${model} HTTP ${res.status}`;
-        updateApiBadge();
-        const err = new Error(`${model} -> HTTP ${res.status}: ${detail}`);
-        err.httpStatus = res.status;
-        err.model = model;
-        modelCoolDown(model, res.status, detail);
-        throw err;
-      }
-      lastApiDiagnostic = `${model} HTTP 200`;
-      updateApiBadge();
-      const json = await res.json();
-      return { data: json, model, httpStatus: res.status };
-    } catch (err) {
-      if (timedOut) {
-        const tSec = Math.round((opts.timeoutMs || API_TIMEOUT_MS) / 1000);
-        lastApiDiagnostic = `Yanıt zamanında gelmedi`;
-        updateApiBadge();
-        modelCoolDown(model, 408, "");
-        const tErr = new Error(`Yanıt zamanında gelmedi`);
-        tErr.model = model;
-        throw tErr;
-      }
-      throw err;
-    } finally {
-      clearTimeout(timeoutId);
-      if (opts.signal) opts.signal.removeEventListener("abort", onExternalAbort);
-    }
+      return await dtAi.call(parts, opts.generationConfig || {}, { task: opts.task || "write", models: [model], rounds: 1, timeoutMs: opts.timeoutMs, signal: opts.signal });
+    } catch (e) { throw (e && e.errs && e.errs.length === 1) ? e.errs[0] : e; }
   }
 
-  /* Automatic Fallback Chain for Text/Transcription Models */
+  /* Yedekli metin/transkript çağrısı: ortak bloğa ince adaptör (hata biçimi eskisiyle aynı) */
   async function callGeminiTextWithFallback(parts, opts = {}) {
     if (!getApiKey()) return null;
-    const errors = [];
-    const rounds = opts.models === EXAM_MODEL_CHAIN ? 1 : 2;
-    for (let round = 0; round < rounds; round++) {
-      if (round > 0) await new Promise(r => setTimeout(r, 1500));
-      for (const model of orderByCooldown(opts.models || TEXT_MODELS)) {
-        if (opts.signal?.aborted) throw new Error("İptal edildi.");
-        try {
-          return await callGeminiModel(model, parts, opts);
-        } catch (err) {
-          if (opts.signal?.aborted) throw err;
-          errors.push(err?.httpStatus ? `${model} (HTTP ${err.httpStatus})` : (err?.message || model));
-        }
-      }
+    try {
+      return await dtAi.call(parts, opts.generationConfig || {}, { task: opts.task || "write", models: opts.models, timeoutMs: opts.timeoutMs, signal: opts.signal });
+    } catch (e) {
+      if (!e || e.aborted || !e.errs) throw e;
+      const errors = e.errs.map((er) => (er && er.httpStatus ? `${er.model || ""} (HTTP ${er.httpStatus})` : ((er && er.message) || "")));
+      const combined = new Error(errors.join(" -> "));
+      combined.allErrors = errors;
+      throw combined;
     }
-    const combined = new Error(errors.join(" -> "));
-    combined.allErrors = errors;
-    throw combined;
   }
 
   function pcmToWavBlob(base64Pcm, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
@@ -3747,7 +3789,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   /* Step 3 & Step 6 Audio Synthesis: Automatic TTS Fallback Chain with raw text ONLY */
   // TTS zinciri tamamen başarısız olursa (kota vb.) kısa süre denemeyi bırak; her cümlede 4x12 sn beklemesin
   /* ===== v37: Gemini TTS çekirdeği (zaman aşımı, yeniden deneme, kısa kelime, parçalama, kalıcı önbellek) ===== */
-  const DT_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
+  const DT_TTS_MODELS = dtAi.models("tts");
   const dtTtsMem = new Map();
   const dtTtsPending = new Map();
   function dtTtsDb() {
@@ -3840,26 +3882,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (dtTtsWait(model) > 0) { errors.push(`${model} beklemede`); continue; }
       for (const txt of attempts) {
         if (dtTtsWait(model) > 0) { errors.push(`${model} beklemede`); break; }
-        const ctl = new AbortController();
-        const to = setTimeout(() => ctl.abort(), clean.length > 1200 ? 150000 : (clean.length > 300 ? 90000 : 28000));
         try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-            method: "POST", signal: ctl.signal,
-            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: txt }] }],
-              generationConfig: { responseModalities: ["AUDIO"], speechConfig: cfg || { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || "Aoede" } } } }
-            })
-          });
-          if (!res.ok) {
-            let detail = "", dayHit = false;
-            try { const j = await res.json(); detail = String((j && j.error && j.error.message) || "").slice(0, 90); dayHit = /perday|per day|per_day|daily|\bRPD\b/i.test(JSON.stringify(j && j.error || "")); } catch {}
-            dtTtsLast.status = res.status;
-            errors.push(`${model} HTTP ${res.status}${detail ? " – " + detail : ""}`);
-            if (res.status === 429 || res.status === 404 || res.status === 403 || res.status === 400) break;
-            continue;
+          let json;
+          try {
+            json = (await dtAi.call([{ text: txt }], { responseModalities: ["AUDIO"], speechConfig: cfg || { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || "Aoede" } } } },
+              { task: "tts", models: [model], rounds: 1, timeoutMs: clean.length > 1200 ? 150000 : (clean.length > 300 ? 90000 : 28000), key, noCool: true, silent: true })).data;
+          } catch (he) {
+            const hx = (he && he.errs && he.errs[0]) || he;
+            if (hx && hx.httpStatus) {
+              dtTtsLast.status = hx.httpStatus;
+              errors.push(String(hx.message || "").slice(0, 140));
+              if (hx.httpStatus === 429 || hx.httpStatus === 404 || hx.httpStatus === 403 || hx.httpStatus === 400) break;
+              continue;
+            }
+            throw he;
           }
-          const json = await res.json();
           const part = (json?.candidates?.[0]?.content?.parts || []).find(x => x.inlineData && x.inlineData.data);
           if (!part) { errors.push(`Ses alınamadı`); continue; }
           const mime = part.inlineData.mimeType || "audio/pcm";
@@ -3883,8 +3920,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           return { bytes, rate, mime: outMime, model };
         } catch (e) {
           errors.push(`Yanıt gelmedi`);
-        } finally {
-          clearTimeout(to);
         }
       }
     }
@@ -4404,7 +4439,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           { inlineData: { mimeType, data: base64 } },
           { text: "Transkribiere diese deutsche Audioaufnahme vollständig und wortgetreu bis zum allerletzten Wort ins Deutsche. Gib ausschließlich den transkribierten deutschen Text aus – ohne Einleitung, ohne Kommentar, ohne Auslassungen und OHNE jegliche Zeitstempel (keine Zahlenformate wie 00:25:950 oder [01:15])." }
         ],
-        { signal, timeoutMs: 120000 }
+        { signal, timeoutMs: 900000 }
       );
       const text = (res?.data?.candidates?.[0]?.content?.parts || [])
         .map(p => p.text || "")
@@ -5296,7 +5331,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
       try {
         const wav = await hxWavForAi(r.blob);
         const b64 = await fileToBase64(wav);
-        const res = await callGeminiTextWithFallback([{ inlineData: { mimeType: "audio/wav", data: b64 } }, { text: hxPronPrompt(target) }], { timeoutMs: 60000, generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+        const res = await callGeminiTextWithFallback([{ inlineData: { mimeType: "audio/wav", data: b64 } }, { text: hxPronPrompt(target) }], { task: "pron", generationConfig: { responseMimeType: "application/json", temperature: 0 } });
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
         const a = dlgLoose(raw);
         if (!a || typeof a !== "object") throw new Error("bad");
@@ -6065,10 +6100,10 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
     ai: async (prompt, kind) => {
       if (!getApiKey()) throw new Error(hxX("Yapay zekâ anahtarı yok. Menüden gir.", "Kein KI-Schlüssel. Im Menü eingeben.", "No AI key. Enter it in the menu."));
       if (kind === "word") {
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json" } });
         return dlgLoose((res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, ""));
       }
-      return hxJson(await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }));
+      return hxJson(await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }));
     },
     getKey: getApiKey,
     toast: (m, tone) => showToast(m, 4500, tone || "info"),
@@ -6546,7 +6581,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
   function dtTapWords(el, mode) {
     if (!el || el.__dttDone === mode + "|" + el.textContent.length) return;
     const isSaved = dtWc.matcher(), m = mode === "hold" ? "hold" : "tap";
-    const skip = (n) => { const p = n.parentElement; return !p || p.closest(".word-token,.tc-gap,.tc-pl,script,style,input,textarea,button[disabled]"); };
+    const skip = (n) => { const p = n.parentElement; return !p || p.closest(m === "hold" ? ".word-token,.tc-gap,.tc-pl,script,style,input,textarea" : ".word-token,.tc-gap,.tc-pl,script,style,input,textarea,button[disabled]"); };
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
     while (w.nextNode()) { const n = w.currentNode; if (/[A-Za-zÄÖÜäöüß]{2}/.test(n.nodeValue) && !skip(n)) nodes.push(n); }
     nodes.forEach(n => {
@@ -6628,7 +6663,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON (alle Erklärungen auf Türkisch, gr
   "keyGrammar": ["Wichtige Strukturen kurz auf Türkisch erklärt"]
 }
 Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des Satzes. Keine erfundenen Satzteile. Kein HTML.`;
-      const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"], timeoutMs: 30000, generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
+      const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
       const a = hxJson(res);
       hxSentCache.set(sentence, a);
       const h = document.getElementById("hxSentHost");
@@ -6749,7 +6784,7 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
       try {
         const texts = paras.map(p => p.textContent);
         const prompt = `Übersetze jeden der folgenden deutschen Absätze natürlich ins Türkische. Antworte AUSSCHLIESSLICH mit gültigem JSON {"paragraphs":["...","..."]} mit GENAU ${texts.length} Einträgen in derselben Reihenfolge.\n\n` + texts.map((t, i) => `[${i + 1}] ${t}`).join("\n\n");
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"], timeoutMs: 40000, generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json" } });
         const j = hxJson(res);
         if (!(Array.isArray(j.paragraphs) && j.paragraphs.length)) throw new Error("Çeviri biçimi geçersiz");
         const arr = j.paragraphs.map(String);
@@ -6793,7 +6828,7 @@ ${String(lesson.transcript || "").slice(0, 6000)}
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbegriffe auf Deutsch):
 {"notes":[{"title":"Struktur (z. B. Passiv Präteritum)","level":"B1|B2|C1","explanation":"2-3 Sätze auf Türkisch: Bildung und Verwendung","example":"EXAKTER Satz aus dem Text","tip":"kurzer Merksatz auf Türkisch"}]}`;
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"], timeoutMs: 40000, generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json" } });
         const j = hxJson(res);
         lesson.grammarNotes = (Array.isArray(j.notes) ? j.notes : []).filter(n => n && n.title).slice(0, 8);
         saveState();
@@ -6839,7 +6874,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbeg
       const mk = (extra) => `Schreibe einen natürlichen, gut hörbaren deutschen Sprechtext (Radiobeitrag, Vortrag oder Gespräch, durchgehender Fließtext in Absätzen, KEINE Aufzählungen, keine Regieanweisungen) zum Thema "${topic}" auf Niveau ${level}.
 LÄNGE: Zielumfang genau ${target} Wörter (${minutes} Minuten Sprechzeit), Abweichung höchstens 15 %. Das ist verbindlich. Erfinde keine echten Personen, Studien oder Statistiken. Zahlen nur als Beispiel kennzeichnen. Kein Verweis auf reale Institutionen als Quelle.${extra || ""}
 Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","transcript":"vollständiger Text mit Absätzen getrennt durch Leerzeilen"}`;
-      const opts = { models: EXAM_MODEL_CHAIN, timeoutMs: EXAM_TIMEOUT_MS, generationConfig: { responseMimeType: "application/json", temperature: 0.9 } };
+      const opts = { task: "hxexam", generationConfig: { responseMimeType: "application/json", temperature: 0.9 } };
       let j = hxJson(await callGeminiTextWithFallback([{ text: mk("") }], opts));
       let n = hxWc(j.transcript);
       if (n < target * 0.85 || n > target * 1.3) {
@@ -8088,7 +8123,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
     try {
       const res = await callGeminiTextWithFallback(parts, {
-        models: EXAM_MODEL_CHAIN, timeoutMs: EXAM_TIMEOUT_MS,
+        task: "hxexam",
         generationConfig: { responseMimeType: "application/json" }
       });
       const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
@@ -8233,7 +8268,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       const hexDiv = wantDiverse ? diversityBlock("hoerenexam", { random: isRandom || !topicTitle, extraBan: (regenerate && hexState.activeExam) ? [hexState.activeExam.title, hexState.activeExam.topic] : [] }) : "";
       if (gStale()) return;
       const res = await callGeminiTextWithFallback([{ text: prompt + hexDiv }], {
-        signal: gSig, models: EXAM_MODEL_CHAIN, timeoutMs: EXAM_TIMEOUT_MS,
+        signal: gSig, task: "hxexam",
         generationConfig: wantDiverse ? { responseMimeType: "application/json", ...DIVERSE_CFG } : { responseMimeType: "application/json" }
       });
       if (gStale()) return;
@@ -8258,7 +8293,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         showToast(`Soru sayısı ayarlanıyor (${have} → ${qCount})...`, 2500, "info");
         const fixPrompt = prompt + hexDiv + `\n\nKORREKTUR: Dein vorheriges Ergebnis enthielt ${have} Einzelfragen. Es müssen GENAU ${qCount} sein. Behalte Hörtext und Titel UNVERÄNDERT bei und gib das vollständige JSON erneut aus, nur mit korrigierter Fragenzahl.\nVORHERIGER HÖRTEXT:\n${String(data.transcript || sourceTranscript || "").slice(0, 9000)}`;
         try {
-          const res2 = await callGeminiTextWithFallback([{ text: fixPrompt }], { signal: gSig, models: EXAM_MODEL_CHAIN, timeoutMs: EXAM_TIMEOUT_MS, generationConfig: { responseMimeType: "application/json" } });
+          const res2 = await callGeminiTextWithFallback([{ text: fixPrompt }], { signal: gSig, task: "hxexam", generationConfig: { responseMimeType: "application/json" } });
           const raw2 = (res2?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
           const d2 = JSON.parse(raw2);
           keepAllowed(d2);
@@ -8271,7 +8306,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         const xTarget = hxTargetWords(hexState.durationMin, hexState.textLevel);
         const fitX = await hxFitLength(xTarget, data.transcript, async (m) => {
           if (m > xTarget) return "";
-          const r3 = await callGeminiTextWithFallback([{ text: `Der folgende deutsche Hörtext hat ${m} Wörter. Erweitere ihn auf ${xTarget} Wörter (Abweichung höchstens 15 %): weitere Details, Beispiele und Absätze im gleichen Stil. Alle bisherigen Aussagen, Fakten und Zahlen bleiben unverändert erhalten, es kommen nur Ergänzungen dazu. Antworte NUR mit JSON {"transcript":"..."}.\n--- TEXT ---\n${String(data.transcript).slice(0, 9000)}` }], { signal: gSig, models: EXAM_MODEL_CHAIN, timeoutMs: EXAM_TIMEOUT_MS, generationConfig: { responseMimeType: "application/json" } });
+          const r3 = await callGeminiTextWithFallback([{ text: `Der folgende deutsche Hörtext hat ${m} Wörter. Erweitere ihn auf ${xTarget} Wörter (Abweichung höchstens 15 %): weitere Details, Beispiele und Absätze im gleichen Stil. Alle bisherigen Aussagen, Fakten und Zahlen bleiben unverändert erhalten, es kommen nur Ergänzungen dazu. Antworte NUR mit JSON {"transcript":"..."}.\n--- TEXT ---\n${String(data.transcript).slice(0, 9000)}` }], { signal: gSig, task: "hxexam", generationConfig: { responseMimeType: "application/json" } });
           return String(JSON.parse((r3?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "")).transcript || "");
         });
         if (gStale()) return;
@@ -8982,7 +9017,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     let hint = "", lastErr = "";
     for (let a = 0; a < 3; a++) { /* 1 Versuch + höchstens 2 Wiederholungen */
       try {
-        const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { models: EXAM_MODEL_CHAIN, timeoutMs: EXAM_TIMEOUT_MS, generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { task: "hxexam", generationConfig: { responseMimeType: "application/json" } });
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
         const v = c1Validate(teil, JSON.parse(raw));
         if (v.data) return v.data;
@@ -9040,7 +9075,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     if (!Object.keys(dtLoadSt).length && dtLoadIv) { clearInterval(dtLoadIv); dtLoadIv = 0; }
   }
   /* Durdur-Knopf: gemeinsamer Text, Klasse und Attribute je Modul */
-  function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stoppen", "Stop")}</button>`; }
+  function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stopp", "Stop")}</button>`; }
   /*DTC:loadjs:end*/
   /*DTC:boxjs:begin*/
   /* ortak sinav kutusu: dtBoxHtml({id,title,pts,info,bar,tabs:[{label,attrs,on,dis,done}],body}) -> HTML (info/bar/body/attrs hazir HTML) */
@@ -9930,7 +9965,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       for (let a = 0; a < 2 && !j; a++) {
         try {
           const res = await callGeminiTextWithFallback([{ text: dlgPrompt(topic, dlgS.people, DLG_LEN[dlgS.length] || 68, dlgS.level, (DLG_MIN[dlgS.length] || "5–6").replace("–", " bis "), DLG_Q[dlgS.length] || 8, dTw, corr) }], {
-            signal: dSig, models: ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], timeoutMs: 170000,
+            signal: dSig, task: "dialog",
             generationConfig: { responseMimeType: "application/json", temperature: 1, maxOutputTokens: 12000 }
           });
           const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
