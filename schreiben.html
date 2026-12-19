@@ -148,10 +148,42 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
     return t;
   }
   var lastFail = { k: "", t: 0, e: null };
+  /* Önlem: komut Türkçe çıktı istiyorsa NVIDIA modeline dil kuralını sonda tekrar hatırlat (Almanca komutta kuralı kaçırabiliyor) */
+  var LANG_NOTE = "\n\nSPRACHREGEL (nochmals, verbindlich): Alle Felder, für die oben Türkisch verlangt wird (Erklärungen, Hinweise, Bedeutungen, \"why\", \"instruction\", Fachbegriffe usw.), schreibst du ausschließlich auf TÜRKISCH (Türkçe), nicht auf Deutsch. Nur Texte, die oben ausdrücklich Deutsch sein sollen (Übungssätze, Beispieltexte, Lückentexte), bleiben Deutsch. Gib nur das geforderte Format zurück.";
+  /* Önlem: komut kelime/soru/madde sayısı istiyorsa NVIDIA modeline sayı kuralını sonda tekrar hatırlat (uzunluğu kaçırabiliyor) */
+  var LEN_NOTE = "\n\nLÄNGENREGEL (nochmals, verbindlich): Halte alle oben genannten Mengenvorgaben genau ein (Wortzahl, Anzahl der Fragen, Aufgaben, Items, Absätze). Weder deutlich kürzer noch deutlich länger schreiben; fehlt etwas, ergänze es, bevor du antwortest. Gib nur das geforderte Format zurück.";
+  var LEN_RX = /\b\d{1,4}\s*(?:[-–]\s*\d{1,4}\s*)?(?:Wörtern|Wörter|Worten|Worte|Wort|words?|kelime|Fragen|Frage|Aufgaben|Aufgabe|Items|Absätzen|Absätze|Absatz|Sätzen|Sätze|Satz|soru|madde|paragraf|cümle)\b/i;
+  function withLen(messages) {
+    try {
+      var all = messages.map(function (m) { return String(m.content || ""); }).join("\n");
+      if (!LEN_RX.test(all) || all.indexOf("LÄNGENREGEL (nochmals") >= 0) return messages;
+      var out = messages.map(function (m) { return { role: m.role, content: m.content }; });
+      /* Bu üretimin kendi sayı/uzunluk satırlarını komuttan çıkar ve aynen tekrarla (her bölümün sınırı kendi komutundan gelir) */
+      var picked = [], seen = {}, src = all.split(/\n+/);
+      for (var k = 0; k < src.length && picked.length < 8; k++) {
+        var ln = src[k].trim();
+        if (ln.length < 6 || ln.length > 600) continue;
+        if (!(LEN_RX.test(ln) || /\b(genau|exakt|mindestens|höchstens|maximal|zwischen|ca\.|etwa|toplam|en az|en fazla)\b/i.test(ln))) continue;
+        ln = ln.slice(0, 240); if (seen[ln]) continue; seen[ln] = 1; picked.push("- " + ln);
+      }
+      var extra = picked.length ? "\n\nDie genauen Mengenvorgaben dieses Auftrags, nochmals:\n" + picked.join("\n") : "";
+      for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content) + LEN_NOTE + extra; break; }
+      return out;
+    } catch (e) { return messages; }
+  }
+  function withLang(messages) {
+    try {
+      var all = messages.map(function (m) { return String(m.content || ""); }).join("\n");
+      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0) return messages;
+      var out = messages.map(function (m) { return { role: m.role, content: m.content }; });
+      for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content) + LANG_NOTE; break; }
+      return out;
+    } catch (e) { return messages; }
+  }
   async function nvChat(messages, opt) {
     var key0 = String((messages[messages.length - 1] || {}).content || "").slice(0, 200);
     if (lastFail.k === key0 && Date.now() - lastFail.t < 20000) throw lastFail.e;
-    try { return await nvChat0(messages, opt); } catch (e) { lastFail = { k: key0, t: Date.now(), e: e }; throw e; }
+    try { return await nvChat0(withLen(withLang(messages)), opt); } catch (e) { lastFail = { k: key0, t: Date.now(), e: e }; throw e; }
   }
   async function nvChat0(messages, opt) {
     var c = cfg(), last, list;
@@ -198,14 +230,15 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
       if (om) {
         var og = ob.generationConfig || {};
         if (/json/i.test(og.responseMimeType || "")) om.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: !lite, timeout: lite ? 12000 : 600000 }).then(function (t) {
+        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: true, timeout: 600000 }).then(function (t) {
           return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
         }).catch(function (e) {
           return new Response(JSON.stringify({ error: { code: 503, message: "NVIDIA: " + String((e && (e.status || e.message)) || "hata"), status: "UNAVAILABLE" } }), { status: 503, headers: { "Content-Type": "application/json" } });
         });
       }
     }
-    if (mm && c.on && !lite && Date.now() >= offUntil && init && typeof init.body === "string") return heavy(input, init);
+    /* Doğruluk önce: tüm metin istekleri önce Gemini, NVIDIA yalnızca yedek */
+    if (mm && c.on && Date.now() >= offUntil && init && typeof init.body === "string") return heavy(input, init);
     if (!mm || !c.on || Date.now() < offUntil || !lite || !init || typeof init.body !== "string") return OF(input, init);
     var b; try { b = JSON.parse(init.body); } catch (e) { return OF(input, init); }
     if (b.tools || b.toolConfig) return OF(input, init);
@@ -1187,12 +1220,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      Modül adaptörü (blokun hemen üstünde): const dtAiCfg = { key(), status(ev), quota(e), jsonMime, requireText, abortMsg, noKeyMsg }.
      NVIDIA yönlendirmesi nv.js içindeki fetch sarmalayıcıdadır; burada yalnızca Gemini adresine normal fetch yapılır. */
   const dtAi = (function (cfg) {
-    const LITE = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
+    /* Doğruluk önce: kısa işler de güçlü modelle başlar, küçük modeller yedektir */
     const HEAVY = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const LITE = HEAVY.slice();
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
     /* görev adı -> { label, models, timeoutMs, rounds, budgetMs (0 = sınırsız toplam süre) } */
     const TASKS = {
-      lite: { label: "Lite", models: LITE, timeoutMs: 15000, rounds: 2, budgetMs: 60000 },
+      lite: { label: "Lite", models: LITE, timeoutMs: 40000, rounds: 2, budgetMs: 120000 },
       flash: { label: "Flash", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 60000 },
       exam: { label: "Sınav", models: HEAVY, timeoutMs: 900000, rounds: 1, budgetMs: 150000 },
       write: { label: "Yazma", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 0 },
@@ -1307,8 +1341,83 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       throw mk(errors.slice(0, 6).map((e) => (e && e.message) || String(e)).join(" | "));
     }
 
+    /* ---- Kelime kartı: ölçüme dayalı model seçimi + gecikmeli yedek istek + kalite kontrolü ----
+       Sıra doğruluğa göre sabittir; son ölçümlerde yavaş (orta süre > 9 sn) ya da sık kalitesiz çıkan model sona alınır.
+       Kota için paralel istek varsayılan KAPALI (hedgeMs verilmezse yok); kart başına tek istek, yalnızca hata/kalitesiz cevapta bir sonraki model. */
+    const CARD = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const ST_KEY = "dt_ai_stats_v1";
+    function stGet() { try { return JSON.parse(localStorage.getItem(ST_KEY) || "{}") || {}; } catch (e) { return {}; } }
+    function stRec(model, ms, bad) {
+      try {
+        const s = stGet(), m = s[model] || (s[model] = { ms: [], bad: [] });
+        if (ms != null) { m.ms.push(ms); if (m.ms.length > 10) m.ms.shift(); }
+        m.bad.push(bad ? 1 : 0); if (m.bad.length > 10) m.bad.shift();
+        localStorage.setItem(ST_KEY, JSON.stringify(s));
+      } catch (e) {}
+    }
+    const med = (a) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+    function cardOrder() {
+      const s = stGet(), good = [], weak = [];
+      order(CARD).forEach((m) => {
+        const e = s[m];
+        const slow = e && e.ms.length >= 3 && med(e.ms) > 9000;
+        const bad = e && e.bad.length >= 4 && e.bad.reduce((a, b) => a + b, 0) / e.bad.length > 0.4;
+        (slow || bad ? weak : good).push(m);
+      });
+      return good.concat(weak);
+    }
+    function parseJson(text) {
+      let t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+      try { return JSON.parse(t); } catch (e) {}
+      const a = t.indexOf("{"), b = t.lastIndexOf("}");
+      if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+      return null;
+    }
+    /* dtAi.card(prompt, { validate(obj)->obj|null, signal, key, hedgeMs, timeoutMs }) -> obj */
+    function card(prompt, o) {
+      o = o || {};
+      const key = o.key || cfg.key();
+      if (!key) { const e = new Error(cfg.noKeyMsg || "Yapay zekâ anahtarı yok"); e.noKey = true; return Promise.reject(e); }
+      const validate = o.validate || ((x) => x), parts = [{ text: prompt }];
+      const gen = Object.assign({ responseMimeType: "application/json" }, o.gen || {});
+      const models = cardOrder(), HEDGE = o.hedgeMs || 0, TMO = o.timeoutMs || 40000;
+      const master = new AbortController();
+      if (o.signal) { if (o.signal.aborted) master.abort(); else o.signal.addEventListener("abort", () => master.abort(), { once: true }); }
+      inflight.add(master);
+      return new Promise((resolve, reject) => {
+        let next = 0, active = 0, done = false;
+        const errs = [], ctls = [];
+        const end = () => { inflight.delete(master); ctls.forEach((c) => { try { c.abort(); } catch (e) {} }); };
+        const fail = () => { if (done) return; done = true; end(); const e = new Error(errs.slice(0, 6).map((x) => (x && x.message) || String(x)).join(" | ") || "Yanıt gelmedi"); e.errs = errs; reject(e); };
+        master.signal.addEventListener("abort", () => { if (done) return; done = true; end(); reject(abortErr()); });
+        const launch = () => {
+          if (done) return;
+          if (next >= models.length) { if (active === 0) fail(); return; }
+          const model = models[next++]; active++;
+          const c = new AbortController(); ctls.push(c);
+          if (HEDGE > 0) setTimeout(() => { if (!done && active < 2 && next < models.length) launch(); }, HEDGE);
+          one(model, parts, gen, TMO, c.signal, key, true, false).then((r) => {
+            const txt = ((r.data && r.data.candidates && r.data.candidates[0] && r.data.candidates[0].content && r.data.candidates[0].content.parts) || []).map((p) => p.text || "").join("");
+            const v = validate(parseJson(txt));
+            if (!v) { stRec(model, null, true); throw new Error(model + " kalitesiz cevap"); }
+            stRec(model, r.ms, false);
+            if (!done) { done = true; end(); resolve(v); }
+          }).catch((e) => {
+            if (!done && !(e && e.aborted)) { if (!/kalitesiz/.test((e && e.message) || "")) stRec(model, null, true); errs.push(e); }
+          }).finally(() => {
+            active--;
+            if (done) return;
+            if (next < models.length && active < 2) launch(); else if (active === 0 && next >= models.length) fail();
+          });
+        };
+        launch();
+      });
+    }
+
     return {
       call,
+      card,
+      cardOrder,
       cancelAll() { inflight.forEach((c) => { try { c.abort(); } catch (e) {} }); },
       task(name) { return TASKS[name] || TASKS.flash; },
       models(name) { return (TASKS[name] || TASKS.flash).models.slice(); }
