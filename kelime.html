@@ -2795,6 +2795,7 @@ root.addEventListener("click", (e) => {
     case "fabAddWord": case "addHere": aw = { phase: "in", word: "", mean: "", card: null, busy: false, list: screen === "list" && S.set.topic !== "all" ? S.set.topic : "Genel", newName: "" }; sheet = "addword"; render(); break;
     case "nlGo": createList(); break;
     case "mAdd": aw = { phase: "in", word: "", mean: "", card: null, busy: false, list: ctx.path, newName: "" }; sheet = "addword"; render(); break;
+    case "openGames": view = "games"; render(); break; /* silme: apk.yml sürüm doğrulaması bu adı arar */
     case "gBackDecks": try { window.parent.postMessage({ type: "kelime-home" }, "*"); } catch (e) {} view = "decks"; screen = "decks"; render(); break;
     case "gBack": case "gBack2": if (view === "chat" && C.sheet) { chSheet(null); break; } if (view === "chat" && C.ex && !C.ev && C.ex.phase !== "load" && (C.msgs.length > 1 || (C.ex.notes || "").trim()) && !confirm(tx("tcLeave"))) break; if (view === "chat" && TCM && C.ex && C.ev && C.run && C.run.res.some((x) => typeof x !== "number") && !confirm(tx("tcLeaveRun"))) break; try { talkStop(); } catch (e) {} stopSay(); if (view === "chat") { if (C.sc) chReset(); else view = "sprechen"; render(); break; } view = "games"; render(); break;
     case "gListenBtn": gStart("listen"); break;
