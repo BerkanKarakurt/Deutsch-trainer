@@ -86,7 +86,7 @@
   header.sticky nav > div { max-width: 72rem !important; padding: 0.625rem 1rem !important; }
   main#mainContainer { max-width: 72rem !important; padding-top: 0.875rem !important; }
   .nav-tab-btn { font-size: 0.75rem !important; padding: 0.375rem 0.75rem !important; border-radius: 0.5rem !important; font-weight: 800 !important; }
-  #libraryBadgeCount { font-size: 11px !important; padding: 1px 6px !important; }
+  [data-ocr-move], [data-ocr-del] { min-width: 44px !important; min-height: 44px !important; }
   #mainContainer section, #mainContainer .rounded-2xl {
     border-color: #e2e8f0 !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
@@ -618,7 +618,7 @@ html.dt-dark #mainContainer .text-emerald-600,html.dt-dark #mainContainer .text-
       <div class="flex items-center gap-2">
         <button type="button" id="openApiModalBtn" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-700 transition">
           <span id="apiDot" class="w-2 h-2 rounded-full bg-gray-400"></span>
-          <span id="apiStatusText">API · 3.5 / 3.1 / 2.5 Lite</span>
+          <span id="apiStatusText">API</span>
         </button>
       </div>
     </div>
@@ -887,19 +887,6 @@ html.dt-dark #mainContainer .text-emerald-600,html.dt-dark #mainContainer .text-
   }
 
   /* Sample B2+ Essay for Quick Testing */
-  const SAMPLE_B2_DRAFT = {
-    textType: "Stellungnahme",
-    level: "B2+",
-    taskPrompt: "Immer mehr Universitäten bieten Online-Vorlesungen an. Sollten Studierende selbst entscheiden dürfen, ob sie digital oder in Präsenz teilnehmen? Nehmen Sie begründet Stellung.",
-    customRubric: "",
-    essayText: `In der aktuellen Hochschuldebatte spielt die Frage, ob Studierende frei zwischen Online- und Präsenzveranstaltungen wählen sollten, eine zunehmend wichtige Rolle. Meiner Ansicht nach überwiegen die Vorteile einer flexiblen Wahlmöglichkeit deutlich, weshalb ich dieses Modell befürworte.
-
-Ein wesentliches Argument für digitale Vorlesungen ist die Zeitersparnis im Alltag. Diesem Punkt stimme ich zu, weil man mit alle Leute über das Treffen nicht extra zur Universität fahren muss und stattdessen direkt mit dem Lernen anfangen kann. Ein Beispiel dafür ist, dass wenn ich mit meine Freunde eine Gruppenarbeit planen möchte, sparen wir durch digitale Treffen viel Zeit.
-
-Auf der anderen Seite wenden Kritiker häufig ein, dass der persönliche Austausch auf dem Campus verloren geht. Zwar trifft es zu, dass soziale Kontakte für das Studium wichtig sind, doch im Schulalltag haben die Studenten zu viel Stress, und digitale Angebote ermöglichen eine bessere Vereinbarkeit von Studium und Nebenjob.
-
-Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formaten den Bedürfnissen moderner Studierender am besten gerecht wird.`
-  };
 
   /* Pre-Loaded Redemittel Library (7 Sections x 5 Phrases for Stellungnahme & Erörterung) */
   /* C1 Hochschule: akademische Redemittel (5 Abschnitte x 4) */
@@ -1391,12 +1378,12 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       txt.textContent = `API · ${apiLastStatus}`;
     } else {
       dot.className = "w-2 h-2 rounded-full bg-green-500";
-      txt.textContent = "API · 3.5 / 3.1 / 2.5 Lite";
+      txt.textContent = "API";
     }
   }
 
-  function callGeminiWithFallback(parts, generationConfig = {}, extSig) {
-    return dtAi.call(parts, generationConfig, { task: "write", signal: extSig });
+  function callGeminiWithFallback(parts, generationConfig = {}, extSig, task) {
+    return dtAi.call(parts, generationConfig, { task: task || "write", signal: extSig });
   }
 
   /* =========================================================================
@@ -1476,6 +1463,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       return;
     }
 
+    const myTok = ++queTok; queCtl = new AbortController();
     state.ocrRunningTarget = target;
     renderApp();
 
@@ -1503,7 +1491,8 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     parts.push({ text: instructions[target] || instructions.essay });
 
     try {
-      const res = await callGeminiWithFallback(parts);
+      const res = await callGeminiWithFallback(parts, {}, queCtl.signal);
+      if (myTok !== queTok) return;
       const extracted = (res?.data?.candidates?.[0]?.content?.parts || [])
         .map(p => p.text || "")
         .join("\n")
@@ -1530,10 +1519,9 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
         showToast(`${queue.length} sayfa sırayla okundu ve birleştirildi.`, 3800, "info");
       }
     } catch (err) {
-      showToast(`Sayfalar okunamadı`, 5500, "err");
+      if (myTok === queTok && !(err && err.name === "AbortError")) showToast(friendlyAiError(err), 5500, "err");
     } finally {
-      state.ocrRunningTarget = "";
-      renderApp();
+      if (myTok === queTok) { state.ocrRunningTarget = ""; dtLoadHide("scque"); renderApp(); }
     }
   }
 
@@ -2071,7 +2059,7 @@ ${essay}`;
       if (!hasCustom && sumMax !== rubric.totalMax) {
         const rs = Number(rawScoring.totalScore), rm = Number(rawScoring.maxScore);
         if (rm === rubric.totalMax && isFinite(rs) && rs >= 0 && rs <= rm) { sumScore = Math.round(rs * 10) / 10; sumMax = rm; }
-        else if (sumMax > 0 && sumMax < rubric.totalMax) { sumScore = Math.round((sumScore / sumMax) * rubric.totalMax * 10) / 10; sumMax = rubric.totalMax; }
+        else if (sumMax > 0) { sumScore = Math.round((sumScore / sumMax) * rubric.totalMax * 10) / 10; sumMax = rubric.totalMax; }
       }
       const prevRes = state.analysisResult;
       const prevAttempt = prevRes && prevRes.scoring && String(prevRes.taskPrompt || "").trim() === String(state.taskPrompt || "").trim() && prevRes.textType === state.textType && String(prevRes.originalText || "").trim() !== essay
@@ -2169,12 +2157,13 @@ ${essay}`;
             ${queue.length > 0 ? `
               <button type="button" data-run-ocr-queue="${target}" ${isAnyRunning ? "disabled" : ""}
                       class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-bold text-white">
-                ${isRunning ? "Metne çevriliyor..." : `Metne Çevir (${queue.length})`}
+                ${`Metne Çevir (${queue.length})`}
               </button>
             ` : ""}
           </div>
         </div>
 
+        ${isRunning ? `<div class="mt-2">${dtLoadShow("scque", { text: tl("Sayfalar okunuyor", "Seiten werden gelesen", "Reading pages"), action: dtStopBtn("scque") })}</div>` : ""}
         ${queue.length > 0 ? `
           <div class="mt-3 space-y-2">
             ${queue.map((item, idx) => `
@@ -2337,7 +2326,7 @@ ${essay}`;
   const { dtBoxHtml } = DTC.kutu(dtlCfg);
   
   /* durdur: istek iptali + jeton, geç gelen sonuç atılır */
-  let anaTok = 0, anaCtl = null, mdlTok = 0, mdlCtl = null, antTok = 0, antCtl = null, ocrTok = 0, ocrCtl = null;
+  let anaTok = 0, anaCtl = null, mdlTok = 0, mdlCtl = null, antTok = 0, antCtl = null, ocrTok = 0, ocrCtl = null, queTok = 0, queCtl = null;
   function dtStopBtn(id) { return dtlStopHtml("sc-btn", `data-dtl-stop="${esc(id)}"`); }
   function anaLoadHtml() {
     const a = state.analyzeProgress || {};
@@ -2349,6 +2338,8 @@ ${essay}`;
     else if (id === "scmdl") { mdlTok++; try { mdlCtl && mdlCtl.abort(); } catch (e) {} state.modelLoading = false; dtLoadHide("scmdl"); renderApp(); }
     else if (id === "scant") { antTok++; try { antCtl && antCtl.abort(); } catch (e) {} ant.busy = false; dtLoadHide("scant"); renderApp(); }
     else if (id === "scocr") { ocrTok++; try { ocrCtl && ocrCtl.abort(); } catch (e) {} ant.ocrBusy = false; dtLoadHide("scocr"); renderApp(); }
+    else if (id === "scque") { queTok++; try { queCtl && queCtl.abort(); } catch (e) {} state.ocrRunningTarget = ""; dtLoadHide("scque"); renderApp(); }
+    else if (id === "txgen" || id === "txev") { txAbort(); tx.busy = ""; tx.progress = ""; dtLoadHide(id); txSave(); renderApp(); }
   }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dtl-stop]"); if (b) { e.preventDefault(); dtStop(b.getAttribute("data-dtl-stop")); } });
   function txSave() {
@@ -2394,7 +2385,7 @@ ${essay}`;
   }
   function txReset() {
     Object.assign(tx, { phase: "start", running: false, endsAt: 0, remain: EXAM_SECONDS, tasks: [], picked: -1, view: -1, text: "", busy: "", progress: "", result: null, confirm: "", loadErr: "", pend2: false });
-    txGenId++; dtLoadHide("txgen"); dtLoadHide("txgen2"); dtLoadHide("txev"); txSave();
+    txAbort(); dtLoadHide("txgen"); dtLoadHide("txgen2"); dtLoadHide("txev"); txSave();
   }
 
   /* Tolerant JSON: Codezäune, Text drumherum und abgeschnittene Antworten */
@@ -2426,14 +2417,14 @@ ${essay}`;
     }
     throw new Error("JSON");
   }
-  async function txAi(prompt, maxTokens) {
-    const res = await callGeminiWithFallback([{ text: prompt }], { responseMimeType: "application/json", temperature: 0, maxOutputTokens: maxTokens || 8192 });
+  async function txAi(prompt, maxTokens, sig) {
+    const res = await callGeminiWithFallback([{ text: prompt }], { responseMimeType: "application/json", temperature: 0, maxOutputTokens: maxTokens || 8192 }, sig);
     const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
     return { json: txParseJson(raw), model: res.model };
   }
 
   /* ---- Aufgaben ---- */
-  async function txGenTopic(area, avoid) {
+  async function txGenTopic(area, avoid, sig) {
     let lastErr = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const prompt = `Du bist Aufgabenautor für die Prüfung "telc Deutsch C1 Hochschule", Prüfungsteil "Schriftlicher Ausdruck".
@@ -2445,7 +2436,7 @@ Erstelle EIN Thema, so aufgebaut wie im Original:
 Regeln: Impuls für den Bereich: "${area}"${avoid ? `. Das Thema darf nichts mit "${avoid}" zu tun haben` : ""}. Es ist akademisch oder gesellschaftlich relevant. Erfinde KEINE realen Personen, Institutionen, Studien, Zahlen oder Statistiken. Kein HTML, kein Markdown.
 ${attempt ? "Achte auf vollständiges, gültiges JSON.\n" : ""}Antworte AUSSCHLIESSLICH mit JSON: {"title":"","situation":"","quotes":["",""],"instruction":""}`;
       try {
-        const { json } = await txAi(prompt, 1536);
+        const { json } = await txAi(prompt, 1536, sig);
         const t = Array.isArray(json.topics) ? json.topics[0] : json;
         const task = {
           title: stripTags(t && t.title).slice(0, 60),
@@ -2455,11 +2446,14 @@ ${attempt ? "Achte auf vollständiges, gültiges JSON.\n" : ""}Antworte AUSSCHLI
         };
         if (!(task.title && task.situation && task.quotes.length === 2 && task.instruction)) throw new Error("Boş yanıt");
         return task;
-      } catch (err) { lastErr = err; }
+      } catch (err) { if (err && err.name === "AbortError") throw err; lastErr = err; }
     }
     throw lastErr || new Error("Boş yanıt");
   }
-  let txGenId = 0;
+  /* Sınav isteklerinin jetonu ve iptali: sıfırlanan ya da durdurulan isteğin sonucu yazılmaz */
+  let txGenId = 0, txCtl = null;
+  function txNewRun() { txAbort(); txCtl = new AbortController(); return txGenId; }
+  function txAbort() { txGenId++; try { txCtl && txCtl.abort(); } catch (e) {} txCtl = null; tx.pend2 = false; }
   function txPatch2() {
     if (window.__telc !== "schreiben" || tx.phase !== "exam" || tx.busy) return;
     const el = document.getElementById("txCard1");
@@ -2470,7 +2464,7 @@ ${attempt ? "Achte auf vollständiges, gültiges JSON.\n" : ""}Antworte AUSSCHLI
   }
   function txSecond(first, area, id) {
     tx.pend2 = true;
-    txGenTopic(area, first.title).then(t => {
+    txGenTopic(area, first.title, txCtl && txCtl.signal).then(t => {
       if (id !== txGenId) return;
       if (t.title.toLowerCase() === first.title.toLowerCase() || t.quotes[0] === first.quotes[0]) throw new Error("Boş yanıt");
       tx.tasks[1] = t; tx.pend2 = false; txSave(); txPatch2();
@@ -2485,10 +2479,10 @@ ${attempt ? "Achte auf vollständiges, gültiges JSON.\n" : ""}Antworte AUSSCHLI
   async function txStart() {
     if (tx.busy) return;
     tx.busy = "tasks"; tx.loadErr = ""; renderApp();
-    const id = ++txGenId;
+    const id = txNewRun(), sig = txCtl.signal;
     try {
       const pool = TX_AREAS.slice().sort(() => Math.random() - 0.5);
-      const first = await txGenTopic(pool[0], "");
+      const first = await txGenTopic(pool[0], "", sig);
       if (id !== txGenId) return;
       Object.assign(tx, { tasks: [first, null], picked: -1, text: "", result: null, phase: "exam", confirm: "" });
       tx.remain = EXAM_SECONDS;
@@ -2519,7 +2513,7 @@ ${attempt ? "Achte auf vollständiges, gültiges JSON.\n" : ""}Antworte AUSSCHLI
     const d = errCount / Math.max(words, 1) * 100;
     return d <= 2 ? "A" : d <= 5 ? "B" : d <= 9 ? "C" : "D";
   }
-  async function txScore(task, essay, errors, errorsFailed) {
+  async function txScore(task, essay, errors, errorsFailed, sig) {
     const AL = aiLang();
     const words = txWords(essay);
     const errList = errorsFailed ? "(Fehlerliste nicht verfügbar: beurteile die Korrektheit selbst anhand des Textes)" : (errors.length ? errors.slice(0, 40).map((e, i) => `${i + 1}. [${e.category}] "${e.wrong}" -> "${e.correct}"`).join("\n") + (errors.length > 40 ? `\n(insgesamt ${errors.length} Fehler)` : "") : "(keine Fehler gefunden)");
@@ -2553,7 +2547,7 @@ ${essay}`;
     let lastErr = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const { json, model } = await txAi(prompt, 8192);
+        const { json, model } = await txAi(prompt, 8192, sig);
         const rawCr = Array.isArray(json.criteria) ? json.criteria : [];
         const missed = json.topicMissed === true;
         const crit = TX_CRIT.map(c => {
@@ -2574,7 +2568,7 @@ ${essay}`;
           logicNotes: (Array.isArray(json.logicNotes) ? json.logicNotes : []).map(x => ({ sentence: stripTags(x && x.sentence), note: stripTags(x && x.noteTr) })).filter(x => x.sentence && x.note && essay.includes(x.sentence)).slice(0, 3),
           nextSteps: (Array.isArray(json.nextStepsTr) ? json.nextStepsTr : []).map(x => stripTags(x)).filter(Boolean).slice(0, 3)
         };
-      } catch (err) { lastErr = err; if (attempt === 0) await new Promise(r => setTimeout(r, 1200)); }
+      } catch (err) { if (err && err.name === "AbortError") throw err; lastErr = err; if (attempt === 0) await new Promise(r => setTimeout(r, 1200)); }
     }
     throw lastErr || new Error("JSON");
   }
@@ -2587,20 +2581,23 @@ ${essay}`;
     const prevErr = reuse && tx.result && !tx.result.errorsFailed ? { errors: tx.result.errors, suggestions: tx.result.suggestions } : null;
     if (tx.running) { tx.remain = txRemain(); tx.running = false; tx.endsAt = 0; }
     tx.confirm = ""; tx.busy = "eval"; tx.step = 1; tx.progress = tl("Hatalar taranıyor", "Fehler werden gesucht", "Checking for errors"); txSave(); renderApp();
+    const id = txNewRun(), sig = txCtl.signal;
     try {
       let errors = [], suggestions = [], errorsFailed = false, failedChunks = 0, model = "";
       if (prevErr) { errors = prevErr.errors; suggestions = prevErr.suggestions; }
       else {
         try {
-          const c = await collectErrorsChunked(essay);
+          const c = await collectErrorsChunked(essay, sig);
           errors = c.errors.map(e => ({ wrong: e.wrong, correct: e.correct, category: e.category, explanation: e.explanation || e.problem || "" }));
           suggestions = (c.suggestions || []).map(s => ({ original: s.original, natural: s.natural, reason: s.reasonTr })).slice(0, 8);
           failedChunks = c.failedChunks || 0; model = c.model || "";
         } catch (err) { errorsFailed = true; }
       }
+      if (id !== txGenId) return;
       tx.step = 2; tx.progress = tl("Puanlama hazırlanıyor", "Bewertung wird erstellt", "Preparing the score"); renderApp();
       let sc = null;
-      try { sc = await txScore(task, essay, errors, errorsFailed); } catch (err) { sc = null; }
+      try { sc = await txScore(task, essay, errors, errorsFailed, sig); } catch (err) { sc = null; }
+      if (id !== txGenId) return;
       const total = sc ? sc.criteria.reduce((a, c) => a + c.points, 0) : 0;
       tx.result = {
         pick, task, text: essay, words: txWords(essay), errors, suggestions, errorsFailed, failedChunks, model: (sc && sc.model) || model,
@@ -2621,6 +2618,7 @@ ${essay}`;
       renderApp();
       window.scrollTo({ top: 0, behavior: "auto" });
     } catch (err) {
+      if (id !== txGenId) return;
       tx.busy = ""; tx.progress = "";
       showToast(friendlyAiError(err), 5000, "err");
       renderApp();
@@ -2633,7 +2631,7 @@ ${essay}`;
     const showClock = tx.phase === "exam" && tx.timerOn && !tx.busy;
     const r = txRemain();
     if (tx.phase !== "exam" && tx.phase !== "result") return "";
-    return `<header class="tx-bar"><div class="tx-bar-in" style="padding-bottom:0;justify-content:flex-start"><button type="button" class="tx-btn" data-tx="treset">${tl("Sınavı Sıfırla", "Prüfung zurücksetzen", "Reset exam")}</button><button type="button" class="tx-btn pri" data-tx="tsave">${txSavedFlag ? tl("Kaydedildi ✓", "Gespeichert ✓", "Saved ✓") : tl("Sınavı Kaydet", "Prüfung speichern", "Save exam")}</button></div></header>`;
+    return `<header class="tx-bar"><div class="tx-bar-in" style="padding-bottom:0;justify-content:flex-start"><button type="button" class="tx-btn" data-tx="treset">${tl("Sınavı Sıfırla", "Prüfung zurücksetzen", "Reset exam")}</button>${tx.phase !== "result" ? "" : `<button type="button" class="tx-btn pri" data-tx="tsave">${txSavedFlag ? tl("Kaydedildi ✓", "Gespeichert ✓", "Saved ✓") : tl("Sınavı Kaydet", "Prüfung speichern", "Save exam")}</button>`}</div></header>`;
   }
   function txClockRow() {
     if (!(tx.phase === "exam" && tx.timerOn && !tx.busy)) return "";
@@ -2647,7 +2645,7 @@ ${essay}`;
       <div class="dtfacts"><span><b>70 ${tl("dk", "Min.", "min")}</b>${tl("süre", "Zeit", "time")}</span><span><b>350</b>${tl("en az kelime", "Wörter mind.", "words min.")}</span><span><b>48</b>${tl("puan", "Punkte", "points")}</span></div>
       <div class="dtparts"><div><i>1</i><span><b>Schriftlicher Ausdruck</b><small>${tl("İki konudan birini seç, Almanca metin yaz", "Eines von zwei Themen wählen, deutschen Text schreiben", "Choose one of two topics, write a German text")}</small></span></div></div>
       ${tx.loadErr ? `<div class="tx-alert" role="alert">${esc(tx.loadErr)}</div>` : ""}
-      ${busy ? dtLoadShow("txgen", { text: tl("Konu 1 hazırlanıyor", "Thema 1 wird erstellt", "Topic 1 is being created"), step: 0, total: 2 }) : `<button type="button" class="tx-btn pri block" data-tx="start">${tl("Sınavı başlat", "Prüfung starten", "Start exam")}</button>`}
+      ${busy ? dtLoadShow("txgen", { text: tl("Konu 1 hazırlanıyor", "Thema 1 wird erstellt", "Topic 1 is being created"), step: 0, total: 2, action: dtStopBtn("txgen") }) : `<button type="button" class="tx-btn pri block" data-tx="start">${tl("Sınavı başlat", "Prüfung starten", "Start exam")}</button>`}
     </section>`;
   }
   function txTaskCard(t, i) {
@@ -2668,7 +2666,7 @@ ${essay}`;
   }
   function txExamHtml() {
     if (tx.busy === "eval") {
-      return `<section class="tx-card tx-center">${dtLoadShow("txev", { text: tx.progress, step: tx.step || 1, total: 2 })}<p class="tx-p mut">${tl("Birkaç saniye sürebilir. Metnin kayıtlı, sayfayı kapatma.", "Das kann einen Moment dauern. Ihr Text ist gespeichert.", "This may take a moment. Your text is saved.")}</p></section>`;
+      return `<section class="tx-card tx-center">${dtLoadShow("txev", { text: tx.progress, step: tx.step || 1, total: 2, action: dtStopBtn("txev") })}<p class="tx-p mut">${tl("Birkaç saniye sürebilir. Metnin kayıtlı, sayfayı kapatma.", "Das kann einen Moment dauern. Ihr Text ist gespeichert.", "This may take a moment. Your text is saved.")}</p></section>`;
     }
     const up = txTimeUp();
     const w = txWords(tx.text);
@@ -2747,7 +2745,7 @@ ${essay}`;
     else if (tx.phase === "exam") inner = txExamHtml();
     else inner = txStartHtml();
     root.innerHTML = `<div class="tx-root">${txHead()}<div class="tx-page">${inner}</div>${txFootHtml()}</div>`;
-    root.onclick = txClick; root.oninput = txInput; root.onchange = txChange;
+    root.onclick = txClick; root.oninput = txInput;
     if (window.__dtTranslateNow) window.__dtTranslateNow();
     if (sy > 0 && tx.phase !== "start") window.scrollTo({ top: sy, behavior: "auto" });
   }
@@ -2766,7 +2764,7 @@ ${essay}`;
     if (!b) return;
     const a = b.getAttribute("data-tx");
     if (a === "treset") { if (confirm(tl("Sınav sıfırlansın mı? Yazdığın metin silinir.", "Prüfung zurücksetzen? Dein Text geht verloren.", "Reset the exam? Your text will be deleted."))) { txReset(); renderApp(); } }
-    else if (a === "tsave") { txSave(); try { txToLibrary(); } catch (e) { console.warn("[telc save]", e); } txSavedFlag = true; renderApp(); setTimeout(() => { txSavedFlag = false; try { renderApp(); } catch (e) {} }, 2500); }
+    else if (a === "tsave") { txSave(); let ok = false; try { ok = txToLibrary(); } catch (e) { console.warn("[telc save]", e); } if (!ok) { showToast(tl("Önce sınavı bitir ve puanını al.", "Beende zuerst die Prüfung und lass sie bewerten.", "Finish the exam and get your score first."), 3500, "warn"); return; } txSavedFlag = true; renderApp(); setTimeout(() => { txSavedFlag = false; try { renderApp(); } catch (e) {} }, 2500); }
     else if (a === "start") txStart();
     else if (a === "retry2") txRetrySecond();
     else if (a === "timer") {
@@ -2798,10 +2796,6 @@ ${essay}`;
       if (bar) { bar.classList.toggle("full", w >= EXAM_WORDS); bar.firstElementChild.style.width = Math.min(100, Math.round(w / EXAM_WORDS * 100)) + "%"; }
       txSaveSoon();
     }
-  }
-  function txChange(ev) {
-    const o = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-tx-opt");
-    if (o === "timerOn") { tx.timerOn = !!ev.target.checked; txSave(); }
   }
   setInterval(() => {
     if (window.__telc !== "schreiben" || tx.phase !== "exam" || !tx.running || tx.busy) return;
@@ -3464,19 +3458,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       renderApp();
     });
 
-    document.getElementById("loadSampleBtn")?.addEventListener("click", () => {
-      state.textType = SAMPLE_B2_DRAFT.textType;
-      state.level = SAMPLE_B2_DRAFT.level;
-      state.taskPrompt = SAMPLE_B2_DRAFT.taskPrompt;
-      state.customRubric = SAMPLE_B2_DRAFT.customRubric;
-      state.essayText = SAMPLE_B2_DRAFT.essayText;
-      state.analysisResult = null;
-      state.currentSavedId = null;
-      persistActiveDraft();
-      showToast("Örnek Stellungnahme metni yüklendi.", 3000, "info");
-      renderApp();
-    });
-
     document.getElementById("goRedemittelFromEditorBtn")?.addEventListener("click", () => {
       state.redemittelType = state.textType;
       state.activeTab = "redemittel";
@@ -3508,42 +3489,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       renderApp();
     });
 
-    document.getElementById("archiveTitleInput")?.addEventListener("input", e => {
-      state.saveTitleDraft = e.target.value;
-    });
-
-    document.getElementById("saveToLibraryBtn")?.addEventListener("click", () => {
-      if (!state.analysisResult) return;
-      const customName = (state.saveTitleDraft || "").trim() || `${state.textType} – ${new Date().toLocaleDateString("tr-TR")}`;
-      const recordId = state.currentSavedId || `rec_${Date.now()}`;
-      const record = {
-        id: recordId,
-        title: customName,
-        savedAt: new Date().toLocaleString("tr-TR"),
-        ...JSON.parse(JSON.stringify(state.analysisResult))
-      };
-      { const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []); savedLibrary = Array.isArray(cur) ? cur : savedLibrary; }
-      const dupIdx = savedLibrary.findIndex(x => x.id === recordId);
-      if (dupIdx >= 0) savedLibrary[dupIdx] = record;
-      else savedLibrary.unshift(record);
-      saveJsonStorage(STORAGE_KEYS.LIBRARY, savedLibrary);
-      state.currentSavedId = recordId;
-      persistActiveDraft();
-      showToast(`"${customName}" Kayıt Kütüphanesine kaydedildi.`, 3500, "info");
-      renderApp();
-    });
-    document.getElementById("resetSchreibenSessionBtn")?.addEventListener("click", () => {
-      state.essayText = "";
-      state.taskPrompt = "";
-      state.customRubric = "";
-      state.analysisResult = null;
-      state.currentSavedId = null;
-      state.saveTitleDraft = "";
-      persistActiveDraft();
-      renderApp();
-      window.scrollTo({ top: 0, behavior: "auto" });
-      showToast("Oturum yenilendi; çalışma alanı sıfırlandı.", 2600, "info");
-    });
   }
 
   /* =========================================================================
@@ -4028,7 +3973,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     try {
       const res = await callGeminiWithFallback(
         [{ text: 'Antworte nur mit: {"ok":true}' }],
-        { responseMimeType: "application/json" }
+        { responseMimeType: "application/json" }, null, "lite"
       );
       box.className = "mb-4 p-3 rounded-xl text-xs font-semibold border bg-green-50 border-green-200 text-green-800";
       box.textContent = `Bağlantı çalışıyor.`;
@@ -4489,7 +4434,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
         const n = counts[f] || 0;
         const s = antRs(d, f);
         focusLine = `${antRuleLabel(f)} kuralında ${n} hata.`;
-        if (s.lvl === 2 && words >= 25 && n <= 1) { s.lvl = 3; s.ok = 0; s.streak = 0; focusLine += " Sonraki seviyeye geçtin."; }
+        if (s.lvl === 2 && words >= 25 && n <= 1 && !out.failedChunks) { s.lvl = 3; s.ok = 0; s.streak = 0; focusLine += " Sonraki seviyeye geçtin."; }
         antSave(d);
       }
       if (ant.dayMode) { const dd = antLoad(); const lv = ant.focus ? antRs(dd, ant.focus).lvl : 1; antDayMark(2, lv >= 2 ? [1] : []); }
@@ -4688,9 +4633,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
         (active ? "bg-white text-indigo-700 shadow-sm border border-transparent" : "text-gray-600 hover:text-gray-900 border border-transparent");
     });
 
-    const badge = document.getElementById("libraryBadgeCount");
-    if (badge) badge.textContent = String(savedLibrary.length);
-
     const root = document.getElementById("mainContainer");
     if (!root) return;
 
@@ -4847,6 +4789,8 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
 
   document.getElementById("topSaveSchreibenBtn")?.addEventListener("click", openSchreibenSaveModal);
   document.getElementById("topResetSchreibenBtn")?.addEventListener("click", () => {
+    const dolu = state.analysisResult || (state.essayText || "").trim() || (state.taskPrompt || "").trim();
+    if (dolu && !confirm(tl("Yazı, görev ve sonuç silinsin mi?", "Text, Aufgabe und Ergebnis löschen?", "Delete the text, task and result?"))) return;
     state.essayText = "";
     state.taskPrompt = "";
     state.customRubric = "";

@@ -810,7 +810,7 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     try {
       showToast(__dtL("PDF hazırlanıyor...", "PDF wird erstellt ...", "Preparing PDF ..."), 2000, "info");
       const r = await window.dtExportPdf(html, name);
-      if (r.mode === "shared") showToast("PDF hazır: açılan menüden Kaydet / Yazdır'ı seç.", 4200, "info");
+      if (r.mode === "shared") showToast(__dtL("PDF hazır: açılan menüden Kaydet ya da Yazdır'ı seç.", "PDF bereit: Wähle im Menü Speichern oder Drucken.", "PDF ready: choose Save or Print in the menu."), 4200, "info");
       else if (r.mode === "documents") showToast(__dtL("PDF kaydedildi: ", "PDF gespeichert: ", "PDF saved: ") + (window.__dtSavedPath || "Belgeler/DeutschTrainer"), 5000, "info");
       else if (r.mode === "download") showToast(__dtL("PDF indirildi: " + r.pages + " sayfa.", "PDF heruntergeladen: " + r.pages + " Seiten.", "PDF downloaded: " + r.pages + " pages."), 3200, "info");
     } catch (e) {
@@ -830,106 +830,6 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.add("hidden"), ms);
   }
-
-  function openPortableSheetModal(titleText, filename, htmlContent) {
-    const existing = document.getElementById("grPortableModal");
-    if (existing) existing.remove();
-
-    const overlay = document.createElement("div");
-    overlay.id = "grPortableModal";
-    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:16px;";
-
-    const box = document.createElement("div");
-    box.style.cssText = "background:#ffffff;color:#0f172a;border-radius:16px;max-width:680px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,0.3);font-family:inherit;";
-
-    const head = document.createElement("div");
-    head.style.cssText = "padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;";
-    head.innerHTML = `<div style="font-weight:800;font-size:14px;">${esc(titleText)}</div><button type="button" id="grPortableCloseBtn" style="border:none;background:#f1f5f9;color:#334155;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;cursor:pointer;">✕</button>`;
-
-    const body = document.createElement("div");
-    body.style.cssText = "padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;flex:1;";
-
-    const ta = document.createElement("textarea");
-    ta.readOnly = true;
-    ta.value = htmlContent;
-    ta.style.cssText = "width:100%;min-height:220px;flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#f8fafc;color:#0f172a;resize:vertical;";
-
-    const actions = document.createElement("div");
-    actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;";
-
-    const shareBtn = document.createElement("button");
-    shareBtn.type = "button";
-    shareBtn.textContent = trMsg("HTML'i Paylaş", "HTML teilen", "Share HTML");
-    shareBtn.style.cssText = "border:none;background:#4f46e5;color:#ffffff;font-weight:800;font-size:12px;padding:8px 14px;border-radius:10px;cursor:pointer;";
-    shareBtn.onclick = async () => {
-      try {
-        const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
-        { const nr = await dtNativeSave(filename, blob); if (nr === "native" || nr === "cancel") return; if (nr === "documents") { showToast(__dtL("Dosya kaydedildi: ", "Datei gespeichert: ", "File saved: ") + (window.__dtSavedPath || "Belgeler/DeutschTrainer"), 5000, "info"); return; } }
-        if (navigator.share && typeof File !== "undefined") {
-          const f = new File([blob], filename, { type: "text/html" });
-          if (!navigator.canShare || navigator.canShare({ files: [f] })) {
-            await navigator.share({ title: filename, text: htmlContent.slice(0, 500), files: [f] });
-            return;
-          }
-        }
-        if (navigator.share) {
-          await navigator.share({ title: filename, text: htmlContent });
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
-    };
-
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.textContent = trMsg("Kopyala", "Kopieren", "Copy");
-    copyBtn.style.cssText = "border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-weight:800;font-size:12px;padding:8px 14px;border-radius:10px;cursor:pointer;";
-    copyBtn.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(htmlContent);
-        copyBtn.textContent = trMsg("✓ Kopyalandı", "✓ Kopiert", "✓ Copied");
-        setTimeout(() => { copyBtn.textContent = trMsg("Kopyala", "Kopieren", "Copy"); }, 2000);
-      } catch {
-        ta.focus();
-        ta.select();
-        try { document.execCommand("copy"); copyBtn.textContent = trMsg("✓ Kopyalandı", "✓ Kopiert", "✓ Copied"); } catch {}
-      }
-    };
-
-    actions.appendChild(shareBtn);
-    actions.appendChild(copyBtn);
-    body.appendChild(ta);
-    body.appendChild(actions);
-    box.appendChild(head);
-    box.appendChild(body);
-    overlay.appendChild(box);
-    overlay.addEventListener("click", (ev) => { if (ev.target === overlay) overlay.remove(); });
-    head.querySelector("#grPortableCloseBtn").onclick = () => overlay.remove();
-    document.body.appendChild(overlay);
-  }
-
-  async function shareOrCopyExamHtml() {
-    if (!state.activeExam) return;
-    const htmlDoc = buildFullExamHtmlDocument(state.activeExam, state.includeAnswerKeyInExport);
-    const fname = `${(state.activeExam.title || "grammatik-pruefung").toLowerCase().replace(/[^a-z0-9äöüß]+/gi, "-")}.html`;
-    try {
-      { const nr = await dtNativeSave(fname, new Blob([htmlDoc], { type: "text/html;charset=utf-8" })); if (nr === "native" || nr === "cancel") return; if (nr === "documents") { showToast(__dtL("Dosya kaydedildi: ", "Datei gespeichert: ", "File saved: ") + (window.__dtSavedPath || "Belgeler/DeutschTrainer"), 5000, "info"); return; } }
-      if (navigator.share && typeof File !== "undefined") {
-        const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
-        const f = new File([blob], fname, { type: "text/html" });
-        if (!navigator.canShare || navigator.canShare({ files: [f] })) {
-          await navigator.share({ title: fname, files: [f] });
-          return;
-        }
-      }
-    } catch (err) {
-      if (err && err.name === "AbortError") return;
-    }
-    openPortableSheetModal(fname, fname, htmlDoc);
-  }
-
-
-
 
   function buildFileParts(files, labelPrefix = "Seite") {
     const parts = [];
@@ -1139,8 +1039,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     try {
       const res = await callGeminiWithFallback([{ text: `Löse jede Aufgabe selbstständig und sorgfältig. Bei multiple_choice nennst du nur den Buchstaben (a, b, c oder d), bei gap_fill nur das einzusetzende Wort bzw. die einzusetzenden Wörter. Gib NUR JSON zurück: {"solutions":[{"itemLabel":"1.1","answer":"..."}]}\nAufgaben:\n${JSON.stringify(list)}` }], { temperature: 0.1 }, { signal: sg });
       sols = extractJsonFromResponse(res).solutions;
-    } catch (e) { return 0; }
-    if (!Array.isArray(sols)) return 0;
+    } catch (e) { return -1; }
+    if (!Array.isArray(sols)) return -1;
     const bad = new Set();
     sections.forEach(sec => (sec.items || []).forEach(it => {
       if (sec.taskType !== "multiple_choice" && sec.taskType !== "gap_fill") return;
@@ -1156,7 +1056,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       }
       if (!ok) bad.add(it);
     }));
-    if (!bad.size || bad.size * 2 >= list.length) return 0;
+    if (!bad.size) return 0;
+    if (bad.size * 2 >= list.length) return -1;
     for (let i = sections.length - 1; i >= 0; i--) {
       sections[i].items = (sections[i].items || []).filter(it => !bad.has(it));
       if (!sections[i].items.length) sections.splice(i, 1);
@@ -1302,7 +1203,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       state.accClosed.check = false;
       saveCurrentSessionToLibrary(true);
 
-      showToast(trMsg("Yeni Grammatik sınav kâğıdı ve cevap anahtarı hazırlandı.", "Neues Grammatikprüfungsblatt und Lösungsschlüssel erstellt.", "New grammar exam sheet and answer key generated.") + (droppedN ? " " + trMsg(`Cevabı doğrulanamayan ${droppedN} soru çıkarıldı.`, `${droppedN} nicht bestätigte Aufgaben wurden entfernt.`, `${droppedN} unverified questions were removed.`) : ""), 3600, "ok");
+      showToast(trMsg("Yeni Grammatik sınav kâğıdı ve cevap anahtarı hazırlandı.", "Neues Grammatikprüfungsblatt und Lösungsschlüssel erstellt.", "New grammar exam sheet and answer key generated.") + (droppedN < 0 ? " " + trMsg("Cevap anahtarı ikinci kontrolde doğrulanamadı.", "Der Lösungsschlüssel konnte nicht bestätigt werden.", "The answer key could not be confirmed.") : droppedN ? " " + trMsg(`Cevabı doğrulanamayan ${droppedN} soru çıkarıldı.`, `${droppedN} nicht bestätigte Aufgaben wurden entfernt.`, `${droppedN} unverified questions were removed.`) : ""), 3600, "ok");
     } catch (err) {
       if (ctl.signal.aborted) return;
       showToast(`${trMsg("Sınav Üretim Hatası", "Erstellungsfehler", "Generation Error")}: ${friendlyAiError(err)}`, 4200, "err");
@@ -1390,11 +1291,24 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       if (!expectedLabels.length || rawItems.length !== expectedLabels.length || returnedLabels.some(label => !label || !expectedLabels.includes(label)) || new Set(returnedLabels).size !== returnedLabels.length || expectedLabels.some(label => !returnedLabels.includes(label))) {
         throw appErr(trMsg("Değerlendirme sınavdaki her soruyu tam bir kez içermiyor. Yanlış sonuç göstermemek için durduruldu; tekrar dene.", "Die Auswertung enthält nicht jede Aufgabe genau einmal. Zur Sicherheit abgebrochen; bitte erneut versuchen.", "The evaluation does not cover every question exactly once. Stopped to avoid wrong results; please try again."));
       }
+      /* Anahtarla birebir tutan cevabı yapay zekâ yanlış sayamaz; seçmeli soruda harf belirleyicidir */
+      const keyOf = {};
+      (state.activeExam.sections || []).forEach(s => (s.items || []).forEach(q => { keyOf[String(q.itemLabel || "").trim()] = { mc: s.taskType === "multiple_choice", q }; }));
+      const flat = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim(); /* harf, yazım ve noktalama farkı korunur */
+      const judge = (it) => {
+        const k = keyOf[String(it.itemLabel || "").trim()], given = String(it.studentAnswer || "");
+        if (!k || !given.trim()) return Boolean(it.isCorrect);
+        if (k.mc) {
+          const a = given.trim().toLowerCase().match(/^([a-d])(?![a-zäöüß])/), b = String(k.q.answer || "").trim().toLowerCase().match(/^[a-d]/);
+          return a && b ? a[1] === b[0] : Boolean(it.isCorrect);
+        }
+        return Boolean(it.isCorrect) || [k.q.answer].concat(Array.isArray(k.q.answers) ? k.q.answers : []).map(flat).filter(Boolean).includes(flat(given));
+      };
       const items = rawItems.map((it, idx) => ({
         id: `gr_err_${idx + 1}`,
         itemLabel: String(it.itemLabel || `${idx + 1}`),
         topic: String(it.topic || "Grammatik"),
-        isCorrect: Boolean(it.isCorrect),
+        isCorrect: judge(it),
         correctionMode: it.correctionMode === "full_structure" ? "full_structure" : "inline",
         studentAnswer: String(it.studentAnswer || ""),
         correctAnswer: String(it.correctAnswer || ""),
@@ -1495,6 +1409,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   }
 
   function resetCurrentSession() {
+    /* süren işin sonucu sıfırlanan oturuma yazılmasın */
+    Object.keys(grCtl).forEach((id) => { const c = grCtl[id]; grEnd(id, c); try { c.abort(); } catch (e) {} });
     reloadLibraryFromStorage();
     state.sourceFiles = [];
     state.sourcePaste = "";
@@ -1643,28 +1559,6 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     `;
   }
 
-  function buildFullExamHtmlDocument(exam, includeKey) {
-    const bodyHtml = renderA4GrammatikMarkup(exam, includeKey);
-    return `<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${esc(exam.title)}</title>
-<style>
-  body { font-family: Georgia, serif; max-width: 820px; margin: 24px auto; padding: 0 18px; color: #0f172a; line-height: 1.6; }
-  h1, h2 { font-family: Arial, sans-serif; }
-  .print-page-break { page-break-before: always; break-before: page; border-top: 1px dashed #94a3b8; margin-top: 24px; padding-top: 18px; }
-  .print-avoid-break { page-break-inside: avoid; break-inside: avoid; }
-  .grid { display: grid; gap: 8px; }
-  .border-b { border-bottom: 1px solid #94a3b8; }
-  .border-b-2 { border-bottom: 2px solid #0f172a; }
-  .h-6 { height: 24px; }
-</style>
-</head>
-<body>${bodyHtml}</body>
-</html>`;
-  }
 
   function renderAccordion(accKey, titleText, badgeHtml, contentHtml) {
     const isClosed = Boolean(state.accClosed[accKey]);
@@ -1817,12 +1711,12 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       ${grWait("gen")}
       <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
         ${ex ? `
-          <button type="button" id="grRegenExamBtn" ${state.isGeneratingExam ? "disabled" : ""}
+          <button type="button" id="grRegenExamBtn" ${state.isGeneratingExam || state.isAnalyzingAnswers ? "disabled" : ""}
                   class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-slate-800 transition">
             &#8635; Tekrar Oluştur
           </button>
         ` : ""}
-        <button type="button" id="grGenerateExamBtn" ${state.isGeneratingExam ? "disabled" : ""}
+        <button type="button" id="grGenerateExamBtn" ${state.isGeneratingExam || state.isAnalyzingAnswers ? "disabled" : ""}
                 class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-white shadow-xs transition">
           Sınavı Oluştur
         </button>
@@ -1835,7 +1729,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
     const a4BodyHtml = ex ? `
       <div class="flex flex-wrap items-center justify-end gap-2 pb-2 border-b border-slate-100">
-        <button type="button" id="grA4RegenExamBtn" ${state.isGeneratingExam ? "disabled" : ""}
+        <button type="button" id="grA4RegenExamBtn" ${state.isGeneratingExam || state.isAnalyzingAnswers ? "disabled" : ""}
                 class="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-indigo-700 transition">
           &#8635; Tekrar Oluştur
         </button>
@@ -1984,7 +1878,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
           try {
             const item = await readUploadedItem(f);
             state.sourceFiles.push(item);
-          } catch {}
+          } catch { showToast(trMsg("Dosya okunamadı: ", "Datei konnte nicht gelesen werden: ", "File could not be read: ") + f.name, 3600, "err"); }
         }
         renderApp();
       });
@@ -2061,7 +1955,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
           try {
             const item = await readUploadedItem(f);
             state.answerFiles.push(item);
-          } catch {}
+          } catch { showToast(trMsg("Dosya okunamadı: ", "Datei konnte nicht gelesen werden: ", "File could not be read: ") + f.name, 3600, "err"); }
         }
         renderApp();
       });
@@ -2513,8 +2407,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   const SB_RE = /^\s*telc\s+(c1\s+)?sprachbausteine\s*([12])?\s*$/i, SB3 = "telc C1 Sprachbausteine";
   const sbPart = (t) => { const m = SB_RE.exec(str(t)); return m ? (m[1] ? 3 : Number(m[2]) || 0) : 0; };
   const sbTopic = (p) => (p === 3 ? SB3 : "telc Sprachbausteine " + p);
-  /* Thema und Niveau passend zueinander: C1 = ein Teil mit 22 Lücken, B2 = Teil 1/2 */
-  function sbFix(topic, level) { const p = sbPart(topic); if (!p) return { topic, level }; if (p === 3 || level === "C1") return { topic: SB3, level: "C1" }; return { topic: sbTopic(p), level: "B2" }; }
+  /* Normal bölümde Sprachbausteine yalnızca B2 (Teil 1/2); C1 Hochschule sınavı telc bölümündedir */
+  function sbFix(topic, level) { const p = sbPart(topic); if (!p) return { topic, level }; return { topic: sbTopic(p === 3 ? 1 : p), level: "B2" }; }
   function ctxOf(passage, n) {
     const tag = "[" + n + "]", i = passage.indexOf(tag); if (i < 0) return "";
     const a = passage.slice(Math.max(0, i - 70), i), b = passage.slice(i + tag.length, i + tag.length + 50);
@@ -2525,16 +2419,20 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     A2: ["Perfekt", "Dativ", "Wechselpräpositionen", "weil / dass / wenn", "Komparativ & Superlativ", "Trennbare Verben", "Präteritum von sein & haben", "Reflexive Verben"],
     B1: ["Doppelkonnektoren", "Temporale Nebensätze", "Infinitiv mit zu", "Indirekte Fragen", "Relativsätze", "Passiv Präsens", "Konjunktiv II", "Adjektivdeklination", "Genitiv", "Verben mit Präpositionen", "Futur I"],
     B2: ["telc Sprachbausteine 1", "telc Sprachbausteine 2", "Passiv mit Modalverben", "Konjunktiv I", "Partizipialattribute", "Nominalisierung", "obwohl / trotzdem / dennoch", "Nomen-Verb-Verbindungen", "Plusquamperfekt", "Relativsätze mit Präposition", "Konjunktiv II der Vergangenheit", "Konnektoren: deshalb, außerdem, allerdings", "Verben mit Präpositionen", "Futur II"],
-    C1: [SB3, "Indirekte Rede", "Erweiterte Partizipialattribute", "Nominalstil", "Funktionsverbgefüge", "Passiversatzformen", "Konjunktiv I und II im Vergleich", "Konnektoren: zumal, wohingegen, insofern", "Präpositionen mit Genitiv", "Nominalisierung und Verbalisierung", "Adjektivdeklination in langen Nominalgruppen", "Modalpartikeln und Abtönung"]
+    C1: ["Indirekte Rede", "Erweiterte Partizipialattribute", "Nominalstil", "Funktionsverbgefüge", "Passiversatzformen", "Konjunktiv I und II im Vergleich", "Konnektoren: zumal, wohingegen, insofern", "Präpositionen mit Genitiv", "Nominalisierung und Verbalisierung", "Adjektivdeklination in langen Nominalgruppen", "Modalpartikeln und Abtönung"]
   };
   const TYPE_LBL = { gap: ["Boşluk doldurma", "Lückentext", "Fill in"], cloze: ["Metinde seçme", "Textlücken", "Cloze"], bank: ["Kutudan seçme", "Wortkasten", "Word box"], choice: ["Seçme", "Auswahl", "Choose"], match: ["Eşleştirme", "Zuordnen", "Match"], sort: ["Sıralama", "Sortieren", "Sort"], order: ["Cümle kur", "Satzbau", "Word order"], error: ["Hata bul", "Fehlersuche", "Find error"], write: ["Yazma", "Schreiben", "Writing"] };
 
   function readLib() { try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a.filter((x) => x && typeof x === "object") : []; } catch { return []; } }
-  const DKEY = "dt_draft_konu_v1"; /* kaydedilmemiş son üretim (tek slot, kütüphanede görünmez) */
-  function readDraft() { try { const d = JSON.parse(localStorage.getItem(DKEY) || "null"); return d && d.id ? d : null; } catch { return null; } }
+  /* kaydedilmemiş son üretim (kütüphanede görünmez): normal ders ve telc sınavı ayrı yuvada */
+  const DKEY = "dt_draft_konu_v1", TCDKEY = "dt_draft_konu_tc_v1";
+  function readSlot(k) { try { const d = JSON.parse(localStorage.getItem(k) || "null"); return d && d.id ? d : null; } catch { return null; } }
+  function readDraft() { const d = readSlot(DKEY); return d && d.sb !== 3 ? d : null; }
+  const readDrafts = () => [readSlot(DKEY), readSlot(TCDKEY)].filter(Boolean);
+  function dropDraft(id) { [DKEY, TCDKEY].forEach((k) => { try { const d = readSlot(k); if (d && d.id === id) localStorage.removeItem(k); } catch (e) {} }); }
   function writeLib(rec) {
     if (!rec) return;
-    if (rec.draft) { try { localStorage.setItem(DKEY, JSON.stringify(rec)); } catch (e) { window.__dtQuota(e); } return; }
+    if (rec.draft) { try { localStorage.setItem(rec.sb === 3 ? TCDKEY : DKEY, JSON.stringify(rec)); } catch (e) { window.__dtQuota(e); } return; }
     const a = readLib(); /* her yazmadan önce yeniden oku */
     const i = a.findIndex((x) => x.id === rec.id);
     const copy = JSON.parse(JSON.stringify(rec));
@@ -2596,8 +2494,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         }).filter(Boolean);
       } else if (type === "choice") {
         items = arr(e.items).map((it) => {
-          const options = arr(it && it.options).map(str).filter(Boolean), a = Number(it && it.answer);
-          if (!str(it && it.text) || options.length < 2 || !Number.isInteger(a) || a < 0 || a >= options.length) return null;
+          const options = arr(it && it.options).map(str), a = Number(it && it.answer);
+          if (options.some((o) => !o) || !str(it && it.text) || options.length < 2 || !Number.isInteger(a) || a < 0 || a >= options.length) return null;
           return { text: str(it.text), options, answer: a, why: str(it.why) };
         }).filter(Boolean);
       } else if (type === "match") {
@@ -2622,7 +2520,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
           if (words.length < 3 || !ans) return null;
           const a = norm(ans).split(" ").sort().join(" "), b = norm(words.join(" ")).split(" ").sort().join(" ");
           if (a !== b) return null; /* kelimeler cevapla uyuşmuyorsa at */
-          return { words, answer: ans, why: str(it.why) };
+          const alts = arr(it.alts).map(str).filter((x) => x && norm(x).split(" ").sort().join(" ") === a);
+          return { words, answer: ans, alts, why: str(it.why) };
         }).filter(Boolean);
       } else if (type === "error") {
         items = arr(e.items).map((it) => {
@@ -2636,8 +2535,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         base.passage = passage;
         if (type === "cloze") {
           items = its.map((it) => {
-            const options = arr(it && it.options).map(str).filter(Boolean), a = Number(it && it.answer);
-            if (options.length < 2 || !Number.isInteger(a) || a < 0 || a >= options.length) return null;
+            const options = arr(it && it.options).map(str), a = Number(it && it.answer);
+            if (options.some((o) => !o) || options.length < 2 || !Number.isInteger(a) || a < 0 || a >= options.length) return null;
             return { options, answer: a, why: str(it.why) };
           });
         } else {
@@ -2721,7 +2620,7 @@ ${part === 1 ? "Dies ist TEIL 1 von 2 eines Übungssets: Wähle genau 3 Übungen
 - choice (Auswahl, 6-8): {"type":"choice","title":"","instruction":"","items":[{"text":"Weißt du, ___ er kommt?","options":["ob","dass"],"answer":0,"why":""}]} — "answer" = Index.
 - match (Zuordnen, 4-6): {"type":"match","title":"","instruction":"","left":["..."],"right":["... (gemischte Reihenfolge)"],"answers":[index in right für jedes left],"whys":[""]}
 - sort (Sortieren in Kategorien, 8-12 Wörter): {"type":"sort","title":"","instruction":"","categories":["der","die","das"],"items":[{"word":"Schönheit","cat":1,"why":"Endung -heit"}]}
-- order (Wörter zum Satz ordnen, 4-5): {"type":"order","title":"","instruction":"","items":[{"words":["gemischte","Wörter","..."],"answer":"Der korrekte Satz.","why":""}]} — "words" enthält GENAU die Wörter des Antwortsatzes (Satzzeichen am Wort lassen), nur gemischt.
+- order (Wörter zum Satz ordnen, 4-5): {"type":"order","title":"","instruction":"","items":[{"words":["gemischte","Wörter","..."],"answer":"Der korrekte Satz.","alts":["weitere ebenfalls korrekte Wortstellung, sonst leeres Array"],"why":""}]} — "words" enthält GENAU die Wörter des Antwortsatzes (Satzzeichen am Wort lassen), nur gemischt.
 - error (Fehler finden, 5-6): {"type":"error","title":"","instruction":"","items":[{"tokens":["Ich","glaube",",","dass","er","kommt","heute","nicht","."],"wrong":5,"fix":"kommt am Satzende","why":""}]} — Satz in Wörtern mit genau EINEM Fehler. Pro Item genau EIN falsches Wort; "wrong" = Index dieses Wortes (im Beispiel steht "kommt" an Index 5, obwohl das Verb im Nebensatz ans Ende gehört); "fix" = die richtige Form bzw. Position; alle anderen Wörter müssen richtig sein.
 - write (Sätze schreiben/umformen, 3-4): {"type":"write","title":"","instruction":"","items":[{"prompt":"Stichwörter oder Satz zum Umformen","sample":"Musterlösung","focus":"was geprüft wird"}]}
 Alle Sätze müssen grammatisch korrekt und die Lösungen eindeutig sein.
@@ -2959,7 +2858,7 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
       } catch (e) { if (!isFmtErr(e)) throw e; if (t === 2 && !best) throw e; continue; }
       if (sb3Problem(ex)) continue;
       K.gst = { step: 2, text: L("Cevaplar kontrol ediliyor", "Lösungen werden geprüft", "Answers are being checked") }; if (K.rec === rec) render();
-      const v = await verifySb3(ex, sg); let bad = 0;
+      const v = (await verifySb3(ex, sg)) || (sg.signal.aborted ? null : await verifySb3(ex, sg)); let bad = v ? 0 : 2;
       if (v) {
         ex.items.forEach((it, i) => {
           const a = v.a[i], s2 = v.sec[i];
@@ -2968,9 +2867,10 @@ Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback"
         });
       }
       if (bad < bestBad) { best = ex; bestBad = bad; }
-      if (bestBad <= 1) break;
+      if (bestBad <= 1 || !v) break; /* kontrol yanıt vermediyse yeniden üretmek çözmez */
     }
     if (!best) throw new Error(L("Alıştırmalar beklenen biçimde gelmedi.", "Übungen hatten kein erwartetes Format.", "Exercises came back in an unexpected format."));
+    if (bestBad > 1 && !sg.signal.aborted) G.toast(L("Bazı cevaplar ikinci kontrolde doğrulanamadı.", "Einige Lösungen konnten in der zweiten Prüfung nicht bestätigt werden.", "Some answers could not be confirmed in the second check."), 5000, "warn");
     return [best];
   }
   async function genEx(rec, extra) {
@@ -3171,6 +3071,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   function genBegin(k) { if (K.ctl[k]) { try { K.ctl[k].abort(); } catch (e) {} } if (k === "e" && K.ctl.e2) { try { K.ctl.e2.abort(); } catch (e) {} K.ctl.e2 = null; K.exPend = null; dtLoadHide("gre2"); } const c = new AbortController(); K.ctl[k] = c; return c; }
   function genEnd(k, c) { if (K.ctl[k] === c) K.ctl[k] = null; }
   function stopGen(k) {
+    if (k.indexOf("w_") === 0) { const c = K.ctl[k], id = k.slice(2); K.ctl[k] = null; if (c) { try { c.abort(); } catch (e) {} } dtLoadHide("gr" + k); delete K.busy.w[id]; rerenderEx(id); return; }
     const rec = K.rec;
     const fresh = rec && rec.draft && !rec.lesson && !rec.exercises && !rec.notes;
     let ks = fresh && (k === "l" || k === "e") ? ["l", "e"] : [k]; if (ks.indexOf("e") >= 0) ks = ks.concat("e2");
@@ -3228,7 +3129,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
       else if (ex.type === "sort") { s = v === it.cat ? 1 : 0; correct = ex.categories[it.cat]; given = v != null ? ex.categories[v] || "" : ""; q = it.word; }
       else if (ex.type === "order") {
         const built = arr(v).map((ti) => it.words[ti]).join(" ");
-        s = arr(v).length === it.words.length && norm(built) === norm(it.answer) ? 1 : 0; correct = it.answer; given = built; q = it.words.join(" • ");
+        s = arr(v).length === it.words.length && [it.answer].concat(arr(it.alts)).some((x) => norm(x) === norm(built)) ? 1 : 0; correct = it.answer; given = built; q = it.words.join(" • ");
       } else if (ex.type === "cloze") { s = v === it.answer ? 1 : 0; correct = it.options[it.answer]; given = v != null ? it.options[v] || "" : ""; q = ctxOf(ex.passage, i + 1); }
       else if (ex.type === "bank") { s = v === it.answer ? 1 : 0; correct = ex.bank[it.answer]; given = v != null ? ex.bank[v] || "" : ""; q = ctxOf(ex.passage, i + 1); }
       else if (ex.type === "error") { s = v === it.wrong ? 1 : 0; correct = it.tokens[it.wrong] + (it.fix ? " → " + it.fix : ""); given = v != null ? it.tokens[v] || "" : ""; q = it.tokens.join(" ").replace(/ ([.,!?;:])/g, "$1"); }
@@ -3237,15 +3138,17 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   }
   const hasAns = (v) => v == null ? false : typeof v === "string" ? v.trim() !== "" : Array.isArray(v) ? v.some(hasAns) : typeof v === "object" ? Object.values(v).some(hasAns) : true;
   async function checkEx(ex) {
-    const ui = K.rec.ui;
+    const rec = K.rec, ui = rec.ui;
     if (tcOn() && K.rec.sb === 3) { const n = ex.items.length - Object.keys(ui.ans[ex.id] || {}).filter((k) => ui.ans[ex.id][k] != null).length; if (n > 0 && n < ex.items.length && !confirm(L(n + " boşluk cevapsız. Yine de bitirilsin mi?", n + " Lücken sind offen. Trotzdem beenden?", n + " gaps are empty. Finish anyway?"))) return; }
     if (!hasAns(ui.ans[ex.id])) { G.toast(L("Önce en az bir soruyu cevapla.", "Beantworte zuerst mindestens eine Aufgabe.", "Answer at least one question first."), 2800, "warn"); return; }
     if (ex.type !== "write") { ui.res[ex.id] = { items: gradeLocal(ex) }; afterCheck(ex); return; }
     const a = ui.ans[ex.id] || {};
     const list = ex.items.map((it, i) => ({ i, aufgabe: it.prompt, musterloesung: it.sample, fokus: it.focus, antwort: str(a[i]) }));
+    const ck = "w_" + ex.id, ctl = genBegin(ck), live = () => K.ctl[ck] === ctl && K.rec === rec;
     K.busy.w[ex.id] = true; rerenderEx(ex.id);
     try {
-      const j = await aiJson(checkPrompt(K.rec.topic, K.rec.level, list), 6000, 0.2);
+      const j = await aiJson(checkPrompt(rec.topic, rec.level, list), 6000, 0.2, { signal: ctl.signal });
+      if (!live()) return;
       const rs = arr(j && j.results);
       ui.res[ex.id] = { items: ex.items.map((it, i) => {
         const r = rs.find((x) => Number(x.i) === i) || {};
@@ -3255,9 +3158,10 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
       }) };
       afterCheck(ex);
     } catch (e) {
+      if (!live()) return;
       G.toast(L("Yapay zekâ kontrolü yapılamadı: ", "KI-Prüfung fehlgeschlagen: ", "AI check failed: ") + G.friendly(e), 5000, "err");
     }
-    delete K.busy.w[ex.id]; rerenderEx(ex.id);
+    genEnd(ck, ctl); dtLoadHide("gr" + ck); delete K.busy.w[ex.id]; rerenderEx(ex.id);
   }
   function afterCheck(ex) {
     const t = totals();
@@ -3319,7 +3223,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   }
   function mixPool() {
     const seen = new Set(), recs = [];
-    readLib().concat(readDraft() ? [readDraft()] : []).forEach((r) => { if (r && !r.mix && r.id && !seen.has(r.id) && r.exercises && r.ui && r.ui.res) { seen.add(r.id); recs.push(r); } });
+    readLib().concat(readDrafts()).forEach((r) => { if (r && !r.mix && r.sb !== 3 && r.id && !seen.has(r.id) && r.exercises && r.ui && r.ui.res) { seen.add(r.id); recs.push(r); } });
     const m = readJ(MKEY), by = {};
     recs.forEach((r) => arr(r.exercises).forEach((ex) => {
       const res = r.ui.res[ex.id]; if (!res || !arr(res.items).length) return;
@@ -3361,7 +3265,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   }
   function viewPick() {
     if (tcOn()) return viewPickTc();
-    const recents = readLib().slice(0, 20), mixN = mixCount();
+    const recents = readLib().filter((r) => r.sb !== 3).slice(0, 20), mixN = mixCount();
     const lv = Object.keys(PRESETS);
     return `<div class="kc-card">
       <h1 class="kc-h1">${esc(L("Konu Çalışması", "Thema lernen", "Topic Study"))}</h1>
@@ -3374,7 +3278,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
       <div class="kc-chips"><button type="button" class="kc-chip ${K.explain === "tr" ? "on" : ""}" data-act="expl" data-v="tr">${esc(L("Türkçe", "Türkisch", "Turkish"))}</button><button type="button" class="kc-chip ${K.explain === "de" ? "on" : ""}" data-act="expl" data-v="de">${esc(L("Almanca", "Deutsch", "German"))}</button></div>
       <div class="kc-lab">${esc(L("Önerilen konular", "Vorschläge", "Suggestions"))} · ${esc(K.level)}</div>
       <div class="kc-chips kc-grid">${PRESETS[K.level].map((p) => `<button type="button" class="kc-chip ${norm(K.topic) === norm(p) ? "on" : ""}" data-act="preset" data-v="${esc(p)}">${esc(p)}</button>`).join("")}</div>
-      ${sbPart(K.topic) ? `<p class="kc-sub" style="margin:8px 0 0">${esc(sbPart(K.topic) === 3 ? L("telc C1 Hochschule: tek metin, 22 boşluk, her biri için 4 seçenek. Kelime, dilbilgisi ve yazım birlikte sorulur; 22 puan, süre 25 dakika.", "telc C1 Hochschule: ein Text, 22 Lücken mit je 4 Antworten. Wortschatz, Grammatik und Rechtschreibung zusammen; 22 Punkte, 25 Minuten.", "telc C1 Hochschule: one text, 22 gaps with 4 options each. Vocabulary, grammar and spelling together; 22 points, 25 minutes.") : sbPart(K.topic) === 1 ? L("Teil 1 dilbilgisi: metnin içinde 10 boşluk, her biri için 3 seçenek. B2 ve C1 seçilebilir.", "Teil 1 Grammatik: 10 Lücken im Text mit je 3 Antworten. B2 und C1 möglich.", "Part 1 grammar: 10 gaps in a text with 3 options each. B2 and C1 available.") : L("Teil 2 kelime bilgisi: 10 boşluk, 15 kelimelik kutudan seçilir; 5 kelime fazladır. B2 ve C1 seçilebilir.", "Teil 2 Wortschatz: 10 Lücken, Auswahl aus 15 Wörtern; 5 sind überflüssig. B2 und C1 möglich.", "Part 2 vocabulary: 10 gaps, choose from a box of 15 words; 5 are extra. B2 and C1 available."))}</p>` : ""}
+      ${sbPart(K.topic) ? `<p class="kc-sub" style="margin:8px 0 0">${esc(sbPart(K.topic) === 3 ? L("telc C1 Hochschule: tek metin, 22 boşluk, her biri için 4 seçenek. Kelime, dilbilgisi ve yazım birlikte sorulur; 22 puan, süre 25 dakika.", "telc C1 Hochschule: ein Text, 22 Lücken mit je 4 Antworten. Wortschatz, Grammatik und Rechtschreibung zusammen; 22 Punkte, 25 Minuten.", "telc C1 Hochschule: one text, 22 gaps with 4 options each. Vocabulary, grammar and spelling together; 22 points, 25 minutes.") : sbPart(K.topic) === 1 ? L("Teil 1 dilbilgisi: metnin içinde 10 boşluk, her biri için 3 seçenek.", "Teil 1 Grammatik: 10 Lücken im Text mit je 3 Antworten.", "Part 1 grammar: 10 gaps in a text with 3 options each.") : L("Teil 2 kelime bilgisi: 10 boşluk, 15 kelimelik kutudan seçilir; 5 kelime fazladır.", "Teil 2 Wortschatz: 10 Lücken, Auswahl aus 15 Wörtern; 5 sind überflüssig.", "Part 2 vocabulary: 10 gaps, choose from a box of 15 words; 5 are extra."))}</p>` : ""}
       <div class="kc-lab">${esc(L("Ek istek", "Zusatzwunsch", "Extra request"))}</div>
       <textarea id="kcNote" class="kc-note" rows="2" placeholder="${esc(L("Örn. daha çok örnek ver", "z. B. mehr Beispiele", "e.g. more examples"))}">${esc(K.note)}</textarea>
       ${sbPart(K.topic) ? "" : docPickHtml()}
@@ -3651,7 +3555,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
       h += `</div>`;
     });
     h += `<div class="kc-foot">`;
-    if (K.busy.w[ex.id]) h += `<span class="kc-pill">${esc(L("Kontrol ediliyor…", "Wird geprüft …", "Checking …"))}</span>`;
+    if (K.busy.w[ex.id]) h += loadHtml("w_" + ex.id, L("Cevapların kontrol ediliyor", "Antworten werden geprüft", "Checking your answers"));
     else if (r) h += `${resBadge(r)}<button type="button" class="kc-btn ghost sm" data-act="${s3 && tcOn() ? "tcagain" : "retry"}" data-ex="${ex.id}">↺ ${esc(s3 && tcOn() ? L("Sınavı yeniden çöz", "Prüfung wiederholen", "Retake exam") : L("Yeniden dene", "Nochmal", "Retry"))}</button>`;
     else h += `<button type="button" class="kc-btn sm" data-act="chk" data-ex="${ex.id}">✓ ${esc(s3 && tcOn() ? L("Sınavı bitir", "Prüfung beenden", "Finish exam") : L("Kontrol et", "Prüfen", "Check"))}</button>`;
     return h + `</div></div>`;
@@ -3755,7 +3659,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   root.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
     const act = b.dataset.act, v = b.dataset.v, exId = b.dataset.ex, i = Number(b.dataset.i), ex = exId ? exById(exId) : null;
-    if (act === "lvl") { K.level = v; const sp = sbPart(K.topic); if (sp) { K.topic = v === "C1" ? SB3 : sbTopic(sp === 3 ? 1 : sp); if (v !== "C1") K.level = "B2"; } render(); }
+    if (act === "lvl") { K.level = v; const sp = sbPart(K.topic); if (sp && v !== "B2") K.topic = ""; render(); }
     else if (act === "preset") { K.topic = v; render(); }
     else if (act === "gen") startGen();
     else if (act === "docadd") { const inp = document.getElementById("kcDocIn"); if (inp) inp.click(); }
@@ -3789,7 +3693,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     else if (act === "gennotes") genNotes(K.rec);
     else if (act === "expl") { K.explain = v === "de" ? "de" : "tr"; try { localStorage.setItem("dt_gk_expl_v1", K.explain); } catch {} render(); }
     else if (act === "swapL") { K.rec.expl = (K.rec.expl || "de") === "de" ? "tr" : "de"; K.explain = K.rec.expl; try { localStorage.setItem("dt_gk_expl_v1", K.explain); } catch {} genLesson(K.rec); }
-    else if (act === "save") { if (K.rec) { const wasDraft = !!K.rec.draft; K.rec.draft = false; if (wasDraft) { try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); G.toast(L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); render(); } }
+    else if (act === "save") { if (K.rec) { const wasDraft = !!K.rec.draft; K.rec.draft = false; if (wasDraft) dropDraft(K.rec.id); flush(); G.toast(L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); render(); } }
     else if (act === "retryL") genLesson(K.rec);
     else if (act === "retryPart") genMissing(K.rec);
     else if (act === "retryE") genEx(K.rec, false);
@@ -3846,7 +3750,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   root.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "kcTopic") startGen(); });
 
   function openRec(id) {
-    const rec = readLib().find((x) => x.id === id) || (readDraft() && readDraft().id === id ? readDraft() : null);
+    const rec = readLib().find((x) => x.id === id) || readDrafts().find((x) => x.id === id);
     if (!rec) { G.toast(L("Kayıt bulunamadı.", "Eintrag nicht gefunden.", "Record not found."), 2500, "err"); return; }
     rec.ui = rec.ui || { read: 1, ans: {}, res: {} }; rec.ui.ans = rec.ui.ans || {}; rec.ui.res = rec.ui.res || {};
     if (rec.lesson) rec.lesson = sanLesson(rec.lesson) || rec.lesson;
@@ -3870,7 +3774,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     r.ui.ans = {}; r.ui.res = {}; r.ui.flag = {}; r.lastScore = null; K.confirmNew = false; K.sheet = null; sbStart(r); persist(); render(); window.scrollTo({ top: 0 });
   }
   function tcResume() {
-    const lib = readLib().concat(readDraft() ? [readDraft()] : []).filter((r) => tcValid(r) && !tcExamDone(r));
+    const lib = readLib().concat(readDrafts()).filter((r) => tcValid(r) && !tcExamDone(r));
     lib.sort((a, b) => String(b.id).localeCompare(String(a.id), "en", { numeric: true }));
     return lib[0] || null;
   }
@@ -3898,7 +3802,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
     window.scrollTo({ top: 0 });
   }
   function tcLeave() { if (K.rec && K.rec.sb === 3) { flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; } K.sheet = null; K.dlg = null; render(); tcLockSync(); }
-  window.__konu = { has() { return tcOn() ? !!(K.rec && K.rec.exercises) : !!K.rec; }, saved() { return !!(K.rec && !K.rec.draft); }, tcLeave, reset() { if (tcOn()) { const r = K.rec; if (K.busy.e) return; if (!tcValid(r)) { tcEnter(); return; } const go = () => { clearTimeout(ptimer); if (K.rec && K.rec.draft) { try { localStorage.removeItem(DKEY); } catch (e) {} } K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; K.sheet = null; K.dlg = null; sbEnd = 0; render(); tcLockSync(); window.scrollTo({ top: 0 }); G.toast(L("Sınav sıfırlandı.", "Prüfung zurückgesetzt.", "Exam reset."), 2200, "info"); }; if (tcAnsN(r) || tcExamDone(r)) tcDlg(L("Sınav sıfırlansın mı?", "Prüfung zurücksetzen?", "Reset the exam?"), L("Sınav ve cevapların silinir.", "Die Prüfung und deine Antworten werden gelöscht.", "The exam and your answers are deleted."), L("Sıfırla", "Zurücksetzen", "Reset"), go); else go(); return; } flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.note = ""; K.docs = []; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); G.toast(L("Yeni ders için hazır. Kaydetmediğin son ders, kaydedilmemiş olarak durur.", "Bereit für ein neues Thema. Die nicht gespeicherte Lektion bleibt als Entwurf.", "Ready for a new topic. An unsaved lesson stays as a draft."), 2800, "info"); }, save() { if (K.rec && (K.rec.lesson || K.rec.exercises)) { if (K.rec.draft) { K.rec.draft = false; try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); const tx = tcOn() && K.rec.sb === 3; G.toast(tx ? L("Sınav kaydedildi ✓", "Prüfung gespeichert ✓", "Exam saved ✓") : L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); try { window.__grSyncLabels(); } catch (e) {} } else G.toast(tcOn() ? L("Önce sınav oluşturulmalı.", "Die Prüfung muss zuerst erstellt werden.", "The exam must be created first.") : L("Önce bir ders oluştur.", "Erstelle zuerst eine Lektion.", "Create a lesson first."), 2600, "warn"); }, 
+  window.__konu = { has() { return tcOn() ? !!(K.rec && K.rec.exercises) : !!K.rec; }, saved() { return !!(K.rec && !K.rec.draft); }, tcLeave, reset() { if (tcOn()) { const r = K.rec; if (K.busy.e) return; if (!tcValid(r)) { tcEnter(); return; } const go = () => { clearTimeout(ptimer); if (K.rec && K.rec.draft) dropDraft(K.rec.id); K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; K.sheet = null; K.dlg = null; sbEnd = 0; render(); tcLockSync(); window.scrollTo({ top: 0 }); G.toast(L("Sınav sıfırlandı.", "Prüfung zurückgesetzt.", "Exam reset."), 2200, "info"); }; if (tcAnsN(r) || tcExamDone(r)) tcDlg(L("Sınav sıfırlansın mı?", "Prüfung zurücksetzen?", "Reset the exam?"), L("Sınav ve cevapların silinir.", "Die Prüfung und deine Antworten werden gelöscht.", "The exam and your answers are deleted."), L("Sıfırla", "Zurücksetzen", "Reset"), go); else go(); return; } flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.note = ""; K.docs = []; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); G.toast(L("Yeni ders için hazır. Kaydetmediğin son ders, kaydedilmemiş olarak durur.", "Bereit für ein neues Thema. Die nicht gespeicherte Lektion bleibt als Entwurf.", "Ready for a new topic. An unsaved lesson stays as a draft."), 2800, "info"); }, save() { if (K.rec && (K.rec.lesson || K.rec.exercises)) { if (K.rec.draft) { K.rec.draft = false; dropDraft(K.rec.id); } flush(); const tx = tcOn() && K.rec.sb === 3; G.toast(tx ? L("Sınav kaydedildi ✓", "Prüfung gespeichert ✓", "Exam saved ✓") : L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); try { window.__grSyncLabels(); } catch (e) {} } else G.toast(tcOn() ? L("Önce sınav oluşturulmalı.", "Die Prüfung muss zuerst erstellt werden.", "The exam must be created first.") : L("Önce bir ders oluştur.", "Erstelle zuerst eine Lektion.", "Create a lesson first."), 2600, "warn"); }, 
     open(id) { if (window.__grShowTab) window.__grShowTab("konu"); openRec(id); },
     study(t) { K.topic = String(t || "").slice(0, 120); { const fx = sbFix(K.topic, sbPart(K.topic) === 3 ? "C1" : K.level); K.topic = fx.topic; K.level = fx.level; } K.screen = "pick"; K.rec = null; render(); window.scrollTo({ top: 0 }); },
     telcSb: tcEnter,
