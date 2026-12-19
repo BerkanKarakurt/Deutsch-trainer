@@ -488,19 +488,6 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     <div id="apiSettingsPanel" class="hidden border-t border-slate-200 bg-slate-50">
       <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
-          <div>
-            <strong>Flash:</strong>
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-indigo-700">gemini-4-hydrogen</code> &rarr;
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-indigo-700">gemini-3.8-flash</code> &rarr;
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">gemini-3.6-flash</code> &rarr;
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">gemini-3.5-flash-lite</code> (30s)
-          </div>
-          <div>
-            <strong>Lite:</strong>
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3.5</code> &rarr;
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3.1</code> &rarr;
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3.6-flash</code> (15s)
-          </div>
         </div>
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <input type="password" id="apiKeyField" placeholder="Yapay zekâ anahtarı: AIza..." autocomplete="off"
@@ -1705,7 +1692,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     try {
       const wantDiverse = (isRandom || regenerate) && !deepen;
       const divTxt = wantDiverse ? diversityBlock("lesen", { random: (isRandom || !state.dailyTopic.trim()) && !usedCategory, extraBan: (regenerate && state.dailyPassage) ? [state.dailyPassage.title, state.dailyPassage.topic] : [] }) : "";
-      const res = await callGeminiWithFallback([{ text: prompt + divTxt }], wantDiverse ? DIVERSE_CFG : {});
+      const res = await callGeminiWithFallback([{ text: prompt + divTxt }], wantDiverse ? DIVERSE_CFG : {}, "write");
       dtStopChk(gtok);
       const data = extractJsonFromResponse(res);
       if (!data || !Array.isArray(data.paragraphs) || data.paragraphs.length < 2 || data.paragraphs.some(p => typeof p !== "string" || !p.trim())) throw new Error("Yapay zekâ yanıtında okuma metni paragrafları eksik.");
@@ -1774,7 +1761,7 @@ ${old}
 Antworte AUSSCHLIESSLICH mit gültigem JSON:
 Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] (mindestens 2 von jedem Typ).
 { "questions": [ { "type": "mc | rf", "question": "...", "options": ["...", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
-      const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.9 });
+      const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.9 }, "write");
       dtStopChk(gtok);
       const data = extractJsonFromResponse(res);
       const qs = data && Array.isArray(data.questions) ? data.questions.slice(0, 5) : [];
@@ -1897,7 +1884,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   "summary": "${LN}, ein bis zwei kurze Sätze: was gut war und woran er sich als Nächstes erinnern sollte"
 }`;
     try {
-      const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.2 }, "flash");
+      const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.2 }, "write");
       const d = extractJsonFromResponse(res);
       const ideas = Array.isArray(d && d.ideas) ? d.ideas.filter(i => i && typeof i.idea === "string" && i.idea.trim()).map(i => ({ idea: i.idea.trim(), covered: i.covered === true || i.covered === "true", note: String(i.note || "").trim() })) : [];
       if (ideas.length < 2) throw new Error("bad");

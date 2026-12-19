@@ -11,7 +11,7 @@ DTC.ai = function (cfg) {
   const TASKS = {
     lite: { label: "Lite", models: LITE, timeoutMs: 40000, rounds: 2, budgetMs: 120000 },
     flash: { label: "Flash", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 60000 },
-    exam: { label: "Sınav", models: HEAVY, timeoutMs: 900000, rounds: 1, budgetMs: 150000 },
+    exam: { label: "Sınav", models: HEAVY, timeoutMs: 900000, rounds: 1, budgetMs: 0 },
     write: { label: "Yazma", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 0 },
     tts: { label: "Ses", models: TTS, timeoutMs: 28000, rounds: 1, budgetMs: 0 },
     /* Hören: toplam süre sınırı yok; sınav zinciri tek tur, diğerleri iki tur */
@@ -52,7 +52,7 @@ DTC.ai = function (cfg) {
     let timedOut = false;
     if (sig.aborted) throw abortErr();
     sig.addEventListener("abort", () => ctl.abort(), { once: true });
-    const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
+    const timer = setTimeout(() => { timedOut = true; ctl.abort(new DOMException("timeout", "TimeoutError")); }, timeoutMs);
     const t0 = performance.now();
     try {
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), signal: ctl.signal });
