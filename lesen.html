@@ -865,17 +865,8 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
   DTC.sesKilidiAc(sharedAudio);
 
   /* ---- APK/WebView yedeği: telefonun TTS motoru çalışmazsa Gemini sesi ---- */
-  const GEMINI_TTS_MODELS = dtAi.models("tts");
-  const ttsAudioCache = new Map();
   let ttsAudioEl = null;
-  let nativeTtsBroken = false;
-
-
   const { dtGeminiTts, dtSpeak, dtStopSpeech } = DTC.ses({ ai: dtAi, kisaCihazda: true });
-
-  async function geminiTtsUrl(text) {
-    return dtGeminiTts(text, getEffectiveApiKey);
-  }
 
   /* Önce Gemini TTS (API anahtarı varsa); anahtar yoksa veya hata verirse Google/cihaz de-DE sesi */
   /* Tüm sesler Gemini TTS ile (yerel/tarayıcı sesi kaldırıldı) */
@@ -990,8 +981,8 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     }
   }
 
-  function callGeminiWithFallback(parts, generationConfig = {}, overrideTier = null) {
-    return dtAi.call(parts, generationConfig, { task: overrideTier || "flash" });
+  function callGeminiWithFallback(parts, generationConfig = {}, overrideTier = null, signal) {
+    return dtAi.call(parts, generationConfig, { task: overrideTier || "flash", signal });
   }
 
   /* Üretim iptali ve anlaşılır hata iletisi */
@@ -1352,26 +1343,9 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     try { if (document.getElementById("dtw-css")) return; const st = document.createElement("style"); st.id = "dtw-css"; st.textContent = DTW_CSS; document.head.appendChild(st); } catch {}
   })();
 
-  function renderSentenceAnalysisHtml(a, open = true) {
-    const li = (arr, fn) => (Array.isArray(arr) ? arr : []).map(fn).join("");
-    return `
-      <details class="dict-acc rounded-xl bg-violet-50/60 border border-violet-200 text-xs text-slate-800" ${open ? "open" : ""}>
-        <summary class="px-2.5 py-1.5 font-extrabold text-violet-800 cursor-pointer">${ico("grid")}Cümle analizi</summary>
-        <div class="px-2.5 pb-2.5 space-y-2">
-          ${a.translation ? `<div class="p-2 rounded-lg bg-white border border-violet-100"><div class="text-[10px] font-extrabold uppercase text-violet-700">Çeviri</div><div class="font-bold text-slate-900">${esc(a.translation)}</div></div>` : ""}
-          <div class="flex flex-wrap gap-1.5">
-            ${a.type ? `<span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-900 font-extrabold">${esc(a.type)}</span>` : ""}
-            ${a.tense ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-extrabold">${esc(a.tense)}</span>` : ""}
-          </div>
-          ${Array.isArray(a.clauses) && a.clauses.length ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-0.5">Cümle parçaları</div>${li(a.clauses, c => `<div class="mb-1 p-1.5 rounded-lg bg-white border border-slate-200"><span class="font-extrabold text-slate-900">${esc(c.text || "")}</span><div class="text-[11px] text-violet-800 font-bold">${esc(c.kind || "")}</div>${c.note ? `<div class="text-[11px] text-slate-600">${esc(c.note)}</div>` : ""}</div>`)}</div>` : ""}
-          ${Array.isArray(a.structure) && a.structure.length ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-0.5">Cümle öğeleri</div>${li(a.structure, p => `<div class="flex gap-1.5 mb-0.5"><span class="font-extrabold text-slate-900">${esc(p.part || "")}</span><span class="text-slate-400">→</span><span><span class="font-bold text-indigo-800">${esc(p.role || "")}</span>${p.note ? `<span class="text-slate-600"> · ${esc(p.note)}</span>` : ""}</span></div>`)}</div>` : ""}
-          ${a.wordOrder ? `<div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-[10px] font-extrabold uppercase text-slate-500">Sözcük sırası</div><div>${esc(a.wordOrder)}</div></div>` : ""}
-          ${a.targetWordRole ? `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200"><div class="text-[10px] font-extrabold uppercase text-amber-800">Tıkladığın kelimenin görevi</div><div>${esc(a.targetWordRole)}</div></div>` : ""}
-          ${Array.isArray(a.keyGrammar) && a.keyGrammar.length ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-0.5">Dikkat edilecek yapılar</div><ul class="list-disc pl-4 space-y-0.5">${li(a.keyGrammar, k => `<li>${esc(k)}</li>`)}</ul></div>` : ""}
-        </div>
-      </details>`;
-  }
-
+  /* Kapatılan ya da yenisi açılan paragrafın geç gelen sonucu yazılmaz */
+  let paraCtl = null;
+  function closeParagraph() { try { paraCtl && paraCtl.abort(); } catch (e) {} paraCtl = null; dtLoadHide("lspara"); document.getElementById("paraPopover")?.classList.add("hidden"); }
   async function openParagraphBreakdown(modeTag, pIdx) {
     const passage = modeTag === "exam" ? state.activeExam : state.dailyPassage;
     const rawPara = passage?.paragraphs?.[pIdx];
@@ -1384,6 +1358,8 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     popover.classList.remove("hidden");
     content.innerHTML = dtLoadShow("lspara", { text: tcL("Paragraf çözümleniyor", "Absatz wird analysiert", "Paragraph is being analyzed"), action: dtStopBtn() });
     const tok = dtGenTok;
+    try { paraCtl && paraCtl.abort(); } catch (e) {}
+    const ctl = paraCtl = new AbortController();
 
     const prompt = `Erkläre diesen deutschen Absatz für einen türkischsprachigen Deutschlerner (Niveau ${passage?.textLevel || state.textLevel}). Schreibe einfach, kurz und konkret.
 "${pText}"
@@ -1398,7 +1374,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im Absatz vorkommen; kein HTML.`;
 
     try {
-      const res = await callGeminiWithFallback([{ text: prompt }], {}, "lite");
+      const res = await callGeminiWithFallback([{ text: prompt }], {}, "lite", ctl.signal);
+      if (paraCtl !== ctl) return;
       dtStopChk(tok);
       dtLoadHide("lspara");
       const data = extractJsonFromResponse(res);
@@ -1415,6 +1392,7 @@ Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im A
         ${(!kp.length && tips.length) ? `<div class="dtg-step"><div class="dtg-h"><span class="dtg-n">2</span>Zor yapılar</div><ul>${tips.map(t => `<li>${e(t)}</li>`).join("")}</ul></div>` : ""}
       </div>`;
     } catch (err) {
+      if (paraCtl !== ctl) return;
       dtLoadHide("lspara");
       if (err && err.aborted) { popover.classList.add("hidden"); return; }
       content.innerHTML = `<div class="dtw-err">Paragraf çözümlenemedi. <button type="button" id="paraRetryBtn" class="dtw-btn" style="display:inline-flex;min-height:44px;margin-left:6px;">Tekrar dene</button></div>`;
@@ -1671,6 +1649,7 @@ Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit op
       passed: pct >= PASS_THRESHOLD,
       details
     };
+    autosaveLesen("daily");
     renderApp();
   }
 
@@ -1912,6 +1891,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       inp.addEventListener("change", () => {
         const [q, o] = inp.getAttribute("data-daily-answer").split("|").map(Number);
         state.dailyAnswers[q] = o;
+        autosaveLesen("daily");
         renderApp();
       });
     });
@@ -1932,6 +1912,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       const r = state.dailyResult; if (!r) return;
       r.details.forEach((d, i) => { if (!d.ok) delete state.dailyAnswers[i]; });
       state.dailyResult = null;
+      autosaveLesen("daily");
       renderApp();
       const first = r.details.findIndex(d => !d.ok);
       const el = document.querySelector(`[name="daily_q_${first}"]`);
@@ -1947,40 +1928,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       });
     });
 
-    document.getElementById("dailySaveInput")?.addEventListener("input", e => {
-      state.dailySaveName = e.target.value;
-    });
-    document.getElementById("saveDailyToLibBtn")?.addEventListener("click", () => {
-      if (!state.dailyPassage) return;
-      const title = (state.dailySaveName || "").trim() || state.dailyPassage.title;
-      const recId = state.dailyPassage.savedRecordId || `txt_${Date.now()}`;
-      state.dailyPassage.savedRecordId = recId;
-      const entry = {
-        ...JSON.parse(JSON.stringify(state.dailyPassage)),
-        id: recId,
-        title,
-        savedAnswers: JSON.parse(JSON.stringify(state.dailyAnswers || {})),
-        savedResult: state.dailyResult ? JSON.parse(JSON.stringify(state.dailyResult)) : null,
-        savedAt: new Date().toLocaleString("tr-TR")
-      };
-      const existingIdx = textLibrary.findIndex(x => x.id === recId);
-      if (existingIdx >= 0) textLibrary[existingIdx] = entry;
-      else textLibrary.unshift(entry);
-      saveJson(STORAGE_KEYS.TEXTS, textLibrary);
-      try { localStorage.removeItem("dt_draft_lesen_daily_v1"); } catch (e2) {}
-      state.dailySaved = true;
-      showToast(`"${title}" oturum durumuyla birlikte kaydedildi.`, 2800, "info");
-      renderApp();
-    });
-    document.getElementById("resetDailySessionBtn")?.addEventListener("click", () => {
-      stopGermanSpeech(true);
-      state.dailyAnswers = {};
-      state.dailyResult = null;
-      state.recall = null;
-      state.dailyTextCollapsed = false;
-      showToast("Oturum sıfırlandı. Cevaplar ve işaretlemeler temizlendi.", 2500, "info");
-      renderApp();
-    });
+
   }
 
   /* =========================================================================
@@ -1993,6 +1941,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     }
 
     state.isAnalyzingLayerA = true;
+    const gtok = dtGenTok;
     renderApp();
 
     const parts = [];
@@ -2045,7 +1994,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     });
 
     try {
-      const res = await callGeminiWithFallback(parts, {}, "flash");
+      const res = await callGeminiWithFallback(parts, {}, "exam");
+      dtStopChk(gtok);
       const data = extractJsonFromResponse(res);
 
       const blueprint = Array.isArray(data.questionBlueprint) && data.questionBlueprint.length
@@ -2081,7 +2031,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     } catch (err) {
       dtAiFail("Sınav Modeli Hatası", err, 5000);
     } finally {
-      state.isAnalyzingLayerA = false;
+      state.isAnalyzingLayerA = false; dtLoadHide("lslaya");
       renderApp();
     }
   }
@@ -2093,6 +2043,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     }
 
     state.isAnalyzingLayerB = true;
+    const gtok = dtGenTok;
     renderApp();
 
     const parts = [];
@@ -2127,7 +2078,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     });
 
     try {
-      const res = await callGeminiWithFallback(parts, {}, "flash");
+      const res = await callGeminiWithFallback(parts, {}, "exam");
+      dtStopChk(gtok);
       const data = extractJsonFromResponse(res);
 
       state.activeTopicDraft = {
@@ -2142,7 +2094,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     } catch (err) {
       dtAiFail("Konu Kapsamı Hatası", err, 5000);
     } finally {
-      state.isAnalyzingLayerB = false;
+      state.isAnalyzingLayerB = false; dtLoadHide("lslayb");
       renderApp();
     }
   }
@@ -2316,9 +2268,11 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       const res = await callGeminiWithFallback([{ text: prompt + examDiv }], regenerate ? DIVERSE_CFG : {}, "exam");
       dtStopChk(gtok);
       const data = extractJsonFromResponse(res);
+      const okPar = (Array.isArray(data.paragraphs) ? data.paragraphs : []).some(p => String((p && p.text) || p || "").trim());
+      if (!okPar || !Array.isArray(data.tasks) || !data.tasks.length) throw new Error("Yanıt eksik geldi");
       recentTopicsAdd("lesenexam", data.examTitle, topicTitle);
 
-      state.activeExam = {
+      const ex = {
         id: `exam_${Date.now()}`,
         examHeaderTag: String(data.examHeaderTag || `Übungsprüfung ${state.textLevel} · Leseverstehen`),
         title: String(data.examTitle || topicTitle),
@@ -2334,10 +2288,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       };
 
       state.examTextCollapsed = false;
-      state.examSaveName = `${state.textLevel}/${state.vocabLevel} Sınav – ${state.activeExam.title}`;
       state.examKwOpen = true;
-      autosaveLesen("exam");
-      showToast(`Sınav kâğıdı hazırlandı: ${state.activeExam.tasks.length} soru.`, 3200, "info");
+      autosaveLesen("exam", placeExam(ex, `${state.textLevel}/${state.vocabLevel} Sınav – ${ex.title}`));
+      showToast(`Sınav kâğıdı hazırlandı: ${ex.tasks.length} soru.`, 3200, "info");
     } catch (err) {
       dtAiFail("Sınav Üretim Hatası", err, 5000);
     } finally {
@@ -2545,11 +2498,11 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     promise.then(v => {
       delete tcPend[exId + ":" + n];
       if (!tcPend[exId + ":2"] && !tcPend[exId + ":3"]) dtLoadHide("tcw");
-      const ex = state.activeExam;
-      if (!ex || ex.id !== exId) return;
+      const h = examHolder(exId), ex = h && h.ex;
+      if (!ex) return;
       if (n === 2) ex.telc.t2 = v; else { ex.telc.t3 = v.t3; ex.telc.t4 = v.t4; }
       if (ex.telc.t2 && ex.telc.t3) {
-        autosaveLesen("exam");
+        autosaveLesen("exam", h);
         showToast(tcL("telc C1 sınavı hazır: 3 Teil, 48 puan.", "telc-C1-Prüfung bereit: 3 Teile, 48 Punkte.", "telc C1 exam ready: 3 parts, 48 points."), 3200, "info");
       }
       tcRerender();
@@ -2586,7 +2539,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       p2.catch(() => {}); p3.catch(() => {});
       const t1 = await p1;
       recentTopicsAdd("telcc1", ...(userTopic ? [] : topics));
-      state.activeExam = {
+      const ex = {
         id: exId, kind: TELC_ID,
         examHeaderTag: "telc C1 Hochschule · Leseverstehen",
         title: t1.title || topics[0], topic: userTopic || topics.join(" | "),
@@ -2596,10 +2549,9 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         telcAns: { t1: [], t2: [], t3: [], t4: "" }, telcResult: null,
         createdAt: new Date().toLocaleString("tr-TR")
       };
-      state.selectedModelId = TELC_ID;
       state.examTextCollapsed = false;
-      state.examSaveName = `telc C1 Hochschule – ${state.activeExam.title}`;
-      dtTimer.total = TELC_MINUTES * 60; dtTimer.left = dtTimer.total; dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0;
+      placeExam(ex, `telc C1 Hochschule – ${ex.title}`);
+      if (window.__telc) { state.selectedModelId = TELC_ID; timerLoad(null, TELC_MINUTES); } else timers.telc = null;
       tcPend[exId + ":2"] = true; tcPend[exId + ":3"] = true;
       showToast(tcL("Teil 1 hazır. Diğer bölümler hazırlanıyor.", "Teil 1 ist bereit. Die anderen Teile werden vorbereitet.", "Part 1 is ready. The other parts are being prepared."), 3200, "info");
       tcFinishPart(exId, 2, p2); tcFinishPart(exId, 3, p3);
@@ -2669,7 +2621,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   function tcDone(ex) { return 1 + (ex.telc.t2 ? 1 : 0) + (ex.telc.t3 ? 1 : 0); }
   let tcTab = 1, tcTabEx = "";
   function tcWaitHtml(ex, n) {
-    if (tcPend[ex.id + ":" + n]) return `<div class="p-3">${dtLoadShow("tcw", { text: tcL(`Teil ${n} hazırlanıyor`, `Teil ${n} wird erstellt`, `Part ${n} is being created`), step: tcDone(ex), total: 3 })}<div class="tc-instr">${esc(tcL("Teil 1'e başlayabilirsin.", "Du kannst mit Teil 1 beginnen.", "You can start with part 1."))}</div></div>`;
+    if (tcPend[ex.id + ":" + n]) return `<div class="p-3">${dtLoadShow("tcw", { text: tcL(`Teil ${n} hazırlanıyor`, `Teil ${n} wird erstellt`, `Part ${n} is being created`), step: tcDone(ex), total: 3, action: dtStopBtn() })}<div class="tc-instr">${esc(tcL("Teil 1'e başlayabilirsin.", "Du kannst mit Teil 1 beginnen.", "You can start with part 1."))}</div></div>`;
     return `<div class="p-3"><div class="tc-instr">${esc(tcL(`Teil ${n === 2 ? 2 : 3} hazırlanamadı.`, `Teil ${n === 2 ? 2 : 3} konnte nicht erstellt werden.`, `Part ${n === 2 ? 2 : 3} could not be created.`))}</div><button type="button" data-dtb="1" class="tc-btn pri" data-tcretry="${n}">${esc(tcL("Tekrar dene", "Erneut versuchen", "Try again"))}</button></div>`;
   }
 
@@ -2818,23 +2770,43 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   }
 
   window.__telc = "";
+  /* Normal ve telc sınavı ayrı tutulur: biri ekrandayken öbürü sınav adı, kayıt durumu ve süresiyle kenarda bekler */
+  const timers = { telc: null, norm: null };
+  const isTelc = (ex) => Boolean(ex && ex.kind === TELC_ID);
+  const examDraftKey = (ex) => (isTelc(ex) ? "dt_draft_lesen_telc_v1" : "dt_draft_lesen_exam_v1");
+  function readExamDraft(key) { try { const d = JSON.parse(localStorage.getItem(key) || "null"); return d && d.id ? d : null; } catch (e) { return null; } }
+  function examNow() { return state.activeExam ? { ex: state.activeExam, name: state.examSaveName, saved: state.examSaved } : null; }
+  function examShow(h) { state.activeExam = h ? h.ex : null; state.examSaveName = h ? h.name || "" : ""; state.examSaved = Boolean(h && h.saved); }
+  function placeExam(ex, name) {
+    const h = { ex, name, saved: false };
+    if (isTelc(ex) === Boolean(window.__telc)) examShow(h); else if (isTelc(ex)) state.telcStash = h; else state.normStash = h;
+    return h;
+  }
+  function examHolder(id) { return [examNow(), state.telcStash, state.normStash].find(h => h && h.ex.id === id) || null; }
+  function timerSnap() { return { total: dtTimer.total, left: dtTimer.left, endAt: dtTimer.endAt }; }
+  function timerLoad(s, min) { clearInterval(dtTimer.iv); dtTimer.iv = 0; Object.assign(dtTimer, s || { total: min * 60, left: min * 60, endAt: 0 }); }
   function tcEnterMode() {
+    if (!window.__telc) { timers.norm = timerSnap(); timerLoad(timers.telc, TELC_MINUTES); }
     window.__telc = "lesen";
     state.selectedModelId = TELC_ID;
     state.activeTab = "exam";
-    if (!state.activeExam || state.activeExam.kind !== TELC_ID) {
-      if (state.telcStash) { state.activeExam = state.telcStash; state.telcStash = null; }
-      else {
-        try { const de = JSON.parse(localStorage.getItem("dt_draft_lesen_exam_v1") || "null"); if (de && de.id && de.kind === TELC_ID) { state.activeExam = de; state.examSaveName = de.title || ""; state.examSaved = false; } } catch (e) {}
-      }
+    if (!isTelc(state.activeExam)) {
+      state.normStash = examNow();
+      const old = readExamDraft("dt_draft_lesen_exam_v1"), d = readExamDraft("dt_draft_lesen_telc_v1") || (isTelc(old) ? old : null);
+      examShow(state.telcStash || (d ? { ex: d, name: d.title || "", saved: false } : null));
+      state.telcStash = null;
     }
     renderApp();
   }
   function tcExitMode(quiet) {
     const was = window.__telc;
+    if (was) { timers.telc = timerSnap(); timerLoad(timers.norm, 30); }
     window.__telc = "";
     if (state.selectedModelId === TELC_ID) state.selectedModelId = "draft";
-    if (state.activeExam && state.activeExam.kind === TELC_ID) { state.telcStash = state.activeExam; state.activeExam = null; state.examSaved = false; }
+    if (was || isTelc(state.activeExam)) {
+      if (isTelc(state.activeExam)) state.telcStash = examNow();
+      examShow(state.normStash); state.normStash = null;
+    }
     if (was || !quiet) renderApp();
   }
 
@@ -3025,7 +2997,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
                 let answerHtml = "";
 
                 if (t.type === "heading_match") {
-                  const pairs = (t.headings || []).map((h, hIdx) => `${hIdx + 1}. [${t.solutions?.[hIdx] || "–"}]`).join(" &nbsp;|&nbsp; ");
+                  const pairs = (t.headings || []).map((h, hIdx) => `${hIdx + 1}. [${esc(t.solutions?.[hIdx] || "–")}]`).join(" &nbsp;|&nbsp; ");
                   answerHtml = `<div>${pairs}</div>`;
                 } else if (t.type === "open_sentence") {
                   answerHtml = `<div><strong>Musterlösung:</strong> ${esc(t.sampleAnswer || "")}</div>`;
@@ -3035,7 +3007,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
                   const rows = (t.fields || []).map((f, fIdx) => `<div>• <strong>${fIdx + 1}. ${esc(stripLeadingNumber(f))}:</strong> ${esc(t.sampleAnswers?.[fIdx] || "")}</div>`).join("");
                   answerHtml = `<div class="space-y-0.5 mt-1">${rows}</div>`;
                 } else if (t.type === "flowchart_arrows") {
-                  const chain = (t.steps || []).map(st => st.solution || "").filter(Boolean).join(" &rarr; ");
+                  const chain = (t.steps || []).map(st => esc(st.solution || "")).filter(Boolean).join(" &rarr; ");
                   answerHtml = `<div><strong>Ablauf:</strong> ${chain}</div>`;
                 } else if (t.type === "richtig_falsch") {
                   const rows = (t.statements || []).map((st, sIdx) => `<div>${sIdx + 1}. <strong>${esc(st.answer)}</strong> ${st.textEvidence ? `<em>("${esc(st.textEvidence)}")</em>` : ""}</div>`).join("");
@@ -3278,7 +3250,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             ${isTelcSel ? "" : `<button type="button" id="analyzeLayerABtn" ${state.isAnalyzingLayerA ? "disabled" : ""}
                     class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-extrabold text-white shrink-0">
               ${state.isAnalyzingLayerA ? "Analiz Ediliyor..." : "Formatı Analiz Et"}
-            </button>`}
+            </button>${state.isAnalyzingLayerA ? `<div style="flex:1 1 100%">${dtLoadShow("lslaya", { text: tcL("Örnek sınav inceleniyor", "Musterprüfung wird analysiert", "Sample exam is being analyzed"), action: dtStopBtn() })}</div>` : ""}`}
           </div>
           `}
 
@@ -3341,6 +3313,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
                     class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-extrabold text-white shrink-0">
               ${state.isAnalyzingLayerB ? "Çıkarılıyor..." : "Konuyu Analiz Et"}
             </button>
+            ${state.isAnalyzingLayerB ? `<div style="flex:1 1 100%">${dtLoadShow("lslayb", { text: tcL("Konu inceleniyor", "Thema wird analysiert", "Topic is being analyzed"), action: dtStopBtn() })}</div>` : ""}
           </div>
 
           ${state.activeTopicDraft ? `
@@ -3620,36 +3593,6 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       document.body.removeChild(ta);
     });
 
-    document.getElementById("examSaveNameInput")?.addEventListener("input", e => {
-      state.examSaveName = e.target.value;
-    });
-    document.getElementById("saveExamToLibBtn")?.addEventListener("click", () => {
-      if (!state.activeExam) return;
-      const title = (state.examSaveName || "").trim() || state.activeExam.title;
-      const recId = state.activeExam.savedRecordId || `ex_${Date.now()}`;
-      state.activeExam.savedRecordId = recId;
-      const entry = {
-        ...JSON.parse(JSON.stringify(state.activeExam)),
-        id: recId,
-        title,
-        savedAt: new Date().toLocaleString("tr-TR")
-      };
-      const existingIdx = examLibrary.findIndex(x => x.id === recId);
-      if (existingIdx >= 0) examLibrary[existingIdx] = entry;
-      else examLibrary.unshift(entry);
-      saveJson(STORAGE_KEYS.EXAMS, examLibrary);
-      try { localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
-      state.examSaved = true;
-      showToast(`"${title}" Sınav Kütüphanesine kaydedildi.`, 2800, "info");
-      renderApp();
-    });
-    document.getElementById("resetExamSessionBtn")?.addEventListener("click", () => {
-      stopGermanSpeech(true);
-      state.examTextCollapsed = false;
-      state.examKwOpen = true;
-      showToast("Sınav oturumu başlangıç durumuna yenilendi.", 2500, "info");
-      renderApp();
-    });
   }
 
   /* =========================================================================
@@ -4000,7 +3943,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 
   function renderExamLibSubView(host) {
     const q = state.examSearch.trim().toLowerCase();
-    const fExams = examLibrary.filter(e => !q || `${e.title} ${e.topic} ${e.textLevel}`.toLowerCase().includes(q));
+    const fExams = examLibrary.filter(e => isTelc(e) === Boolean(window.__telc) && (!q || `${e.title} ${e.topic} ${e.textLevel}`.toLowerCase().includes(q)));
     const fModels = examModels.filter(m => !q || `${m.name} ${m.styleSummaryTr}`.toLowerCase().includes(q));
     const fTopics = topicScopes.filter(t => !q || `${t.name} ${(t.subtopics || []).join(" ")}`.toLowerCase().includes(q));
 
@@ -4211,9 +4154,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     });
   }
 
-  document.getElementById("closeParaPopoverBtn")?.addEventListener("click", () => {
-    document.getElementById("paraPopover")?.classList.add("hidden");
-  });
+  document.getElementById("closeParaPopoverBtn")?.addEventListener("click", closeParagraph);
 
   if (window.parent !== window) { const f = document.querySelector("[data-main-tab]"); if (f && f.parentElement) f.parentElement.style.display = "none"; }
   document.querySelectorAll("[data-main-tab]").forEach(btn => {
@@ -4267,12 +4208,11 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   document.getElementById("testApiBtn")?.addEventListener("click", async () => {
     setStoredApiKey(document.getElementById("apiKeyField").value);
     const alertBox = document.getElementById("apiTestAlert");
-    const tier = dtAi.task(state.modelTier);
     alertBox.className = "text-xs font-semibold px-3 py-1.5 rounded-lg border bg-white border-slate-300 text-slate-700";
     alertBox.classList.remove("hidden");
-    alertBox.textContent = `${tier.label} test ediliyor...`;
+    alertBox.textContent = "Bağlantı test ediliyor...";
     try {
-      const res = await callGeminiWithFallback([{ text: 'Antworte nur mit: {"ok":true}' }]);
+      await callGeminiWithFallback([{ text: 'Antworte nur mit: {"ok":true}' }], {}, "lite");
       alertBox.className = "text-xs font-semibold px-3 py-1.5 rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-800";
       alertBox.textContent = `Bağlantı çalışıyor.`;
     } catch (err) {
@@ -4415,6 +4355,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
       const rec = examLibrary.find(x => x.id === d.id);
       if (!rec) return;
+      if (isTelc(rec) !== Boolean(window.__telc)) { if (isTelc(rec)) tcEnterMode(); else tcExitMode(true); }
       state.activeExam = JSON.parse(JSON.stringify(rec));
       state.examTextCollapsed = false;
       state.textLevel = rec.textLevel || state.textLevel;
@@ -4485,23 +4426,25 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     setTimeout(() => { inp.focus(); inp.select(); }, 40);
   }
 
-  function autosaveLesen(kind) {
+  function autosaveLesen(kind, holder) {
     try {
       if (kind === "exam") {
-        if (!state.activeExam) return;
-        const recId = state.activeExam.savedRecordId || `ex_${Date.now()}`;
-        state.activeExam.savedRecordId = recId;
-        const entry = { ...JSON.parse(JSON.stringify(state.activeExam)), id: recId, title: state.examSaveName || state.activeExam.title, savedAt: new Date().toLocaleString("tr-TR") };
+        const h = holder || examNow();
+        if (!h) return;
+        const shown = h.ex === state.activeExam;
+        const recId = h.ex.savedRecordId || `ex_${Date.now()}`;
+        h.ex.savedRecordId = recId;
+        const entry = { ...JSON.parse(JSON.stringify(h.ex)), id: recId, title: h.name || h.ex.title, savedAt: new Date().toLocaleString("tr-TR") };
         examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
         const i = examLibrary.findIndex(x => x.id === recId);
         if (i < 0) { /* Kaydet'e basılmadı: kütüphaneye yazma, geçici taslak olarak tut */
-          try { localStorage.setItem("dt_draft_lesen_exam_v1", JSON.stringify(entry)); } catch (e2) { window.__dtQuota(e2); }
-          state.examSaved = false;
+          try { localStorage.setItem(examDraftKey(h.ex), JSON.stringify(entry)); } catch (e2) { window.__dtQuota(e2); }
+          if (shown) state.examSaved = false;
           return;
         }
         examLibrary[i] = entry;
         saveJson(STORAGE_KEYS.EXAMS, examLibrary);
-        state.examSaved = true;
+        if (shown) state.examSaved = true;
       } else {
         if (!state.dailyPassage) return;
         const recId = state.dailyPassage.savedRecordId || `txt_${Date.now()}`;
@@ -4549,7 +4492,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       if (existingIdx >= 0) examLibrary[existingIdx] = entry;
       else examLibrary.unshift(entry);
       saveJson(STORAGE_KEYS.EXAMS, examLibrary);
-      try { localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
+      try { localStorage.removeItem(examDraftKey(state.activeExam)); } catch (e2) {}
       state.examSaved = true;
       closeLesenSaveModal();
       showToast(`"${title}" Sınav Kütüphanesine kaydedildi.`, 2800, "info");
@@ -4583,8 +4526,11 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   document.getElementById("topSaveLesenBtn")?.addEventListener("click", openLesenSaveModal);
   document.getElementById("topResetLesenBtn")?.addEventListener("click", () => {
     if (state.activeTab === "exam" && state.activeExam && !confirm(tcL("Sınav sıfırlansın mı? Sınav ve cevapların silinir.", "Prüfung zurücksetzen? Die Prüfung und deine Antworten werden gelöscht.", "Reset the exam? The exam and your answers are deleted."))) return;
+    if (state.activeTab !== "exam" && state.dailyPassage && !state.dailySaved && !confirm(tcL("Metin ve cevapların silinsin mi?", "Text und Antworten löschen?", "Delete the text and your answers?"))) return;
+    dtCancelAi(); /* süren üretim sıfırlanan oturuma yazmasın */
     stopGermanSpeech(true);
     if (state.activeTab === "exam") {
+      try { localStorage.removeItem(window.__telc ? "dt_draft_lesen_telc_v1" : "dt_draft_lesen_exam_v1"); if (window.__telc && isTelc(readExamDraft("dt_draft_lesen_exam_v1"))) localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
       Object.assign(state, {
         activeExam: null, examSaved: false, examSaveName: "", examTextCollapsed: false, examKwOpen: true,
         layerAFiles: [], layerAPaste: "", activeModelDraft: null, layerASaveName: "", selectedModelId: window.__telc ? TELC_ID : "draft",
@@ -4596,8 +4542,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         dailyPassage: null, dailyTopic: "", dailyCategory: "", dailyAnswers: {}, dailyResult: null,
         dailyTextCollapsed: false, dailySaveName: "", dailySaved: false, dailyKwOpen: true, recall: null
       });
+      try { localStorage.removeItem("dt_draft_lesen_daily_v1"); } catch (e2) {}
     }
-    try { localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
     showToast("Oturum sıfırlandı.", 2200, "info");
     renderApp();
     window.scrollTo({ top: 0 });
@@ -4615,7 +4561,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   /* uygulama yeniden açılınca: kaydedilmemiş son metin / sınav geri gelsin */
   try {
     const dd = JSON.parse(localStorage.getItem("dt_draft_lesen_daily_v1") || "null");
-    if (dd && dd.id && !state.dailyPassage) { state.dailyPassage = dd; state.dailySaveName = dd.title || ""; state.dailySaved = false; state.dailyTopic = dd.topic || ""; }
+    if (dd && dd.id && !state.dailyPassage) { state.dailyPassage = dd; state.dailySaveName = dd.title || ""; state.dailySaved = false; state.dailyTopic = dd.topic || ""; state.dailyAnswers = dd.savedAnswers || {}; state.dailyResult = dd.savedResult || null; }
     const de = JSON.parse(localStorage.getItem("dt_draft_lesen_exam_v1") || "null");
     if (de && de.id && !state.activeExam && de.kind !== TELC_ID) { state.activeExam = de; state.examSaveName = de.title || ""; state.examSaved = false; }
   } catch (e) {}
@@ -5762,7 +5708,6 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 </script>
 <script src="ortak/simge.js"></script>
 <script src="ortak/duzen.js"></script>
-<script>window.DT_DUGME_BOY=function(b,pr){try{if(b.matches('#dailyBottomRegenBtn,#deepenDailyBtn,#checkDailyQuizBtn,#retryWrongBtn,#examBottomRegenBtn,.dtw-hsave,#topResetLesenBtn,#dailyGenerateBtn,#analyzeLayerABtn,#analyzeLayerBBtn,#generateA4ExamBtn,[data-cat-chip],#topSaveLesenBtn,#aiGenBtn,#lkMake,.dt-chipgrid>button,#dlgGen'))return'44px';}catch(e){}return pr?'40px':'36px';};</script>
 <script src="ortak/yazi-olcegi.js"></script>
 <script src="ortak/acilir-liste.js"></script>
 <script src="ortak/telc-haber.js"></script>

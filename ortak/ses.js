@@ -131,6 +131,7 @@ DTC.ses = function (cfg) {
           dtTtsLast.status = 0;
           return { bytes, rate, mime: outMime, model };
         } catch (e) {
+          if (e && (e.aborted || e.name === "AbortError")) { if (onReason) onReason(""); return null; }
           errors.push(`Yanıt gelmedi`);
         }
       }
