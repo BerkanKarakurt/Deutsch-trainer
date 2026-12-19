@@ -885,10 +885,10 @@
   .rng-cap { display: block; font-size: .72rem; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
   .rng-step { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 3px; }
   .rng-step span { font-weight: 800; font-size: .9rem; }
-  .rng-step button { width: 36px; height: 34px; border: 0; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 1.15rem; font-weight: 800; }
+  .rng-step button { width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 1.15rem; font-weight: 800; }
   .rng-step button:active { background: var(--accent); color: #fff; }
   .rng-chips { display: flex; gap: 6px; margin-top: 10px; }
-  .rng-chips button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; font-size: .75rem; font-weight: 800; color: var(--accent); }
+  .rng-chips button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; min-height: 44px; padding: 5px 12px; font-size: .75rem; font-weight: 800; color: var(--accent); }
   .rng-info { font-size: .75rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
   .field { margin-bottom: 14px; }
   .field label {
@@ -1882,7 +1882,7 @@ input[type=range].seek-bar::-moz-range-thumb{width:14px;height:14px;border-radiu
 .dlg-pb svg{width:18px;height:18px}
 .dlg-pb.big{width:56px;height:56px;background:#4f46e5;border-color:#4f46e5;color:#fff}
 .dlg-pb.big svg{width:26px;height:26px}
-.dlg-pcard{margin:0}.dlg-pcard .player-top{flex-wrap:wrap;gap:10px}.dlg-pb.sm{width:36px;height:36px}.dlg-pb.sm svg{width:15px;height:15px}.dlg-pcard .player-meta{min-width:120px}
+.dlg-pcard{margin:0}.dlg-pcard .player-top{flex-wrap:wrap;gap:10px}.dlg-pb.sm{width:44px;height:44px}.dlg-pb.sm svg{width:15px;height:15px}.dlg-pcard .player-meta{min-width:120px}
 .dlg-seekrow{display:flex;align-items:center;gap:10px}
 .dlg-seekrow span{font-size:.76rem;color:#64748b;font-variant-numeric:tabular-nums;min-width:36px;text-align:center}
 .dlg-ratebar{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:.78rem;color:#64748b}
@@ -2701,7 +2701,7 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
       if (!e || e.aborted || !e.errs) throw e;
       const errors = e.errs.map((er) => (er && er.httpStatus ? `${er.model || ""} (HTTP ${er.httpStatus})` : ((er && er.message) || "")));
       const combined = new Error(errors.join(" -> "));
-      combined.allErrors = errors;
+      combined.allErrors = errors; combined.errs = e.errs; combined.noKey = e.noKey;
       throw combined;
     }
   }
@@ -2714,12 +2714,12 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
   async function generateNaturalGermanAudioUrl(text, onReason = null) {
     const clean = String(text || "").trim();
     if (!clean) return null;
-    if (!getApiKey()) { if (onReason) onReason("Yapay zekâ anahtarı yok"); return null; }
+    if (!getApiKey()) { if (onReason) onReason(friendlyAiError({ noKey: true })); return null; }
     try {
       const url = await dtGeminiTts(clean, getApiKey, { force: ttsForceNext });
       return { url, model: "Gemini TTS" };
     } catch (e) {
-      if (onReason) onReason(String((e && e.message) || e));
+      if (onReason) onReason(friendlyAiError(e));
       return null;
     }
   }
@@ -2797,7 +2797,7 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
       showToast(`Ses çalma engellendi (${lastPlayError}). Ekrana bir kez dokunup tekrar dene.`, 4500, "warn");
       lastPlayError = "";
     }
-    const why = fallbackReason ? fallbackReason : (entry ? "ses oynatılamadı" : "bilinmeyen hata");
+    const why = fallbackReason || hxX("Tekrar dene.", "Bitte erneut versuchen.", "Please try again.");
     if (onSourceUsed) onSourceUsed(`Yapay zekâ sesi alınamadı`);
     if (!(pauseState && pauseState.isPaused)) ttsFailToast(why);
     return false;
@@ -2932,33 +2932,6 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
     return { text: parts.join("\n\n"), error: "" };
   }
 
-  function findQuietestCutSec(buffer, targetSec = 240, windowSec = 15) {
-    const dur = buffer.duration;
-    if (dur <= targetSec + 5) return dur;
-    const sr = buffer.sampleRate;
-    const minT = Math.max(10, targetSec - windowSec);
-    const maxT = Math.min(dur - 2, targetSec + windowSec);
-    const winSamples = Math.max(1, Math.floor(0.25 * sr));
-    const ch0 = buffer.getChannelData(0);
-
-    let bestT = Math.min(dur, targetSec);
-    let bestRms = Infinity;
-
-    for (let t = minT; t <= maxT; t += 0.25) {
-      const center = Math.floor(t * sr);
-      const start = Math.max(0, center - Math.floor(winSamples / 2));
-      const end = Math.min(ch0.length, start + winSamples);
-      let sumSq = 0;
-      const count = Math.max(1, end - start);
-      for (let i = start; i < end; i++) sumSq += ch0[i] * ch0[i];
-      const rms = Math.sqrt(sumSq / count);
-      if (rms < bestRms) {
-        bestRms = rms;
-        bestT = t;
-      }
-    }
-    return bestT;
-  }
 
   function alignTranscriptProportionally(rawText, ratio) {
     const text = (rawText || "").trim();
@@ -3324,26 +3297,12 @@ ${transcript.slice(0, 9000)}`;
     `;
   }
 
-  function nextStepBannerHtml(nextStepNum, kickerText, headingText, btnLabel) {
-    const curL = getActiveLesson();
-    const curTitle = curL ? curL.title : "";
-    return `
-      <div class="next-bar" style="flex-wrap:wrap;gap:8px;">
-        <div class="next-bar-text">${escapeHtml(headingText)}</div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;justify-content:flex-end;">
-          <input type="text" id="quickSaveLessonName" value="${escapeHtml(curTitle)}" placeholder="Ders adı" style="min-width:140px;max-width:210px;padding:6px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:0.78rem;font-family:inherit;background:#fff;color:#0f172a;" />
-          <button type="button" id="quickSaveHoerenBtn" class="btn btn-sm">Dersi Kaydet</button>
-          <button type="button" id="quickResetHoerenBtn" class="btn btn-sm">Dersi Sıfırla</button>
-          <button type="button" id="goNextStepBtn" class="btn btn-primary btn-sm" data-next-step="${nextStepNum}">${escapeHtml(btnLabel)}</button>
-        </div>
-      </div>
-    `;
-  }
 
   async function addOneQuestion(lesson) {
     const btn = document.getElementById("addQuestionBtn");
     if (!getApiKey()) { showToast("Soru eklemek için yapay zekâ anahtarı gerekli. Menüden gir.", 4000, "warn"); return; }
-    if (btn) { btn.disabled = true; btn.textContent = "Hazırlanıyor..."; }
+    const job = hxJob("hxq", btn && btn.parentElement, hxX("Soru hazırlanıyor", "Frage wird erstellt", "Question is being created"));
+    if (!job) return;
     const oldPrompts = (lesson.questions || []).map(q => "- " + q.prompt).join("\n");
     const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes genau 1 NEUE Verständnisfrage als JSON.
 Die Frage muss eine andere Textstelle bzw. ein anderes Detail abfragen als diese bisherigen Fragen:
@@ -3355,7 +3314,8 @@ ${HX_QRULES}
 Text:
 ${String(lesson.transcript || "").slice(0, 9000)}`;
     try {
-      const res = await callGeminiTextWithFallback([{ text: prompt }], { generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      const res = await callGeminiTextWithFallback([{ text: prompt }], { signal: job.signal, generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      job.end();
       const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
         .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const parsed = dlgLoose(raw);
@@ -3367,15 +3327,16 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
       showToast("1 soru eklendi.", 2000, "info");
       renderAll();
     } catch (err) {
-      showToast("Soru eklenemedi: " + friendlyAiError(err), 5000, "err");
-      if (btn) { btn.disabled = false; btn.innerHTML = "&#65291; Soru Ekle"; }
+      job.end();
+      if (!(err && err.aborted)) showToast("Soru eklenemedi: " + friendlyAiError(err), 5000, "err");
     }
   }
 
   async function regenerateQuestions(lesson) {
     const btn = document.getElementById("regenQuestionsBtn");
     if (!getApiKey()) { showToast("Soruları yenilemek için yapay zekâ anahtarı gerekli. Menüden gir.", 4000, "warn"); return; }
-    if (btn) { btn.disabled = true; btn.textContent = "Hazırlanıyor..."; }
+    const job = hxJob("hxq", btn && btn.parentElement, hxX("Sorular hazırlanıyor", "Fragen werden erstellt", "Questions are being created"));
+    if (!job) return;
     const oldPrompts = (lesson.questions || []).map(q => "- " + q.prompt).join("\n");
     const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes 7 NEUE Verständnisfragen als JSON.
 Die neuen Fragen müssen sich inhaltlich deutlich von diesen bisherigen Fragen unterscheiden (andere Textstellen/Details):
@@ -3387,7 +3348,8 @@ ${HX_QRULES}
 Text:
 ${String(lesson.transcript || "").slice(0, 9000)}`;
     try {
-      const res = await callGeminiTextWithFallback([{ text: prompt }], { generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      const res = await callGeminiTextWithFallback([{ text: prompt }], { signal: job.signal, generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      job.end();
       const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
         .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const parsed = dlgLoose(raw);
@@ -3868,6 +3830,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
       else if (!r) body = `<div class="hx-note" style="margin:0 0 10px;">${hxS("Cümleyi söyle, kendi sesini dinle ve telaffuzunu analiz ettir.")}</div><div class="hx-row" style="margin-top:0;"><button type="button" class="btn btn-primary hx-chk-btn" id="hxRecStart">${hxS("Kayda başla")}</button></div>`;
       else body = `<audio class="hx-audio" controls preload="metadata" src="${r.url}"></audio>
         <div class="hx-row"><button type="button" class="btn hx-chk-btn" id="hxRecCmp">${hxS("Modelle karşılaştır")}</button><button type="button" class="btn btn-primary hx-chk-btn" id="hxRecAn" ${r.busy ? "disabled" : ""}>${r.busy ? hxS("Analiz ediliyor...") : hxS("Telaffuzumu analiz et")}</button><button type="button" class="btn hx-chk-btn" id="hxRecAgain">${hxS("Yeniden kaydet")}</button></div>
+        ${r.busy ? `<div style="margin-top:8px">${dtLoadShow("hxpron", { text: hxX("Telaffuz analiz ediliyor", "Aussprache wird analysiert", "Pronunciation is being analyzed"), action: hxStopBtn("hxpron") })}</div>` : ""}
         ${r.analysis ? hxPronResultHtml(r.analysis, target) : ""}`;
       host.innerHTML = `<span class="hx-lbl">${hxS("Kendi sesini kaydet")}</span>${body}${msg ? `<div class="hx-note" style="color:var(--err);">${escapeHtml(msg)}</div>` : ""}`;
       host.querySelector("#hxRecStart")?.addEventListener("click", start);
@@ -3924,17 +3887,20 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
     const analyze = async () => {
       const r = rec(); if (!r || r.busy) return;
       if (!getApiKey()) { showToast(hxS("Analiz için yapay zekâ anahtarı gerekli. Menüden gir."), 3400, "warn"); return; }
-      r.busy = true; draw();
+      r.busy = true;
+      const ctl = new AbortController(); hxStopFns.hxpron = () => ctl.abort();
+      draw();
       try {
         const wav = await hxWavForAi(r.blob);
         const b64 = await fileToBase64(wav);
-        const res = await callGeminiTextWithFallback([{ inlineData: { mimeType: "audio/wav", data: b64 } }, { text: hxPronPrompt(target) }], { task: "pron", generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+        const res = await callGeminiTextWithFallback([{ inlineData: { mimeType: "audio/wav", data: b64 } }, { text: hxPronPrompt(target) }], { task: "pron", signal: ctl.signal, generationConfig: { responseMimeType: "application/json", temperature: 0 } });
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
         const a = dlgLoose(raw);
         if (!a || typeof a !== "object") throw new Error("bad");
-        r.analysis = a; r.busy = false; draw();
+        r.analysis = a; r.busy = false; delete hxStopFns.hxpron; dtLoadHide("hxpron"); draw();
       } catch (err) {
-        r.busy = false;
+        r.busy = false; delete hxStopFns.hxpron; dtLoadHide("hxpron");
+        if (err && err.aborted) { draw(); return; }
         draw(err && err.quiet ? hxS("Kaydın çok sessiz. Mikrofona yaklaşıp daha net söyleyerek yeniden kaydet.") : hxS("Analiz alınamadı. İnternet bağlantını kontrol edip tekrar dene."));
       }
     };
@@ -4135,6 +4101,8 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
       }
     };
 
+    /* Ses gelmediyse adım atlanmaz: duraklatılır, Devam Et aynı cümleyi yeniden dener */
+    const holdNoAudio = () => { dState.paused = true; isSequenceRunning = false; syncButtons(); setStatus("paused-hold", hxX("Ses alınamadı. Devam Et ile tekrar dene.", "Kein Ton. Mit Weiter erneut versuchen.", "No audio. Tap Continue to try again.")); };
     const runDictateSequence = async () => {
       const token = ++activeRunToken;
       isSequenceRunning = true;
@@ -4150,12 +4118,13 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
 
       if (dState.phase === 0) {
         setStatus("speaking", `Durum: 1. okuma (${idx + 1}/${list.length})...`);
-        await speakNaturalOrTTS(currentSentence, p.shadowRate || 1, token, (src) => {
+        const okSes = await speakNaturalOrTTS(currentSentence, p.shadowRate || 1, token, (src) => {
           if (!dState.paused && token === activeRunToken) {
             setStatus("speaking", `Durum: 1. okuma (${src})`);
           }
         }, pauseTracker);
         if (dState.paused || token !== activeRunToken) return;
+        if (!okSes) { holdNoAudio(); return; }
         dState.resumeAudioTime = 0;
         dState.phase = 1;
         dState.remainingWaitSec = p.dictatePauseSec || 3;
@@ -4175,12 +4144,13 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
 
       if (dState.phase === 2) {
         setStatus("speaking", `Durum: 2. kontrol okuması...`);
-        await speakNaturalOrTTS(currentSentence, p.shadowRate || 1, token, (src) => {
+        const okSes = await speakNaturalOrTTS(currentSentence, p.shadowRate || 1, token, (src) => {
           if (!dState.paused && token === activeRunToken) {
             setStatus("speaking", `Durum: 2. kontrol okuması (${src})`);
           }
         }, pauseTracker);
         if (dState.paused || token !== activeRunToken) return;
+        if (!okSes) { holdNoAudio(); return; }
       }
 
       dState.active = false;
@@ -4479,12 +4449,13 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
 
         if (sState.subPhase === "speak") {
           setBox("speaking", `Okunuyor (${row.badge})...`);
-          await speakNaturalOrTTS(row.text, p.shadowRate || 1, token, (src) => {
+          const okSes = await speakNaturalOrTTS(row.text, p.shadowRate || 1, token, (src) => {
             if (!sState.paused && token === activeRunToken) {
               setBox("speaking", `Okunuyor · ${src} (${row.badge})`);
             }
           }, pauseTracker);
           if (sState.paused || token !== activeRunToken) return;
+          if (!okSes) { sState.paused = true; isSequenceRunning = false; syncShadowButtons(); setBox("paused-hold", hxX("Ses alınamadı. Devam Et ile tekrar dene.", "Kein Ton. Mit Weiter erneut versuchen.", "No audio. Tap Continue to try again.")); return; }
           sState.resumeAudioTime = 0;
           sState.subPhase = "wait";
           sState.remainingWaitSec = row.pauseAfter;
@@ -4691,16 +4662,15 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
   }
   function hxLastTopic() { try { const t = localStorage.getItem(HX_LAST_TOPIC_KEY) || "Genel"; return (t === "Genel" || hxTopicNames().includes(t)) ? t : "Genel"; } catch { return "Genel"; } }
   function hxSetLastTopic(t) { try { localStorage.setItem(HX_LAST_TOPIC_KEY, t); } catch {} }
-  function hxCleanSpeech(w) { return String(w || "").replace(/\([^)]*\)/g, " ").replace(/,\s*[-–¨][^,]*/g, "").replace(/[;/].*$/, "").replace(/\s+/g, " ").trim(); }
   const dtlCfg = { t: (a, b, c) => c1X(a, b, c), e: (s) => escapeHtml(s), zero: false, clamp: false };
   const { dtLoadShow, dtLoadHide, dtlStopHtml } = DTC.yukleme(dtlCfg);
   const { dtBoxHtml } = DTC.kutu(dtlCfg);
   const dtwCfg = {
     t: (a, b, c) => hxX(a, b, c),
-    ai: async (prompt, kind) => {
+    ai: async (prompt, kind, signal) => {
       if (!getApiKey()) throw new Error(hxX("Yapay zekâ anahtarı yok. Menüden gir.", "Kein KI-Schlüssel. Im Menü eingeben.", "No AI key. Enter it in the menu."));
       if (kind === "word") return await dtAi.card(prompt, { validate: dtwCardCheck });
-      return hxJson(await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }));
+      return hxJson(await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", signal, generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }));
     },
     getKey: getApiKey,
     toast: (m, tone) => showToast(m, 4500, tone || "info"),
@@ -4742,53 +4712,6 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
     return JSON.parse(raw);
   }
 
-  function hxSentHtml(a, open) {
-    const li = (arr, fn) => (Array.isArray(arr) ? arr : []).map(fn).join("");
-    const e = escapeHtml;
-    return `<details class="word-pop-box hx-acc" ${open ? "open" : ""} style="background:#f5f3ff;border-color:#ddd6fe;"><summary style="color:#5b21b6;">${hIco("grid")}Cümle analizi</summary>
-      <div style="margin-top:6px;">
-        ${a.translation ? `<div class="word-pop-box"><span class="word-pop-lbl">Çeviri</span><strong>${e(a.translation)}</strong></div>` : ""}
-        <div style="margin:4px 0;">${a.type ? `<span class="word-pop-badge">${e(a.type)}</span> ` : ""}${a.tense ? `<span class="word-pop-badge">${e(a.tense)}</span>` : ""}</div>
-        ${Array.isArray(a.clauses) && a.clauses.length ? `<div class="word-pop-lbl">Cümle parçaları</div>${li(a.clauses, c => `<div class="word-pop-box"><strong>${e(c.text || "")}</strong><div style="color:#5b21b6;font-weight:700;font-size:.85em;">${e(c.kind || "")}</div>${c.note ? `<div style="font-size:.85em;">${e(c.note)}</div>` : ""}</div>`)}` : ""}
-        ${Array.isArray(a.structure) && a.structure.length ? `<div class="word-pop-lbl">Cümle öğeleri</div>${li(a.structure, p => `<div style="margin-bottom:3px;"><strong>${e(p.part || "")}</strong> → <span style="color:#4338ca;font-weight:700;">${e(p.role || "")}</span>${p.note ? ` · ${e(p.note)}` : ""}</div>`)}` : ""}
-        ${a.wordOrder ? `<div class="word-pop-box"><span class="word-pop-lbl">Sözcük sırası</span>${e(a.wordOrder)}</div>` : ""}
-        ${a.targetWordRole ? `<div class="word-pop-box"><span class="word-pop-lbl">Tıkladığın kelimenin görevi</span>${e(a.targetWordRole)}</div>` : ""}
-        ${Array.isArray(a.keyGrammar) && a.keyGrammar.length ? `<div class="word-pop-lbl">Dikkat edilecek yapılar</div><ul style="margin:2px 0 0 16px;padding:0;">${li(a.keyGrammar, k => `<li>${e(k)}</li>`)}</ul>` : ""}
-      </div></details>`;
-  }
-  async function hxRunSentence(word, sentence) {
-    const host = document.getElementById("hxSentHost");
-    if (!host) return;
-    host.innerHTML = `<div class="word-pop-box">Cümle çözümleniyor...</div>`;
-    try {
-      const prompt = `Du bist ein erfahrener DaF-Grammatiklehrer. Analysiere diesen deutschen Satz für einen türkischsprachigen Lerner (Niveau B1-C1).
-Satz: "${sentence}"
-Das angeklickte Wort: "${word}"
-
-Antworte AUSSCHLIESSLICH mit gültigem JSON (alle Erklärungen auf Türkisch, grammatische Fachbegriffe auf Deutsch in Klammern):
-{
-  "translation": "Natürliche türkische Übersetzung des ganzen Satzes",
-  "type": "Satztyp, z. B. Hauptsatz / Satzgefüge (Haupt- + Nebensatz) / Satzreihe / Fragesatz / Passivsatz",
-  "tense": "Zeitform und Modus, z. B. Präteritum Passiv, Perfekt, Konjunktiv II",
-  "clauses": [ { "text": "genauer Teilsatz aus dem Satz", "kind": "Hauptsatz | Nebensatz (Konjunktion) | Relativsatz | Infinitivgruppe", "note": "kurze türkische Erklärung" } ],
-  "structure": [ { "part": "genauer Satzteil", "role": "Subjekt | Prädikat | Akkusativobjekt | Dativobjekt | Genitivattribut | Temporalangabe | Kausalangabe | Modalangabe | Lokalangabe ...", "note": "kurze türkische Erklärung" } ],
-  "wordOrder": "Türkisch: warum steht das Verb an dieser Stelle (Position 2 / Satzende / Inversion) und welche Regel gilt",
-  "targetWordRole": "Türkisch: Welche Funktion hat das Wort '${word}' im Satz (Wortart, Kasus, Bezug)?",
-  "keyGrammar": ["Wichtige Strukturen kurz auf Türkisch erklärt"]
-}
-Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des Satzes. Keine erfundenen Satzteile. Kein HTML.`;
-      const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
-      const a = hxJson(res);
-      hxSentCache.set(sentence, a);
-      const h = document.getElementById("hxSentHost");
-      if (h) h.innerHTML = hxSentHtml(a, true);
-    } catch (err) {
-      const h = document.getElementById("hxSentHost");
-      if (!h) return;
-      h.innerHTML = `<div class="word-pop-box" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Cümle analizi yapılamadı. <button type="button" id="hxSentRetry" class="btn btn-sm" style="margin-left:6px;">Tekrar dene</button></div>`;
-      document.getElementById("hxSentRetry")?.addEventListener("click", () => hxRunSentence(word, sentence));
-    }
-  }
 
   /* Ders araç çubuğu: sekmeler + Öğrenildi / Favori / yazı boyutu / çeviri */
   /* ---- Günlük ders sesi: MP3 yoksa metnin tamamı Gemini TTS ile bir kez üretilir ve kalıcı saklanır ---- */
@@ -4875,7 +4798,7 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
   /* Metin ekranı: kayıtlı kelimelerin altını çiz, yazı boyutu, paragraf çevirisi */
   function hxSavedMatcher() { return dtWc.matcher(); }
   function decorateTextReader(lesson) {
-    try { dlgMarkSaved(); } catch (e) {}
+    try { dlgMarkSaved(); c1MarkSaved(); } catch (e) {}
     const reader = document.querySelector("#stepBody .text-reader");
     if (!reader) return;
     reader.style.fontSize = `${hxFont}rem`;
@@ -4974,7 +4897,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbeg
   }
   async function runAiGen(forceRandom) {
     const btn = document.getElementById("aiGenBtn");
-    const rbtn = document.getElementById("aiGenRandBtn");
     const info = document.getElementById("aiGenInfo");
     if (!getApiKey()) { if (info) info.textContent = "Yapay zekâ anahtarı gerekli. Menüden gir."; return; }
     const minutes = Math.max(1, Math.min(7, Number(document.getElementById("aiGenMin")?.value) || 3));
@@ -4982,13 +4904,15 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbeg
     let topic = forceRandom ? "" : (document.getElementById("aiGenTopic")?.value || "").trim();
     if (!topic) { topic = HX_DAILY_TOPICS[Math.floor(Math.random() * HX_DAILY_TOPICS.length)]; const ti = document.getElementById("aiGenTopic"); if (ti) ti.value = topic; }
     const target = hxTargetWords(minutes, level);
-    btn.disabled = true; if (rbtn) rbtn.disabled = true;
-    if (info) info.textContent = `Metin üretiliyor (hedef ≈ ${target} kelime / ${minutes} dk)...`;
+    const job = hxJob("hxtext", info, hxX("Metin hazırlanıyor", "Text wird erstellt", "Text is being created"));
+    if (!job) return;
+    btn.disabled = true;
+    if (info) info.textContent = "";
     try {
       const mk = (extra) => `Schreibe einen natürlichen, gut hörbaren deutschen Sprechtext (Radiobeitrag, Vortrag oder Gespräch, durchgehender Fließtext in Absätzen, KEINE Aufzählungen, keine Regieanweisungen) zum Thema "${topic}" auf Niveau ${level}.
 LÄNGE: Zielumfang genau ${target} Wörter (${minutes} Minuten Sprechzeit), Abweichung höchstens 15 %. Das ist verbindlich. Erfinde keine echten Personen, Studien oder Statistiken. Zahlen nur als Beispiel kennzeichnen. Kein Verweis auf reale Institutionen als Quelle.${extra || ""}
 Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","transcript":"vollständiger Text mit Absätzen getrennt durch Leerzeilen"}`;
-      const opts = { task: "hxexam", generationConfig: { responseMimeType: "application/json", temperature: 0.9 } };
+      const opts = { task: "hxexam", signal: job.signal, generationConfig: { responseMimeType: "application/json", temperature: 0.9 } };
       let j = hxJson(await callGeminiTextWithFallback([{ text: mk("") }], opts));
       let n = hxWc(j.transcript);
       if (n < target * 0.85 || n > target * 1.3) {
@@ -5008,9 +4932,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
       if (ti && (forceRandom || !ti.value.trim() || ti.dataset.aiTitle === ti.value)) { ti.value = String(j.title || topic).slice(0, 80); ti.dataset.aiTitle = ti.value; }
       if (info) info.textContent = `Hazır: ${n} kelime ≈ ${Math.max(1, Math.round(n / (target / minutes)))} dk. Metni aşağıdan düzenleyebilir, sonra "Dersi Oluştur"a bas.`;
     } catch (err) {
-      if (info) info.textContent = `Metin üretilemedi: ${friendlyAiError(err)}`;
+      if (info) info.textContent = err && err.aborted ? "" : `Metin üretilemedi: ${friendlyAiError(err)}`;
     } finally {
-      btn.disabled = false; if (rbtn) rbtn.disabled = false;
+      job.end(); btn.disabled = false;
     }
   }
   document.getElementById("aiGenBtn")?.addEventListener("click", () => runAiGen(false));
@@ -5055,7 +4979,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
       return;
     }
   });
-  function hxCloseWordPop() { dtWc.close(); }
 
   /* Main Audio Player with Working Click & Drag Seek Bar */
   function bindMainPlayer(lesson, hooks = {}) {
@@ -5620,6 +5543,15 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
   });
 
   const hxStopFns = {};
+  /* Düğmenin altına yükleme çubuğu ve Durdur koyar. Aynı iş sürüyorsa null döner */
+  function hxJob(id, anchor, text) {
+    if (hxStopFns[id] || !anchor) return null;
+    const ctl = new AbortController(), box = document.createElement("div");
+    box.style.cssText = "flex:1 1 100%;margin-top:8px"; box.innerHTML = dtLoadShow(id, { text, action: hxStopBtn(id) });
+    anchor.after(box);
+    hxStopFns[id] = () => ctl.abort();
+    return { signal: ctl.signal, end() { delete hxStopFns[id]; dtLoadHide(id); box.remove(); } };
+  }
   function hxStopBtn(id) { return dtlStopHtml("btn", `data-dtl-stop="${id}"`); }
   function hxCreateTxt(t) {
     const M = { "Ses ve metin hazırlanıyor": ["Audio und Text werden vorbereitet", "Audio and text are being prepared"], "Transkript kontrol ediliyor": ["Transkript wird geprüft", "Transcript is being checked"], "Transkript alınıyor": ["Transkript wird erstellt", "Transcript is being created"], "Sorular, diktat ve gölgeleme hazırlanıyor": ["Fragen, Diktat und Shadowing werden erstellt", "Questions, dictation and shadowing are being created"], "Ders kaydediliyor ve açılıyor": ["Lektion wird gespeichert und geöffnet", "Lesson is being saved and opened"], "Tamamlandı": ["Fertig", "Done"] };
@@ -5701,6 +5633,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
     let transcript = pastedTranscript;
     const title = (titleInput?.value || "").trim() || (file ? file.name.replace(/\.[^/.]+$/, "") : hxX("Yeni ders", "Neue Lektion", "New lesson"));
 
+    if (!file && !pastedTranscript) { showToast(hxX("Önce metin yaz, yapıştır ya da ses dosyası ekle.", "Gib zuerst einen Text ein oder füge eine Audiodatei hinzu.", "First enter a text or add an audio file."), 3600, "warn"); transcriptInput?.focus(); return; }
+    if (file && !pastedTranscript && !getApiKey()) { showToast(friendlyAiError({ noKey: true }), 3600, "warn"); return; }
     progBox.classList.add("active");
     submitBtn.disabled = true;
     hxStopFns.hxcreate = () => { createCancelled = true; if (createAbortController) createAbortController.abort(); };
@@ -5761,11 +5695,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
 
       setProg(40, "Adım 2/4: Transkript kontrol ediliyor", pastedTranscript ? "Transkript yapıştırıldı." : `Transkript boş; ses yazıya çevriliyor...`);
       if (!transcript && file) {
-        if (!getApiKey()) {
-          helpBanner?.classList.add("show");
-          transcriptInput?.focus();
-          return;
-        }
         const trRes = txSource
           ? await transcribeDecodedRange(txSource.decoded, txSource.st, txSource.en, signal, (d) => setProg(45, "Adım 2/4: Transkript alınıyor", d))
           : await transcribeAudioWithGemini(audioBlob || file, signal);
@@ -5779,10 +5708,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
           transcriptInput?.focus();
           return;
         }
-      }
-
-      if (!transcript) {
-        transcript = `${title}. Hier steht der deutsche Übungstext für das Hörverstehen und die Aussprache.`;
       }
 
       const ratio = originalDuration > 0 ? Math.min(1, trimmedDuration / originalDuration) : 1;
@@ -6102,7 +6027,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
           hexState.examAudioUrl = res.url; hexState.examAudioModel = res.model;
           setHexAudioStatus(`Ses hazır`);
         } else {
-          setHexAudioStatus("Ses hazırlanamadı; cihazın sesi kullanılacak");
+          setHexAudioStatus(hxX("Ses hazırlanamadı. Oynat ile tekrar dene.", "Audio nicht verfügbar. Mit Play erneut versuchen.", "Audio not ready. Tap play to try again."));
         }
       }
       hexState.audioPromise = null;
@@ -6197,6 +6122,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
       return;
     }
     hexState.isAnalyzingModel = true;
+    const ctl = new AbortController(); hxStopFns.hxmodel = () => ctl.abort();
     renderHoerenExamView();
 
     const parts = [];
@@ -6237,7 +6163,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
     try {
       const res = await callGeminiTextWithFallback(parts, {
-        task: "hxexam",
+        task: "hxexam", signal: ctl.signal,
         generationConfig: { responseMimeType: "application/json" }
       });
       const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
@@ -6259,9 +6185,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       hexState.modelSaveName = draft.name;
       showToast("Örnek sınav incelendi.", 2600, "info");
     } catch (err) {
-      showToast("Örnek sınav incelenemedi: " + friendlyAiError(err), 4500, "err");
+      if (!(err && err.aborted)) showToast("Örnek sınav incelenemedi: " + friendlyAiError(err), 4500, "err");
     } finally {
-      hexState.isAnalyzingModel = false;
+      hexState.isAnalyzingModel = false; delete hxStopFns.hxmodel; dtLoadHide("hxmodel");
       renderHoerenExamView();
     }
   }
@@ -6318,7 +6244,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           hexState.mp3AudioUrl = usedUploadedMp3Url;
           usedDurationSec = hexState.mp3DurationSec || 120;
           showToast("MP3 ses kaydı yazıya dökülüyor...", 3200, "info");
-          const trRes = await transcribeAudioWithGemini(hexState.mp3File);
+          const trRes = await transcribeAudioWithGemini(hexState.mp3File, gSig);
           if (!trRes.text) {
             throw new Error(trRes.error || "MP3 otomatik transkripsiyonu tamamlanamadı.");
           }
@@ -6703,41 +6629,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     }
   }
 
-  function buildHoerenDownloadHtml(exam) {
-    const bodyMarkup = renderHoerenA4Markup(exam, true);
-    return `<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${escapeHtml(exam.title)}</title>
-<style>
-  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; max-width: 820px; margin: 20px auto; padding: 0 16px; line-height: 1.55; }
-  .toolbar { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 10px 14px; border-radius: 10px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .toolbar button { background: #4f46e5; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-  .hex-a4-header { border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
-  .hex-a4-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 12px; margin-bottom: 6px; }
-  .hex-a4-title-row { display: flex; justify-content: space-between; align-items: baseline; }
-  .hex-a4-task { margin-bottom: 16px; page-break-inside: avoid; }
-  .hex-a4-task-head { font-weight: bold; font-size: 14px; margin-bottom: 6px; }
-  .hex-a4-line { border-bottom: 1px solid var(--muted,#94a3b8); height: 22px; margin-bottom: 4px; }
-  .hex-a4-dotted-row { display: flex; justify-content: space-between; border-bottom: 1px dotted #cbd5e1; padding: 5px 0; font-size: 13px; }
-  .hex-a4-pts { text-align: right; font-size: 12px; font-weight: bold; margin-top: 4px; }
-  .hex-page-break-divider { page-break-before: always; break-before: page; page-break-after: always; break-after: page; color: transparent; height: 1px; }
-  .hex-key-box { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; margin-bottom: 8px; font-size: 13px; }
-  .hex-transcript-box { margin-top: 14px; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13.5px; text-align: justify; }
-  @media print { .toolbar { display: none !important; } body { margin: 0; max-width: 100%; } }
-</style>
-</head>
-<body>
-  <div class="toolbar">
-    <span><strong>${escapeHtml(exam.title)}</strong> · PDF olarak kaydetmek için Yazdır düğmesine basın</span>
-    <button onclick="window.print()">Yazdır / PDF Kaydet</button>
-  </div>
-  ${bodyMarkup}
-</body>
-</html>`;
-  }
 
   /* =========================================================================
      2-PASS EXAM AUDIO PLAYER (1. Dinleme -> Kullanıcı Tuşla 2. Dinlemeyi Başlatır)
@@ -6868,7 +6759,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
           playAudioElement(ttsRes.url, token);
           return;
         }
-        showToast(`Ses hazırlanamadı (${String(fetchGeminiNativeAudio.lastError || "kota/yoğunluk").slice(0, 120)}). Cihazın sesine geçiliyor.`, 4800, "warn");
+        showToast(hxX("Ses hazırlanamadı. ", "Audio nicht verfügbar. ", "Audio could not be prepared. ") + String(fetchGeminiNativeAudio.lastError || ""), 4800, "warn");
+        isSequenceRunning = false;
+        if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
+        return;
       }
 
       const finished = await speakWithBrowserFallback(hexSeekRatio, token);
@@ -7034,6 +6928,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   const c1Words = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
   const c1Norm = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const C1_STOP = new Set(["der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "und", "von", "zu", "zur", "zum", "im", "in", "am", "an", "auf", "bei", "mit", "fuer", "ueber", "als"]);
+  function c1MarkSaved() { const ts = document.querySelectorAll(".c1-tx .word-token"); if (!ts.length) return; const on = dtWc.matcher(); ts.forEach(x => x.classList.toggle("saved-word", on(x.getAttribute("data-word")))); }
   const c1Tok = (t) => String(t || "").split(/([A-Za-zÄÖÜäöüß-]+)/).map(k => (/^[A-Za-zÄÖÜäöüß-]+$/.test(k) && k.replace(/-/g, "").length >= 2) ? `<span class="word-token" data-word="${escapeHtml(k)}">${escapeHtml(k)}</span>` : escapeHtml(k)).join("");
   const c1ClosePop = () => { try { document.getElementById("wordPop")?.classList.remove("show"); document.querySelectorAll(".word-token.active-word").forEach(e => e.classList.remove("active-word")); } catch (e) {} };
   const c1Body = (on) => { try { document.body.classList.toggle("c1-on", !!on); } catch (e) {} };
@@ -7117,7 +7012,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
         return { data: { title: String(d.title || "").trim(), dialogue: dl, questions: qs } };
       }
       const text = String(d.text || "").trim();
-      if (c1Words(text) < 250) return { err: "Vortrag unter 450 Wörtern" };
+      if (c1Words(text) < 250) return { err: "Vortrag zu kurz" };
       const items = (d.items || []).slice(0, 10).map(it => ({ label: String(it && it.label || "").trim(), answers: (Array.isArray(it && it.answers) ? it.answers : [it && it.answers]).map(a => String(a || "").trim()).filter(Boolean) }));
       if (items.length !== 10) return { err: `Notizen: ${items.length} statt 10` };
       if (items.some(it => !it.label || !it.answers.length || it.answers.some(a => c1Words(a) > 6))) return { err: "Notiz oder Antwort ungültig" };
@@ -7127,16 +7022,18 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       return { data: { title: String(d.title || "").trim(), text, items } };
     } catch (e) { return { err: "Validierungsfehler" }; }
   }
+  function c1Signal() { if (!C1.ai) C1.ai = new AbortController(); return C1.ai.signal; }
   async function c1GenPart(teil) {
+    const signal = c1Signal();
     let hint = "", lastErr = "";
     for (let a = 0; a < 3; a++) { /* 1 Versuch + höchstens 2 Wiederholungen */
       try {
-        const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { task: "hxexam", generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { task: "hxexam", signal, generationConfig: { responseMimeType: "application/json" } });
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
         const v = c1Validate(teil, JSON.parse(raw));
         if (v.data) return v.data;
         lastErr = v.err; hint = `\nKorrektur: Die letzte Antwort war ungültig (${v.err}). Halte alle Zahlen und Formate exakt ein.`;
-      } catch (e) { lastErr = String(e && e.message || e).slice(0, 80); }
+      } catch (e) { if (e && e.aborted) throw e; lastErr = String(e && e.message || e).slice(0, 80); }
     }
     throw new Error(`Teil ${teil}: ${lastErr}`);
   }
@@ -7281,7 +7178,6 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     c1Refresh();
     if ([1, 2, 3].some(t => exam["t" + t] && !C1.heard[t] && !(C1.au[t] && (C1.au[t].status === "ready" || C1.au[t].status === "err")))) c1BuildAll();
   }
-  const c1AllReady = () => [1, 2, 3].every(t => C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready"));
 
   /* ---------- Speicher für unterbrochene Prüfung ---------- */
   const C1_TOTAL_MS = 45 * 60000;
@@ -7363,6 +7259,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
   }
   function c1Reset(keepRun) {
     c1ClosePop();
+    try { C1.ai && C1.ai.abort(); } catch (e) {} C1.ai = null;
     C1.genTok++; C1.gen = false; C1.ctl.cancel = true; C1.building = false;
     c1Stop(); if (C1.xferTick) { clearInterval(C1.xferTick); C1.xferTick = null; } if (C1.prepTick) { clearInterval(C1.prepTick); C1.prepTick = null; }
     if (C1.saveT) { clearTimeout(C1.saveT); C1.saveT = null; }
@@ -7423,7 +7320,6 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     return (ex.t3.title ? `<p class="c1-slide">${escapeHtml(ex.t3.title)}</p>` : "") + ex.t3.items.map((it, i) => `<div class="c1-gap"><label for="c1a3_${i}">${C1_START_NR[3] + i}. ${escapeHtml(it.label)}</label><input type="text" id="c1a3_${i}" class="c1-inp" data-t3="${i}" value="${escapeHtml(C1.ans[3][i] || "")}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`).join("");
   }
   const c1TeilName = (t) => ({ 1: "Globalverstehen", 2: "Detailverstehen", 3: "Informationstransfer" })[t];
-  const c1Pts = (t) => c1X(`${C1_MAX[t]} puan`, `${C1_MAX[t]} Punkte`, `${C1_MAX[t]} points`);
   function c1Inst(t) {
     const rd = c1Dur(C1.readSecs[t]);
     const a = {
@@ -7464,6 +7360,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
   }
   function c1Render(root) {
     c1Render0(root);
+    c1MarkSaved();
     ["c1gen", "c1aud", "c1p2", "c1p3"].forEach(id => { if (!root.querySelector('.dt-load[data-dtl="' + id + '"]')) dtLoadHide(id); });
   }
   function c1Render0(root) {
@@ -7590,6 +7487,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
           ${hexState.isAnalyzingModel ? "Analiz Ediliyor..." : "Formatı Analiz Et"}
         </button>
       </div>
+      ${hexState.isAnalyzingModel ? dtLoadShow("hxmodel", { text: hxX("Örnek sınav inceleniyor", "Musterprüfung wird analysiert", "Sample exam is being analyzed"), action: hxStopBtn("hxmodel") }) : ""}
 
       ${hexState.activeModelDraft ? `
         <div style="margin-top:10px;padding:10px;border-radius:11px;background:#eef2ff;border:1px solid #c7d2fe;">

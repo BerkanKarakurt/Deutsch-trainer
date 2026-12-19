@@ -315,7 +315,7 @@ html.dt-dark .chv .chsend{background:#4f46e5;color:#fff}html.dt-dark .chv .chmic
   .ordrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
   .ordrow:first-of-type{border-top:0}
   .ordrow span{flex:1;font-weight:700}
-  .ordrow button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:16px;font-weight:800}
+  .ordrow button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:16px;font-weight:800}
   .ordrow button:disabled{opacity:.3}
   .warn{font-size:13.5px;color:var(--ink2);font-weight:500;line-height:1.5}
   .lg{display:flex;gap:10px;font-size:11px;font-weight:800;font-style:normal}
@@ -415,6 +415,7 @@ html body .brrow{min-height:48px}
 <body>
 <div id="app"></div>
 <script src="ortak/ses.js"></script>
+<script src="ortak/hata.js"></script>
 <script src="ortak/yukleme.js"></script>
 <script src="ortak/kelime-karti.js"></script>
 <script>
@@ -700,11 +701,6 @@ function buildTree() {
 }
 function allListPaths() { const t = buildTree(); const out = []; const walk = (arr) => arr.forEach((n) => { out.push(n.path); walk(n.children); }); walk(t.roots); return out; }
 const pathLabel = (p) => String(p).split(SEP).join(" › ");
-function topicsOf() {
-  const set = new Set(getPool().map((c) => c.topic));
-  const arr = [...set].filter((x) => x !== "Genel").sort((a, b) => a.localeCompare(b, "tr"));
-  return set.has("Genel") ? ["Genel", ...arr] : arr;
-}
 /* ---- Zamanlama (Anki SM-2 / v3 kuralları) ---- */
 /* ty: 0 yeni · 1 öğrenme · 2 tekrar (review) · 3 yeniden öğrenme · st: adım indeksi · iv: gün · f: kolaylık ‰ (2500 = %250) · l: unutma sayısı */
 const AN_DEF = { learn: [1, 10], relearn: [10], grad: 1, easyIv: 4, ease: 250, easyBonus: 130, hardIv: 120, ivMod: 100, maxIv: 36500, leech: 8, revLimit: 200, learnAhead: 20 };
@@ -962,7 +958,7 @@ ${list}`;
   for (const model of ENRICH_MODELS) {
     if (enrichCtl && enrichCtl.signal.aborted) throw new Error("abort");
     try {
-      const j = await dtGem(model, [{ text: prompt }], { temperature: 0.2, responseMimeType: "application/json" }, 45000, enrichCtl && enrichCtl.signal, key);
+      const j = await dtGem(model, [{ text: prompt }], { temperature: 0.2, responseMimeType: "application/json" }, 0, enrichCtl && enrichCtl.signal, key);
       const raw = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const arr = JSON.parse(raw);
       if (!Array.isArray(arr)) throw new Error("Yanıt anlaşılamadı");
@@ -1042,18 +1038,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   "example": "Ein kurzer Beispielsatz (B1-B2) mit dem Lemma, höchstens 10 Wörter, einfach und alltagsnah; das Wort kommt im Satz klar erkennbar vor",
   "exampleTr": "Natürliche türkische Übersetzung genau dieses Beispielsatzes, ein Satz, ohne Klammern"
 }`;
-  let lastErr = "";
-  for (const model of ENRICH_MODELS) {
-    if (awCtl && awCtl.signal.aborted) throw new Error("abort");
-    try {
-      const j = await dtGem(model, [{ text: prompt }], { temperature: 0.2, responseMimeType: "application/json" }, 30000, awCtl && awCtl.signal, key);
-      const raw = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
-      const o = JSON.parse(raw);
-      if (!o || typeof o !== "object" || !o.lemma) throw new Error("Yanıt anlaşılamadı");
-      return o;
-    } catch (e) { lastErr = e && e.httpStatus ? `${model} HTTP ${e.httpStatus}` : netErr(e); }
-  }
-  throw new Error(lastErr || "Bilinmeyen hata");
+  return dtAi.card(prompt, { key, signal: awCtl && awCtl.signal, validate: (o) => (o && o.lemma && o.turkishMeaning ? o : null) });
 }
 async function makeCard() {
   const w = String(aw.word || "").trim(), m = String(aw.mean || "").trim();
@@ -1241,7 +1226,7 @@ function gMatchTap(side, i) {
   const li = side === "l" ? i : G.sel.i, ri = side === "r" ? i : G.sel.i;
   const lc = G.lslots[li], rc = G.rslots[ri];
   if (!lc || !rc) return;
-  if (gNorm(trMain(lc.tr)) === gNorm(trMain(rc.tr))) {
+  if (trMain(lc.tr).trim().toLocaleLowerCase("tr") === trMain(rc.tr).trim().toLocaleLowerCase("tr")) {
     G.pts += G.missSet.has(lc) ? 5 : 10; G.ok++; G.done++;
     if (G.missSet.has(lc) && !G.replayed.has(lc) && G.lslots.filter(Boolean).length > 1) { G.replayed.add(lc); G.left.push(lc); G.total++; } G.flash = { li, ri, good: true }; G.sel = null; render();
     setTimeout(() => {
@@ -1368,7 +1353,7 @@ let chRec = null;
 function chStopRec() { if (chRec) { const r = chRec; chRec = null; try { r.onstop = null; r.stop(); if (r.stream) r.stream.getTracks().forEach((t) => t.stop()); } catch (e) {} } }
 async function chatCall(model, key, prompt, audio, ms, sg) {
   const parts = []; if (audio) parts.push({ inlineData: { mimeType: audio.mime, data: audio.data } }); parts.push({ text: prompt });
-  const j = await dtGem(model, parts, { temperature: 0.7, responseMimeType: "application/json" }, ms || 60000, sg, key);
+  const j = await dtGem(model, parts, { temperature: 0.7, responseMimeType: "application/json" }, ms == null ? 60000 : ms, sg, key);
   const raw = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
   return JSON.parse(raw);
 }
@@ -1457,7 +1442,7 @@ ${hist}
 Bewerte streng, aber fair nach diesen Kriterien jeweils mit einer ganzen Zahl von 1 (schwach) bis 5 (sehr gut): task = Aufgabenerfüllung und Struktur, vocab = Wortschatz und Redemittel, grammar = Grammatik und Satzbau, fluency = Flüssigkeit und Zusammenhang (Konnektoren), interact = Eingehen auf Fragen und Gegenargumente. Gib außerdem auf Türkisch: "strong" = 2 kurze Stärken, "improve" = 3 konkrete Verbesserungspunkte mit je einem deutschen Beispielsatz, "tip" = ein kurzer Rat für die nächste Übung, und "reached" = true, wenn insgesamt ${lvl}-Niveau erreicht wurde.
 Antworte NUR als JSON: {"task":0,"vocab":0,"grammar":0,"fluency":0,"interact":0,"strong":[""],"improve":[""],"tip":"","reached":false}`;
   let o = null;
-  for (const model of GEN_MODELS) { if (gcE.signal.aborted) break; try { o = await chatCall(model, key, prompt, null, C.ex && C.ex.lvl === "c1" ? 40000 : 0, gcE.signal); if (o && (C.ex ? EXC[C.ex.lvl].some((c) => Number(o[c[0]]) > 0) : o.task)) break; } catch (e) { o = null; } }
+  for (const model of GEN_MODELS) { if (gcE.signal.aborted) break; try { o = await chatCall(model, key, prompt, null, 0, gcE.signal); if (o && (C.ex ? EXC[C.ex.lvl].some((c) => Number(o[c[0]]) > 0) : o.task)) break; } catch (e) { o = null; } }
   if (C !== myE || gcE.signal.aborted) return;
   C.evBusy = false; const nv = (o && (C.ex ? EXC[C.ex.lvl].some((c) => Number(o[c[0]]) > 0) : o.task)) ? exFinish(o) : null; if (nv) { C.ev = nv; if (C.ex && !C.ex.tEnd) C.ex.tEnd = Date.now(); if (view === "chat") { C.sheet = "eval"; C.shNew = true; } } else toast(tx("cEvFail")); C.noScroll = true; renderChat();
 }
@@ -1519,8 +1504,10 @@ ${C.sum ? chSumPrompt() : C.focus ? chFocusPrompt() : ""}
 Wenn die Nachricht des Lernenden korrekt ist, gib in "better" eine natürlichere oder gehobenere Formulierung (Konnektor oder Redemittel, ein Satz), sonst leer. Gib in "cat" das betroffene Grammatikthema als kurzes deutsches Stichwort (z. B. Perfekt, Artikel, Wortstellung), wenn es einen Fehler gibt.
 Antworte NUR als JSON: {"heard":"","reply":"","fix":"","note":"","better":"","cat":""${audio ? ",\"weak\":[]" : ""}${C.focus || C.sum ? ',"used":[],"hint":""' : ""}}`;
   let o = null, lastErr = "";
+  const gcC = C.gc = new AbortController();
   for (const model of FAST_MODELS) {
-    try { o = await chatCall(model, key, prompt, audio, lean ? (audio ? 45000 : 25000) : 0); if (o && o.reply) break; } catch (e) { lastErr = e.message || String(e); o = null; }
+    if (gcC.signal.aborted) break;
+    try { o = await chatCall(model, key, prompt, audio, lean ? (audio ? 45000 : 25000) : 60000, gcC.signal); if (o && o.reply) break; } catch (e) { lastErr = e.message || String(e); o = null; }
   }
   if (C !== my) return;
   C.busy = false;
@@ -1575,7 +1562,7 @@ Antworte NUR als JSON: {"title":"","text":"","points":["",""]}`;
   let o = null, httpBig = false;
   for (const model of GEN_MODELS) {
     if (gcS.signal.aborted) break;
-    try { o = await chatCall(model, key, prompt, opt.audio || null, opt.audio ? 120000 : 0, gcS.signal); if (o && (opt.text || o.text) && Array.isArray(o.points) && o.points.length >= 3) break; o = null; } catch (e) { if (/HTTP 413|HTTP 400/.test(String(e && e.message))) httpBig = true; o = null; }
+    try { o = await chatCall(model, key, prompt, opt.audio || null, 0, gcS.signal); if (o && (opt.text || o.text) && Array.isArray(o.points) && o.points.length >= 3) break; o = null; } catch (e) { if (/HTTP 413|HTTP 400/.test(String(e && e.message))) httpBig = true; o = null; }
   }
   if (C !== mySm) return;
   C.busy = false; C.genTxt = "";
@@ -1619,9 +1606,9 @@ const dtlCfg = { t: (a, b, c) => tcL(a, b, c), e: (s) => esc(s), zero: true, cla
 const { dtLoadShow, dtLoadHide, dtlStopHtml } = DTC.yukleme(dtlCfg);
 const { dtBoxHtml } = DTC.kutu(dtlCfg);
 
-/* Tek model çağrısı: ortak bloğa ince adaptör (HTTP -> Error("HTTP n"), zaman aşımı/iptal -> AbortError) */
+/* ms 0: süre sınırı yok (üretim). Tek model çağrısı: ortak bloğa ince adaptör (HTTP -> Error("HTTP n"), zaman aşımı/iptal -> AbortError) */
 async function dtGem(model, parts, gen, ms, sg, key) {
-  try { return (await dtAi.call(parts, gen, { task: "lite", models: [model], rounds: 1, budgetMs: 0, timeoutMs: ms || 60000, signal: sg, key })).data; }
+  try { return (await dtAi.call(parts, gen, { task: ms ? "lite" : "write", models: [model], rounds: 1, budgetMs: 0, timeoutMs: ms, signal: sg, key })).data; }
   catch (e) {
     const x = (e && e.errs && e.errs[0]) || e;
     if (x && x.httpStatus) { const h = new Error("HTTP " + x.httpStatus); h.httpStatus = x.httpStatus; throw h; }
@@ -1629,9 +1616,8 @@ async function dtGem(model, parts, gen, ms, sg, key) {
     throw x;
   }
 }
-function dtLink(ctl, sg) { if (!sg) return; if (sg.aborted) ctl.abort(); else sg.addEventListener("abort", () => ctl.abort(), { once: true }); }
 function dtStopBtn(id) { return dtlStopHtml("btn ghost sm", `data-dtl-stop="${esc(id)}"`); }
-let lkCtl = null, awCtl = null, enrichCtl = null;
+let awCtl = null, enrichCtl = null;
 function dtStop(id) {
   dtLoadHide(id);
   if (id === "awgen") { if (awCtl) awCtl.abort(); awCtl = null; aw.busy = false; render(); return; }
@@ -1711,7 +1697,7 @@ function exPrompt() {
 function exPrepTimer(sec) { exClear(); if (C.ex) C.ex.prepPaused = false; C.ex.prepEnd = Date.now() + sec * 1000; exTimer = setInterval(() => { const x = C.ex; if (!x || x.phase !== "prep") { exClear(); return; } if (!exPaused) { try { window.parent.postMessage({ type: "dt-act" }, "*"); } catch (e) {} } if (!x.prepPaused) x.prepLeft = Math.max(0, Math.ceil((x.prepEnd - Date.now()) / 1000)); const el = document.getElementById("exCd"); if (el) el.textContent = exFmt(x.prepLeft); if (x.prepLeft <= 0) { exClear(); if (el) el.textContent = tx("tcTimeUp"); } }, 1000); }
 async function exGenTask(P, key, stale, sg) {
   let task = null;
-  const c1x = P.lvl === "c1", ask = async (p, chk) => { for (const model of (c1x ? FAST_MODELS : GEN_MODELS)) { try { const o = await chatCall(model, key, p, null, c1x ? 30000 : 0, sg); if (o && chk(o)) return o; } catch (e) {} if (stale()) return null; } return null; };
+  const c1x = P.lvl === "c1", ask = async (p, chk) => { for (const model of (c1x ? FAST_MODELS : GEN_MODELS)) { try { const o = await chatCall(model, key, p, null, 0, sg); if (o && chk(o)) return o; } catch (e) {} if (stale()) return null; } return null; };
   if (P.gen === "erf") task = { topics: EX_TOPICS[LANG] || EX_TOPICS.tr };
   else if (P.gen === "disc") task = await ask(`Schreibe für die telc-B2-Sprechprüfung (Teil 2) einen kurzen zeitungsartigen Text (110 bis 140 Wörter, Deutsch, B2) zu einem aktuellen, kontroversen Alltagsthema (z. B. Arbeit, Technik, Umwelt, Bildung, Gesellschaft; Zufallszahl ${Math.floor(Math.random() * 9999)}), der zwei Seiten beleuchtet. Gib "title" (kurze Überschrift) und "text". Antworte NUR als JSON: {"title":"","text":""}`, (o) => o.text);
   else if (P.gen === "plan") task = await ask(`Erfinde für die telc-B2-Sprechprüfung (Teil 3, Gemeinsam etwas planen) eine einfache Planungsaufgabe in 2 Sätzen auf Deutsch (Ausflug, Fest, Reise, Betriebsfeier o. Ä.; Zufallszahl ${Math.floor(Math.random() * 9999)}). Antworte NUR als JSON: {"situation":""}`, (o) => o.situation);
@@ -1813,7 +1799,7 @@ function exRunSummary() {
   let tot = null, prov = false;
   if (all && R.lvl === "c1" && R.det && ids.every((id, i) => R.det[i])) { const D = R.det, aSum = D.reduce((x, d) => x + d.a, 0), ks = ["fluss", "rep", "gram", "aus"], fr = ks.map((k) => { const v = D.filter((d) => k in d.lf).map((d) => d.lf[k]); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }).filter((x) => x !== null); prov = fr.length < 4; tot = Math.round(aSum + (fr.length ? (fr.reduce((x, y) => x + y, 0) / fr.length) * 32 : 0)); }
   const avg = all ? Math.round(done.reduce((a, b, i) => a + b * wt[i], 0) / wt.reduce((a, b) => a + b, 0)) : null;
-  if (all) exDraftClear();
+  if (all && TCM) exDraftClear();
   if (all && R.lvl === "c1") { try{const d=JSON.parse(localStorage.getItem("dt_telc_c1h")||"{}")||{};d.sprechen={p:tot !== null ? tot : Math.round(avg*0.48),max:48,t:Date.now()};localStorage.setItem("dt_telc_c1h",JSON.stringify(d));window.parent.postMessage({type:"dt-telc-score"},"*")}catch(e){} }
   return `<div class="cevcard"><div class="cevh"><b>${esc(tx("tcResult"))}</b>${all ? (tot !== null ? `<span class="${tot >= 29 ? "ok" : ""}">≈ ${esc(tx("tcPts", { n: tot }))}</span>` : `<span class="${avg >= 60 ? "ok" : ""}">≈ ${LANG === "tr" ? "%" + avg : LANG === "de" ? avg + " %" : avg + "%"}</span>`) : ""}</div>${prov ? `<div class="cevtip" style="margin:0 0 6px">${esc(tx("tcProv"))}</div>` : ""}${ids.map((id, i) => `<div class="cevr"><span>${esc(EXL(EX_P[id].t)[0].split(" · ")[0])}</span><i><u style="width:${typeof done[i] === "number" ? done[i] : 0}%"></u></i><b>${typeof done[i] === "number" ? (LANG === "tr" ? "%" + done[i] : LANG === "de" ? done[i] + " %" : done[i] + "%") : "—"}</b></div>`).join("")}<div class="cevtip">${esc(tx(R.lvl === "c1" ? "tcPassC1" : "tcPass"))}</div></div>`;
 }
@@ -1882,7 +1868,7 @@ function exFinish(o) {
     if (!lk.length) o.pct = Math.round((a / AM) * 100);
   }
   o.reached = o.pct >= 60;
-  if (!C.run) exDraftClear();
+  if (TCM && !C.run) exDraftClear();
   if (C.run) { const i = EX_LV[C.run.lvl].indexOf(C.ex.id); if (i >= 0) { C.run.res[i] = o.pct; (C.run.det = C.run.det || [])[i] = o.det || null; } }
   return o;
 }
@@ -2178,16 +2164,16 @@ function renderGame() {
 const FAST_MODELS = dtAi.models("lite");
 const GEN_MODELS = dtAi.models("write");
 let brFlag = 0;
-async function lkCall(model, key, prompt, temp) {
+async function lkCall(model, key, prompt, temp, sig) {
   try {
-    const j = await dtGem(model, [{ text: prompt }], { temperature: temp, responseMimeType: "application/json" }, 60000, lkCtl && lkCtl.signal, key);
+    const j = await dtGem(model, [{ text: prompt }], { temperature: temp, responseMimeType: "application/json" }, 60000, sig, key);
     const raw = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
     return JSON.parse(raw);
   } catch (e) { throw new Error(e && e.name === "AbortError" ? "zaman aşımı" : (e.message || String(e))); }
 }
 const dtwCfg = {
   t: (a, b, c) => tcL(a, b, c),
-  ai: (prompt, kind) => kind === "word" ? dtAi.card(prompt, { validate: dtwCardCheck, key: getKey() }) : lkAi(prompt),
+  ai: (prompt, kind, sig) => kind === "word" ? dtAi.card(prompt, { validate: dtwCardCheck, key: getKey() }) : lkAi(prompt, sig),
   getKey,
   toast: (m) => toast(m),
   err: (e) => aiMsg(e),
@@ -2233,11 +2219,10 @@ if (!window.__klTkBound) {
   }, true);
 }
 const { dtWc, dtwCardCheck } = DTC.kelimeKarti(dtwCfg, { dtSpeak, dtStopSpeech, dtLoadShow, dtLoadHide, dtlStopHtml });
-function savedWordMatcher() { return dtWc.matcher(); }
-async function lkAi(prompt) {
+async function lkAi(prompt, sig) {
   const key = getKey(); if (!key) throw new Error("Yapay zekâ anahtarı yok. Menüden gir.");
   let last = "";
-  for (const m of ENRICH_MODELS) { try { return await lkCall(m, key, prompt, 0.2); } catch (e) { last = e.message || String(e); } }
+  for (const m of ENRICH_MODELS) { if (sig && sig.aborted) break; try { return await lkCall(m, key, prompt, 0.2, sig); } catch (e) { last = e.message || String(e); } }
   throw new Error(last || "Yanıt gelmedi");
 }
 /* ---- Kart düzenle / askıya al / ertele / istatistik / dışa aktar ---- */
@@ -2780,7 +2765,6 @@ root.addEventListener("click", (e) => {
     if (id) { if (n) S.flags[id] = n; else delete S.flags[id]; saveState(); toast(tx(n ? "flagSet" : "flagOff")); if (sheet === "smenu") sheet = null; render(); }
     return;
   }
-  if (t.dataset.lo) { lkPick(Number(t.dataset.lo)); return; }
   if (t.dataset.spsec) { spSec = t.dataset.spsec; C.run = null; chReset(); C.pickFocus = ""; C.pickCustom = ""; C.pickOwn = ""; view = "chat"; render(); return; }
   if (t.dataset.sayex) { e.stopPropagation(); dtSpeak(t.dataset.sayex, 1, getKey, { onError: (m) => toast(tx("ttsErr") + m) }); return; }
   if (t.dataset.art) { gArt(t.dataset.art); return; }
@@ -2811,8 +2795,6 @@ root.addEventListener("click", (e) => {
     case "fabAddWord": case "addHere": aw = { phase: "in", word: "", mean: "", card: null, busy: false, list: screen === "list" && S.set.topic !== "all" ? S.set.topic : "Genel", newName: "" }; sheet = "addword"; render(); break;
     case "nlGo": createList(); break;
     case "mAdd": aw = { phase: "in", word: "", mean: "", card: null, busy: false, list: ctx.path, newName: "" }; sheet = "addword"; render(); break;
-    case "lkCheck": lkCheck(); break;
-    case "openGames": view = "games"; render(); break;
     case "gBackDecks": try { window.parent.postMessage({ type: "kelime-home" }, "*"); } catch (e) {} view = "decks"; screen = "decks"; render(); break;
     case "gBack": case "gBack2": if (view === "chat" && C.sheet) { chSheet(null); break; } if (view === "chat" && C.ex && !C.ev && C.ex.phase !== "load" && (C.msgs.length > 1 || (C.ex.notes || "").trim()) && !confirm(tx("tcLeave"))) break; if (view === "chat" && TCM && C.ex && C.ev && C.run && C.run.res.some((x) => typeof x !== "number") && !confirm(tx("tcLeaveRun"))) break; try { talkStop(); } catch (e) {} stopSay(); if (view === "chat") { if (C.sc) chReset(); else view = "sprechen"; render(); break; } view = "games"; render(); break;
     case "gListenBtn": gStart("listen"); break;
@@ -2820,7 +2802,6 @@ root.addEventListener("click", (e) => {
     case "gMatchBtn": gStart("match"); break;
     case "gArtBtn": gStart("art"); break;
     case "gClozeBtn": gStart("cloze"); break;
-    case "gChatBtn": view = "chat"; render(); break;
     case "gAgain": gStart(G.game); break;
     case "gPlay": if (G.cur) say(G.cur); break;
     case "gSlow": if (G.cur) dtSpeak(shortWord(G.cur.word), 0.7, getKey, { onError: (m) => toast(tx("ttsErr") + m) }); break;
@@ -2864,7 +2845,6 @@ root.addEventListener("click", (e) => {
     case "awSave": saveCard(); break;
     case "limMinus": S.set.newLimit = Math.max(5, S.set.newLimit - 5); saveState(); render(); break;
     case "limPlus": S.set.newLimit = Math.min(100, S.set.newLimit + 5); saveState(); render(); break;
-    case "anReset": S.set.an = {}; saveState(); render(); setTimeout(() => { const d = document.querySelector(".anset"); if (d) d.open = true; }, 0); break;
     case "autoSw": S.set.auto = !S.set.auto; saveState(); render(); break;
     case "typeSw": S.set.typeAns = !S.set.typeAns; saveState(); render(); break;
     case "resetBtn":

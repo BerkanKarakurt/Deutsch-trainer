@@ -2364,6 +2364,8 @@ ${essay}`;
     tx.busy = ""; tx.confirm = ""; tx.loadErr = ""; tx.progress = "";
   }
   let txSavedFlag = false;
+  /* telc kayıtları normal bölümde listelenmez; ana kütüphaneden telc ekranında açılır */
+  function normalLib() { return savedLibrary.filter(r => !(r && String(r.id).startsWith("rec_tc_"))); }
   function txToLibrary() {
     const r = tx.result; if (!r || r.scoreFailed) return false;
     const pts = { A: 12, B: 8, C: 4, D: 0 };
@@ -2377,7 +2379,7 @@ ${essay}`;
       scoring: { scaleLabel: "telc C1 Hochschule", totalScore: r.total, maxScore: r.max, levelVerdictTr: r.verdict || "",
         criteria: (r.criteria || []).map(c => ({ name: c.name, score: pts[c.grade] || 0, max: 12, commentTr: c.comment || "", deductionReasonTr: c.comment || "", subCriteria: [] })) },
       naturalnessSuggestions: Array.isArray(r.suggestions) ? r.suggestions : [], logicNotes: Array.isArray(r.logicNotes) ? r.logicNotes : [],
-      nextStepsTr: Array.isArray(r.nextSteps) ? r.nextSteps : [], wordCount: r.words, targetWords: 350
+      nextStepsTr: Array.isArray(r.nextSteps) ? r.nextSteps : [], wordCount: r.words, targetWords: 350, tcResult: r
     };
     const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []); const lib = Array.isArray(cur) ? cur : [];
     const i = lib.findIndex(x => x.id === rec.id); if (i >= 0) lib[i] = rec; else lib.unshift(rec);
@@ -3669,6 +3671,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
      VIEW 3: SAVED ARCHIVE LIBRARY, CUMULATIVE ERROR MAP & JSON BACKUP
      ========================================================================= */
   function renderLibraryView(root) {
+    const savedLibrary = normalLib();
     const cumulativeMap = new Map();
     GRAMMAR_CATEGORIES.forEach(cat => {
       cumulativeMap.set(cat.id, { ...cat, totalCount: 0, examples: [] });
@@ -4685,6 +4688,13 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       if (!Array.isArray(savedLibrary)) savedLibrary = [];
       const rec = savedLibrary.find(x => x.id === d.id);
       if (!rec) return;
+      if (rec.tcResult) { /* telc kaydı yalnız telc ekranında açılır; süren sınavın üstüne yazılmaz */
+        if (window.__telc !== "schreiben") { window.__telc = "schreiben"; txLoad(); }
+        if (tx.phase === "exam" || tx.busy) showToast(tl("Süren sınavın var. Önce onu bitir.", "Es läuft noch eine Prüfung. Beende sie zuerst.", "An exam is still running. Finish it first."), 4000, "warn");
+        else { tx.result = JSON.parse(JSON.stringify(rec.tcResult)); tx.phase = "result"; tx.text = tx.result.text || ""; }
+        renderApp(); window.scrollTo({ top: 0, behavior: "auto" });
+        return;
+      }
       if (window.__telc === "schreiben") { txSave(); window.__telc = ""; }
       state.textType = rec.textType || "Stellungnahme";
       state.level = rec.level || "B2+";

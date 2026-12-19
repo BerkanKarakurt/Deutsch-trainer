@@ -1610,6 +1610,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
 
   <script src="modules/ortak/kaydet.js"></script>
 <script src="modules/ortak/ses.js"></script>
+<script src="modules/ortak/hata.js"></script>
 <script>
 
     // Exact localStorage keys used by each untouched module
@@ -1637,6 +1638,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
       }
     } catch (err) { console.warn("Anahtar kaydedilemedi:", err); }
 
+    const NV_ONLY_KEY = "NVIDIA-TEST-MODU-ANAHTAR-0000"; /* Gemini anahtarı yokken modüllerin çalışması için yer tutucu; kullanıcıya gösterilmez */
     function getBestAvailableKey() {
       return (
         localStorage.getItem(MODULE_STORAGE_KEYS.global) ||
@@ -2475,7 +2477,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
     function openApiModal() {
       closeMenu();
       const input = document.getElementById("globalApiKeyInput");
-      input.value = getBestAvailableKey();
+      input.value = getBestAvailableKey() === NV_ONLY_KEY ? "" : getBestAvailableKey();
       try {
         const L = localStorage.getItem("deutsch_portal_lang") || "tr";
         const T = { tr: ["NVIDIA anahtarı", "Yedek ve hızlı kısa işler için. NVIDIA ücretsiz hesapta gönderilen metinleri kaydedebilir."], de: ["NVIDIA-Schlüssel", "Für Backup und schnelle kurze Aufgaben. NVIDIA kann gesendete Texte im kostenlosen Konto speichern."], en: ["NVIDIA key", "For backup and fast short tasks. NVIDIA may store sent texts on the free account."] }[L] || null;
@@ -2499,28 +2501,13 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
       const box = document.getElementById("apiTestBox"); if (!box) return;
       box.style.display = "block"; box.className = "api-test " + (kind || "info"); box.textContent = txt;
     }
-    async function testGlobalSound() {
-      const key = ((document.getElementById("globalApiKeyInput") || {}).value || hubApiKey() || "").trim();
-      if (!key) { apiBox("err", t("soundNeedKey")); return; }
-      apiBox("info", t("soundTesting"));
-      try {
-        const url = await dtGeminiTts("Hallo! Die Sprachausgabe funktioniert.", () => key);
-        const a = dtGetAudio(); dtUnlockAudio();
-        a.src = url; a.playbackRate = 1;
-        await a.play();
-        apiBox("ok", t("soundPlaying"));
-      } catch (e) {
-        apiBox("err", t("soundFail") + ": " + String((e && e.message) || e || "").slice(0, 200));
-      }
-    }
-
     async function testGlobalApiKey() {
       const input = document.getElementById("globalApiKeyInput");
       const btn = document.getElementById("globalTestApiBtn");
       const key = (input?.value || "").trim().replace(/^["']|["']$/g, "");
       if (!key) { apiBox("err", t("empty")); return; }
       if (key.length < 20 || /\s/.test(key)) { apiBox("err", t("apiShort")); return; }
-      const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
+      const models = [...new Set(dtAi.models("lite").concat(dtAi.models("write")))].filter((m) => /^gemini/.test(m));
       apiBox("info", t("apiTestingText"));
       if (btn) btn.disabled = true;
       let bad = false, quota = false, net = false;
@@ -2618,7 +2605,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
         localStorage.setItem("dt_nvidia_on", nOn ? "1" : "0");
         localStorage.setItem("dt_nv_only", (nOn && !gOn) ? "1" : "0");
       } catch (e) {}
-      if (!val && localStorage.getItem("dt_nv_only") === "1") { val = "NVIDIA-TEST-MODU-ANAHTAR-0000"; }
+      if (!val && localStorage.getItem("dt_nv_only") === "1") { val = NV_ONLY_KEY; }
       if (!val) { showToast(t("empty")); return; }
       if (val.length < 20 || /\s/.test(val)) { apiBox("err", t("apiShort")); return; }
       try { localStorage.removeItem(KEY_CLEARED_FLAG); } catch (e) {}
@@ -2736,6 +2723,8 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
       hoerenExams: "hoeren_library_exams_v1",
       hoerenWords: "hoeren_library_words_v1",
       hoerenDialogs: "hoeren_library_dialogs_v1",
+      hoerenModels: "hoeren_exam_models_v1",
+      chatGoals: "dt_chat_goals_v1",
       grammatikExams: "grammatik_exam_library_v1",
       grammatikModels: "grammatik_exam_models_v1",
       grammatikKonu: "grammatik_konu_library_v1",
@@ -2846,7 +2835,26 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
       renderLibraryHubView();
     }
 
+    /* Kütüphane kaydı telc sınavıysa bölümünü, değilse "" döndürür */
+    function telcPartOfItem(m) {
+      const find = (k) => readJsonArr(k).find((x) => x && x.id === m.id) || {};
+      if (m.type === "open-lesen-exam") return find(LIB_HUB_KEYS.lesenExams).kind === "telc_c1_hs" ? "lesen" : "";
+      if (m.type === "open-grammatik-konu") return Number(find(LIB_HUB_KEYS.grammatikKonu).sb) === 3 ? "sb" : "";
+      if (m.type === "open-schreiben-record") return find(LIB_HUB_KEYS.schreibenLib).tcResult ? "schreiben" : "";
+      return "";
+    }
     function openItemInModule(moduleName, messageObj) {
+      const tcPart = telcPartOfItem(messageObj), fr0 = document.getElementById("frame-" + moduleName);
+      if (tcPart) {
+        const ready = fr0.getAttribute("src") && fr0.contentDocument && fr0.contentDocument.readyState === "complete";
+        const post = () => { try { fr0.contentWindow.postMessage(messageObj, location.origin === "null" ? "*" : location.origin); } catch (e) {} };
+        if (!ready) fr0.addEventListener("load", () => setTimeout(post, 400), { once: true });
+        openTelc(tcPart);
+        if (ready) setTimeout(post, 150);
+        return;
+      }
+      window.__telcPart = null; if (hubMod === "telc") hubMod = null;
+      dtTelcOff("frame-" + moduleName);
       document.body.classList.remove("at-library");
       document.body.classList.remove("at-home");
       document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -2907,7 +2915,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
     function speakGermanHub(text) {
       const clean = String(text || "").replace(/\([^)]*\)/g, " ").replace(/,\s*[-–¨][^,]*/g, "").split(/[;/]/)[0].replace(/\s+/g, " ").trim();
       if (!clean) return;
-      dtSpeak(clean, 1, hubApiKey, { onError: (m) => showToast("Ses alınamadı: " + m) });
+      dtSpeak(clean, 1, hubApiKey, { onError: (m) => showToast(L3("Ses alınamadı. ", "Kein Ton. ", "No audio. ") + m) });
     }
 
     /* ---- Wortschatz (Kelime Çalışması) ortak yardımcılar ---- */
@@ -2977,85 +2985,8 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
     }
 
 
-    function showPortableOutputModal(titleText, filename, contentText, mimeType) {
-      const existing = document.getElementById("portalPortableModal");
-      if (existing) existing.remove();
-
-      const overlay = document.createElement("div");
-      overlay.id = "portalPortableModal";
-      overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:16px;";
-
-      const box = document.createElement("div");
-      box.style.cssText = "background:#ffffff;color:#0f172a;border-radius:16px;max-width:640px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,0.3);font-family:inherit;";
-
-      const head = document.createElement("div");
-      head.style.cssText = "padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;";
-      head.innerHTML = `<div style="font-weight:800;font-size:14px;">${escHtml(titleText)}</div><button type="button" id="portalPortableCloseBtn" style="border:none;background:#f1f5f9;color:#334155;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;cursor:pointer;">✕</button>`;
-
-      const body = document.createElement("div");
-      body.style.cssText = "padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;flex:1;";
-
-      const ta = document.createElement("textarea");
-      ta.readOnly = true;
-      ta.value = contentText;
-      ta.style.cssText = "width:100%;min-height:220px;flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#f8fafc;color:#0f172a;resize:vertical;";
-
-      const actions = document.createElement("div");
-      actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;";
-
-      const shareBtn = document.createElement("button");
-      shareBtn.type = "button";
-      shareBtn.textContent = t("shareSave");
-      shareBtn.style.cssText = "border:none;background:#4f46e5;color:#ffffff;font-weight:800;font-size:12px;padding:8px 14px;border-radius:10px;cursor:pointer;";
-      shareBtn.onclick = async () => {
-        try {
-          const blob = new Blob([contentText], { type: mimeType || "application/json;charset=utf-8" });
-          { const nr = await dtNativeSave(filename, blob); if (nr && nr !== "error") return; }
-          if (navigator.share && typeof File !== "undefined") {
-            const fileObj = new File([blob], filename, { type: mimeType || "application/json" });
-            if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
-              await navigator.share({ title: filename, text: contentText.slice(0, 500), files: [fileObj] });
-              return;
-            }
-          }
-          if (navigator.share) {
-            await navigator.share({ title: filename, text: contentText });
-          }
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-      };
-
-      const copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.textContent = "📋 Kopyala";
-      copyBtn.style.cssText = "border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-weight:800;font-size:12px;padding:8px 14px;border-radius:10px;cursor:pointer;";
-      copyBtn.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(contentText);
-          copyBtn.textContent = "✓ Kopyalandı";
-          setTimeout(() => { copyBtn.textContent = "📋 Kopyala"; }, 2000);
-        } catch {
-          ta.focus();
-          ta.select();
-          try { document.execCommand("copy"); copyBtn.textContent = "✓ Kopyalandı"; } catch {}
-        }
-      };
-
-      actions.appendChild(shareBtn);
-      actions.appendChild(copyBtn);
-      body.appendChild(ta);
-      body.appendChild(actions);
-      box.appendChild(head);
-      box.appendChild(body);
-      overlay.appendChild(box);
-      overlay.addEventListener("click", (ev) => { if (ev.target === overlay) overlay.remove(); });
-      head.querySelector("#portalPortableCloseBtn").onclick = () => overlay.remove();
-      document.body.appendChild(overlay);
-    }
-
     function dtObjKey(k) { try { const o = JSON.parse(localStorage.getItem(k) || "null"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
-    const DT_EXTRA_OBJ = { antrenman: ["dt_antrenman_v1", (o) => Array.isArray(o.items)], spSet: ["dt_sp_set", () => true] };
+    const DT_EXTRA_OBJ = { antrenman: ["dt_antrenman_v1", (o) => Array.isArray(o.items)], spSet: ["dt_sp_set", () => true], grStaerken: ["dt_gk_str_v1", () => true], grGemeistert: ["dt_gk_mastered_v1", () => true], telcPunkte: ["dt_telc_c1h", () => true] };
     function dtBackupPayload() {
       return {
         exportedAt: new Date().toISOString(),
@@ -3077,7 +3008,8 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
         grammatikErrorArchive: readJsonArr(LIB_HUB_KEYS.grammatikErrorArchive),
         schreibenRedemittel: (() => { try { const o = JSON.parse(localStorage.getItem("schreiben_redemittel_v1") || "null"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })(),
         kelimeCalisma: (() => { try { const o = JSON.parse(localStorage.getItem(SRS_KEY) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } })(),
-        antrenman: dtObjKey("dt_antrenman_v1"), spSet: dtObjKey("dt_sp_set"),
+        antrenman: dtObjKey("dt_antrenman_v1"), spSet: dtObjKey("dt_sp_set"), grStaerken: dtObjKey("dt_gk_str_v1"), grGemeistert: dtObjKey("dt_gk_mastered_v1"), telcPunkte: dtObjKey("dt_telc_c1h"),
+        hoerenModels: readJsonArr(LIB_HUB_KEYS.hoerenModels), chatGoals: readJsonArr(LIB_HUB_KEYS.chatGoals),
         chatErrors: (() => { try { const a = JSON.parse(localStorage.getItem("dt_chat_errors_v1") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } })()
       };
     }
@@ -3199,7 +3131,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
         const p = JSON.parse(str), map = {
           lesenVocab: LIB_HUB_KEYS.lesenVocab, vocabTopics: LIB_HUB_KEYS.vocabTopics, hoerenWords: LIB_HUB_KEYS.hoerenWords, lesenTexts: LIB_HUB_KEYS.lesenTexts, lesenExams: LIB_HUB_KEYS.lesenExams,
           lesenModels: LIB_HUB_KEYS.lesenModels, lesenTopics: LIB_HUB_KEYS.lesenTopics, schreibenSavedLibrary: LIB_HUB_KEYS.schreibenLib, schreibenErrorArchive: LIB_HUB_KEYS.schreibenErrorArchive,
-          hoerenLessons: LIB_HUB_KEYS.hoerenLessons, hoerenExams: LIB_HUB_KEYS.hoerenExams, hoerenDialogs: LIB_HUB_KEYS.hoerenDialogs, grammatikExams: LIB_HUB_KEYS.grammatikExams, grammatikModels: LIB_HUB_KEYS.grammatikModels, grammatikKonu: LIB_HUB_KEYS.grammatikKonu, grammatikErrorArchive: LIB_HUB_KEYS.grammatikErrorArchive
+          hoerenLessons: LIB_HUB_KEYS.hoerenLessons, hoerenExams: LIB_HUB_KEYS.hoerenExams, hoerenDialogs: LIB_HUB_KEYS.hoerenDialogs, hoerenModels: LIB_HUB_KEYS.hoerenModels, chatGoals: LIB_HUB_KEYS.chatGoals, grammatikExams: LIB_HUB_KEYS.grammatikExams, grammatikModels: LIB_HUB_KEYS.grammatikModels, grammatikKonu: LIB_HUB_KEYS.grammatikKonu, grammatikErrorArchive: LIB_HUB_KEYS.grammatikErrorArchive
         };
         let added = 0, failed = 0;
         Object.entries(map).forEach(([field, key]) => {
@@ -3209,8 +3141,8 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
           if (!miss.length) return;
           const out = cur.concat(miss); try { localStorage.setItem(key, JSON.stringify(out)); added += miss.length; } catch (we) { failed++; }
         });
-        showToast((added ? "✓ " + added + " eksik kayıt geri eklendi." : "Bu yedekte eksik kayıt yok.") + (failed ? " ⚠ " + failed + " liste yazılamadı (depolama dolu olabilir)." : "")); if (added) { renderLibraryHubView(); broadcastStorageSyncToModules(); }
-      } catch (e) { showToast("Yedek okunamadı."); }
+        showToast((added ? "✓ " + L3(added + " eksik kayıt geri eklendi.", added + " fehlende Einträge ergänzt.", added + " missing entries restored.") : L3("Bu yedekte eksik kayıt yok.", "In dieser Sicherung fehlt nichts.", "No missing entries in this backup.")) + (failed ? " ⚠ " + L3(failed + " liste yazılamadı, depolama dolu olabilir.", failed + " Listen nicht gespeichert, Speicher evtl. voll.", failed + " lists not saved, storage may be full.") : "")); if (added) { renderLibraryHubView(); broadcastStorageSyncToModules(); }
+      } catch (e) { showToast(L3("Yedek okunamadı.", "Sicherung konnte nicht gelesen werden.", "Backup could not be read.")); }
     }
     function abRestore(str) { importAllLibrariesJson(new File([str], "otomatik-yedek.json", { type: "application/json" })); }
     /* Android, yeniden kurulan uygulamanın eski dosyaları kendi başına bulmasına izin vermez; bu yüzden yedeği sen seçersin (tek dokunuş). */
@@ -3284,7 +3216,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
           lesenTexts: LIB_HUB_KEYS.lesenTexts, lesenExams: LIB_HUB_KEYS.lesenExams,
           lesenModels: LIB_HUB_KEYS.lesenModels, lesenTopics: LIB_HUB_KEYS.lesenTopics,
           schreibenSavedLibrary: LIB_HUB_KEYS.schreibenLib, schreibenErrorArchive: LIB_HUB_KEYS.schreibenErrorArchive,
-          hoerenLessons: LIB_HUB_KEYS.hoerenLessons, hoerenExams: LIB_HUB_KEYS.hoerenExams, hoerenDialogs: LIB_HUB_KEYS.hoerenDialogs,
+          hoerenLessons: LIB_HUB_KEYS.hoerenLessons, hoerenExams: LIB_HUB_KEYS.hoerenExams, hoerenDialogs: LIB_HUB_KEYS.hoerenDialogs, hoerenModels: LIB_HUB_KEYS.hoerenModels, chatGoals: LIB_HUB_KEYS.chatGoals,
           grammatikExams: LIB_HUB_KEYS.grammatikExams, grammatikModels: LIB_HUB_KEYS.grammatikModels, grammatikKonu: LIB_HUB_KEYS.grammatikKonu,
           grammatikErrorArchive: LIB_HUB_KEYS.grammatikErrorArchive
         };
@@ -3299,7 +3231,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
           if (!entries.length && !hasSrs && !xo.length && !hasCe) throw new Error("İçe aktarılacak tanınan veri bulunamadı.");
           for (const [field] of entries) {
             if (!Array.isArray(p[field])) throw new Error(`${field} alanı dizi olmalı.`);
-            p[field] = p[field].filter((x) => x && typeof x === "object");
+            p[field] = p[field].filter((x) => x && (typeof x === "object" || (field === "vocabTopics" && typeof x === "string"))); /* liste adları metindir */
             if (p[field].length > 50000) throw new Error(`${field} alanı çok büyük.`);
           }
           for (const [, storageKey] of entries) backup.set(storageKey, localStorage.getItem(storageKey));
@@ -3336,6 +3268,8 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
           showToast(t("jsonImportedToast"));
           renderLibraryHubView();
           broadcastStorageSyncToModules();
+          /* Açık çalışma oturumu eski kart durumunu geri yazmasın diye Kelime baştan yüklenir */
+          if (hasSrs) { const kf = document.getElementById("frame-kelime"); if (kf && kf.getAttribute("src")) { try { kf.contentWindow.location.reload(); } catch (e) {} } }
         } catch (err) {
           console.error("Yedek yüklenemedi:", err);
           showToast(t("jsonInvalidToast"));

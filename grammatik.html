@@ -3031,7 +3031,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
   }
   const dtwCfg = {
     t: (a, b, c) => L(a, b, c),
-    ai: async (prompt, kind) => kind === "word" ? await G.card(prompt, dtwCardCheck) : G.json(await G.call([{ text: prompt }], { temperature: 0.1 }, { rounds: 1 })),
+    ai: async (prompt, kind, signal) => kind === "word" ? await G.card(prompt, dtwCardCheck) : G.json(await G.call([{ text: prompt }], { temperature: 0.1 }, { rounds: 1, signal })),
     getKey: () => G.key(),
     toast: (m, tone) => G.toast(m, 4500, tone || "info"),
     err: (e) => G.friendly(e),

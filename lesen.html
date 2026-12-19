@@ -1166,9 +1166,9 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
   const { dtBoxHtml } = DTC.kutu(dtlCfg);
   const dtwCfg = {
     t: (a, b, c) => tcL(a, b, c),
-    ai: async (prompt, kind) => kind === "word"
+    ai: async (prompt, kind, signal) => kind === "word"
       ? await dtAi.card(prompt, { validate: dtwCardCheck })
-      : extractJsonFromResponse(await callGeminiWithFallback([{ text: prompt }], { temperature: 0.1 }, "flash")),
+      : extractJsonFromResponse(await callGeminiWithFallback([{ text: prompt }], { temperature: 0.1 }, "flash", signal)),
     getKey: getEffectiveApiKey,
     toast: (m, tone) => showToast(m, 4500, tone || "info"),
     err: (e) => friendlyAiError(e) || tcL("Sonuç alınamadı, tekrar dene", "Kein Ergebnis, versuche es erneut", "No result, try again"),

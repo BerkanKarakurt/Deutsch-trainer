@@ -81,6 +81,7 @@ DTC.ses = function (cfg) {
   /* tek parça: { bytes(PCM), rate, mime, model } */
   let dtTtsRR = 0;
   const dtTtsLast = { status: 0 };
+  const dtTtsPieces = new Map(); /* yarım kalan uzun metnin hazır parçaları: tekrar denenince yeniden üretilmez */
   /* Kota takibi ortak kapıda (DTQ): sayaç, dakika sınırı, kapalı model hafızası */
   function dtTtsWait(model) { try { return window.DTQ.wait(model); } catch (e) { return 0; } }
   function dtTtsNextFree() { let best = Infinity; for (const m of DT_TTS_MODELS) { const w = dtTtsWait(m); if (w <= 0) return 0; best = Math.min(best, w); } return best; }
@@ -131,7 +132,7 @@ DTC.ses = function (cfg) {
           dtTtsLast.status = 0;
           return { bytes, rate, mime: outMime, model };
         } catch (e) {
-          if (e && (e.aborted || e.name === "AbortError")) { if (onReason) onReason(""); return null; }
+          if (e && (e.aborted || e.name === "AbortError")) throw e;
           errors.push(`Yanıt gelmedi`);
         }
       }
@@ -158,7 +159,7 @@ DTC.ses = function (cfg) {
     if (dtTtsMem.has(clean)) return dtTtsMem.get(clean);
     if (dtTtsPending.has(clean)) return dtTtsPending.get(clean);
     const key = getKey();
-    if (!key) throw new Error("Yapay zekâ anahtarı yok");
+    if (!key) { const e = new Error("Yapay zekâ anahtarı yok"); e.noKey = true; throw e; }
     const persist = clean.length <= 90;
     const p = (async () => {
       if (persist) {
@@ -171,12 +172,17 @@ DTC.ses = function (cfg) {
       const totalChars = Math.max(1, chunks.reduce((a, c) => a + c.length, 0));
       for (let i = 0; i < chunks.length; i++) {
         if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
-        let piece = null;
-        for (let a = 0; a < 2 && !piece; a++) {
+        let piece = dtTtsPieces.get(chunks[i]) || null, fails = 0, waited = 0;
+        while (!piece) {
           piece = await dtTtsFetchPiece(chunks[i], key, (r) => { reason = r; });
-          if (!piece && a === 0) await new Promise(r => setTimeout(r, 1200));
+          if (piece) break;
+          const free = dtTtsNextFree();
+          /* Uzun metinde dakika sınırı dolduysa bekleyip kaldığı yerden sürdür; günlük sınırda dur */
+          if (free > 0 && free < 3600e3 && (chunks.length > 1 || opts.force) && waited < 240000) { const w = Math.min(free + 800, 70000); waited += w; await new Promise(r => setTimeout(r, w)); continue; }
+          if (free > 0 || ++fails >= 2) { const e = new Error(reason || "Ses oluşturulamadı"); e.status = free > 0 ? 429 : dtTtsLast.status; throw e; }
+          await new Promise(r => setTimeout(r, 1200));
         }
-        if (!piece) { throw new Error(reason || "Ses oluşturulamadı"); }
+        dtTtsPieces.set(chunks[i], piece);
         if (!/pcm|L16/i.test(piece.mime)) { mimeOther = new Blob([piece.bytes], { type: piece.mime }); }
         rate = piece.rate; parts.push(piece.bytes);
         if (opts.marksOut) {
@@ -197,6 +203,7 @@ DTC.ses = function (cfg) {
       if (persist) dtTtsIdbPut(clean, blob);
       const url = URL.createObjectURL(blob);
       dtTtsMem.set(clean, url);
+      chunks.forEach(c => dtTtsPieces.delete(c));
       return url;
     })();
     dtTtsPending.set(clean, p);
@@ -228,7 +235,7 @@ DTC.ses = function (cfg) {
   function dtDeviceSpeak(text, rate, hooks, alive) {
     try {
       const ss = window.speechSynthesis;
-      if (!ss || typeof SpeechSynthesisUtterance === "undefined") { if (hooks.onError) hooks.onError("Bu cihazda sesli okuma yok. Menüden yapay zekâ anahtarını gir."); if (hooks.onEnd) hooks.onEnd(false); return; }
+      if (!ss || typeof SpeechSynthesisUtterance === "undefined") { if (hooks.onError) hooks.onError(__dtL("Bu cihazda sesli okuma yok. Menüden yapay zekâ anahtarını gir.", "Dieses Gerät hat keine Sprachausgabe. Gib im Menü den KI-Schlüssel ein.", "This device has no speech output. Enter the AI key in the menu.")); if (hooks.onEnd) hooks.onEnd(false); return; }
       ss.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "de-DE"; u.rate = Math.max(0.5, Math.min(1.6, Number(rate) || 1));
@@ -237,7 +244,7 @@ DTC.ses = function (cfg) {
       u.onend = () => { if (hooks.onEnd) hooks.onEnd(true); };
       u.onerror = () => { if (hooks.onEnd) hooks.onEnd(false); };
       ss.speak(u);
-    } catch (e) { if (hooks.onError) hooks.onError("Ses oynatılamadı."); if (hooks.onEnd) hooks.onEnd(false); }
+    } catch (e) { if (hooks.onError) hooks.onError(__dtL("Tekrar dene.", "Bitte erneut versuchen.", "Please try again.")); if (hooks.onEnd) hooks.onEnd(false); }
   }
   async function dtSpeak(text, rate, getKey, hooks) {
     hooks = hooks || {};
@@ -247,7 +254,7 @@ DTC.ses = function (cfg) {
     dtUnlockAudio(); /* kullanıcı dokunuşu anında sesi aç (WebView otomatik oynatma kuralı) */
     const alive = () => tok === dtSpeakTok && (!hooks.alive || hooks.alive());
     if (cfg.cihazSesi === false) {
-      if (!getKey()) { if (hooks.onError) hooks.onError("Yapay zekâ anahtarı yok (menü → Yapay zekâ anahtarı)"); if (hooks.onEnd) hooks.onEnd(false); return; }
+      if (!getKey()) { if (hooks.onError) hooks.onError(DTC.hataMetni({ noKey: true })); if (hooks.onEnd) hooks.onEnd(false); return; }
     } else if (!getKey() || hooks.device || (cfg.kisaCihazda && clean.split(" ").length <= 4)) { dtDeviceSpeak(clean, rate, hooks, alive); return; }
     if (hooks.onStart) hooks.onStart();
     try {
@@ -259,12 +266,12 @@ DTC.ses = function (cfg) {
       a.src = url;
       a.playbackRate = Math.max(0.5, Math.min(2, Number(rate) || 1));
       a.onended = () => { if (alive() && hooks.onEnd) hooks.onEnd(true); };
-      a.onerror = () => { if (alive()) { if (hooks.onError) hooks.onError("Ses dosyası oynatılamadı"); if (hooks.onEnd) hooks.onEnd(false); } };
+      a.onerror = () => { if (alive()) { if (hooks.onError) hooks.onError(__dtL("Tekrar dene.", "Bitte erneut versuchen.", "Please try again.")); if (hooks.onEnd) hooks.onEnd(false); } };
       await a.play();
     } catch (e) {
       if (alive()) {
-        const m = String((e && e.message) || e || "bilinmeyen hata");
-        if (hooks.onError) hooks.onError(/NotAllowed/i.test(m) ? "Telefon sesi çalmaya izin vermedi, tekrar dokun" : m.slice(0, 160));
+        const izin = /NotAllowed/i.test(String((e && e.name) || "") + String((e && e.message) || e));
+        if (hooks.onError && !(e && e.aborted)) hooks.onError(izin ? __dtL("Telefon sesi çalmaya izin vermedi, tekrar dokun.", "Das Telefon hat die Wiedergabe blockiert, tippe erneut.", "The phone blocked playback, tap again.") : DTC.hataMetni(e));
         if (hooks.onEnd) hooks.onEnd(false);
       }
     }

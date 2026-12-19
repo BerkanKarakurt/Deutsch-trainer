@@ -227,9 +227,9 @@ function dtWordCardBind(root, o) {
   snd("w", o.spoken, 1); snd("ws", o.spoken, 0.75); snd("s", o.sentence, 1);
   const toggle = (key, btn, loader) => {
     const panel = q(`[data-dtw-panel="${key}"]`); if (!btn || !panel) return;
-    let loaded = false, tok = 0;
+    let loaded = false, tok = 0, ctl = null;
     const lid = "dtwp-" + key;
-    const stop = () => { tok++; dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
+    const stop = () => { tok++; if (ctl) ctl.abort(); dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
     btn.addEventListener("click", async () => {
       if (!panel.hidden) { if (!loaded) { stop(); return; } panel.hidden = true; btn.classList.remove("on"); return; }
       root.querySelectorAll("[data-dtw-panel]").forEach((x) => { x.hidden = true; });
@@ -239,10 +239,10 @@ function dtWordCardBind(root, o) {
       show();
       if (loaded) return;
       const run = async () => {
-        const my = ++tok;
+        const my = ++tok; ctl = new AbortController();
         panel.innerHTML = dtLoadShow(lid, { text: key === "gr" ? T("Cümle çözümleniyor", "Satz wird analysiert", "Sentence is being analyzed") : T("Çekimler hazırlanıyor", "Formen werden erstellt", "Forms are being prepared"), action: dtlStopHtml("dtw-btn", "data-dtw-stop") });
         const sb = panel.querySelector("[data-dtw-stop]"); if (sb) sb.addEventListener("click", (ev) => { ev.stopPropagation(); stop(); });
-        try { await loader(panel, () => my === tok); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
+        try { await loader(panel, () => my === tok, ctl.signal); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
         catch (err) {
           if (my !== tok) return;
           dtLoadHide(lid);
@@ -253,21 +253,21 @@ function dtWordCardBind(root, o) {
       await run();
     });
   };
-  toggle("gr", q('[data-dwa="gr"]'), async (panel, live) => {
+  toggle("gr", q('[data-dwa="gr"]'), async (panel, live, sig) => {
     const sk = String(o.word || "").toLowerCase() + "|" + String(o.sentence || "").slice(0, 300);
     let a = dtSentCache.get(sk);
     if (!a) {
-      a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence");
+      a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence", sig);
       if (!a || typeof a !== "object" || (!a.translation && !a.structure)) throw new Error("bad");
       dtSentCache.set(sk, a);
     }
     if (live()) panel.innerHTML = dtGrammarHtml(a, o.sentence, o.word);
   });
-  toggle("cj", q('[data-dwa="cj"]'), async (panel, live) => {
+  toggle("cj", q('[data-dwa="cj"]'), async (panel, live, sig) => {
     const key = String(o.conjWord || o.word).toLowerCase().trim();
     let c = dtConjCache.get(key);
     if (!c) {
-      c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj");
+      c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj", sig);
       if (!c || typeof c !== "object" || !c.pos) throw new Error("bad");
       dtConjCache.set(key, c);
     }
@@ -397,7 +397,7 @@ const dtWc = (() => {
     dtWordCardBind(body, {
       word, sentence, spoken: clean(lemma) || word, conjWord: lemma || word,
       getKey: dtwCfg.getKey,
-      callAi: (pr, kind) => dtwCfg.ai(pr, kind),
+      callAi: (pr, kind, sig) => dtwCfg.ai(pr, kind, sig),
       toast: (m, tone) => dtwCfg.toast(m, tone || "info"),
       onRemove: () => { dtwCfg.remove(lemma); refresh(); return true; },
       onSave: (topicValue, newName) => {
