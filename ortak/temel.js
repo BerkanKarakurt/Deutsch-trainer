@@ -10,3 +10,6 @@ apply();
 window.addEventListener("message",function(e){var d=e&&e.data;if(d&&d.type==="dt-theme"&&(e.source===window.parent||window.parent===window))apply()});
 if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",apply)}catch(e){}}
 window.__dtApplyTheme=apply;})();
+window.DTC = window.DTC || {};
+DTC.esc = function (str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); };
+DTC.dil = function () { try { var v = localStorage.getItem("deutsch_portal_lang"); if (v === "tr" || v === "de" || v === "en") return v; } catch (e) {} return "tr"; };

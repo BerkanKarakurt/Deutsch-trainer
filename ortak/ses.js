@@ -271,3 +271,26 @@ DTC.ses = function (cfg) {
 
   return { dtGeminiTts, dtSpeak, dtStopSpeech, dtGetAudio, dtUnlockAudio, dtPcmToWav, dtTtsFetchPiece, dtTtsIdbGet, dtTtsIdbHas, dtTtsIdbPin, dtTtsIdbPut, dtTtsLast, dtTtsNextFree, dtTtsResetText };
 };
+/* İlk dokunuşta ortak oynatıcıyı sessiz sesle açar (Android otomatik oynatma kuralı) */
+DTC.sesKilidiAc = function (sharedAudio) {
+  let sharedAudioUnlocked = false;
+  function makeSilentWavUrl() {
+    const n = 400, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, "data"); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  function unlockSharedAudio() {
+    if (sharedAudioUnlocked) return;
+    sharedAudioUnlocked = true;
+    try {
+      sharedAudio.src = makeSilentWavUrl();
+      const p = sharedAudio.play();
+      if (p && p.then) p.then(() => { try { sharedAudio.pause(); } catch {} }).catch(() => { sharedAudioUnlocked = false; });
+    } catch { sharedAudioUnlocked = false; }
+  }
+  ["pointerdown", "touchstart", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlockSharedAudio, { passive: true }));
+};

@@ -685,6 +685,8 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
 <script src="ortak/pdf.js"></script>
 <script src="ortak/cesitlilik.js"></script>
 <script src="ortak/kaydet.js"></script>
+<script src="ortak/hata.js"></script>
+<script src="ortak/belge.js"></script>
 <script src="ortak/yukleme.js"></script>
 <script src="ortak/kelime-karti.js"></script>
 <script>
@@ -747,7 +749,7 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
   let examModels = loadJson(STORAGE_KEYS.MODELS, []);
   let examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
   let toastTimer = null;
-  let pdfJsLoader = null;
+  const { readUploadedItem } = DTC.belge({ sayfa: "Seite", belge: "Dokument" });
 
   function loadJson(key, fallback) {
     try {
@@ -785,14 +787,7 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     }
   }
 
-  function esc(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
+  function esc(str) { return DTC.esc(str); }
 
   function stripLeadingNumber(str) {
     return String(str || "").replace(/^\s*(?:\d+[\.\)]\s*)+/, "").trim();
@@ -933,73 +928,8 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
     openPortableSheetModal(fname, fname, htmlDoc);
   }
 
-  function loadPdfJs() {
-    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-    if (pdfJsLoader) return pdfJsLoader;
-    pdfJsLoader = new Promise((resolve) => {
-      const s = document.createElement("script");
-      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-      s.onload = () => {
-        if (window.pdfjsLib) {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-          resolve(window.pdfjsLib);
-        } else {
-          pdfJsLoader = null; resolve(null);
-        }
-      };
-      s.onerror = () => { pdfJsLoader = null; resolve(null); };
-      document.head.appendChild(s);
-    });
-    return pdfJsLoader;
-  }
 
-  async function extractPdfText(buffer) {
-    try {
-      const pdfjs = await loadPdfJs();
-      if (!pdfjs) return "";
-      const doc = await pdfjs.getDocument({ data: buffer }).promise;
-      const pages = [];
-      for (let i = 1; i <= doc.numPages; i++) {
-        const page = await doc.getPage(i);
-        const content = await page.getTextContent();
-        const text = content.items.map(it => it.str || "").join(" ").replace(/\s+/g, " ").trim();
-        if (text) pages.push(`--- PDF Seite ${i} ---\n${text}`);
-      }
-      return pages.join("\n\n");
-    } catch {
-      return "";
-    }
-  }
 
-  function readUploadedItem(file) {
-    return new Promise((resolve, reject) => {
-      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const dataUrl = String(reader.result || "");
-        const idx = dataUrl.indexOf(",");
-        const base64 = idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl;
-        let pdfText = "";
-        if (isPdf && file.arrayBuffer) {
-          try {
-            pdfText = await extractPdfText(await file.arrayBuffer());
-          } catch {}
-        }
-        resolve({
-          id: `up_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          name: file.name || (isPdf ? "Dokument.pdf" : "Seite.jpg"),
-          mimeType: file.type || (isPdf ? "application/pdf" : "image/jpeg"),
-          base64,
-          previewUrl: isPdf ? "" : dataUrl,
-          isPdf,
-          pdfText
-        });
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
 
   function buildFileParts(files, labelPrefix = "Seite") {
     const parts = [];
@@ -1182,18 +1112,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   }
 
   const appErr = (msg) => { const e = new Error(msg); e.app = true; return e; };
-  function friendlyAiError(e) {
-    try { console.error("[grammatik]", e); } catch (x) {}
-    if (e && e.app) return String(e.message);
-    const raw = String((e && e.message) || e || "");
-    if (navigator.onLine === false || /failed to fetch|network|load failed/i.test(raw)) return trMsg("İnternet yok. Bağlantını kontrol edip tekrar dene.", "Kein Internet. Prüfe die Verbindung und versuche es erneut.", "No internet. Check your connection and try again.");
-    if (/\b400\b|API_KEY_INVALID|API key not valid|\b403\b/i.test(raw)) return trMsg("Yapay zekâ anahtarı geçersiz görünüyor. Ayarlardan kontrol et.", "Der KI-Schlüssel scheint ungültig zu sein. Prüfe ihn in den Einstellungen.", "The AI key looks invalid. Check it in settings.");
-    if (/\b429\b|quota|rate limit|RESOURCE_EXHAUSTED/i.test(raw)) return trMsg("Kullanım sınırı doldu, biraz sonra dene.", "Das Nutzungslimit ist erreicht. Versuche es später erneut.", "Usage limit reached. Try again in a little while.");
-    if (/\b503\b|overload|high demand|unavailable/i.test(raw)) return trMsg("Yapay zekâ şu an yoğun, tekrar dene.", "Die KI ist gerade ausgelastet. Bitte erneut versuchen.", "The AI is busy right now. Please try again.");
-    if (/\b5\d\d\b|internal|server error/i.test(raw)) return trMsg("Sunucu hatası, tekrar dene.", "Serverfehler. Bitte erneut versuchen.", "Server error. Please try again.");
-    if (/zamanında|zu spät|too long|timeout|abort|zaman aşımı/i.test(raw)) return trMsg("Yanıt çok geç geldi, tekrar dene.", "Die Antwort kam zu spät. Bitte erneut versuchen.", "The reply took too long. Please try again.");
-    return trMsg("Sonuç alınamadı, tekrar dene.", "Kein Ergebnis erhalten. Bitte erneut versuchen.", "No result received. Please try again.");
-  }
+  function friendlyAiError(err) { return DTC.hataMetni(err); }
   function exNorm(v) { return String(v == null ? "" : v).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[.,!?;:„“”"'’()\/]/g, " ").replace(/\s+/g, " ").trim(); }
   /* ortak yukleme karti + Durdur (sinav olusturma / ornek analizi / cevap kontrolu) */
   const grCtl = {}, grFlag = { gen: "isGeneratingExam", src: "isAnalyzingSource", ans: "isAnalyzingAnswers" };

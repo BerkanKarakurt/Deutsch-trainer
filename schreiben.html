@@ -764,6 +764,8 @@ html.dt-dark #mainContainer .text-emerald-600,html.dt-dark #mainContainer .text-
   </div>
 
 <script src="ortak/kaydet.js"></script>
+<script src="ortak/hata.js"></script>
+<script src="ortak/ceviri.js"></script>
 <script src="ortak/yukleme.js"></script>
 <script>
 
@@ -1205,19 +1207,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
 
   function wordCount(t) { return (String(t || "").match(/[A-Za-zÀ-ÿĞğİıŞşÇç0-9][A-Za-zÀ-ÿĞğİıŞşÇç0-9'’-]*/g) || []).length; }
   function targetWords() { const l = state.level; return l === "C1" ? 250 : (l === "B2+" || l === "B2") ? 150 : l === "B1" ? 100 : 60; }
-  function friendlyAiError(err) {
-    const m = String((err && err.message) || err || "");
-    const st = Number(err && err.httpStatus) || 0;
-    if (typeof navigator !== "undefined" && navigator.onLine === false) return "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.";
-    if (/API key not valid|API_KEY_INVALID|HTTP 40[013]/i.test(m) || st === 400 && /key/i.test(m) || st === 401 || st === 403) return "Yapay zekâ anahtarı geçersiz görünüyor. Menüden anahtarı kontrol et.";
-    if (/anahtarı kayıtlı değil/i.test(m) || (!getApiKey() && /anahtar|API key/i.test(m))) return "Yapay zekâ anahtarı kayıtlı değil. Menüden anahtarı ekle.";
-    if (/429|quota|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return "Şu an çok fazla istek var. Birkaç dakika sonra tekrar dene.";
-    if (/503|UNAVAILABLE|overloaded/i.test(m) || st === 503) return "Yapay zekâ servisi şu an yoğun. Birkaç dakika sonra tekrar dene.";
-    if (/timeout|zaman aşımı|aborted/i.test(m)) return "Yanıt zamanında gelmedi. Tekrar dene.";
-    if (/Failed to fetch|NetworkError|network|offline|Load failed/i.test(m)) return "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.";
-    if (/JSON|Unexpected|Boş yanıt/i.test(m)) return "Yapay zekâ yanıtı okunamadı. Tekrar dene.";
-    return "Yapay zekâ şu an yanıt vermiyor. Biraz sonra tekrar dene.";
-  }
+  function friendlyAiError(err) { return DTC.hataMetni(err, { anahtarVar: !!getApiKey() }); }
   function scaleLabelOf(l) { l = String(l || "telc"); const m = l.match(/^Offizielle telc Schriftlicher Ausdruck Skala \((.+)\)$/); return m ? `telc tarzı ölçek · ${m[1]}` : l; }
   function textType_label() { return state.textType; }
   function glossBlock(AL) { return AL === "Türkisch" ? `TERMINOLOGIE auf Türkisch (immer genau diese Begriffe verwenden, deutschen Begriff dabei nennen, z. B. "Perfekt (konuşma dilinde geçmiş zaman)"): Präsens = geniş zaman, Präteritum = yazı dilinde geçmiş zaman, Perfekt = konuşma dilinde geçmiş zaman, Plusquamperfekt = geçmişten önceki geçmiş zaman, Konjunktiv II = dilek-şart kipi, Konjunktiv I = dolaylı anlatım kipi.\n` : ""; }
@@ -1235,13 +1225,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     toastTimer = setTimeout(() => el.classList.add("hidden"), ms);
   }
 
-  function esc(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
+  function esc(str) { return DTC.esc(str); }
 
   function formatPts(n) {
     const num = Number(n) || 0;
@@ -1386,7 +1370,6 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   function setApiKey(newKey) {
     apiLastStatus = "";
     localStorage.setItem(STORAGE_KEYS.API_KEY, (newKey || "").trim());
-    enhanceCustomSelects(root);
     updateApiStatusBadge();
   }
 
@@ -4100,63 +4083,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
      MAIN RENDER DISPATCH
      ========================================================================= */
 
-  function enhanceCustomSelects(rootEl = document) {
-    return; /* dt-select tek açılır liste bileşeni */
-    rootEl.querySelectorAll("select").forEach((sel) => {
-      if (sel.dataset.dtEnhanced === "1") return;
-      sel.dataset.dtEnhanced = "1";
-      sel.style.display = "none";
-
-      const wrap = document.createElement("div");
-      wrap.className = "dt-select-wrap";
-
-      const trigger = document.createElement("button");
-      trigger.type = "button";
-      trigger.className = "dt-select-trigger";
-
-      const menu = document.createElement("div");
-      menu.className = "dt-select-menu";
-
-      const syncUI = () => {
-        const selectedOpt = sel.options[sel.selectedIndex];
-        trigger.innerHTML = `<span class="truncate">${esc(selectedOpt ? selectedOpt.textContent : "")}</span><span class="dt-select-caret">&#9660;</span>`;
-        menu.innerHTML = Array.from(sel.options).map((opt, i) => `
-          <button type="button" class="dt-select-opt ${i === sel.selectedIndex ? "active" : ""}" data-opt-idx="${i}">
-            <span class="truncate">${esc(opt.textContent)}</span>
-            ${i === sel.selectedIndex ? '<span style="color:#4f46e5;font-weight:800;">&#10003;</span>' : ""}
-          </button>
-        `).join("");
-        menu.querySelectorAll(".dt-select-opt").forEach((btn) => {
-          btn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            const idx = Number(btn.getAttribute("data-opt-idx"));
-            sel.selectedIndex = idx;
-            sel.dispatchEvent(new Event("change", { bubbles: true }));
-            trigger.classList.remove("open");
-            menu.classList.remove("open");
-            syncUI();
-          });
-        });
-      };
-
-      trigger.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        const willOpen = !menu.classList.contains("open");
-        document.querySelectorAll(".dt-select-menu.open").forEach(m => m.classList.remove("open"));
-        document.querySelectorAll(".dt-select-trigger.open").forEach(t => t.classList.remove("open"));
-        if (willOpen) {
-          trigger.classList.add("open");
-          menu.classList.add("open");
-        }
-      });
-
-      sel.parentNode.insertBefore(wrap, sel);
-      wrap.appendChild(sel);
-      wrap.appendChild(trigger);
-      wrap.appendChild(menu);
-      syncUI();
-    });
-  }
 
   document.addEventListener("click", () => {
     document.querySelectorAll(".dt-select-menu.open").forEach(m => m.classList.remove("open"));
@@ -6125,15 +6051,8 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     }
   };
 
-  function getLang() {
-    try {
-      const v = localStorage.getItem("deutsch_portal_lang");
-      if (v && ["tr", "de", "en"].includes(v)) return v;
-    } catch {}
-    return "tr";
-  }
 
-  function translateDynamicPatterns(core, lang) {
+  function translateDynamicPatterns(core, lang, translateString) {
     if (lang === "tr") return core;
     let m;
     if ((m = core.match(/^Aktif:\s*(.+)$/))) {
@@ -6294,7 +6213,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     ];
     for (const [tr, de, en] of X) { if (!EXACT.de[tr]) EXACT.de[tr] = de; if (!EXACT.en[tr]) EXACT.en[tr] = en; }
   })();
-  function extraPatterns(core, lang) {
+  function extraPatterns(core, lang, translateString) {
     let m;
     if (lang !== "tr") {
       let q;
@@ -6364,124 +6283,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     return null;
   }
 
-  function translateString(raw, lang) {
-    if (!raw || lang === "tr") return raw;
-    const dict = EXACT[lang] || {};
-    const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
-    if (!m) return raw;
-    const lead = m[1], core = m[2], trail = m[3];
-    if (!core) return raw;
-    if (dict[core]) return lead + dict[core] + trail;
-    const dyn = translateDynamicPatterns(core, lang) || extraPatterns(core, lang);
-    if (dyn) return lead + dyn + trail;
-    return raw;
-  }
-
-  function translateTree(root) {
-    const lang = getLang();
-    const base = root || document.body;
-    if (!base) return;
-
-    const walker = document.createTreeWalker(base, NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        if (!node.parentElement) return NodeFilter.FILTER_REJECT;
-        const tag = node.parentElement.tagName;
-        if (tag === "SCRIPT" || tag === "STYLE" || tag === "CODE" || tag === "TEXTAREA") {
-          return NodeFilter.FILTER_REJECT;
-        }
-        if (node.parentElement.closest(".word-token, .passage-prose, .text-reader")) {
-          return NodeFilter.FILTER_REJECT;
-        }
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-
-    let node;
-    while ((node = walker.nextNode())) {
-      if (node._origTr === undefined) {
-        node._origTr = node.nodeValue;
-      }
-      const nextVal = translateString(node._origTr, lang);
-      if (node.nodeValue !== nextVal) {
-        node.nodeValue = nextVal;
-      }
-    }
-
-    const phMap = PLACEHOLDERS[lang] || {};
-    base.querySelectorAll("input[placeholder], textarea[placeholder]").forEach((el) => {
-      if (el._origPh === undefined) {
-        el._origPh = el.getAttribute("placeholder") || "";
-      } else if (el._lastPh !== undefined && el.getAttribute("placeholder") !== el._lastPh) {
-        el._origPh = el.getAttribute("placeholder") || "";
-      }
-      const targetPh = lang === "tr" ? el._origPh : (phMap[el._origPh] || translateDynamicPatterns(el._origPh, lang) || translateString(el._origPh, lang) || el._origPh);
-      if (el.getAttribute("placeholder") !== targetPh) {
-        el.setAttribute("placeholder", targetPh);
-      }
-      el._lastPh = targetPh;
-    });
-
-    base.querySelectorAll("[aria-label]").forEach((el) => {
-      if (el._origAria === undefined) el._origAria = el.getAttribute("aria-label") || "";
-      const t = translateString(el._origAria, lang);
-      if (el.getAttribute("aria-label") !== t) el.setAttribute("aria-label", t);
-    });
-
-    base.querySelectorAll("[title]").forEach((el) => {
-      if (el._origTitle === undefined) {
-        el._origTitle = el.getAttribute("title") || "";
-      }
-      const targetTitle = translateString(el._origTitle, lang);
-      if (el.getAttribute("title") !== targetTitle) {
-        el.setAttribute("title", targetTitle);
-      }
-    });
-  }
-
-  window.__dtTranslateNow = function () {
-    translateTree(document.body);
-  };
-
-  let rafPending = false;
-  const observer = new MutationObserver(() => {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(() => {
-      rafPending = false;
-      translateTree(document.body);
-    });
-  });
-
-  function boot() {
-    translateTree(document.body);
-    observer.observe(document.body, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") {
-    window.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-
-  window.addEventListener("message", (ev) => {
-    const d = ev && ev.data;
-    if (ev.source !== window.parent || ev.origin !== window.location.origin) return;
-    if (d && d.type === "deutsch-lang") {
-      try { localStorage.setItem("deutsch_portal_lang", d.lang); } catch {}
-      translateTree(document.body);
-    }
-  });
-
-  window.addEventListener("storage", (ev) => {
-    if (ev && ev.key === "deutsch_portal_lang") {
-      translateTree(document.body);
-    }
-  });
-
-  window.addEventListener("focus", () => translateTree(document.body));
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) translateTree(document.body);
-  });
+  DTC.ceviri({ EXACT, PLACEHOLDERS, kalip: (metin, dil, cevir) => translateDynamicPatterns(metin, dil, cevir) || extraPatterns(metin, dil, cevir) });
 })();
 </script>
 <script src="ortak/simge.js"></script>

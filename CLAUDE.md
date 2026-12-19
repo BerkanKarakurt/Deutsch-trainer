@@ -5,7 +5,12 @@ Sahibi Berkan (Türkçe konuşur). **Tüm konuşma Türkçe, cevaplar KISA** (to
 
 ## Dosyalar
 - Kök klasörde düz dosyalar: index.html, lesen.html, schreiben.html, hoeren.html, grammatik.html, kelime.html, NOTLAR_v60.txt, apk.yml.
-- `/*DTC:<isim>:begin*/ … /*DTC:<isim>:end*/` arası ortak koddur (kelime kartı, yükleme çubuğu, AI çağrısı, NVIDIA katmanı). Her modülde AYNI kopya durur. Birini değiştirirsen hepsinde aynen değiştir.
+- Ortak kod YALNIZCA `ortak/` klasöründe durur; HTML'lere kopyalanmaz. Sayfalar `<script src="ortak/...">` ile yükler (index.html: `modules/ortak/...`). apk.yml klasörü `www/modules/` altına kopyalar.
+  - `temel.js/css` dil, tema, depo uyarısı, yazı tipi · `kota.js` istek sayacı · `nvidia.js` yedek katman · `ai.js` model sırası ve AI çağrısı · `hata.js` AI hata metinleri
+  - `kelime-karti.js/css` · `yukleme.js/css` yükleme çubuğu ve sınav kutusu (`kutu.css`) · `ses.js` · `kaydet.js` · `pdf.js` · `belge.js` foto/PDF okuma · `cesitlilik.js` · `ceviri.js` çeviri motoru
+  - `simge.js`, `duzen.js`, `yazi-olcegi.js`, `acilir-liste.js`, `olcu.css`, `secili.css`, `tablet.css`, `standart.css` görünüm
+- Modüle özel fark, ortak dosyaya ayar nesnesiyle verilir (ör. `DTC.ai(dtAiCfg)`, `DTC.ses({ ai, kisaCihazda })`). Sözlükler modülde, motor ortakta kalır.
+- Yeni kod 2 modülde gerekiyorsa `ortak/` klasörüne yazılır. Sayfalar test için `www/` düzeninde açılmalı.
 
 ## Kesin kurallar
 1. **Sormadan işlem yapma.** AI/model/sağlayıcı ayarı, prompt veya kural değişikliği için önce sor. Sadece "tamam / yap / çalış" denince çalış. Soru sorulursa sadece cevap ver.

@@ -456,3 +456,53 @@ const dtWc = (() => {
 })();
 return { dtWc, dtwCardCheck, dtTokenContext, dtEsc };
 };
+/* Metindeki kelimeleri dokunulabilir yapar. cfg.kilitliDahil: basılı tutmada kilitli seçenekler de açılır */
+DTC.kelimeDokun = function (dtWc, dtTokenContext, cfg) {
+  cfg = cfg || {};
+  const DT_HOLD_MS = 450;
+  function dtTapWords(el, mode) {
+    if (!el || el.__dttDone === mode + "|" + el.textContent.length) return;
+    const isSaved = dtWc.matcher(), m = mode === "hold" ? "hold" : "tap";
+    const skip = (n) => { const p = n.parentElement; return !p || p.closest(".word-token,.tc-gap,.tc-pl,script,style,input,textarea" + (m === "hold" && cfg.kilitliDahil ? "" : ",button[disabled]")); };
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+    while (w.nextNode()) { const n = w.currentNode; if (/[A-Za-zÄÖÜäöüß]{2}/.test(n.nodeValue) && !skip(n)) nodes.push(n); }
+    nodes.forEach(n => {
+      const frag = document.createDocumentFragment();
+      String(n.nodeValue).split(/([A-Za-zÄÖÜäöüß-]+)/).forEach(tok => {
+        if (/^[A-Za-zÄÖÜäöüß-]+$/.test(tok) && tok.replace(/-/g, "").length >= 2) {
+          const s = document.createElement("span");
+          s.className = "word-token" + (isSaved(tok) ? " saved-word" : "");
+          s.setAttribute("data-word", tok); s.setAttribute("data-dtm", m); s.textContent = tok;
+          frag.appendChild(s);
+        } else if (tok) frag.appendChild(document.createTextNode(tok));
+      });
+      n.parentNode.replaceChild(frag, n);
+    });
+    el.__dttDone = mode + "|" + el.textContent.length;
+  }
+  if (!window.__dttBound) {
+    window.__dttBound = true;
+    let timer = 0, sx = 0, sy = 0, heldAt = 0;
+    const tokOf = (ev) => ev.target && ev.target.closest ? ev.target.closest('.word-token[data-dtm]') : null;
+    const openTok = (t) => { dtWc.open(t.getAttribute("data-word"), dtTokenContext(t) || t.textContent); };
+    const stop = () => { clearTimeout(timer); timer = 0; };
+    document.addEventListener("pointerdown", (ev) => {
+      const t = tokOf(ev); stop();
+      if (!t || t.getAttribute("data-dtm") !== "hold") return;
+      sx = ev.clientX; sy = ev.clientY;
+      timer = setTimeout(() => { timer = 0; heldAt = Date.now(); openTok(t); }, DT_HOLD_MS);
+    }, true);
+    document.addEventListener("pointermove", (ev) => { if (timer && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) stop(); }, true);
+    ["pointerup", "pointercancel", "scroll"].forEach(n => document.addEventListener(n, stop, true));
+    document.addEventListener("contextmenu", (ev) => { if (tokOf(ev) && tokOf(ev).getAttribute("data-dtm") === "hold") ev.preventDefault(); }, true);
+    document.addEventListener("click", (ev) => {
+      const t = tokOf(ev); if (!t) return;
+      if (t.getAttribute("data-dtm") === "hold") {
+        if (Date.now() - heldAt < 800) { ev.preventDefault(); ev.stopPropagation(); }
+        return;
+      }
+      openTok(t);
+    }, true);
+  }
+  return { dtTapWords };
+};

@@ -2414,6 +2414,8 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
 <script src="ortak/cesitlilik.js"></script>
 <script src="ortak/kaydet.js"></script>
 <script src="ortak/ses.js"></script>
+<script src="ortak/hata.js"></script>
+<script src="ortak/ceviri.js"></script>
 <script src="ortak/yukleme.js"></script>
 <script src="ortak/kelime-karti.js"></script>
 <script>
@@ -2658,26 +2660,7 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
 
   /* ---- APK/WebView: ses çalma kilidini ilk dokunuşta aç (tek paylaşılan Audio elemanı) ---- */
   const sharedAudio = new Audio();
-  let sharedAudioUnlocked = false;
-  function makeSilentWavUrl() {
-    const n = 400, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
-    const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
-    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
-    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-    w(36, "data"); v.setUint32(40, n * 2, true);
-    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
-  }
-  function unlockSharedAudio() {
-    if (sharedAudioUnlocked) return;
-    sharedAudioUnlocked = true;
-    try {
-      sharedAudio.src = makeSilentWavUrl();
-      const p = sharedAudio.play();
-      if (p && p.then) p.then(() => { try { sharedAudio.pause(); } catch {} }).catch(() => { sharedAudioUnlocked = false; });
-    } catch { sharedAudioUnlocked = false; }
-  }
-  ["pointerdown", "touchstart", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlockSharedAudio, { passive: true }));
+  DTC.sesKilidiAc(sharedAudio);
 
   let lastPlayError = "";
   function pickGermanVoice() {
@@ -2699,18 +2682,7 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
   }
 
   /* Yapay zekâ hatalarını kullanıcıya anlaşılır göster, ham metni konsola yaz */
-  function friendlyAiError(err) {
-    try { console.warn("AI error:", err); } catch (e) {}
-    const m = String((err && err.message) || err || "");
-    const st = err && err.httpStatus;
-    const L = (tr, de, en) => hxX(tr, de, en);
-    if (typeof navigator !== "undefined" && navigator.onLine === false) return L("İnternet yok", "Keine Internetverbindung", "No internet connection");
-    if (/İptal edildi/.test(m)) return L("İptal edildi.", "Abgebrochen.", "Cancelled.");
-    if (st === 400 || st === 401 || /HTTP (400|401)\b|API_KEY_INVALID|API key not valid|API key.*(invalid|expired)/i.test(m)) return L("Yapay zekâ anahtarı geçersiz görünüyor", "Der KI-Schlüssel scheint ungültig zu sein", "The AI key looks invalid");
-    if (st === 429 || /HTTP 429|quota|RESOURCE_EXHAUSTED|rate.?limit/i.test(m)) return L("Kullanım sınırı doldu, biraz sonra dene", "Nutzungslimit erreicht, versuche es gleich noch einmal", "Usage limit reached, try again shortly");
-    if (st === 503 || st === 500 || /HTTP (503|500)\b|overloaded|high demand|UNAVAILABLE|zamanında/i.test(m)) return L("Yapay zekâ şu an yoğun, tekrar dene", "Die KI ist gerade ausgelastet, versuche es erneut", "The AI is busy right now, try again");
-    return L("Sonuç alınamadı, tekrar dene", "Kein Ergebnis erhalten, versuche es erneut", "No result received, try again");
-  }
+  function friendlyAiError(err) { return DTC.hataMetni(err); }
 
   /* Tek model çağrısı: ortak bloğa ince adaptör */
   async function callGeminiModel(model, parts, opts = {}) {
@@ -2734,38 +2706,6 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
     }
   }
 
-  function pcmToWavBlob(base64Pcm, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
-    const binaryStr = atob(base64Pcm);
-    const len = binaryStr.length;
-    const pcmBytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) pcmBytes[i] = binaryStr.charCodeAt(i);
-
-    const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
-    const blockAlign = numChannels * (bitsPerSample / 8);
-    const buffer = new ArrayBuffer(44 + len);
-    const view = new DataView(buffer);
-
-    const writeStr = (offset, str) => {
-      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-    };
-
-    writeStr(0, "RIFF");
-    view.setUint32(4, 36 + len, true);
-    writeStr(8, "WAVE");
-    writeStr(12, "fmt ");
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, numChannels, true);
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, byteRate, true);
-    view.setUint16(32, blockAlign, true);
-    view.setUint16(34, bitsPerSample, true);
-    writeStr(36, "data");
-    view.setUint32(40, len, true);
-
-    new Uint8Array(buffer, 44).set(pcmBytes);
-    return new Blob([buffer], { type: "audio/wav" });
-  }
 
   /* Step 3 & Step 6 Audio Synthesis: Automatic TTS Fallback Chain with raw text ONLY */
   // TTS zinciri tamamen başarısız olursa (kota vb.) kısa süre denemeyi bırak; her cümlede 4x12 sn beklemesin
@@ -3267,64 +3207,6 @@ ${transcript.slice(0, 9000)}`;
   }
 
 
-  function enhanceCustomSelects(rootEl = document) {
-    return; /* dt-select tek açılır liste bileşeni */
-    rootEl.querySelectorAll("select").forEach((sel) => {
-      if (sel.closest("[aria-hidden='true']")) return;
-      if (sel.dataset.dtEnhanced === "1") return;
-      sel.dataset.dtEnhanced = "1";
-      sel.style.display = "none";
-
-      const wrap = document.createElement("div");
-      wrap.className = "dt-select-wrap";
-
-      const trigger = document.createElement("button");
-      trigger.type = "button";
-      trigger.className = "dt-select-trigger";
-
-      const menu = document.createElement("div");
-      menu.className = "dt-select-menu";
-
-      const syncUI = () => {
-        const selectedOpt = sel.options[sel.selectedIndex];
-        trigger.innerHTML = `<span>${escapeHtml(selectedOpt ? selectedOpt.textContent : "")}</span><span class="dt-select-caret">&#9660;</span>`;
-        menu.innerHTML = Array.from(sel.options).map((opt, i) => `
-          <button type="button" class="dt-select-opt ${i === sel.selectedIndex ? "active" : ""}" data-opt-idx="${i}">
-            <span>${escapeHtml(opt.textContent)}</span>
-            ${i === sel.selectedIndex ? '<span style="color:#4f46e5;font-weight:800;">&#10003;</span>' : ""}
-          </button>
-        `).join("");
-        menu.querySelectorAll(".dt-select-opt").forEach((btn) => {
-          btn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            const idx = Number(btn.getAttribute("data-opt-idx"));
-            sel.selectedIndex = idx;
-            sel.dispatchEvent(new Event("change", { bubbles: true }));
-            trigger.classList.remove("open");
-            menu.classList.remove("open");
-            syncUI();
-          });
-        });
-      };
-
-      trigger.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        const willOpen = !menu.classList.contains("open");
-        document.querySelectorAll(".dt-select-menu.open").forEach(m => m.classList.remove("open"));
-        document.querySelectorAll(".dt-select-trigger.open").forEach(t => t.classList.remove("open"));
-        if (willOpen) {
-          trigger.classList.add("open");
-          menu.classList.add("open");
-        }
-      });
-
-      sel.parentNode.insertBefore(wrap, sel);
-      wrap.appendChild(sel);
-      wrap.appendChild(trigger);
-      wrap.appendChild(menu);
-      syncUI();
-    });
-  }
 
   document.addEventListener("click", () => {
     document.querySelectorAll(".dt-select-menu.open").forEach(m => m.classList.remove("open"));
@@ -3417,7 +3299,6 @@ ${transcript.slice(0, 9000)}`;
       showToast("Oturum sıfırlandı.", 2200, "info");
     });
 
-    enhanceCustomSelects(body);
     updateApiBadge();
   }
 
@@ -4854,51 +4735,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
   /* Ortak kelime dokunma yardımcısı (Lesen, Hören, Grammatik aynı adı kullanır).
      dtTapWords(el, mode): el içindeki metni dokunulabilir kelimelere böler (idempotent).
      mode "tap": kelimeye dokun, kart açılır. mode "hold": şık içinde yalnız ~450 ms basılı tutunca kart açılır, kısa dokunuş cevabı seçer. */
-  const DT_HOLD_MS = 450;
-  function dtTapWords(el, mode) {
-    if (!el || el.__dttDone === mode + "|" + el.textContent.length) return;
-    const isSaved = dtWc.matcher(), m = mode === "hold" ? "hold" : "tap";
-    const skip = (n) => { const p = n.parentElement; return !p || p.closest(m === "hold" ? ".word-token,.tc-gap,.tc-pl,script,style,input,textarea" : ".word-token,.tc-gap,.tc-pl,script,style,input,textarea,button[disabled]"); };
-    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
-    while (w.nextNode()) { const n = w.currentNode; if (/[A-Za-zÄÖÜäöüß]{2}/.test(n.nodeValue) && !skip(n)) nodes.push(n); }
-    nodes.forEach(n => {
-      const frag = document.createDocumentFragment();
-      String(n.nodeValue).split(/([A-Za-zÄÖÜäöüß-]+)/).forEach(tok => {
-        if (/^[A-Za-zÄÖÜäöüß-]+$/.test(tok) && tok.replace(/-/g, "").length >= 2) {
-          const s = document.createElement("span");
-          s.className = "word-token" + (isSaved(tok) ? " saved-word" : "");
-          s.setAttribute("data-word", tok); s.setAttribute("data-dtm", m); s.textContent = tok;
-          frag.appendChild(s);
-        } else if (tok) frag.appendChild(document.createTextNode(tok));
-      });
-      n.parentNode.replaceChild(frag, n);
-    });
-    el.__dttDone = mode + "|" + el.textContent.length;
-  }
-  if (!window.__dttBound) {
-    window.__dttBound = true;
-    let timer = 0, sx = 0, sy = 0, heldAt = 0;
-    const tokOf = (ev) => ev.target && ev.target.closest ? ev.target.closest('.word-token[data-dtm]') : null;
-    const openTok = (t) => { dtWc.open(t.getAttribute("data-word"), dtTokenContext(t) || t.textContent); };
-    const stop = () => { clearTimeout(timer); timer = 0; };
-    document.addEventListener("pointerdown", (ev) => {
-      const t = tokOf(ev); stop();
-      if (!t || t.getAttribute("data-dtm") !== "hold") return;
-      sx = ev.clientX; sy = ev.clientY;
-      timer = setTimeout(() => { timer = 0; heldAt = Date.now(); openTok(t); }, DT_HOLD_MS);
-    }, true);
-    document.addEventListener("pointermove", (ev) => { if (timer && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) stop(); }, true);
-    ["pointerup", "pointercancel", "scroll"].forEach(n => document.addEventListener(n, stop, true));
-    document.addEventListener("contextmenu", (ev) => { if (tokOf(ev) && tokOf(ev).getAttribute("data-dtm") === "hold") ev.preventDefault(); }, true);
-    document.addEventListener("click", (ev) => {
-      const t = tokOf(ev); if (!t) return;
-      if (t.getAttribute("data-dtm") === "hold") {
-        if (Date.now() - heldAt < 800) { ev.preventDefault(); ev.stopPropagation(); }
-        return;
-      }
-      openTok(t);
-    }, true);
-  }
+  const { dtTapWords } = DTC.kelimeDokun(dtWc, dtTokenContext, { kilitliDahil: true });
 
   function hxJson(res) {
     const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
@@ -7904,7 +7741,6 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     bindHoerenExamEvents(root);
     if (ex) hxSolveBind(root);
     if (ex) bindHexExamPlayer(ex);
-    if (typeof enhanceCustomSelects === "function") enhanceCustomSelects(root);
     if (window.__dtTranslateNow) window.__dtTranslateNow();
   }
 
@@ -9675,17 +9511,10 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     }
   };
 
-  window.__hoerenGetLang = () => getLang();
+  window.__hoerenGetLang = DTC.dil;
   window.__hoerenExact = EXACT;
-  function getLang() {
-    try {
-      const v = localStorage.getItem("deutsch_portal_lang");
-      if (v && ["tr", "de", "en"].includes(v)) return v;
-    } catch {}
-    return "tr";
-  }
 
-  function translateDynamicPatterns(core, lang) {
+  function translateDynamicPatterns(core, lang, translateString) {
     if (lang === "tr") return core;
     let m;
     if ((m = core.match(/^Kütüphane \((\d+)\)$/))) return lang === "de" ? `Bibliothek (${m[1]})` : `Library (${m[1]})`;
@@ -9806,7 +9635,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     for (const k of Object.keys(DE)) PHDE[k] = DE[k];
     Object.assign(PLACEHOLDERS.en, PHEN); Object.assign(PLACEHOLDERS.de, PHDE);
   })();
-  function hxPat(core, lang) {
+  function hxPat(core, lang, translateString) {
     const de = lang === "de";
     const t = (x) => translateString(x, lang);
     const P = (re, fd, fe) => { const m = core.match(re); return m ? (de ? fd(m) : fe(m)) : null; };
@@ -9862,8 +9691,8 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       null
     );
   }
-  function extraPatterns(core, lang) {
-    const hp = hxPat(core, lang);
+  function extraPatterns(core, lang, translateString) {
+    const hp = hxPat(core, lang, translateString);
     if (hp) return hp;
     let m;
     if ((m = core.match(/^(\d+)\.\s*Parça\s*\((\d+)\/(\d+)\)\s*·\s*(\d+)s tekrar$/))) {
@@ -9875,126 +9704,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     return null;
   }
 
-  function translateString(raw, lang) {
-    if (!raw || lang === "tr") return raw;
-    const dict = EXACT[lang] || {};
-    const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
-    if (!m) return raw;
-    const lead = m[1], core = m[2], trail = m[3];
-    if (!core) return raw;
-    if (dict[core]) return lead + dict[core] + trail;
-    const dyn = translateDynamicPatterns(core, lang) || extraPatterns(core, lang);
-    if (dyn) return lead + dyn + trail;
-    return raw;
-  }
-
-  function translateTree(root) {
-    const lang = getLang();
-    const base = root || document.body;
-    if (!base) return;
-
-    const walker = document.createTreeWalker(base, NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        if (!node.parentElement) return NodeFilter.FILTER_REJECT;
-        const tag = node.parentElement.tagName;
-        if (tag === "SCRIPT" || tag === "STYLE" || tag === "CODE" || tag === "TEXTAREA") {
-          return NodeFilter.FILTER_REJECT;
-        }
-        if (node.parentElement.closest(".word-token, .passage-prose, .text-reader")) {
-          return NodeFilter.FILTER_REJECT;
-        }
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-
-    let node;
-    while ((node = walker.nextNode())) {
-      if (node._origTr === undefined) {
-        node._origTr = node.nodeValue;
-      }
-      const nextVal = translateString(node._origTr, lang);
-      if (node.nodeValue !== nextVal) {
-        node.nodeValue = nextVal;
-      }
-    }
-
-    const phMap = PLACEHOLDERS[lang] || {};
-    base.querySelectorAll("input[placeholder], textarea[placeholder]").forEach((el) => {
-      if (el._origPh === undefined) {
-        el._origPh = el.getAttribute("placeholder") || "";
-      } else if (el._lastPh !== undefined && el.getAttribute("placeholder") !== el._lastPh) {
-        el._origPh = el.getAttribute("placeholder") || "";
-      }
-      const targetPh = lang === "tr" ? el._origPh : (phMap[el._origPh] || translateDynamicPatterns(el._origPh, lang) || translateString(el._origPh, lang) || el._origPh);
-      if (el.getAttribute("placeholder") !== targetPh) {
-        el.setAttribute("placeholder", targetPh);
-      }
-      el._lastPh = targetPh;
-    });
-
-    base.querySelectorAll("[aria-label]").forEach((el) => {
-      const cur = el.getAttribute("aria-label") || "";
-      if (el._origAria === undefined || (el._lastAria !== undefined && cur !== el._lastAria)) el._origAria = cur;
-      const ta = translateString(el._origAria, lang);
-      if (cur !== ta) el.setAttribute("aria-label", ta);
-      el._lastAria = ta;
-    });
-
-    base.querySelectorAll("[title]").forEach((el) => {
-      if (el._origTitle === undefined) {
-        el._origTitle = el.getAttribute("title") || "";
-      }
-      const targetTitle = translateString(el._origTitle, lang);
-      if (el.getAttribute("title") !== targetTitle) {
-        el.setAttribute("title", targetTitle);
-      }
-    });
-  }
-
-  window.__dtTranslateNow = function () {
-    translateTree(document.body);
-  };
-
-  let rafPending = false;
-  const observer = new MutationObserver(() => {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(() => {
-      rafPending = false;
-      translateTree(document.body);
-    });
-  });
-
-  function boot() {
-    translateTree(document.body);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label"] });
-  }
-
-  if (document.readyState === "loading") {
-    window.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-
-  window.addEventListener("message", (ev) => {
-    const d = ev && ev.data;
-    if (ev.source !== window.parent || ev.origin !== window.location.origin) return;
-    if (d && d.type === "deutsch-lang") {
-      try { localStorage.setItem("deutsch_portal_lang", d.lang); } catch {}
-      translateTree(document.body);
-    }
-  });
-
-  window.addEventListener("storage", (ev) => {
-    if (ev && ev.key === "deutsch_portal_lang") {
-      translateTree(document.body);
-    }
-  });
-
-  window.addEventListener("focus", () => translateTree(document.body));
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) translateTree(document.body);
-  });
+  DTC.ceviri({ EXACT, PLACEHOLDERS, kalip: (metin, dil, cevir) => translateDynamicPatterns(metin, dil, cevir) || extraPatterns(metin, dil, cevir) });
 })();
 </script>
 <script src="ortak/simge.js"></script>
