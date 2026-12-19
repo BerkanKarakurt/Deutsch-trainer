@@ -11,12 +11,12 @@
 <title>Deutsch Kelime Çalışması</title>
 <style>
   :root{
-    --bg:#f8fafc;--card:#ffffff;--soft:#f1f5f9;--ink:#0f172a;--ink2:#334155;--mute:#64748b;--line:#e2e8f0;
+    --bg:#f8fafc;--card:#ffffff;--soft:#f1f5f9;--ink:#0f172a;--ink2:#334155;--mute:#56657a;--line:#e2e8f0;
     --acc:#4f46e5;--acc-soft:#eef2ff;--acc-line:#c7d2fe;
     --new:#2563eb;--new-soft:#eff6ff;--new-line:#bfdbfe;
-    --lrn:#d97706;--lrn-soft:#fffbeb;--lrn-line:#fde68a;
-    --due:#e11d48;--due-soft:#fff1f2;--due-line:#fecdd3;
-    --ok:#16a34a;--ok-soft:#f0fdf4;--ok-line:#bbf7d0;
+    --lrn:#b45309;--lrn-soft:#fffbeb;--lrn-line:#fde68a;
+    --due:#be123c;--due-soft:#fff1f2;--due-line:#fecdd3;
+    --ok:#15803d;--ok-soft:#f0fdf4;--ok-line:#bbf7d0;
     --shadow:0 1px 2px rgba(15,23,42,.05),0 6px 18px rgba(15,23,42,.06);
   }
   html.dt-dark{
@@ -2478,7 +2478,7 @@ function renderSheet() {
       <div class="seg2"><button type="button" data-nord="add" class="${S.set.newOrder !== "rand" ? "on" : ""}">${esc(tx("oAdd"))}</button><button type="button" data-nord="rand" class="${S.set.newOrder === "rand" ? "on" : ""}">${esc(tx("oRand"))}</button></div></div>
     <div class="setrow" style="flex-wrap:wrap"><div><b>${esc(lt("title"))}</b><small>${esc(lt(ladOn() ? "descL" : "descA"))}</small></div>
       <div class="seg2" style="width:100%;margin-top:6px"><button type="button" style="flex:1" data-smode="anki" class="${!ladOn() ? "on" : ""}">${esc(lt("anki"))}</button><button type="button" style="flex:1" data-smode="ladder" class="${ladOn() ? "on" : ""}">${esc(lt("lad"))}</button></div></div>
-    <details class="setrow" style="display:block;padding:8px 0"><summary style="cursor:pointer;font-weight:700">📖 ${esc(lt(ladOn() ? "guideT" : "guideAT"))}</summary><ol style="margin:8px 0 0;padding-left:20px;font-size:.85rem;line-height:1.5;color:var(--muted,inherit)">${ltGuide().map((x) => `<li style="margin-bottom:4px">${esc(x)}</li>`).join("")}</ol></details>
+    <details class="setrow" style="display:block;padding:0"><summary style="cursor:pointer;font-weight:700;padding:12px 0">📖 ${esc(lt(ladOn() ? "guideT" : "guideAT"))}</summary><ol style="margin:8px 0 0;padding-left:20px;font-size:.85rem;line-height:1.5;color:var(--muted,inherit)">${ltGuide().map((x) => `<li style="margin-bottom:4px">${esc(x)}</li>`).join("")}</ol></details>
     ${ladOn() ? `<div class="anset" style="padding:4px 0 8px">
       ${[["mS", 0, 12], ["eS", 12, 23], ["yMin", 1, 60], ["max", 9, 30]].map(([k, mn, mx]) => `<label class="anrow"><span><b>${esc(lt(k))}</b><small>${esc(lt(k + "D"))}</small></span><input type="number" inputmode="numeric" data-lad="${k}" value="${LAD()[k]}" min="${mn}" max="${mx}"></label>`).join("")}
       <div class="setrow"><div><b>${esc(lt("easy"))}</b><small>${esc(lt("easyD"))}</small></div><button type="button" class="sw ${LAD().easy ? "on" : ""}" data-ladsw="easy" aria-pressed="${LAD().easy}"></button></div>

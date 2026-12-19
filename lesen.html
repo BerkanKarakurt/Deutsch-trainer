@@ -5281,7 +5281,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       if ((m = core.match(/^"(.+)" silindi, kelimeler "(.+)" konusuna döndü\.$/))) return D ? `"${m[1]}" gelöscht, die Wörter sind zurück im Thema "${m[2]}".` : `"${m[1]}" deleted, the words moved back to "${m[2]}".`;
       if ((m = core.match(/^Sınav kâğıdı hazırlandı: (\d+) soru\.$/))) return D ? `Prüfungsblatt ist fertig: ${m[1]} Aufgaben.` : `Exam sheet is ready: ${m[1]} questions.`;
       if ((m = core.match(/^Kaydedildi ✓ · (.+)$/))) return D ? `Gespeichert ✓ · ${m[1]}` : `Saved ✓ · ${m[1]}`;
-      if ((m = core.match(/^(Flash|Lite) test ediliyor\.\.\.$/))) return D ? `${m[1]} wird getestet...` : `Testing ${m[1]}...`;
+      if (core === "Bağlantı test ediliyor...") return D ? "Verbindung wird getestet..." : "Testing the connection...";
       if ((m = core.match(/^⚠ Kayıt telefona yazılamadı(?:: (.+))?\. Veri kaybolabilir: yedek al\.$/))) return (D ? "⚠ Speichern auf dem Telefon fehlgeschlagen" : "⚠ Saving to the phone failed") + (m[1] ? ": " + m[1] : "") + (D ? ". Daten könnten verloren gehen: Sicherung erstellen." : ". Data may be lost: make a backup.");
       if ((m = core.match(/^Yapay zekâ yanıtındaki (\d+)\. soru geçersiz veya cevap anahtarı hatalı\.$/))) return D ? `Frage ${m[1]} der KI-Antwort ist ungültig oder der Lösungsschlüssel ist falsch.` : `Question ${m[1]} in the AI reply is invalid or its answer key is wrong.`;
       if ((m = core.match(/^(\d+)\. soru geçersiz\.$/))) return D ? `Frage ${m[1]} ist ungültig.` : `Question ${m[1]} is invalid.`;

@@ -2383,31 +2383,6 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
 </div>
 
 
-<!-- Modal: Gemini API Bağlantısı -->
-<div id="apiModal" class="modal-backdrop" aria-hidden="true">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3>Yapay zekâ anahtarı</h3>
-      <button type="button" class="btn btn-sm" data-close="apiModal">&#10005;</button>
-    </div>
-    <p style="margin:0 0 12px 0;font-size:0.85rem;color:var(--muted);">Yapay zekâ özelliklerini kullanmak için anahtarını bir kez gir. Tüm modüllerde geçerli olur.</p>
-    <div class="field">
-      <label for="apiKeyInput">Yapay zekâ anahtarı</label>
-      <input type="password" id="apiKeyInput" placeholder="AQ... veya AIza..." autocomplete="off" />
-    </div>
-    <div id="apiTestResultBox" class="test-result-box"></div>
-    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" id="testApiBtn" class="btn btn-sm">Bağlantıyı dene</button>
-        <button type="button" id="clearApiBtn" class="btn btn-danger btn-sm">Anahtarı Temizle</button>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="btn" data-close="apiModal">Kapat</button>
-        <button type="button" id="saveApiBtn" class="btn btn-primary">Kaydet</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 
 <script src="ortak/pdf.js"></script>
@@ -2428,15 +2403,9 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
   /* ---- Yapay zekâ çağrısı: ortak blok (görev tablosu, model zinciri, bekleme, iptal) ---- */
   const dtAiCfg = {
     key: () => getApiKey(), jsonMime: false, requireText: false, abortMsg: "İptal edildi.", noKeyMsg: "Yapay zekâ anahtarı yok",
-    status: (ev) => {
-      lastApiDiagnostic = ev.kind === "http" ? `${ev.model} HTTP ${ev.status}` : ev.kind === "ok" ? `${ev.model} HTTP 200` : "Yanıt zamanında gelmedi";
-      updateApiBadge();
-    },
     quota: (e) => { try { window.__dtQuota && window.__dtQuota(e); } catch {} }
   };
   const dtAi = DTC.ai(dtAiCfg);
-  const TEXT_MODELS = dtAi.models("write");
-  const TTS_MODELS = dtAi.models("tts");
 
   const STEPS = [
     { num: 1, title: "Audio Hören", short: "Audio", sub: "Metne bakmadan dinle, ana fikri yakala." },
@@ -2476,7 +2445,6 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
   let activeTimerId = null;
   let activeRunToken = 0;
   let isSequenceRunning = false;
-  let lastApiDiagnostic = "";
   const nativeAudioCache = new Map();
   const uploadedAudioUrls = new Map();
   /* Yüklenen ses dosyalarını kalıcı sakla (IndexedDB) - uygulama kapanınca kaybolmasın */
@@ -2596,12 +2564,6 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
     return (localStorage.getItem(API_KEY_STORAGE) || localStorage.getItem("deutsch_portal_global_api_key") || "").trim();
   }
 
-  function setApiKey(val) {
-    lastApiDiagnostic = "";
-    localStorage.setItem(API_KEY_STORAGE, (val || "").trim());
-    updateApiBadge();
-  }
-
   function getActiveLesson() {
     return state.lessons.find(l => l.id === state.activeLessonId) || state.lessons[0];
   }
@@ -2611,28 +2573,6 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
     if (uploadedAudioUrls.has(lesson.id)) return uploadedAudioUrls.get(lesson.id);
     if (lesson.audioDataUrl) return lesson.audioDataUrl;
     return null;
-  }
-
-  function updateApiBadge() {
-    const key = getApiKey();
-    const pill = document.getElementById("apiStatusLabel");
-    const wrap = document.getElementById("openApiBtn");
-    if (!pill || !wrap) return;
-    wrap.classList.remove("ready", "degraded");
-    if (!key) {
-      pill.textContent = "API · Yerel";
-      return;
-    }
-    if (lastApiDiagnostic && /429|403|400|401|404|503|500|HTTP|Zaman/i.test(lastApiDiagnostic)) {
-      pill.textContent = `API · ${lastApiDiagnostic}`;
-      wrap.classList.add("degraded");
-    } else if (lastApiDiagnostic) {
-      pill.textContent = `API · ${lastApiDiagnostic}`;
-      wrap.classList.add("ready");
-    } else {
-      pill.textContent = "API · 3.5/3.1/2.5 Lite + TTS";
-      wrap.classList.add("ready");
-    }
   }
 
   /* Speech & Audio Helpers */
@@ -2683,14 +2623,6 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
 
   /* Yapay zekâ hatalarını kullanıcıya anlaşılır göster, ham metni konsola yaz */
   function friendlyAiError(err) { return DTC.hataMetni(err); }
-
-  /* Tek model çağrısı: ortak bloğa ince adaptör */
-  async function callGeminiModel(model, parts, opts = {}) {
-    if (!getApiKey()) return null;
-    try {
-      return await dtAi.call(parts, opts.generationConfig || {}, { task: opts.task || "write", models: [model], rounds: 1, timeoutMs: opts.timeoutMs, signal: opts.signal });
-    } catch (e) { throw (e && e.errs && e.errs.length === 1) ? e.errs[0] : e; }
-  }
 
   /* Yedekli metin/transkript çağrısı: ortak bloğa ince adaptör (hata biçimi eskisiyle aynı) */
   async function callGeminiTextWithFallback(parts, opts = {}) {
@@ -3229,19 +3161,17 @@ ${transcript.slice(0, 9000)}`;
     if (lesson.empty) {
       const tb = document.getElementById("lessonToolbar"); if (tb) tb.innerHTML = "";
       renderEmptyHoeren(body);
-      updateApiBadge();
       return;
     }
     renderLessonToolbar(lesson);
-    if (viewTab === "grammar") renderLessonGrammar(body, lesson);
-    else if (p.currentStep === 1) renderStep1(body, lesson);
+    if (p.currentStep === 1) renderStep1(body, lesson);
     else if (p.currentStep === 2) renderStep2(body, lesson);
     else if (p.currentStep === 3) renderStep3(body, lesson);
     else if (p.currentStep === 4) renderStep4(body, lesson);
     else if (p.currentStep === 5) renderStep5(body, lesson);
     else if (p.currentStep === 6) renderStep6(body, lesson);
     else renderStep7(body, lesson);
-    if (viewTab === "steps") decorateTextReader(lesson);
+    decorateTextReader();
 
     const nb = body.querySelector(".next-bar");
     if (nb) body.prepend(nb);
@@ -3271,8 +3201,6 @@ ${transcript.slice(0, 9000)}`;
       renderAll();
       showToast("Oturum sıfırlandı.", 2200, "info");
     });
-
-    updateApiBadge();
   }
 
   function playerHtml(title, sourceLabel, durationSec = 105, rate = 1, extraHtml = "") {
@@ -4639,10 +4567,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
   /* =========================================================================
      GÜNLÜK MOD EKLERİ: konu grupları, ders araç çubuğu, sekmeler, çeviri, kelime/gramer panelleri, AI metin üretimi
      ========================================================================= */
-  var viewTab = "steps"; // steps | grammar
-  var hxTrOn = (() => { try { return localStorage.getItem("hoeren_tr_on") === "1"; } catch { return false; } })();
   var hxFont = (() => { try { return Number(localStorage.getItem("hoeren_font_scale")) || 1; } catch { return 1; } })();
-  const hxSentCache = new Map();
   const HX_TOPICS_KEY = "lesen_trainer_v5_vocab_topics";
   const HX_LAST_TOPIC_KEY = "lesen_trainer_v5_last_vocab_topic";
   function hxTopicOf(w) { return (w && w.topic && w.topic !== "Genel") ? String(w.topic) : "Genel"; }
@@ -4768,114 +4693,20 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
   function renderLessonToolbar(lesson) {
     const host = document.getElementById("lessonToolbar");
     if (!host) return;
-    const p = lesson.progress || {};
-    const inExam = viewTab === "steps" && p.currentStep === 2;
-    const sh = document.querySelector("#hoerenDailyWrap .step-header");
-    if (sh) sh.style.display = viewTab === "steps" ? "" : "none";
     host.innerHTML = `
       <div id="lessonAudioStatus" class="lt-audio"></div>`;
     updateLessonAudioBadge();
-    host.querySelectorAll("[data-lt-tab]").forEach(b => b.addEventListener("click", () => {
-      const t = b.getAttribute("data-lt-tab");
-      stopAllPlayback();
-      if (t === "quiz") { viewTab = "steps"; lesson.progress.currentStep = 2; saveState(); }
-      else viewTab = t;
-      renderAll();
-    }));
-    host.querySelector("[data-lt-tr]")?.addEventListener("click", () => {
-      hxTrOn = !hxTrOn;
-      try { localStorage.setItem("hoeren_tr_on", hxTrOn ? "1" : "0"); } catch {}
-      renderAll();
-    });
-    host.querySelector("[data-lt-fav]")?.addEventListener("click", () => { lesson.favorite = !lesson.favorite; saveState(); renderAll(); });
-    host.querySelector("[data-lt-learned]")?.addEventListener("click", () => {
-      lesson.learned = !lesson.learned;
-      if (lesson.learned && lesson.progress) lesson.progress.completed = true;
-      saveState(); renderAll();
-    });
   }
 
-  /* Metin ekranı: kayıtlı kelimelerin altını çiz, yazı boyutu, paragraf çevirisi */
+  /* Metin ekranı: kayıtlı kelimelerin altını çiz, yazı boyutu */
   function hxSavedMatcher() { return dtWc.matcher(); }
-  function decorateTextReader(lesson) {
+  function decorateTextReader() {
     try { dlgMarkSaved(); c1MarkSaved(); } catch (e) {}
     const reader = document.querySelector("#stepBody .text-reader");
     if (!reader) return;
     reader.style.fontSize = `${hxFont}rem`;
     const isSaved = hxSavedMatcher();
     reader.querySelectorAll(".word-token").forEach(t => t.classList.toggle("saved-word", isSaved(t.getAttribute("data-word"))));
-    reader.querySelectorAll(".tr-line").forEach(n => n.remove());
-    if (!hxTrOn) return;
-    const paras = Array.from(reader.querySelectorAll("p")).filter(p => p.querySelector(".word-token"));
-    const apply = () => {
-      const arr = Array.isArray(lesson.trParas) ? lesson.trParas : [];
-      reader.querySelectorAll(".tr-line").forEach(n => n.remove());
-      paras.forEach((p, i) => { if (arr[i]) { const d = document.createElement("div"); d.className = "tr-line"; d.textContent = arr[i]; p.after(d); } });
-    };
-    if (Array.isArray(lesson.trParas) && lesson.trParas.length >= paras.length) { apply(); return; }
-    if (!getApiKey()) { showToast("Çeviri için yapay zekâ anahtarı gerekli.", 2800, "warn"); return; }
-    if (lesson._trLoading) return;
-    lesson._trLoading = true;
-    showToast("Paragraflar Türkçeye çevriliyor...", 2200, "info");
-    (async () => {
-      try {
-        const texts = paras.map(p => p.textContent);
-        const prompt = `Übersetze jeden der folgenden deutschen Absätze natürlich ins Türkische. Antworte AUSSCHLIESSLICH mit gültigem JSON {"paragraphs":["...","..."]} mit GENAU ${texts.length} Einträgen in derselben Reihenfolge.\n\n` + texts.map((t, i) => `[${i + 1}] ${t}`).join("\n\n");
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json" } });
-        const j = hxJson(res);
-        if (!(Array.isArray(j.paragraphs) && j.paragraphs.length)) throw new Error("Çeviri biçimi geçersiz");
-        const arr = j.paragraphs.map(String);
-        while (arr.length < paras.length) arr.push("");
-        lesson.trParas = arr;
-        saveState();
-      } catch (err) {
-        showToast("Çeviri alınamadı. Çeviri düğmesine tekrar bas.", 3600, "warn");
-        hxTrOn = false;
-        try { localStorage.setItem("hoeren_tr_on", "0"); } catch {}
-      } finally {
-        lesson._trLoading = false;
-        if (getActiveLesson() === lesson && viewTab === "steps") { renderAll(); }
-      }
-    })();
-  }
-
-  /* Kelimeler sekmesi: metinden anahtar kelimeler (AI, ders başına bir kez) */
-  function renderLessonGrammar(body, lesson) {
-    const draw = () => {
-      const notes = Array.isArray(lesson.grammarNotes) ? lesson.grammarNotes : [];
-      body.innerHTML = `<div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><strong>Metindeki önemli gramer yapıları (${notes.length})</strong><button type="button" id="gnRefresh" class="btn btn-sm">&#8635; Yenile</button></div>
-        ${notes.map(n => `<details class="hx-card hx-acc"><summary>${escapeHtml(n.title || "")}${n.level ? ` <span class="word-pop-badge">${escapeHtml(n.level)}</span>` : ""}</summary>
-          <div style="margin-top:6px;">${escapeHtml(n.explanation || "")}</div>
-          ${n.example ? `<div class="word-pop-box sent" style="margin-top:6px;"><span class="word-pop-lbl">Metinden örnek</span>„${escapeHtml(n.example)}“</div>` : ""}
-          ${n.tip ? `<div style="margin-top:4px;font-size:.88em;color:#475569;">&#128161; ${escapeHtml(n.tip)}</div>` : ""}
-        </details>`).join("")}
-        <div style="font-size:.82rem;color:#64748b;margin-top:6px;">Tek bir cümlenin ayrıntılı analizi için Metin sekmesinde bir kelimeye dokun ve "Gramer analizi yap" butonunu kullan.</div>
-      </div>`;
-      body.querySelector("#gnRefresh")?.addEventListener("click", () => { lesson.grammarNotes = null; saveState(); renderLessonGrammar(body, lesson); });
-    };
-    if (Array.isArray(lesson.grammarNotes) && lesson.grammarNotes.length) { draw(); return; }
-    if (!getApiKey()) { body.innerHTML = `<div class="card">Gramer özeti için yapay zekâ anahtarı gerekli. Menüden gir.</div>`; return; }
-    body.innerHTML = `<div class="card">Gramer yapıları çıkarılıyor...</div>`;
-    (async () => {
-      try {
-        const prompt = `Analysiere diesen deutschen Hörtext und nenne die 6 wichtigsten grammatischen Strukturen, die ein Lerner (Niveau B2-C1, telc/DSH) daraus lernen sollte (z. B. Passiv, Konjunktiv II, Partizip als Attribut, Nominalisierung, Relativsatz, Konnektoren, Nebensatz-Wortstellung, Genitiv).
-Text:
-${String(lesson.transcript || "").slice(0, 6000)}
-
-Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbegriffe auf Deutsch):
-{"notes":[{"title":"Struktur (z. B. Passiv Präteritum)","level":"B1|B2|C1","explanation":"2-3 Sätze auf Türkisch: Bildung und Verwendung","example":"EXAKTER Satz aus dem Text","tip":"kurzer Merksatz auf Türkisch"}]}`;
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json" } });
-        const j = hxJson(res);
-        lesson.grammarNotes = (Array.isArray(j.notes) ? j.notes : []).filter(n => n && n.title).slice(0, 8);
-        saveState();
-      } catch (err) {
-        body.innerHTML = `<div class="card"><div class="word-pop-box" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Gramer özeti alınamadı. Modeller yoğun olabilir.</div><button type="button" id="gnRetry" class="btn btn-sm btn-primary" style="margin-top:8px;">&#8635; Tekrar dene</button></div>`;
-        body.querySelector("#gnRetry")?.addEventListener("click", () => renderLessonGrammar(body, lesson));
-        return;
-      }
-      if (viewTab === "grammar" && getActiveLesson() === lesson) draw();
-    })();
   }
 
   /* Yeni ders: yapay zekâ ile Almanca metin üret (konu + seviye + dakika) */
@@ -5321,138 +5152,13 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
   /* Modals & Lesson Creation */
   function openModal(id) {
     document.getElementById(id)?.classList.add("open");
-    if (id === "lessonsModal") renderLessonsManager();
     if (id === "newLessonModal") {
       document.getElementById("transcriptHelpBanner")?.classList.remove("show");
-    }
-    if (id === "apiModal") {
-      const key = getApiKey();
-      document.getElementById("apiKeyInput").value = key;
-      const resBox = document.getElementById("apiTestResultBox");
-      if (resBox && lastApiDiagnostic) {
-        const isOk = /HTTP 200/.test(lastApiDiagnostic);
-        resBox.className = `test-result-box show ${isOk ? "ok" : "warn"}`;
-        resBox.innerHTML = `<strong>Son Durum:</strong> ${escapeHtml(lastApiDiagnostic)}`;
-      }
     }
   }
 
   function closeModal(id) {
     document.getElementById(id)?.classList.remove("open");
-  }
-
-  async function testConnection() {
-    const resBox = document.getElementById("apiTestResultBox");
-    const key = (document.getElementById("apiKeyInput")?.value || getApiKey()).trim();
-    if (!resBox) return;
-    resBox.className = "test-result-box show";
-    if (!key) {
-      resBox.classList.add("warn");
-      resBox.textContent = "Yapay zekâ anahtarı girilmedi. Uygulama sınırlı çalışır ve cihazın Almanca sesini kullanır.";
-      return;
-    }
-    resBox.textContent = `1/2 Metin zinciri (${TEXT_MODELS.join(" -> ")}) test ediliyor...`;
-    try {
-      const textProbe = await callGeminiTextWithFallback(
-        [{ text: 'Antworte nur mit exakt: {"ok":true}' }],
-        { generationConfig: { responseMimeType: "application/json" } }
-      );
-      resBox.textContent = `2/2 TTS zinciri (${TTS_MODELS.join(" -> ")}) test ediliyor...`;
-      let ttsNote = "";
-      let ttsHit = null;
-      const ttsErrors = [];
-      for (const tm of TTS_MODELS) {
-        try {
-          const ttsProbe = await callGeminiModel(
-            tm,
-            [{ text: "Hallo." }],
-            {
-              generationConfig: {
-                responseModalities: ["AUDIO"],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Aoede" } } }
-              }
-            }
-          );
-          ttsHit = ttsProbe;
-          break;
-        } catch (ttsErr) {
-          ttsErrors.push(`${tm}: ${ttsErr.httpStatus ? `HTTP ${ttsErr.httpStatus}` : ttsErr.message}`);
-        }
-      }
-      if (ttsHit) {
-        ttsNote = `TTS (${ttsHit.model}): <strong>HTTP ${ttsHit.httpStatus}</strong>`;
-      } else {
-        ttsNote = `TTS Zinciri (${escapeHtml(ttsErrors.join(" | "))}) &rarr; Ses adımlarında otomatik yerleşik <code>de-DE</code> TTS yedeği devrede`;
-      }
-      resBox.className = "test-result-box show ok";
-      resBox.innerHTML = `<strong>Metin/Transkript (${textProbe.model}): HTTP ${textProbe.httpStatus}</strong><br>${ttsNote}`;
-    } catch (err) {
-      resBox.className = "test-result-box show err";
-      resBox.innerHTML = `<strong>Bağlantı Hatası:</strong> ${escapeHtml(friendlyAiError(err))}<br><span style="font-size:0.78rem;">Not: Hata veya kota durumunda uygulama yerel kurallar ve yerleşik <code>de-DE</code> TTS yedeği ile kesintisiz devam eder.</span>`;
-    }
-  }
-
-  function renderLessonsManager() {
-    renderLessonsManagerBase();
-  }
-
-  function renderLessonsManagerBase() {
-    const container = document.getElementById("lessonsListContainer");
-    if (!container) return;
-    container.innerHTML = state.lessons.map((l, idx) => {
-      const isCurrent = l.id === state.activeLessonId;
-      return `
-        <div class="lesson-row">
-          <div>
-            <div class="lesson-row-title">Lektion ${idx + 1} - ${escapeHtml(l.title)} ${isCurrent ? "(Aktif)" : ""}</div>
-            <div class="lesson-row-sub">Adım: ${l.progress?.currentStep || 1}/7 · Dinleme: ${l.progress?.listensCount || 0}/2</div>
-          </div>
-          <div class="row-btns">
-            <button type="button" class="btn btn-sm" data-select-lesson="${l.id}">Seç</button>
-            <button type="button" class="btn btn-sm" data-reset-lesson="${l.id}">Sıfırla</button>
-            ${state.lessons.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" data-del-lesson="${l.id}">Sil</button>` : ""}
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    container.querySelectorAll("[data-select-lesson]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        stopAllPlayback();
-        state.activeLessonId = btn.getAttribute("data-select-lesson");
-        saveState();
-        closeModal("lessonsModal");
-        renderAll();
-      });
-    });
-
-    container.querySelectorAll("[data-reset-lesson]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        stopAllPlayback();
-        const id = btn.getAttribute("data-reset-lesson");
-        const target = state.lessons.find(x => x.id === id);
-        if (target) {
-          target.progress = createFreshProgress();
-          saveState();
-          renderLessonsManager();
-          if (target.id === state.activeLessonId) renderAll();
-        }
-      });
-    });
-
-    container.querySelectorAll("[data-del-lesson]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-del-lesson");
-        if (state.lessons.length <= 1) return;
-        stopAllPlayback();
-        state.lessons = state.lessons.filter(x => x.id !== id);
-        audioDbDelete(id); uploadedAudioUrls.delete(id);
-        if (state.activeLessonId === id) state.activeLessonId = state.lessons[0].id;
-        saveState();
-        renderLessonsManager();
-        renderAll();
-      });
-    });
   }
 
   /* Event Wiring */
@@ -5463,39 +5169,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
     renderAll();
   });
 
-  document.getElementById("openNewLessonBtn")?.addEventListener("click", () => {
-    userEditedTitle = false;
-    openModal("newLessonModal");
-  });
-
-  document.getElementById("openLessonsBtn")?.addEventListener("click", () => {
-    openModal("lessonsModal");
-  });
-
-  document.getElementById("openApiBtn")?.addEventListener("click", () => {
-    openModal("apiModal");
-  });
-
   document.querySelectorAll("[data-close]").forEach(btn => {
     btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
-  });
-
-  document.getElementById("testApiBtn")?.addEventListener("click", () => {
-    setApiKey(document.getElementById("apiKeyInput").value);
-    testConnection();
-  });
-
-  document.getElementById("saveApiBtn")?.addEventListener("click", () => {
-    setApiKey(document.getElementById("apiKeyInput").value);
-    closeModal("apiModal");
-    renderAll();
-  });
-
-  document.getElementById("clearApiBtn")?.addEventListener("click", () => {
-    document.getElementById("apiKeyInput").value = "";
-    setApiKey("");
-    closeModal("apiModal");
-    renderAll();
   });
 
   document.getElementById("newLessonTitle")?.addEventListener("input", () => {
