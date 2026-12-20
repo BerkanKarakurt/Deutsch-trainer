@@ -82,6 +82,17 @@ window.__dtQW = window.__dtQuota;
   function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
   var avail = null, availP = null;
   function race(p, ms) { return new Promise(function (res, rej) { var t = setTimeout(function () { var e = new Error("nvtimeout"); e.timeout = true; rej(e); }, ms); p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); }); }); }
+  /* İptal: sinyal tetiklenince bekleyen NVIDIA isteği hemen AbortError ile biter */
+  function abortErrNv() { var e = new Error("abort"); e.name = "AbortError"; e.aborted = true; return e; }
+  function abortable(p, sig) {
+    if (!sig) return p;
+    return new Promise(function (res, rej) {
+      if (sig.aborted) { rej(abortErrNv()); return; }
+      var on = function () { rej(abortErrNv()); };
+      sig.addEventListener("abort", on, { once: true });
+      p.then(function (v) { sig.removeEventListener("abort", on); res(v); }, function (e) { sig.removeEventListener("abort", on); rej(e); });
+    });
+  }
   function loadAvail() {
     if (avail) return Promise.resolve(avail);
     try { var o = JSON.parse(localStorage.getItem("dt_nv_models") || "null"); if (o && Date.now() - o.t < 864e5 && o.ids && o.ids.length) { avail = o.ids; return Promise.resolve(avail); } } catch (e) {}
@@ -136,6 +147,7 @@ window.__dtQW = window.__dtQuota;
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
     var http = cap(), status, data;
     var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, opt.timeout || 12000);
+    if (opt.signal) { if (opt.signal.aborted) ctl.abort(); else opt.signal.addEventListener("abort", function () { ctl.abort(); }, { once: true }); }
     try {
       var sh = shellHttp();
       if (sh) { var r0 = await race(sh("POST", url, hd, body, (opt.timeout || 12000)), (opt.timeout || 12000) + 1500); status = r0.status; data = r0.data; }
@@ -185,13 +197,14 @@ window.__dtQW = window.__dtQuota;
   async function nvChat(messages, opt) {
     var key0 = String((messages[messages.length - 1] || {}).content || "").slice(0, 200);
     if (lastFail.k === key0 && Date.now() - lastFail.t < 20000) throw lastFail.e;
-    try { return await nvChat0(withLen(withLang(messages)), opt); } catch (e) { lastFail = { k: key0, t: Date.now(), e: e }; throw e; }
+    try { return await abortable(nvChat0(withLen(withLang(messages)), opt), opt && opt.signal); } catch (e) { if (!(e && e.aborted)) lastFail = { k: key0, t: Date.now(), e: e }; throw e; }
   }
   async function nvChat0(messages, opt) {
     var c = cfg(), last, list;
     if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
     var t0 = Date.now(), tries = 0, maxTries = opt.heavy ? 2 : 2, dl = opt.heavy ? 1200000 : 22000;
     for (var i = 0; i < list.length && tries < maxTries && Date.now() - t0 < dl; i++) {
+      if (opt.signal && opt.signal.aborted) throw abortErrNv();
       if (badM[list[i]]) continue;
       tries++;
       try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
@@ -213,9 +226,9 @@ window.__dtQW = window.__dtQuota;
       if (!msgs || hf.length < 2) return orig();
       var gc = b.generationConfig || {}, m2 = msgs.slice();
       if (/json/i.test(gc.responseMimeType || "")) m2.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-      return nvChat(m2, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, timeout: 600000, heavy: true }).then(function (t) {
+      return nvChat(m2, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, timeout: 600000, heavy: true, signal: init && init.signal }).then(function (t) {
         return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
-      }).catch(orig);
+      }).catch(function (e) { if (e && e.aborted) throw e; return orig(); });
     };
     var go = function () { return OF(input, init).then(function (r) { if (r && (r.status === 429 || r.status >= 500)) bad(); else stat("gm"); return r; }, function (e) { bad(); throw e; }); };
     return back(go);
@@ -232,9 +245,10 @@ window.__dtQW = window.__dtQuota;
       if (om) {
         var og = ob.generationConfig || {};
         if (/json/i.test(og.responseMimeType || "")) om.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: true, timeout: 600000 }).then(function (t) {
+        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: true, timeout: 600000, signal: init && init.signal }).then(function (t) {
           return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
         }).catch(function (e) {
+          if (e && e.aborted) throw e;
           return new Response(JSON.stringify({ error: { code: 503, message: "NVIDIA: " + String((e && (e.status || e.message)) || "hata"), status: "UNAVAILABLE" } }), { status: 503, headers: { "Content-Type": "application/json" } });
         });
       }
@@ -248,13 +262,14 @@ window.__dtQW = window.__dtQuota;
     var gc = b.generationConfig || {}, json = /json/i.test(gc.responseMimeType || "");
     if (json) msgs.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
     var viaNv = function () {
-      return nvChat(msgs, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens }).then(function (t) {
+      return nvChat(msgs, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, signal: init && init.signal }).then(function (t) {
         fails = 0;
         return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
       });
     };
     /* Kısa işler (flash-lite): önce NVIDIA, hata verirse Gemini. Ağır işler heavy() içinde: önce Gemini, yedek NVIDIA. */
-    return viaNv().catch(function () {
+    return viaNv().catch(function (e) {
+      if (e && e.aborted) throw e;
       if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; }
       return OF(input, init);
     });
@@ -505,7 +520,6 @@ window.__dtApplyTheme=apply;})();</script>
 /*DTC:loadcss:begin*/
 /* ortak yükleme kartı (dt-load) */
 .dt-load{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line,#e2e8f0);border-radius:14px;background:var(--card,#fff);color:var(--ink,#0f172a);box-sizing:border-box;width:100%;min-width:0}
-.dt-load .dt-spin{border-color:rgba(127,127,160,.3);border-top-color:var(--accent,#4f46e5)}
 .dt-load .dtl-main{flex:1;min-width:0}
 .dt-load .dtl-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .dt-load .dtl-txt{font-size:13px;font-weight:800;line-height:1.35;min-width:0;overflow-wrap:anywhere}
@@ -514,12 +528,73 @@ window.__dtApplyTheme=apply;})();</script>
 .dt-load .dtl-fill{height:100%;border-radius:99px;background:var(--accent,#4f46e5);transition:width .4s}
 .dt-load.ind .dtl-fill{position:absolute;width:35%;animation:dtlInd 1.3s ease-in-out infinite}
 @keyframes dtlInd{0%{left:-35%}100%{left:100%}}
+.dt-load .dtl-stage{font-size:12px;font-weight:600;color:var(--muted,#64748b);margin-top:6px;line-height:1.35}
 .dt-load .dtl-cnt{font-size:11.5px;font-weight:700;color:var(--muted,#64748b);margin-top:5px}
 .dt-load .dtl-act{flex:none;margin-left:2px}
-html.dt-dark .dt-load .dt-spin{border-color:rgba(160,160,200,.28)!important;border-top-color:var(--accent,#8b8cff)!important}
 html.dt-dark .dt-load .dtl-bar{background:rgb(42 48 66)!important}
 html.dt-dark .dt-load .dtl-fill{background:var(--accent,#8b8cff)!important}
 /*DTC:loadcss:end*/
+/*DTC:uicss:begin*/
+/* ===== dt-ui: ortak ekran bilesenleri (referans: Gunluk Dinleme) =====
+   Sinif oneki dt-. Moduller kendi eski siniflarini bu siniflara tasir; stil TEK yerde durur. */
+:root{--dt-ink:#0f172a;--dt-mute:#64748b;--dt-line:#e2e8f0;--dt-card:#fff;--dt-soft:#eef2ff;--dt-acc:#4f46e5;--dt-ok:#16a34a;--dt-ok-soft:#dcfce7;--dt-bad:#dc2626;--dt-bad-soft:#fee2e2}
+html.dt-dark{--dt-ink:#e5e9f5;--dt-mute:#9aa3b8;--dt-line:#2d3750;--dt-card:#1b2232;--dt-soft:rgba(99,102,241,.18);--dt-acc:#8b8cff;--dt-ok-soft:rgba(22,163,74,.2);--dt-bad-soft:rgba(220,38,38,.2)}
+/* baslik blogu */
+.dt-head{margin:0 0 14px}
+.dt-head h1{margin:0;font-size:15px;line-height:1.3;font-weight:800;color:var(--dt-ink)}
+.dt-head p{margin:3px 0 0;font-size:12.5px;line-height:1.45;font-weight:400;color:var(--dt-mute)}
+/* kart */
+.dt-card{background:var(--dt-card);border:1px solid var(--dt-line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+@media (max-width:480px){.dt-card{padding:14px 14px}}
+/* ust arac satiri: solda segment/sekme, sagda eylemler */
+.dt-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.dt-tools .dt-grow{flex:1 1 auto;min-width:0}
+/* segment */
+.dt-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-soft)}
+.dt-seg>button{appearance:none;border:0;background:transparent;color:var(--dt-mute);font:inherit;font-size:12.5px;font-weight:700;min-height:36px;padding:6px 14px;border-radius:9px;cursor:pointer}
+.dt-seg>button.on,.dt-seg>button[aria-selected=true]{background:var(--dt-card);color:var(--dt-acc);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+@media (pointer:coarse){.dt-seg>button{min-height:44px}}
+/* yazi boyutu kontrolu */
+.dt-fs{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-soft)}
+.dt-fs button{appearance:none;border:0;background:transparent;color:var(--dt-ink);font:inherit;font-size:12.5px;font-weight:800;min-width:40px;min-height:36px;padding:0 8px;border-radius:9px;cursor:pointer}
+.dt-fs button:active{background:var(--dt-card)}
+.dt-fs output{min-width:42px;text-align:center;font-size:12px;font-weight:700;color:var(--dt-mute)}
+@media (pointer:coarse){.dt-fs button{min-height:44px;min-width:44px}}
+.dt-fs-text{font-size:calc(1rem*var(--dt-fs,1))!important;line-height:1.75}
+/* secenek (siklar): dugme ya da label, hep sola hizali */
+.dt-opt{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;margin:6px 0 0;padding:12px 14px;min-height:44px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-card);color:var(--dt-ink);font:inherit;font-size:.94rem;line-height:1.4;cursor:pointer}
+.dt-opt:hover:not(:disabled){background:var(--dt-soft);border-color:var(--dt-acc)}
+.dt-opt.sel{background:var(--dt-soft);border-color:var(--dt-acc)}
+.dt-opt.ok{background:var(--dt-ok-soft);border-color:var(--dt-ok)}
+.dt-opt.bad{background:var(--dt-bad-soft);border-color:var(--dt-bad)}
+.dt-opt input[type=radio],.dt-opt input[type=checkbox]{flex:none;width:17px;height:17px;margin:0}
+/* ayar satiri: etiket solda, kontrol sagda */
+.dt-setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--dt-line)}
+.dt-setrow:first-child{border-top:0}
+.dt-setrow b{display:block;font-size:14px;font-weight:700;color:var(--dt-ink)}
+.dt-setrow small{display:block;margin-top:2px;font-size:12px;color:var(--dt-mute)}
+.dt-setrow input[type=number]{width:72px;min-height:44px;box-sizing:border-box;text-align:center;font-size:15px;font-weight:800;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-card);color:var(--dt-ink)}
+/* bos durum */
+.dt-empty{padding:22px 16px;text-align:center;color:var(--dt-mute);font-size:13px;line-height:1.5;border:1px dashed var(--dt-line);border-radius:14px}
+/* adim satiri (referans: Gunluk Dinleme .hoeren-scroll-nav): kaydirmali hap sekmeleri, her icerik kendi adiminin altinda */
+.dt-steps{display:flex;align-items:center;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px;border-radius:12px;border:1px solid var(--dt-line);background:linear-gradient(var(--dt-soft),var(--dt-soft)),var(--dt-card);margin:0 0 12px;position:sticky;top:var(--dt-sticky-top,6px);z-index:25;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.dt-steps::-webkit-scrollbar{display:none}
+.dt-step{appearance:none;flex:none;border:1px solid transparent;background:transparent;color:var(--dt-mute);font:inherit;font-size:12px;line-height:16px;font-weight:800;padding:8px 12px;min-height:36px;border-radius:8px;white-space:nowrap;cursor:pointer}
+.dt-step:hover{color:var(--dt-ink)}
+.dt-step.on{background:var(--dt-card);color:var(--dt-acc);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.dt-step.done::after{content:" \2713";font-weight:800}
+@media (pointer:coarse){.dt-step{min-height:44px}}
+[data-dt-pane][hidden]{display:none!important}
+/* dugme: .dt-btn (ikincil, varsayilan) / .pri (birincil) / .sec (ikincil, acik) / .bad (tehlike); >=44px dokunma alani, koyu tema dahil */
+.dt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:13px;font-weight:800;cursor:pointer}
+.dt-btn.sec{background:#fff;border-color:#cbd5e1;color:#1e293b}
+.dt-btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.dt-btn.bad{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+.dt-btn:disabled{opacity:.5;cursor:default}
+html.dt-dark .dt-btn,html.dt-dark .dt-btn.sec{background:#171a23;border-color:#2a3042;color:#a9a6ff}
+html.dt-dark .dt-btn.pri{background:#5b57e6;border-color:#2a3042;color:#fff}
+html.dt-dark .dt-btn.bad{background:rgba(220,38,38,.2);border-color:rgba(248,113,113,.4);color:#fca5a5}
+/*DTC:uicss:end*/
 /*DTC:boxcss:begin*/
 /* ortak sinav kutusu (dtbox): baslik + zaman satiri, Teil sekmeleri, icerik tek kartta */
 .dtbox{display:flex;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;background:#fff;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a}
@@ -708,10 +783,6 @@ html.dt-dark .dtg-row{border-bottom-color:rgb(42 48 66)!important}
 html.dt-dark .dtg-role{background-color:rgb(30 34 48)!important;color:rgb(203 209 224)!important}
 html.dt-dark .dtg-focus{background-color:rgb(228 200 88 / 0.111)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important;color:rgb(240 174 137)!important}
 html.dt-dark .dtg ul{color:rgb(203 209 224)!important}
-
-/* Kayıtlı kelime: tüm modüllerde aynı yeşil alt çizgi */
-.saved-word{border-bottom:2px solid #16a34a!important;border-radius:0!important}
-html.dt-dark .saved-word{border-bottom-color:#4ade80!important}
 /*DTC:wordcss:end*/
 details.dict-acc > summary { list-style: none; display: flex; align-items: center; gap: 6px; }
 details.dict-acc > summary::-webkit-details-marker { display: none; }
@@ -880,7 +951,7 @@ html.dt-dark [style^="color:#78350f"],html.dt-dark [style*=";color:#78350f"],htm
 </style><!--DT-DARK-END-->
 <style id="dt-chipgrid">.dt-chipgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.dt-chipgrid{grid-auto-rows:1fr}.dt-chipgrid>button{width:100%;min-height:44px;text-align:center;padding:8px 8px!important;border-radius:14px!important;display:flex!important;align-items:center;justify-content:center}.dt-chipgrid>button svg{margin-right:4px!important;flex:none}</style>
 <style id="dt-polish">
-html.dt-dark button:not([class*="bg-indigo"]):not(.btn-primary):not(.on):not(.active):not(.kc-btn):not([class*="text-red"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not(.danger):not(.module-tab){color:#a9a6ff!important}
+html.dt-dark button:not([class*="bg-indigo"]):not(.btn-primary):not(.on):not(.active):not(.kc-btn):not(.dt-btn):not([class*="text-red"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not(.danger):not(.module-tab){color:#a9a6ff!important}
 html.dt-dark button:disabled{opacity:.5}
 
 @media (max-width:520px){.dt-chipgrid>:last-child:nth-child(odd),.kc-grid>:last-child:nth-child(odd),.dlg-chips>:last-child:nth-child(odd),[data-dtfit="2"]>:last-child:nth-child(odd){grid-column:1/-1}}
@@ -912,6 +983,12 @@ html.dt-dark .acc-head,html.dt-dark [data-gr-acc]{background:linear-gradient(90d
 [data-set-text-lvl].bg-indigo-600,[data-set-vocab-lvl].bg-indigo-600,[data-daily-len].bg-indigo-600{background:#4f46e5!important;border:1px solid #4f46e5!important;color:#fff!important}
 html.dt-dark [data-set-text-lvl]:not(.bg-indigo-600),html.dt-dark [data-set-vocab-lvl]:not(.bg-indigo-600),html.dt-dark [data-daily-len]:not(.bg-indigo-600){background:#0f1117!important;border-color:#2a3042!important;color:#a9a6ff!important}
 
+/* dt-chip: küçük seçim/işlem çipleri ve dt-tag: etiketler (Okuma ve Sınav) */
+.dt-chip{font-size:12.5px!important;font-weight:800!important;line-height:16px!important;min-height:36px;padding:6px 12px!important;border-radius:10px!important;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+select.dt-chip,input.dt-chip{display:inline-block}
+@media (pointer:coarse){.dt-chip{min-height:44px}}
+.dt-tag{font-size:12px!important;line-height:16px!important}
+
 /* dt-file: dosya seçme alanı uygulama genelinde aynı */
 input[type=file]{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;font-weight:600;color:#64748b;border:1px dashed #cbd5e1;background:#f8fafc;border-radius:12px;padding:8px}
 input[type=file]::file-selector-button{margin-right:12px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font-family:inherit;font-weight:800;font-size:12px;padding:7px 12px;border-radius:10px;cursor:pointer}
@@ -921,11 +998,12 @@ html.dt-dark input[type=file]::file-selector-button{background:rgba(99,102,241,.
 </style>
 <style id="dt-ui2">
 /* dt-ui2: seçim düğmesi, alan ve açılır liste ölçüleri uygulama genelinde aynı */
-[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-lvl-btn,.dlg-seg .hoeren-mode-btn,.kc-chip,.hex-topic-chip{min-height:44px;padding:6px 12px!important;border-radius:10px!important;font-size:12px!important;font-weight:700!important;line-height:1.25!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],[data-vf],[data-vt],[data-topic-toggle],.hex-lvl-btn,.dlg-seg .hoeren-mode-btn,.kc-chip,.hex-topic-chip{min-height:32px;padding:6px 12px!important;border-radius:10px!important;font-size:12px!important;font-weight:700!important;line-height:1.25!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 [data-page-len],[data-q-count],.kc-chip:not(.on),.hex-topic-chip{background:#f8fafc!important;border:1px solid #e2e8f0!important;color:#334155!important}
 [data-page-len].border-indigo-600,[data-q-count].border-indigo-600,.kc-chip.on{background:#4f46e5!important;border:1px solid #4f46e5!important;color:#fff!important}
 html.dt-dark [data-page-len]:not(.border-indigo-600),html.dt-dark [data-q-count]:not(.border-indigo-600),html.dt-dark .kc-chip:not(.on),html.dt-dark .hex-topic-chip{background:#0f1117!important;border-color:#2a3042!important;color:#a9a6ff!important}
 html.dt-dark [data-page-len].border-indigo-600,html.dt-dark [data-q-count].border-indigo-600,html.dt-dark .kc-chip.on{background:#5b57e6!important;border-color:#5b57e6!important;color:#fff!important}
+@media (max-width:900px),(pointer:coarse){[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],[data-vf],[data-vt],[data-topic-toggle],.hex-lvl-btn,.dlg-seg .hoeren-mode-btn,.kc-chip,.hex-topic-chip{min-height:44px}}
 .dlg-actions .dlg-go{min-height:44px}
 textarea,input:not([type]),input[type=text],input[type=search],input[type=number],input[type=url],input[type=email],input[type=password]{border-radius:12px!important;font-family:inherit!important;font-size:13px!important;font-weight:500!important;line-height:1.45!important}
 input:not([type]),input[type=text],input[type=search],input[type=number],input[type=url],input[type=email],input[type=password]{min-height:44px;padding:8px 12px!important}
@@ -950,6 +1028,19 @@ html body main#mainContainer,html body main#appContainer,html body #appContainer
 html body #mainContainer section,html body #konuContainer section,html body #konuContainer>*{max-width:none!important}
 }
 </style>
+<style id="dt-lz">
+/* Lesen: ortak dt-ui ile uyum (tek kaynak: var(--dt-*)); yalniz .dt-card altindaki slate/beyaz yuzeyler baglanir, telc ekranlari etkilenmez */
+.dt-scroll{max-height:min(62vh,560px);overflow-y:auto}
+.dt-seg.dt-wrap{display:flex;flex-wrap:wrap}
+.dt-seg.dt-wrap>button{flex:1 1 auto}
+.dt-opt .dt-fs-text{flex:1 1 auto;min-width:0}
+html .dt-card .text-slate-400,html .dt-card .text-slate-500,html .dt-card .text-slate-600{color:var(--dt-mute)!important}
+html .dt-card .text-slate-700,html .dt-card .text-slate-800,html .dt-card .text-slate-900{color:var(--dt-ink)!important}
+html .dt-card .border-slate-100,html .dt-card .border-slate-200,html .dt-card .border-slate-300{border-color:var(--dt-line)!important}
+html .dt-card .bg-white{background-color:var(--dt-card)!important}
+html .dt-card .bg-slate-50,html .dt-card .bg-slate-100,html .dt-card .bg-slate-50\/70,html .dt-card .bg-slate-50\/80{background-color:var(--dt-soft)!important}
+html .dt-opt .text-slate-800{color:var(--dt-ink)!important}
+</style>
 </head>
 <body class="min-h-screen pb-24">
 
@@ -972,7 +1063,7 @@ html body #mainContainer section,html body #konuContainer section,html body #kon
 
         <div class="flex items-center gap-2 shrink-0">
           <button type="button" id="topResetLesenBtn"
-                  class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-extrabold text-slate-700 transition">
+                  class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold transition">
             Metni Sıfırla
           </button>
           <button type="button" id="topSaveLesenBtn"
@@ -1055,8 +1146,8 @@ html body #mainContainer section,html body #konuContainer section,html body #kon
              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-indigo-600" />
       <div class="flex items-center justify-end gap-2 pt-1">
         <button type="button" id="dtSaveModalCancelBtn"
-                class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-extrabold text-slate-700">
-          İptal
+                class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold">
+          Vazgeç
         </button>
         <button type="button" id="dtSaveModalConfirmBtn"
                 class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-extrabold text-white">
@@ -1479,7 +1570,7 @@ async function smartSaveFile(filename, blob) {
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;"><button data-c style="padding:8px 14px;border-radius:8px;border:0;background:#4f46e5;color:#fff;font-weight:600;">Kopyala</button><button data-x style="padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;">Kapat</button></div></div>';
     document.body.appendChild(ov);
     const ta = ov.querySelector("textarea"); ta.value = text;
-    ov.querySelector("[data-c]").onclick = async () => { try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand("copy"); } ov.querySelector("[data-c]").textContent = "Kopyalandı ✓"; };
+    ov.querySelector("[data-c]").onclick = async () => { try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand("copy"); } ov.querySelector("[data-c]").textContent = dtT("copied") + " ✓"; };
     ov.querySelector("[data-x]").onclick = () => ov.remove();
   }
   return "download";
@@ -1505,7 +1596,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
   /* ---- Yapay zekâ çağrısı: ortak blok (görev tablosu, model zinciri, bekleme, iptal) ---- */
   const dtAiCfg = {
-    key: () => getEffectiveApiKey(), jsonMime: true, requireText: true, abortMsg: "İptal edildi", noKeyMsg: "Yapay zekâ anahtarı yok",
+    key: () => getEffectiveApiKey(), jsonMime: true, requireText: true, abortMsg: "Vazgeçildi", noKeyMsg: "Yapay zekâ anahtarı yok",
     status: (ev) => {
       apiStatusDisplay = ev.kind === "http" ? `HTTP ${ev.status}` : ev.kind === "empty" ? "Yanıt alınamadı" : ev.kind === "ok" ? `HTTP 200 (${ev.ms}ms)` : "Yanıt zamanında gelmedi";
       updateHeaderStatus();
@@ -1555,6 +1646,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         localStorage.setItem(COOL_KEY, JSON.stringify(m));
       } catch (e) { try { cfg.quota && cfg.quota(e); } catch (e2) {} }
     }
+    function stage(k) { try { document.dispatchEvent(new CustomEvent("dt-ai-stage", { detail: { s: k } })); } catch (e) {} }
     function status(ev) { try { cfg.status && cfg.status(ev); } catch (e) {} }
     function abortErr() { const e = new Error(cfg.abortMsg || "abort"); e.name = "AbortError"; e.aborted = true; return e; }
 
@@ -1568,8 +1660,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
       const t0 = performance.now();
       try {
+        stage("send");
         const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), signal: ctl.signal });
         const ms = Math.round(performance.now() - t0);
+        stage(res.ok ? "recv" : "retry");
         if (!res.ok) {
           const raw = await res.text().catch(() => "");
           let detail = raw.slice(0, 150);
@@ -1582,6 +1676,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           throw he;
         }
         const data = await res.json();
+        stage("check");
         if (cfg.requireText) {
           const text = ((data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim();
           if (!text) { if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
@@ -1591,6 +1686,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       } catch (err) {
         if (sig.aborted) throw abortErr();
         if (timedOut) {
+          stage("retry");
           if (!quiet) status({ kind: "timeout", model });
           if (!noCool) coolDown(model, 408, "");
           const te = new Error("Yanıt zamanında gelmedi"); te.timeout = true; te.model = model;
@@ -1790,6 +1886,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   /* =========================================================================
      APPLICATION STATE
      ========================================================================= */
+  /* tek kaynak: kart yuzeyi (ortak .dt-card) ve ikincil dugme; renkler .dt-card altinda var(--dt-*) degiskenlerine baglanir */
+  const cardCls = (extra) => "dt-card" + (extra ? " " + extra : "");
+  const BTN_SEC = "border border-slate-300 bg-white hover:bg-slate-100 text-slate-800";
   const state = {
     activeTab: "daily", // daily | exam | library
     librarySubTab: "vocab", // vocab | texts | exams
@@ -1797,7 +1896,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     apiPanelOpen: false,
     textLevel: "B2",
     vocabLevel: "B2",
-    fontScale: 1,
 
     /* TTS Audio State */
     ttsRate: 1.0,
@@ -1816,6 +1914,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     dailySaveName: "",
     dailySaved: false,
     dailyKwOpen: true,
+    dailyStep: "prep", // prep | read | quiz | result
+    examStep: "model", // model | topic | text | exam | analysis
 
     /* Exam Mode State */
     layerAFiles: [],
@@ -1859,6 +1959,19 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   let examModels = loadJson(STORAGE_KEYS.MODELS, []);
   let topicScopes = loadJson(STORAGE_KEYS.TOPICS, []);
   let examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
+  /* telc / normal ayrimi: ayni localStorage anahtari, kayitlar kind ile ayrilir */
+  function isTelcFrame() { try { return !!window.__telc || !!new URLSearchParams(location.search).get("telc"); } catch (e) { return !!window.__telc; } }
+  function isTelcRec(r) { return !!r && r.kind === TELC_ID; }
+  function visibleExams(list) { const t = isTelcFrame(); return (Array.isArray(list) ? list : examLibrary).filter(r => isTelcRec(r) === t); }
+  function canOpenExam(r) { return !!r && isTelcRec(r) === isTelcFrame(); }
+  function upsertExamRec(entry) {
+    const fresh = loadJson(STORAGE_KEYS.EXAMS, []);
+    const arr = Array.isArray(fresh) ? fresh : [];
+    const i = arr.findIndex(x => x.id === entry.id);
+    if (i >= 0) arr[i] = entry; else arr.unshift(entry);
+    examLibrary = arr;
+    saveJson(STORAGE_KEYS.EXAMS, examLibrary);
+  }
   let vocabTopics = loadJson(STORAGE_KEYS.VOCAB_TOPICS, []);
   if (!Array.isArray(vocabTopics)) vocabTopics = [];
 
@@ -1979,6 +2092,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   function showToast(msg, ms = 3200, tone = "info") {
     const el = document.getElementById("toastBanner");
     if (!el) return;
+    if (tone === "err" || tone === "warn") ms = Math.max(ms, 4500);
     el.textContent = msg;
     el.className = "fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-md w-[calc(100%-2rem)] px-3.5 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold text-white transition-all " +
       (tone === "err" ? "bg-red-700" : tone === "warn" ? "bg-amber-700" : "bg-slate-800");
@@ -2487,15 +2601,15 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   let dtGenTok = 0;
   function dtCancelAi() { dtGenTok++; dtAi.cancelAll(); }
   function dtStopBtn() { return dtlStopHtml("dt-rc-btn", 'data-dtb="1" data-ai-cancel'); }
-  function dtStopChk(tok) { if (tok !== dtGenTok) { const ae = new Error("İptal edildi"); ae.aborted = true; throw ae; } }
+  function dtStopChk(tok) { if (tok !== dtGenTok) { const ae = new Error("Vazgeçildi"); ae.aborted = true; throw ae; } }
   function friendlyAiError(err) {
     try { console.warn("[AI]", err, err && err.errs); } catch (e) {}
     if (err && err.aborted) return "";
     if (typeof navigator !== "undefined" && navigator.onLine === false) return "İnternet yok";
     const list = (err && Array.isArray(err.errs) && err.errs.length) ? err.errs : [err || {}];
     const has = (f) => list.some(f) || (err && f(err));
-    if (getEffectiveApiKey() && has(e => e && e.keyInvalid)) return "Yapay zekâ anahtarı geçersiz görünüyor";
-    if (!getEffectiveApiKey() || (err && err.noKey)) return "Önce yapay zekâ anahtarını gir";
+    if (getEffectiveApiKey() && has(e => e && e.keyInvalid)) return dtT("keyBad");
+    if (!getEffectiveApiKey() || (err && err.noKey)) return dtT("noKey");
     if (has(e => e && (e.status === 429 || /Quota exceeded|Rate limit/i.test(String(e.message || ""))))) return "Kullanım sınırı doldu, biraz sonra dene";
     if (has(e => e && (e.status === 503 || e.status === 500 || e.status === 502 || e.status === 504))) return "Yapay zekâ şu an yoğun, tekrar dene";
     if ((err && err.slow) || has(e => e && e.timeout)) return "Bağlantı yavaş, tekrar dene";
@@ -2505,7 +2619,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   function dtAiFail(prefix, err, ms) {
     if (err && err.aborted) return;
     const m = friendlyAiError(err);
-    showToast(m ? `${prefix}: ${m}` : "İptal edildi.", ms || 4500, m ? "err" : "info");
+    showToast(m ? `${prefix}: ${m}` : dtT("cancelled") + ".", ms || 4500, m ? "err" : "info");
   }
   document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("[data-ai-cancel]")) dtCancelAi(); });
 
@@ -2556,39 +2670,27 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const isLettered = Boolean(passage.letteredParagraphs);
     const isSpeakingThis = state.ttsSpeakingMode === modeTag;
     const recallOn = modeTag === "daily" && !!dtRecall();
-    const textSizeClass = state.fontScale === 0
-      ? "text-xs sm:text-sm leading-relaxed"
-      : state.fontScale === 2
-        ? "text-base sm:text-lg leading-[1.9]"
-        : "text-sm sm:text-base leading-[1.8]";
 
     return `
-      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4">
+      <section class="${cardCls()}">
         <!-- Top Toolbar: Audio Playback + Speed + Font Size + Collapse/Expand Toggle -->
-        <div class="grid gap-2 pb-2.5 ${isCollapsed ? "" : "mb-2.5 border-b border-slate-100"}" ${recallOn ? 'style="display:none"' : ""}>
-          <div class="flex items-center gap-2">
+        <div class="pb-2.5 ${isCollapsed ? "" : "mb-2.5 border-b border-slate-100"}" ${recallOn ? 'style="display:none"' : ""}>
+          <div class="dt-tools">
             <button type="button" data-tts-toggle="${esc(modeTag)}"
-                    class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${isSpeakingThis ? "bg-red-600 hover:bg-red-700 text-white" : "bg-indigo-600 hover:bg-indigo-700 text-white"}">
+                    class="dt-grow inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${isSpeakingThis ? "bg-red-600 hover:bg-red-700 text-white" : "bg-indigo-600 hover:bg-indigo-700 text-white"}">
               <span>${isSpeakingThis ? "&#9632; Durdur" : (ico("spk") + "Metni Dinle")}</span>
             </button>
             <button type="button" data-toggle-collapse="${esc(modeTag)}"
-                    class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-slate-800 transition">
+                    class="dt-grow inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl ${BTN_SEC} text-xs font-extrabold transition">
               <span>${isCollapsed ? "Metni göster &#9660;" : "Metni gizle &#9650;"}</span>
             </button>
           </div>
-          <div class="flex items-center gap-2">
-            <div class="flex flex-[3] rounded-xl bg-slate-100 p-0.5 border border-slate-200">
-              ${[0.75, 1.0, 1.25].map(r => `
-                <button type="button" data-tts-rate="${r}"
-                        class="flex-1 px-2 py-1 rounded-lg text-[11px] font-extrabold transition ${state.ttsRate === r ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600 hover:text-slate-900"}">
-                  ${r}x
-                </button>
-              `).join("")}
+          <div class="dt-tools" style="margin:0">
+            <div class="dt-seg" role="group">
+              ${[0.75, 1.0, 1.25].map(r => `<button type="button" data-tts-rate="${r}" class="${state.ttsRate === r ? "on" : ""}">${r}x</button>`).join("")}
             </div>
-            <div class="flex flex-[2] rounded-xl bg-slate-100 p-0.5 border border-slate-200">
-              <button type="button" data-font-step="-1" class="flex-1 px-2 py-1 rounded-lg text-[11px] font-extrabold text-slate-700 hover:bg-white" title="Yazıyı Küçült">A-</button>
-              <button type="button" data-font-step="1" class="flex-1 px-2 py-1 rounded-lg text-[11px] font-extrabold text-slate-700 hover:bg-white" title="Yazıyı Büyüt">A+</button>
-            </div>
+            <span class="dt-grow"></span>
+            ${dtFsHtml()}
           </div>
         </div>
 
@@ -2603,8 +2705,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           <!-- Title & Level Tags -->
           <div class="mb-2.5">
             <div class="flex flex-wrap items-center gap-1.5 mb-1">
-              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">Metin: ${esc(passage.textLevel)}</span>
-              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">Kelime: ${esc(passage.vocabLevel)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 dt-tag font-extrabold">Metin: ${esc(passage.textLevel)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 dt-tag font-extrabold">Kelime: ${esc(passage.vocabLevel)}</span>
             </div>
             <div class="dt-hint mb-1">Kelimeye dokun: anlam, örnek cümle, ses</div>
             <div class="dt-hint mb-1">Yapay zekâ metni, bilgiler kurgusal olabilir</div>
@@ -2612,7 +2714,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           </div>
 
           <!-- Bounded Scrollable Reading Viewport -->
-          <div class="overflow-y-auto scroll-box pr-1.5 space-y-3 ${textSizeClass} text-slate-800" style="max-height:min(62vh,620px)" data-read-mode="${esc(modeTag)}">
+          <div class="space-y-3 dt-fs-text text-slate-800" data-read-mode="${esc(modeTag)}">
             ${paragraphs.map((pItem, idx) => {
               const pText = typeof pItem === "string" ? pItem : (pItem.text || "");
               const pLabel = typeof pItem === "object" && pItem.label !== undefined
@@ -2621,7 +2723,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
               const isHighlighted = isSpeakingThis && state.ttsActiveParaIdx === idx;
               return `
                 <div class="transition ${isHighlighted ? "tts-active-para rounded-xl p-2" : ""}">
-                  ${pLabel ? `<span class="inline-flex items-center px-2 py-0.5 mb-1 rounded-md bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-extrabold">${esc(pLabel)}</span>` : ""}
+                  ${pLabel ? `<span class="inline-flex items-center px-2 py-0.5 mb-1 rounded-md bg-slate-100 border border-slate-200 text-slate-800 dt-tag font-extrabold">${esc(pLabel)}</span>` : ""}
                   <p>${tokenizeClickableText(pText, idx, targetSet)}</p>
                   <button type="button" class="dt-para-btn" data-dtb="1" data-analyze-para="${esc(modeTag)}|${idx}">${ico("grid")}Paragrafı çözümle</button>
                 </div>
@@ -3310,7 +3412,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   html.dt-dark .dt-timer.warn .dt-timer-clock{color:#f87171!important}
   [data-tts-toggle],[data-toggle-collapse]{min-height:44px!important}
   html.dt-dark [data-toggle-collapse]{background:rgb(30 34 48)!important;border-color:rgb(54 60 82)!important;color:rgb(203 209 224)!important}
-  [data-tts-rate],[data-font-step]{min-height:44px!important;font-size:12px!important}
+  [data-tts-rate]{min-height:44px!important;font-size:12px!important}
   .dt-hint{font-size:11px;color:#556070}
   html.dt-dark .dt-hint{color:rgb(154 163 181)!important}
   .dt-rc{padding:14px;border-radius:16px;border:1px solid #e2e8f0;background:#fff;display:flex;flex-direction:column;gap:10px}
@@ -3319,6 +3421,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   .dt-rc textarea{width:100%;resize:vertical}
   .dt-rc-acts{display:flex;gap:8px;flex-wrap:wrap}
   .dt-rc-btn{appearance:none;min-height:44px!important;padding:0 16px!important;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#334155;font:inherit;font-size:13px;font-weight:800;cursor:pointer;flex:1 1 150px}
+  .dt-rc>.dt-rc-btn{flex:0 0 auto}
   .dt-rc-btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
   .dt-rc-btn[disabled]{opacity:.6;cursor:default}
   .dt-rc-sum{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.04em;padding-top:4px}
@@ -3354,16 +3457,16 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       <details class="dict-acc rounded-xl bg-violet-50/60 border border-violet-200 text-xs text-slate-800" ${open ? "open" : ""}>
         <summary class="px-2.5 py-1.5 font-extrabold text-violet-800 cursor-pointer">${ico("grid")}Cümle analizi</summary>
         <div class="px-2.5 pb-2.5 space-y-2">
-          ${a.translation ? `<div class="p-2 rounded-lg bg-white border border-violet-100"><div class="text-[10px] font-extrabold uppercase text-violet-700">Çeviri</div><div class="font-bold text-slate-900">${esc(a.translation)}</div></div>` : ""}
+          ${a.translation ? `<div class="p-2 rounded-lg bg-white border border-violet-100"><div class="dt-tag font-extrabold uppercase text-violet-700">Çeviri</div><div class="font-bold text-slate-900">${esc(a.translation)}</div></div>` : ""}
           <div class="flex flex-wrap gap-1.5">
             ${a.type ? `<span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-900 font-extrabold">${esc(a.type)}</span>` : ""}
             ${a.tense ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-extrabold">${esc(a.tense)}</span>` : ""}
           </div>
-          ${Array.isArray(a.clauses) && a.clauses.length ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-0.5">Cümle parçaları</div>${li(a.clauses, c => `<div class="mb-1 p-1.5 rounded-lg bg-white border border-slate-200"><span class="font-extrabold text-slate-900">${esc(c.text || "")}</span><div class="text-[11px] text-violet-800 font-bold">${esc(c.kind || "")}</div>${c.note ? `<div class="text-[11px] text-slate-600">${esc(c.note)}</div>` : ""}</div>`)}</div>` : ""}
-          ${Array.isArray(a.structure) && a.structure.length ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-0.5">Cümle öğeleri</div>${li(a.structure, p => `<div class="flex gap-1.5 mb-0.5"><span class="font-extrabold text-slate-900">${esc(p.part || "")}</span><span class="text-slate-400">→</span><span><span class="font-bold text-indigo-800">${esc(p.role || "")}</span>${p.note ? `<span class="text-slate-600"> · ${esc(p.note)}</span>` : ""}</span></div>`)}</div>` : ""}
-          ${a.wordOrder ? `<div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-[10px] font-extrabold uppercase text-slate-500">Sözcük sırası</div><div>${esc(a.wordOrder)}</div></div>` : ""}
-          ${a.targetWordRole ? `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200"><div class="text-[10px] font-extrabold uppercase text-amber-800">Tıkladığın kelimenin görevi</div><div>${esc(a.targetWordRole)}</div></div>` : ""}
-          ${Array.isArray(a.keyGrammar) && a.keyGrammar.length ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-0.5">Dikkat edilecek yapılar</div><ul class="list-disc pl-4 space-y-0.5">${li(a.keyGrammar, k => `<li>${esc(k)}</li>`)}</ul></div>` : ""}
+          ${Array.isArray(a.clauses) && a.clauses.length ? `<div><div class="dt-tag font-extrabold uppercase text-slate-500 mb-0.5">Cümle parçaları</div>${li(a.clauses, c => `<div class="mb-1 p-1.5 rounded-lg bg-white border border-slate-200"><span class="font-extrabold text-slate-900">${esc(c.text || "")}</span><div class="dt-tag text-violet-800 font-bold">${esc(c.kind || "")}</div>${c.note ? `<div class="dt-tag text-slate-600">${esc(c.note)}</div>` : ""}</div>`)}</div>` : ""}
+          ${Array.isArray(a.structure) && a.structure.length ? `<div><div class="dt-tag font-extrabold uppercase text-slate-500 mb-0.5">Cümle öğeleri</div>${li(a.structure, p => `<div class="flex gap-1.5 mb-0.5"><span class="font-extrabold text-slate-900">${esc(p.part || "")}</span><span class="text-slate-400">→</span><span><span class="font-bold text-indigo-800">${esc(p.role || "")}</span>${p.note ? `<span class="text-slate-600"> · ${esc(p.note)}</span>` : ""}</span></div>`)}</div>` : ""}
+          ${a.wordOrder ? `<div class="p-2 rounded-lg bg-white border border-slate-200"><div class="dt-tag font-extrabold uppercase text-slate-500">Sözcük sırası</div><div>${esc(a.wordOrder)}</div></div>` : ""}
+          ${a.targetWordRole ? `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200"><div class="dt-tag font-extrabold uppercase text-amber-800">Tıkladığın kelimenin görevi</div><div>${esc(a.targetWordRole)}</div></div>` : ""}
+          ${Array.isArray(a.keyGrammar) && a.keyGrammar.length ? `<div><div class="dt-tag font-extrabold uppercase text-slate-500 mb-0.5">Dikkat edilecek yapılar</div><ul class="list-disc pl-4 space-y-0.5">${li(a.keyGrammar, k => `<li>${esc(k)}</li>`)}</ul></div>` : ""}
         </div>
       </details>`;
   }
@@ -3384,7 +3487,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const prompt = `Erkläre diesen deutschen Absatz für einen türkischsprachigen Deutschlerner (Niveau ${passage?.textLevel || state.textLevel}). Schreibe einfach, kurz und konkret.
 "${pText}"
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "summaryTr": "Kısa Türkçe özet, en fazla 2 kısa cümle",
   "translationTr": "Paragrafın akıcı ve doğal Türkçe çevirisi",
@@ -3423,10 +3526,10 @@ Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im A
      ========================================================================= */
   function renderLevelSelectors() {
     return `
-      <section data-acc="Seviye Seçimi" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-4">
+      <div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
+            <label class="block dt-tag font-extrabold uppercase tracking-wide text-slate-500 mb-1">
               Metin Seviyesi
             </label>
             <div class="flex flex-wrap gap-1">
@@ -3440,7 +3543,7 @@ Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im A
           </div>
 
           <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
+            <label class="block dt-tag font-extrabold uppercase tracking-wide text-slate-500 mb-1">
               Kelime Seviyesi
             </label>
             <div class="flex flex-wrap gap-1">
@@ -3453,7 +3556,7 @@ Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im A
             </div>
           </div>
         </div>
-      </section>
+      </div>
     `;
   }
 
@@ -3504,7 +3607,7 @@ VORGABEN:
 
 REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 3 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig.
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "title": "Deutscher Artikeltitel",
   "topic": "Kurzes Themenetikett",
@@ -3566,6 +3669,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       state.dailyTextCollapsed = false;
       state.dailySaveName = `${state.textLevel}/${state.vocabLevel} – ${state.dailyPassage.title}`;
       state.dailyKwOpen = true;
+      state.dailyStep = "read";
       autosaveLesen("daily");
       showToast(`Okuma metni hazırlandı.`, 2800, "info");
     } catch (err) {
@@ -3594,7 +3698,7 @@ ${(p.paragraphs || []).map(x => typeof x === "string" ? x : (x.text || "")).join
 BISHERIGE FRAGEN (nicht wiederholen):
 ${old}
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] (mindestens 2 von jedem Typ).
 { "questions": [ { "type": "mc | rf", "question": "...", "options": ["...", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
       const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.9 });
@@ -3613,6 +3717,7 @@ Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit op
     } catch (err) {
       dtAiFail("Soru yenileme hatası", err, 4500);
     } finally {
+      dtLoadHide("lsrq");
       state.isRegenQuestions = false;
       renderApp();
     }
@@ -3667,6 +3772,7 @@ Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit op
       passed: pct >= PASS_THRESHOLD,
       details
     };
+    state.dailyStep = "result";
     renderApp();
   }
 
@@ -3683,10 +3789,10 @@ Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit op
       body = `<div class="dt-rc-hint">Metin gizlendi. Aklında kalanları Türkçe veya Almanca yaz.</div>
         <textarea id="rcInput" rows="5" placeholder="Metinde neler anlatılıyordu?" ${r.busy ? "disabled" : ""}>${e(r.text || "")}</textarea>
         <div class="dt-rc-acts">
-          <button type="button" id="rcCheckBtn" class="dt-rc-btn pri" data-dtb="1" ${r.busy ? "disabled" : ""}>${r.busy ? "Kontrol ediliyor…" : (r.result ? "Yeniden kontrol et" : "Kontrol et")}</button>
+          <button type="button" id="rcCheckBtn" class="dt-rc-btn pri" data-dtb="1" ${r.busy ? "disabled" : ""}>${r.result ? "Yeniden kontrol et" : "Kontrol et"}</button>
           <button type="button" id="rcCloseBtn" class="dt-rc-btn" data-dtb="1">Metni tekrar aç</button>
-          ${r.busy ? dtStopBtn().replace(' dtl-act', '') : ""}
         </div>
+        ${r.busy ? dtLoadShow("lsrc", { text: tcL("Yazdıkların kontrol ediliyor", "Deine Notizen werden geprüft", "Your notes are being checked"), action: dtStopBtn() }) : (dtLoadHide("lsrc"), "")}
         ${r.err ? `<div class="dtw-err" style="margin-top:8px">${e(r.err)}</div>` : ""}`;
       if (r.result) {
         const ids = r.result.ideas, got = ids.filter(i => i.covered).length;
@@ -3702,6 +3808,7 @@ Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit op
     const ta = document.getElementById("rcInput"); if (ta) r.text = ta.value;
     if (String(r.text || "").trim().length < 15) { r.err = "Önce biraz daha yaz, sonra kontrol et."; renderApp(); return; }
     if (!getEffectiveApiKey()) { r.err = "Yapay zekâ anahtarı bulunamadı. Üstteki ayarlardan anahtarını gir."; renderApp(); return; }
+    const rtok = dtGenTok;
     r.busy = true; r.err = ""; renderApp();
     const text = (p.paragraphs || []).map(x => typeof x === "string" ? x : (x.text || "")).join("\n\n");
     const LN = { tr: "Türkisch", de: "Deutsch", en: "Englisch" }[dtUiLang()];
@@ -3714,13 +3821,14 @@ ERINNERUNG DES LERNERS:
 
 Schreibe die Felder "idea", "note" und "summary" ausschließlich auf ${LN}.
 Bestimme zuerst die 4 bis 6 wichtigsten Hauptgedanken des Textes. Prüfe dann für jeden, ob der Lerner ihn sinngemäß erwähnt hat (Wortlaut egal, Sprache egal). Sei fair, aber erfinde nichts.
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "ideas": [ { "idea": "Hauptgedanke auf ${LN}, ein kurzer konkreter Satz", "covered": true, "note": "${LN}, höchstens 12 Wörter: bei covered=false was im Text dazu steht (mit konkretem Detail), bei true leerer String" } ],
   "summary": "${LN}, ein bis zwei kurze Sätze: was gut war und woran er sich als Nächstes erinnern sollte"
 }`;
     try {
       const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.2 }, "flash");
+      dtStopChk(rtok);
       const d = extractJsonFromResponse(res);
       const ideas = Array.isArray(d && d.ideas) ? d.ideas.filter(i => i && typeof i.idea === "string" && i.idea.trim()).map(i => ({ idea: i.idea.trim(), covered: i.covered === true || i.covered === "true", note: String(i.note || "").trim() })) : [];
       if (ideas.length < 2) throw new Error("bad");
@@ -3728,6 +3836,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     } catch (err) {
       r.err = err && err.message === "bad" ? "Sonuç alınamadı, tekrar dene" : friendlyAiError(err);
     }
+    dtLoadHide("lsrc");
     r.busy = false; renderApp();
     document.querySelector(".dt-rc")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
@@ -3735,8 +3844,13 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     const p = state.dailyPassage;
 
     root.innerHTML = `
+      <div class="dt-head"><h1>${esc(tcL("Günlük Okuma", "Tägliches Lesen", "Daily Reading"))}</h1><p>${esc(tcL("Seviyene uygun bir metin oku ve soruları çöz.", "Lies einen Text auf deinem Niveau und löse die Fragen.", "Read a text at your level and answer the questions."))}</p></div>
+      ${dtStepsHtml([{ id: "prep", label: tcL("Hazırla", "Vorbereiten", "Prepare") }, { id: "read", label: tcL("Oku", "Lesen", "Read") }, { id: "quiz", label: tcL("Sorular", "Fragen", "Questions") }, { id: "result", label: tcL("Sonuç", "Ergebnis", "Result") }], state.dailyStep, tcL("Günlük Okuma adımları", "Schritte Tägliches Lesen", "Daily Reading steps"))}
+
+
       <!-- Setup Card: konu kutusu > Metin Oluştur > Rastgele Konu > ... > Yeniden Oluştur -->
-      <section data-acc="Okuma Metni" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-3">
+      <div data-dt-pane="prep">
+      <section class="${cardCls("space-y-3")}">
         <textarea id="dailyTopicInput" rows="2"
                   placeholder="Konu yaz ya da boş bırak"
                   class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm resize-y focus:outline-none focus:border-indigo-600">${esc(state.dailyTopic)}</textarea>
@@ -3749,7 +3863,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         <details id="dailyOpts" ${state.dailyOptsOpen ? "open" : ""} class="rounded-xl border border-slate-200 bg-slate-50/60">
           <summary class="px-3 py-2.5 cursor-pointer text-xs font-extrabold text-slate-700 flex items-center justify-between gap-2 select-none">
             <span>Seviye, uzunluk, konu</span>
-            <span id="dailyOptsLab" class="text-[11px] font-bold text-indigo-600">${state.dailyOptsOpen ? "Gizle ▲" : "Aç ▼"}</span>
+            <span id="dailyOptsLab" class="dt-tag font-bold text-indigo-600">${state.dailyOptsOpen ? "Gizle ▲" : "Aç ▼"}</span>
           </summary>
           <div class="p-3 pt-1 space-y-3">
         ${renderLevelSelectors()}
@@ -3778,7 +3892,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
         ${p ? `
           <button type="button" id="dailyBottomRegenBtn" ${state.isGeneratingDaily ? "disabled" : ""}
-                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-slate-800 transition">
+                  class="w-full px-4 py-2.5 rounded-xl ${BTN_SEC} disabled:opacity-50 text-xs sm:text-sm font-extrabold transition">
             &#8635; Tekrar Oluştur
           </button>
         ` : ""}
@@ -3788,41 +3902,47 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
         ` : (dtLoadHide("lsgen"), "")}
       </section>
 
+      </div>
+
+      <div data-dt-pane="read" hidden>
+      ${p ? renderCollapsibleReadingSection(p, "daily") : `<div class="dt-empty">${esc(tcL("Henüz metin yok.", "Noch kein Text.", "No text yet."))}<br><button type="button" class="dt-para-btn" data-dtb="1" data-dt-step="prep">${esc(tcL("Hazırla adımına git", "Zu Vorbereiten", "Go to Prepare"))}</button></div>`}
+      </div>
+
+      <div data-dt-pane="quiz" hidden>
       ${p ? `
-        ${renderCollapsibleReadingSection(p, "daily")}
-
-        ${dtRecallHtml(p)}
-
+        ${state.isRegenQuestions ? dtLoadShow("lsrq", { text: tcL("Yeni sorular hazırlanıyor", "Neue Fragen werden erstellt", "New questions are being created"), action: dtStopBtn() }) : (dtLoadHide("lsrq"), "")}
         <div class="flex justify-end gap-2 flex-wrap">
-          ${state.isRegenQuestions ? dtStopBtn().replace('class="dt-rc-btn dtl-act"', 'class="dt-rc-btn" style="flex:none"') : ""}
           <button type="button" id="deepenDailyBtn" ${state.isGeneratingDaily || state.isRegenQuestions ? "disabled" : ""}
-                  class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-extrabold text-indigo-700">
-            ${state.isRegenQuestions ? "Sorular yenileniyor…" : "Soruları yenile"}
+                  class="px-3.5 py-2 rounded-xl ${BTN_SEC} text-xs font-extrabold">
+            Soruları yenile
           </button>
         </div>
 
         <!-- Comprehension Quiz -->
-        <section data-acc="Okuduğunu Anlama Testi" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4">
-          <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
+        <section class="${cardCls()}">
+          <div class="dt-tools pb-2.5 border-b border-slate-100">
             <span class="text-xs font-extrabold text-slate-600">${p.questions.length} Çoktan Seçmeli Soru</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold text-indigo-700">
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 dt-tag font-extrabold text-indigo-700">
               %${PASS_THRESHOLD} Başarı Sınırı
             </span>
+            <span class="dt-grow"></span>
+            ${dtFsHtml()}
           </div>
 
           <div class="dt-hint mb-2">${esc(tcL("Soruda kelimeye dokun, şıkta basılı tut", "Wort in der Frage antippen, in der Antwort gedrückt halten", "Tap a word in the question, press and hold in an answer"))}</div>
           <div class="space-y-2.5">
             ${p.questions.map((q, qIdx) => `
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <div class="font-bold text-xs sm:text-sm text-slate-900 mb-2">${qIdx + 1}. <span data-dtt="tap">${esc(q.question)}</span></div>
-                <div class="space-y-1.5">
+                <div class="font-bold dt-fs-text text-slate-900 mb-2">${qIdx + 1}. <span data-dtt="tap">${esc(q.question)}</span></div>
+                <div>
                   ${(q.options || []).map((opt, optIdx) => {
                     const checked = Number(state.dailyAnswers[qIdx]) === optIdx;
+                    const stCls = state.dailyResult ? (Number(q.correctIndex) === optIdx ? " ok" : (checked ? " bad" : "")) : (checked ? " sel" : "");
                     return `
-                      <label style="min-height:44px;align-items:center" class="flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition ${checked ? "bg-indigo-50 border-indigo-500 font-semibold text-indigo-950" : "bg-white border-slate-200 hover:bg-slate-50 text-slate-800"}">
+                      <label class="dt-opt${stCls}">
                         <input type="radio" name="daily_q_${qIdx}" value="${optIdx}" ${checked ? "checked" : ""}
-                               data-daily-answer="${qIdx}|${optIdx}" class="mt-0.5 accent-indigo-600" style="width:20px;height:20px;flex:none" />
-                        <span class="text-xs" data-dtt="hold">${esc(opt)}</span>
+                               data-daily-answer="${qIdx}|${optIdx}" class="accent-indigo-600" />
+                        <span class="dt-fs-text" data-dtt="hold">${esc(opt)}</span>
                       </label>
                     `;
                   }).join("")}
@@ -3837,8 +3957,15 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
             </button>
           </div>
 
+        </section>
+      ` : `<div class="dt-empty">${esc(tcL("Henüz soru yok. Önce bir metin oluştur.", "Noch keine Fragen. Erstelle zuerst einen Text.", "No questions yet. Create a text first."))}<br><button type="button" class="dt-para-btn" data-dtb="1" data-dt-step="prep">${esc(tcL("Hazırla adımına git", "Zu Vorbereiten", "Go to Prepare"))}</button></div>`}
+      </div>
+
+      <div data-dt-pane="result" hidden>
+      ${p ? `
+        <section class="${cardCls("space-y-2.5")}">
           ${state.dailyResult ? `
-            <div class="mt-4 pt-3 border-t border-slate-200 space-y-2.5">
+            <div class="space-y-2.5">
               <div class="p-3 rounded-xl border-2 flex items-center justify-between gap-2 ${state.dailyResult.passed ? "bg-emerald-50 border-emerald-300" : "bg-red-50 border-red-300"}">
                 <div class="text-xs sm:text-sm font-extrabold ${state.dailyResult.passed ? "text-emerald-900" : "text-red-900"}">
                   ${state.dailyResult.passed
@@ -3850,34 +3977,38 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
                 </span>
               </div>
 
-              ${state.dailyResult.details.some(d => !d.ok) ? `<button type="button" id="retryWrongBtn" class="w-full px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs sm:text-sm font-extrabold text-indigo-700" style="min-height:44px">Yanlışlarımı tekrar çöz</button>` : ""}
+              ${state.dailyResult.details.some(d => !d.ok) ? `<button type="button" id="retryWrongBtn" class="w-full px-4 py-2.5 rounded-xl ${BTN_SEC} text-xs sm:text-sm font-extrabold" style="min-height:44px">Yanlışlarımı tekrar çöz</button>` : ""}
               <div class="space-y-2">
                 ${state.dailyResult.details.map(d => `
                   <div class="p-3 rounded-xl bg-white border ${d.ok ? "border-emerald-200" : "border-red-200"}">
                     <div class="flex items-center justify-between gap-2 mb-1">
-                      <span class="font-bold text-xs text-slate-900">${d.num}. <span data-dtt="tap">${esc(d.question)}</span></span>
-                      <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${d.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">
+                      <span class="font-bold dt-fs-text text-slate-900">${d.num}. <span data-dtt="tap">${esc(d.question)}</span></span>
+                      <span class="px-2 py-0.5 rounded-full dt-tag font-extrabold shrink-0 ${d.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">
                         ${d.ok ? "Doğru ✓" : "Hatalı ✕"}
                       </span>
                     </div>
-                    <div class="text-xs text-slate-600">
+                    <div class="dt-fs-text text-slate-600">
                       <strong>Senin cevabın:</strong> <span>${esc(d.userAnswer)}</span>
                       ${!d.ok ? `<span> · </span><strong class="text-emerald-700">Doğru:</strong> <span>${esc(d.correctAnswer)}</span>` : ""}
                     </div>
                     ${d.textEvidence ? `
-                      <div class="mt-1 p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] italic text-slate-700">
+                      <div class="mt-1 p-1.5 rounded-lg bg-slate-50 border border-slate-200 dt-fs-text italic text-slate-700">
                         <strong>Metindeki kanıt:</strong> "${esc(d.textEvidence)}"
                       </div>
                       <button type="button" class="dt-para-btn" data-dtb="1" data-show-ev="${d.num - 1}">Metinde göster</button>
                     ` : ""}
-                    ${d.explanationTr ? `<div class="text-[11px] text-slate-700 mt-1">${esc(d.explanationTr)}</div>` : ""}
+                    ${d.explanationTr ? `<div class="dt-fs-text text-slate-700 mt-1">${esc(d.explanationTr)}</div>` : ""}
                   </div>
                 `).join("")}
               </div>
             </div>
           ` : ""}
+
+          ${state.dailyResult ? "" : `<div class="dt-empty">${esc(tcL("Sonuç için soruları cevapla ve kontrol et.", "Beantworte die Fragen und prüfe sie, um das Ergebnis zu sehen.", "Answer and check the questions to see the result."))}<br><button type="button" class="dt-para-btn" data-dtb="1" data-dt-step="quiz">${esc(tcL("Sorular adımına git", "Zu Fragen", "Go to Questions"))}</button></div>`}
         </section>
-      ` : ""}
+        ${dtRecallHtml(p)}
+      ` : `<div class="dt-empty">${esc(tcL("Henüz sonuç yok.", "Noch kein Ergebnis.", "No result yet."))}</div>`}
+      </div>
     `;
 
     bindCommonReadingEvents(root);
@@ -3928,6 +4059,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       const r = state.dailyResult; if (!r) return;
       r.details.forEach((d, i) => { if (!d.ok) delete state.dailyAnswers[i]; });
       state.dailyResult = null;
+      state.dailyStep = "quiz";
       renderApp();
       const first = r.details.findIndex(d => !d.ok);
       const el = document.querySelector(`[name="daily_q_${first}"]`);
@@ -3938,7 +4070,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       btn.addEventListener("click", () => {
         const q = state.dailyPassage?.questions?.[Number(btn.getAttribute("data-show-ev"))];
         if (!q || !q.textEvidence) return;
-        if (state.dailyTextCollapsed) { state.dailyTextCollapsed = false; renderApp(); }
+        state.dailyStep = "read";
+        if (state.dailyTextCollapsed) state.dailyTextCollapsed = false;
+        renderApp();
         dtShowEvidence(q.textEvidence);
       });
     });
@@ -3989,6 +4123,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     }
 
     state.isAnalyzingLayerA = true;
+    const atok = dtGenTok;
     renderApp();
 
     const parts = [];
@@ -4020,7 +4155,7 @@ Prüfe genau:
    - "richtig_falsch" -> Tabelle "Kreuzen Sie bitte an. [X] richtig / falsch" (oder richtig / falsch / nicht im Text)
    - "multiple_choice" -> NUR wenn in der Musterprüfung tatsächlich Multiple-Choice-Fragen A/B/C vorkommen! Wenn NICHT, darf "multiple_choice" NICHT vorkommen!
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "suggestedName": "Prägnanter Modellname (z. B. B2.1 Leseverstehen 30 P. – A–F & 7 Aufgabenformate)",
   "paragraphLabels": ["A", "B", "C", "D", "E", "F"],
@@ -4042,6 +4177,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
     try {
       const res = await callGeminiWithFallback(parts, {}, "flash");
+      dtStopChk(atok);
       const data = extractJsonFromResponse(res);
 
       const blueprint = Array.isArray(data.questionBlueprint) && data.questionBlueprint.length
@@ -4077,6 +4213,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     } catch (err) {
       dtAiFail("Sınav Modeli Hatası", err, 5000);
     } finally {
+      dtLoadHide("lsana");
       state.isAnalyzingLayerA = false;
       renderApp();
     }
@@ -4089,6 +4226,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     }
 
     state.isAnalyzingLayerB = true;
+    const btok = dtGenTok;
     renderApp();
 
     const parts = [];
@@ -4109,7 +4247,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 Analysiere die bereitgestellten Unterrichtstexte/Notizen NUR, um festzustellen, WELCHES THEMENGEBIET und WELCHE SACHINHALTE der Lernende beherrschen muss.
 WICHTIG: Übernimm KEINE Sätze wörtlich für die spätere Prüfung! Extrahiere nur den Themenbereich, Schlüsselkonzepte und Unterthemen, damit daraus ein 100 % NEUER, EIGENSTÄNDIGER Lesetext geschrieben werden kann.
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "suggestedName": "Themenbereich Name (z. B. Städte werden grün & Vertikale Landwirtschaft)",
   "scopeSummaryTr": "Sorumlu olunan konu kapsamının ve ana alt başlıkların 2 cümlelik Türkçe özeti",
@@ -4124,6 +4262,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
     try {
       const res = await callGeminiWithFallback(parts, {}, "flash");
+      dtStopChk(btok);
       const data = extractJsonFromResponse(res);
 
       state.activeTopicDraft = {
@@ -4138,6 +4277,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
     } catch (err) {
       dtAiFail("Konu Kapsamı Hatası", err, 5000);
     } finally {
+      dtLoadHide("lsanb");
       state.isAnalyzingLayerB = false;
       renderApp();
     }
@@ -4292,7 +4432,7 @@ ${state.examExtraCriteria.trim() ? `- ZUSÄTZLICHE BENUTZER-KRITERIEN: ${state.e
     "correctOption": "A) ...",
     "textEvidence": "Belegsatz"
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "examHeaderTag": "Übungsprüfung ${state.textLevel} · Leseverstehen",
   "examTitle": "${topicTitle}",
@@ -4332,6 +4472,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       state.examTextCollapsed = false;
       state.examSaveName = `${state.textLevel}/${state.vocabLevel} Sınav – ${state.activeExam.title}`;
       state.examKwOpen = true;
+      state.examStep = "text";
       autosaveLesen("exam");
       showToast(`Sınav kâğıdı hazırlandı: ${state.activeExam.tasks.length} soru.`, 3200, "info");
     } catch (err) {
@@ -4558,16 +4699,13 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   }
   async function generateTelcC1Exam({ regenerate = false } = {}) {
     stopGermanSpeech(true);
-    const picked = [];
-    if (state.selectedTopicIds.includes("draft") && state.activeTopicDraft) picked.push(state.activeTopicDraft);
-    topicScopes.forEach(t => { if (state.selectedTopicIds.includes(t.id)) picked.push(t); });
-    const userTopic = picked.map(t => t.name).join(" & ") || state.layerBPaste.trim().slice(0, 80);
+    const userTopic = ""; /* telc: normal Lesen alanlari (konu secimi, yapistirma, ek kriter) kullanilmaz */
     const banned = recentTopicsGet("telcc1");
     const pool = TELC_TOPICS.filter(t => !banned.includes(t)).sort(() => Math.random() - 0.5);
     const topics = userTopic ? [userTopic, userTopic, userTopic] : [pool[0], pool[1], pool[2]];
     const angle = (i) => userTopic ? `${topics[i]} (Teilaspekt ${i + 1}, eigener Blickwinkel)` : topics[i];
-    const extra = state.examExtraCriteria.trim() ? `\nZusätzlicher Wunsch des Lernenden: ${state.examExtraCriteria.trim()}` : "";
-    const div = regenerate ? diversityBlock("lesenexam", { extraBan: state.activeExam ? [state.activeExam.title, state.activeExam.topic] : [] }) : "";
+    const extra = "";
+    const div = regenerate ? diversityBlock("telcc1", { extraBan: state.activeExam ? [state.activeExam.title, state.activeExam.topic] : [] }) : "";
     const cfg = { ...DIVERSE_CFG, maxOutputTokens: 8192 };
 
     state.isGeneratingExam = true;
@@ -4666,9 +4804,31 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   const dtLoadSt = {};
   let dtLoadIv = 0;
   function dtLoadSec(t0) { const n = Math.max(0, Math.floor((Date.now() - t0) / 1000)); return dtlCfg.t(`${n} sn`, `${n} s`, `${n} s`); }
+  /* aşama yazısı: ortak yapay zeka çağrısı "dt-ai-stage" olayı gönderir */
+  let dtLoadStg = "prep", dtLoadStgTm = 0;
+  function dtLoadStageText() {
+    const t = dtlCfg.t;
+    return ({
+      prep: t("İstek hazırlanıyor", "Anfrage wird vorbereitet", "Preparing the request"),
+      send: t("İstek gönderildi", "Anfrage gesendet", "Request sent"),
+      wait: t("Yanıt bekleniyor", "Warte auf Antwort", "Waiting for the response"),
+      recv: t("Yanıt alınıyor", "Antwort wird empfangen", "Receiving the response"),
+      check: t("Yanıt kontrol ediliyor", "Antwort wird geprüft", "Checking the response"),
+      retry: t("Yoğunluk var, başka model deneniyor", "Dienst ausgelastet, anderes Modell wird versucht", "Service busy, trying another model")
+    })[dtLoadStg] || "";
+  }
+  function dtLoadSetStage(k) {
+    dtLoadStg = k;
+    clearTimeout(dtLoadStgTm);
+    if (k === "send") dtLoadStgTm = setTimeout(() => { if (dtLoadStg === "send") dtLoadSetStage("wait"); }, 1500);
+    const txt = dtLoadStageText();
+    document.querySelectorAll(".dt-load .dtl-stage").forEach(el => { el.textContent = txt; });
+  }
+  document.addEventListener("dt-ai-stage", (ev) => { if (Object.keys(dtLoadSt).length) dtLoadSetStage(ev && ev.detail && ev.detail.s); });
   function dtLoadShow(id, o) {
     o = o || {};
     const st = dtLoadSt[id] || (dtLoadSt[id] = { t0: Date.now() });
+    if (!st.s0) { st.s0 = 1; if (!Object.keys(dtLoadSt).some(k => k !== id)) dtLoadStg = "prep"; }
     st.o = o;
     if (!dtLoadIv) dtLoadIv = setInterval(() => {
       const ids = Object.keys(dtLoadSt);
@@ -4680,7 +4840,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     if (dtlCfg.zero) step = Math.max(0, step);
     if (dtlCfg.clamp) step = Math.min(tot, step);
     const det = dtlCfg.zero ? tot > 0 : tot > 0 && step > 0;
-    return `<div class="dt-load${det ? "" : " ind"}" data-dtl="${dtlCfg.e(id)}" role="status" aria-live="polite"><div class="dt-spin"></div><div class="dtl-main"><div class="dtl-top"><div class="dtl-txt">${dtlCfg.e(o.text || "")}</div><div class="dtl-el">${dtlCfg.e(dtLoadSec(st.t0))}</div></div><div class="dtl-bar"><div class="dtl-fill"${det ? ` style="width:${Math.min(100, Math.round(step / tot * 100))}%"` : ""}></div></div>${tot > 0 ? `<div class="dtl-cnt">${step} / ${tot}</div>` : ""}</div>${o.action || ""}</div>`;
+    return `<div class="dt-load${det ? "" : " ind"}" data-dtl="${dtlCfg.e(id)}" role="status" aria-live="polite"><div class="dtl-main"><div class="dtl-top"><div class="dtl-txt">${dtlCfg.e(o.text || "")}</div><div class="dtl-el">${dtlCfg.e(dtLoadSec(st.t0))}</div></div><div class="dtl-bar"><div class="dtl-fill"${det ? ` style="width:${Math.min(100, Math.round(step / tot * 100))}%"` : ""}></div></div><div class="dtl-stage">${dtlCfg.e(dtLoadStageText())}</div>${tot > 0 ? `<div class="dtl-cnt">${step} / ${tot}</div>` : ""}</div>${o.action || ""}</div>`;
   }
   function dtLoadHide(id) {
     delete dtLoadSt[id];
@@ -4690,6 +4850,130 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   /* Durdur-Knopf: gemeinsamer Text, Klasse und Attribute je Modul */
   function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stopp", "Stop")}</button>`; }
   /*DTC:loadjs:end*/
+  /*DTC:uijs:begin*/
+  /* ===== dt-ui: ortak davranislar =====
+     Yazi boyutu: window.dtFsInit(key) bir kez cagrilir (key = localStorage anahtari, 0.85..1.6, adim 0.1).
+     Kontrol HTML'i: dtFsHtml(); [data-dt-fs-step] tiklamalari burada yonetilir; metin kabina .dt-fs-text sinifi verilir. */
+  (function () {
+    var MIN = 0.85, MAX = 1.6, STEP = 0.1, KEY = "";
+    function clamp(v) { v = Math.round(v * 100) / 100; return v < MIN ? MIN : v > MAX ? MAX : v; }
+    function read() { try { var v = Number(localStorage.getItem(KEY)); return v >= MIN && v <= MAX ? v : 1; } catch (e) { return 1; } }
+    function apply(v) {
+      document.documentElement.style.setProperty("--dt-fs", String(v));
+      var o = document.querySelectorAll("[data-dt-fs-val]"); for (var i = 0; i < o.length; i++) o[i].textContent = Math.round(v * 100) + "%";
+    }
+    window.dtFsInit = function (key) { KEY = key; apply(read()); };
+    window.dtFsGet = function () { return read(); };
+    window.dtFsHtml = function () {
+      var l = (document.documentElement.lang || "tr").slice(0, 2);
+      var tt = l === "de" ? ["Schrift kleiner", "Schrift größer"] : l === "en" ? ["Smaller text", "Larger text"] : ["Yazıyı küçült", "Yazıyı büyüt"];
+      return '<div class="dt-fs" role="group"><button type="button" data-dt-fs-step="-1" aria-label="' + tt[0] + '" title="' + tt[0] + '">A−</button><output data-dt-fs-val>' + Math.round(read() * 100) + '%</output><button type="button" data-dt-fs-step="1" aria-label="' + tt[1] + '" title="' + tt[1] + '">A+</button></div>';
+    };
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-dt-fs-step]") : null;
+      if (!b || !KEY) return;
+      var v = clamp(read() + Number(b.getAttribute("data-dt-fs-step")) * STEP);
+      try { localStorage.setItem(KEY, String(v)); } catch (e) {}
+      apply(v);
+    });
+  })();
+  /* ===== adim satiri =====
+     dtStepsHtml([{id,label,done?}], activeId, ariaLabel) -> <nav class="dt-steps">; tiklama "dt-step" olayi uretir (detail.id).
+     dtStepsPane(root, id): root icindeki [data-dt-pane] ogelerinden yalniz data-dt-pane===id gorunur.
+     dtStepsCenter(nav): aktif hapi ortalar. */
+  (function () {
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    window.dtStepsHtml = function (steps, active, label) {
+      return '<nav class="dt-steps" role="tablist" aria-label="' + esc(label || "") + '">' + steps.map(function (s) {
+        return '<button type="button" role="tab" class="dt-step' + (s.id === active ? " on" : "") + (s.done ? " done" : "") + '" aria-selected="' + (s.id === active) + '" data-dt-step="' + esc(s.id) + '">' + esc(s.label) + "</button>";
+      }).join("") + "</nav>";
+    };
+    window.dtStepsCenter = function (nav) {
+      try {
+        var a = nav && nav.querySelector(".dt-step.on"); if (!a) return;
+        var want = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+        if (Math.abs(want - nav.scrollLeft) > 4) nav.scrollTo({ left: Math.max(0, want), behavior: "auto" });
+      } catch (e) {}
+    };
+    window.dtStepsPane = function (root, id) {
+      var p = (root || document).querySelectorAll("[data-dt-pane]");
+      for (var i = 0; i < p.length; i++) p[i].hidden = p[i].getAttribute("data-dt-pane") !== id;
+      var b = (root || document).querySelectorAll("[data-dt-step]");
+      for (var j = 0; j < b.length; j++) { var on = b[j].getAttribute("data-dt-step") === id; b[j].classList.toggle("on", on); b[j].setAttribute("aria-selected", String(on)); }
+      var nav = (root || document).querySelector(".dt-steps"); window.dtStepsCenter(nav);
+    };
+
+    /* sabit adim satiri: modulun kendi sticky ust cubugunun altina oturur */
+    function stickyTop() {
+      try {
+        var hs = document.querySelectorAll("header.sticky, .topbar"), m = 0;
+        for (var i = 0; i < hs.length; i++) {
+          var cs = getComputedStyle(hs[i]);
+          if (cs.display === "none" || (cs.position !== "sticky" && cs.position !== "fixed")) continue;
+          var r = hs[i].getBoundingClientRect(); if (r.height > 0) m = Math.max(m, r.bottom);
+        }
+        document.documentElement.style.setProperty("--dt-sticky-top", (Math.round(m) + 6) + "px");
+      } catch (e) {}
+    }
+    window.dtStickyTop = stickyTop;
+    window.addEventListener("resize", stickyTop);
+    window.addEventListener("load", stickyTop);
+    document.addEventListener("DOMContentLoaded", stickyTop);
+    document.addEventListener("dt-step", function () { setTimeout(stickyTop, 0); });
+    setTimeout(stickyTop, 400); setTimeout(stickyTop, 1500);
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-dt-step]") : null;
+      if (!b) return;
+      document.dispatchEvent(new CustomEvent("dt-step", { detail: { id: b.getAttribute("data-dt-step"), el: b } }));
+    });
+  })();
+
+  /* ===== dtT: ortak dugme / toast metinleri (TR, DE, EN) =====
+     dtT(key[, lang]) -> metin; dil: lang ya da localStorage deutsch_portal_lang (varsayilan tr).
+     dtTExact(): {de:{TR metin: DE}, en:{TR metin: EN, DE metin: EN}} - modullerin DOM ceviri sozlukleri bundan beslenir.
+     Ayni anlam = ayni kelime: Vazgec, Kaydet, Tamam, Sil, Kapat, Evet, Hayir. Anlami farkli metinler buraya girmez. */
+  (function () {
+    var D = {
+      cancel: ["Vazgeç", "Abbrechen", "Cancel"],
+      save: ["Kaydet", "Speichern", "Save"],
+      ok: ["Tamam", "OK", "OK"],
+      del: ["Sil", "Löschen", "Delete"],
+      close: ["Kapat", "Schließen", "Close"],
+      yes: ["Evet", "Ja", "Yes"],
+      no: ["Hayır", "Nein", "No"],
+      saved: ["Kaydedildi", "Gespeichert", "Saved"],
+      deleted: ["Silindi", "Gelöscht", "Deleted"],
+      copied: ["Kopyalandı", "Kopiert", "Copied"],
+      cancelled: ["Vazgeçildi", "Abgebrochen", "Cancelled"],
+      keySaved: ["Yapay zekâ anahtarı kaydedildi.", "KI-Schlüssel gespeichert.", "AI key saved."],
+      keyBad: ["Yapay zekâ anahtarı geçersiz görünüyor. Menüden kontrol et.", "Der KI-Schlüssel scheint ungültig zu sein. Prüfe ihn im Menü.", "The AI key looks invalid. Check it in the menu."],
+      noKey: ["Yapay zekâ anahtarı yok. Menüden gir.", "Kein KI-Schlüssel. Gib ihn im Menü ein.", "No AI key. Enter it in the menu."]
+    };
+    var IX = { tr: 0, de: 1, en: 2 };
+    function lang() { try { var l = localStorage.getItem("deutsch_portal_lang"); return l === "de" || l === "en" ? l : "tr"; } catch (e) { return "tr"; } }
+    window.dtT = function (key, lg) {
+      var r = D[key]; if (!r) return String(key);
+      return r[IX[lg] != null ? IX[lg] : IX[lang()]];
+    };
+    window.dtTExact = function () {
+      var o = { de: {}, en: {} };
+      Object.keys(D).forEach(function (k) {
+        var r = D[k];
+        o.de[r[0]] = r[1]; o.en[r[0]] = r[2]; o.en[r[1]] = r[2];
+        if (k === "saved" || k === "copied") { o.de[r[0] + " ✓"] = r[1] + " ✓"; o.en[r[0] + " ✓"] = r[2] + " ✓"; o.en[r[1] + " ✓"] = r[2] + " ✓"; }
+      });
+      return o;
+    };
+  })();
+  /*DTC:uijs:end*/
+  /*DTC:schemas:begin*/
+  /* ===== dtSch: ortak uretim prompt/sema parcalari =====
+     Yalniz moduller arasi BIREBIR ayni olan parcalar burada durur; modula ozgu sema (soru listesi, keyWords, errors...) modulde kalir.
+     dtSch.jsonOnly: yanit bicimi cumlesi, prompt sablonunda ${dtSch.jsonOnly} olarak kullanilir. */
+  window.dtSch = Object.freeze({
+    jsonOnly: "Antworte AUSSCHLIESSLICH mit gültigem JSON:"
+  });
+  /*DTC:schemas:end*/
   /*DTC:boxjs:begin*/
   /* ortak sinav kutusu: dtBoxHtml({id,title,pts,info,bar,tabs:[{label,attrs,on,dis,done}],body}) -> HTML (info/bar/body/attrs hazir HTML) */
   function dtBoxHtml(o) {
@@ -4701,7 +4985,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   function tcDone(ex) { return 1 + (ex.telc.t2 ? 1 : 0) + (ex.telc.t3 ? 1 : 0); }
   let tcTab = 1, tcTabEx = "";
   function tcWaitHtml(ex, n) {
-    if (tcPend[ex.id + ":" + n]) return `<div class="p-3">${dtLoadShow("tcw", { text: tcL(`Teil ${n} hazırlanıyor`, `Teil ${n} wird erstellt`, `Part ${n} is being created`), step: tcDone(ex), total: 3 })}<div class="tc-instr">${esc(tcL("Teil 1'e başlayabilirsin.", "Du kannst mit Teil 1 beginnen.", "You can start with part 1."))}</div></div>`;
+    if (tcPend[ex.id + ":" + n]) return `<div class="p-3">${dtLoadShow("tcw", { text: tcL(`Teil ${n} hazırlanıyor`, `Teil ${n} wird erstellt`, `Part ${n} is being created`), step: tcDone(ex), total: 3, action: dtStopBtn() })}<div class="tc-instr">${esc(tcL("Teil 1'e başlayabilirsin.", "Du kannst mit Teil 1 beginnen.", "You can start with part 1."))}</div></div>`;
     return `<div class="p-3"><div class="tc-instr">${esc(tcL(`Teil ${n === 2 ? 2 : 3} hazırlanamadı.`, `Teil ${n === 2 ? 2 : 3} konnte nicht erstellt werden.`, `Part ${n === 2 ? 2 : 3} could not be created.`))}</div><button type="button" data-dtb="1" class="tc-btn pri" data-tcretry="${n}">${esc(tcL("Tekrar dene", "Erneut versuchen", "Try again"))}</button></div>`;
   }
 
@@ -4857,7 +5141,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     if (!state.activeExam || state.activeExam.kind !== TELC_ID) {
       if (state.telcStash) { state.activeExam = state.telcStash; state.telcStash = null; }
       else {
-        try { const de = JSON.parse(localStorage.getItem("dt_draft_lesen_exam_v1") || "null"); if (de && de.id && de.kind === TELC_ID) { state.activeExam = de; state.examSaveName = de.title || ""; state.examSaved = false; } } catch (e) {}
+        try { const de = JSON.parse(localStorage.getItem("dt_draft_lesen_telc_v1") || "null"); if (de && de.id && de.kind === TELC_ID) { state.activeExam = de; state.examSaveName = de.title || ""; state.examSaved = false; } } catch (e) {}
       }
     }
     renderApp();
@@ -4879,7 +5163,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   /* =========================================================================
      A4 EXAM SHEET + INTEGRATED ANSWER KEY RENDERER (NO VOKABELN BLOCK)
      ========================================================================= */
-  function renderA4ExamMarkup(exam, includeKey) {
+  function renderA4ExamMarkup(exam, includeKey, inApp) {
+    const FS = inApp ? "dt-fs-text" : "text-sm", FS2 = inApp ? "dt-fs-text" : "text-xs sm:text-sm", FS3 = inApp ? "dt-fs-text" : "text-xs";
     const paragraphs = Array.isArray(exam.paragraphs) ? exam.paragraphs : [];
     const tasks = Array.isArray(exam.tasks) ? exam.tasks : [];
 
@@ -4908,7 +5193,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         </div>
 
         <!-- Teil 1: Lesetext -->
-        <div class="space-y-3 text-sm leading-relaxed text-justify">
+        <div class="space-y-3 ${FS} leading-relaxed text-justify">
           ${paragraphs.map((pItem, idx) => {
             const txt = typeof pItem === "string" ? pItem : (pItem.text || "");
             const lbl = typeof pItem === "object" && pItem.label !== undefined
@@ -4935,8 +5220,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             if (t.type === "heading_match") {
               return `
                 <div class="print-avoid-break space-y-1.5">
-                  <div class="font-bold text-sm">${num}) ${esc(cleanInstr)}</div>
-                  <div class="pl-3 space-y-1.5 text-xs sm:text-sm">
+                  <div class="font-bold ${FS}">${num}) ${esc(cleanInstr)}</div>
+                  <div class="pl-3 space-y-1.5 ${FS2}">
                     ${(t.headings || []).map((h, hIdx) => `
                       <div class="flex items-center justify-between gap-4 border-b border-dotted border-slate-300 py-1">
                         <span>${hIdx + 1}. ${esc(stripLeadingNumber(h))}</span>
@@ -4953,7 +5238,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
               const lineCount = Math.max(3, Number(t.lines) || 4);
               return `
                 <div class="print-avoid-break space-y-1.5">
-                  <div class="font-bold text-sm">${num}) ${esc(cleanInstr)}</div>
+                  <div class="font-bold ${FS}">${num}) ${esc(cleanInstr)}</div>
                   <div class="space-y-2 pt-1">
                     ${Array.from({ length: lineCount }).map(() => `<div class="border-b border-slate-400 h-6"></div>`).join("")}
                   </div>
@@ -4966,7 +5251,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
               const lineCount = Math.max(2, Number(t.lines) || 3);
               return `
                 <div class="print-avoid-break space-y-1.5">
-                  <div class="font-bold text-sm">${num}) ${esc(cleanInstr)}</div>
+                  <div class="font-bold ${FS}">${num}) ${esc(cleanInstr)}</div>
                   <div class="space-y-2 pt-1">
                     ${Array.from({ length: lineCount }).map(() => `<div class="border-b border-slate-400 h-6"></div>`).join("")}
                   </div>
@@ -4978,8 +5263,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             if (t.type === "structured_fields") {
               return `
                 <div class="print-avoid-break space-y-1.5">
-                  <div class="font-bold text-sm">${num}) ${esc(cleanInstr)}</div>
-                  <div class="pl-3 space-y-2 text-xs sm:text-sm pt-1">
+                  <div class="font-bold ${FS}">${num}) ${esc(cleanInstr)}</div>
+                  <div class="pl-3 space-y-2 ${FS2} pt-1">
                     ${(t.fields || []).map((f, fIdx) => `
                       <div class="flex items-end gap-2">
                         <span class="font-semibold shrink-0">${fIdx + 1}. ${esc(stripLeadingNumber(f))}:</span>
@@ -4996,8 +5281,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
               const steps = Array.isArray(t.steps) ? t.steps : [];
               return `
                 <div class="print-avoid-break space-y-1.5">
-                  <div class="font-bold text-sm">${num}) ${esc(cleanInstr)}</div>
-                  <div class="pl-3 space-y-1 text-xs sm:text-sm pt-1">
+                  <div class="font-bold ${FS}">${num}) ${esc(cleanInstr)}</div>
+                  <div class="pl-3 space-y-1 ${FS2} pt-1">
                     ${steps.map((st, sIdx) => `
                       <div>
                         <div class="flex items-end gap-2">
@@ -5016,11 +5301,11 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             if (t.type === "richtig_falsch") {
               return `
                 <div class="print-avoid-break space-y-1.5">
-                  <div class="flex items-center justify-between gap-2 font-bold text-sm">
+                  <div class="flex items-center justify-between gap-2 font-bold ${FS}">
                     <span>${num}) ${esc(cleanInstr || "Kreuzen Sie bitte an. [X]")}</span>
                     <span class="text-xs font-extrabold shrink-0">richtig &nbsp;/&nbsp; falsch</span>
                   </div>
-                  <div class="pl-3 space-y-1.5 text-xs sm:text-sm">
+                  <div class="pl-3 space-y-1.5 ${FS2}">
                     ${(t.statements || []).map((st, sIdx) => `
                       <div class="flex items-start justify-between gap-4 border-b border-dotted border-slate-300 py-1">
                         <span>${sIdx + 1}. ${esc(stripLeadingNumber(st.text))}</span>
@@ -5035,8 +5320,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 
             return `
               <div class="print-avoid-break space-y-1.5">
-                <div class="font-bold text-sm">${num}) ${esc(cleanInstr)}</div>
-                <div class="pl-4 space-y-1 text-xs sm:text-sm">
+                <div class="font-bold ${FS}">${num}) ${esc(cleanInstr)}</div>
+                <div class="pl-4 space-y-1 ${FS2}">
                   ${(t.options || []).map(opt => `<div>&#9744; ${esc(opt)}</div>`).join("")}
                 </div>
                 ${pLine}
@@ -5051,7 +5336,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">
               Lösungsschlüssel &amp; Textbelege
             </h2>
-            <div class="space-y-2.5 text-xs">
+            <div class="space-y-2.5 ${FS3}">
               ${tasks.map((t, idx) => {
                 const num = t.taskNumber || (idx + 1);
                 let answerHtml = "";
@@ -5191,28 +5476,28 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     return `
       <div class="mt-2 bg-emerald-50/70 border border-emerald-200 rounded-xl p-2 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white dt-tag font-extrabold">
             &#10003; ${files.length} Sayfa Yüklendi / Hazır
           </span>
-          <button type="button" data-${prefix}-clear-all="1" class="text-[11px] font-bold text-red-700 hover:underline">
+          <button type="button" data-${prefix}-clear-all="1" class="dt-chip font-bold text-red-700 hover:underline">
             Temizle
           </button>
         </div>
 
-        <div class="max-h-32 overflow-y-auto scroll-box space-y-1 pr-1">
+        <div class="dt-scroll scroll-box space-y-1 pr-1">
           ${files.map((f, idx) => `
             <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg p-1">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold shrink-0">&#10003; S.${idx + 1}</span>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 dt-tag font-extrabold shrink-0">&#10003; S.${idx + 1}</span>
                 ${f.isPdf
-                  ? `<span class="px-1.5 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-extrabold shrink-0">PDF</span>`
+                  ? `<span class="px-1.5 py-0.5 rounded bg-red-50 text-red-700 dt-tag font-extrabold shrink-0">PDF</span>`
                   : `<img src="${f.previewUrl}" alt="Sayfa ${idx + 1}" class="w-7 h-7 object-cover rounded border border-slate-200 shrink-0" />`}
-                <span class="text-[11px] font-medium text-slate-700 truncate">${esc(f.name)}</span>
+                <span class="dt-tag font-medium text-slate-700 truncate">${esc(f.name)}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-${prefix}-move="${idx}|-1" ${idx === 0 ? "disabled" : ""} class="px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-bold disabled:opacity-35">&#8593;</button>
-                <button type="button" data-${prefix}-move="${idx}|1" ${idx === files.length - 1 ? "disabled" : ""} class="px-1.5 py-0.5 rounded border border-slate-200 text-[11px] font-bold disabled:opacity-35">&#8595;</button>
-                <button type="button" data-${prefix}-del="${idx}" class="px-1.5 py-0.5 rounded border border-red-200 bg-red-50 text-[11px] font-bold text-red-700">&#10005;</button>
+                <button type="button" data-${prefix}-move="${idx}|-1" ${idx === 0 ? "disabled" : ""} class="px-1.5 py-0.5 rounded border border-slate-200 dt-chip font-bold disabled:opacity-35">&#8593;</button>
+                <button type="button" data-${prefix}-move="${idx}|1" ${idx === files.length - 1 ? "disabled" : ""} class="px-1.5 py-0.5 rounded border border-slate-200 dt-chip font-bold disabled:opacity-35">&#8595;</button>
+                <button type="button" data-${prefix}-del="${idx}" class="px-1.5 py-0.5 rounded border border-red-200 bg-red-50 dt-chip font-bold text-red-700">&#10005;</button>
               </div>
             </div>
           `).join("")}
@@ -5270,22 +5555,26 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     const ex = state.activeExam;
     const isTelcSel = Boolean(window.__telc) && state.selectedModelId === TELC_ID;
     const isTelcEx = Boolean(ex && ex.kind === TELC_ID && window.__telc);
+    const S = !isTelcSel && !isTelcEx; /* adım düzeni; telc ekranları eski düzende kalır */
+    const GO = (id, lab) => `<br><button type="button" class="dt-para-btn" data-dtb="1" data-dt-step="${id}">${esc(lab)}</button>`;
 
     root.innerHTML = `
-      ${isTelcSel && !isTelcEx ? `<div class="dtfacts"><span><b>3</b>${esc(tcL("bölüm", "Teile", "parts"))}</span><span><b>${TELC_MINUTES} ${esc(tcL("dk", "Min.", "min"))}</b>${esc(tcL("süre", "Zeit", "time"))}</span><span><b>48</b>${esc(tcL("puan", "Punkte", "points"))}</span></div><div class="dtparts"><div><i>1</i><span><b>Textrekonstruktion</b><small>${esc(tcL("6 boşluk, 8 cümle · 12 puan", "6 Lücken, 8 Sätze · 12 Punkte", "6 gaps, 8 sentences · 12 points"))}</small></span></div><div><i>2</i><span><b>Selektives Verstehen</b><small>${esc(tcL("6 ifade, 5 paragraf · 12 puan", "6 Aussagen, 5 Absätze · 12 Punkte", "6 statements, 5 paragraphs · 12 points"))}</small></span></div><div><i>3</i><span><b>Detailverstehen und Globalverstehen</b><small>${esc(tcL("11 ifade, 1 başlık · 24 puan", "11 Aussagen, 1 Überschrift · 24 Punkte", "11 statements, 1 headline · 24 points"))}</small></span></div></div>` : (isTelcSel ? "" : renderLevelSelectors())}
+      ${isTelcEx ? "" : `<div class="dt-head"><h1>${esc(tcL("Sınav Modu", "Prüfungsmodus", "Exam Mode"))}</h1><p>${esc(tcL("Örnek sınava uygun bir okuma sınavı hazırla.", "Erstelle eine Leseprüfung nach deinem Muster.", "Create a reading exam that matches your sample."))}</p></div>`}
+      ${S ? dtStepsHtml([{ id: "model", label: tcL("Model", "Modell", "Model") }, { id: "topic", label: tcL("Konu", "Thema", "Topic") }, { id: "text", label: tcL("Metin", "Text", "Text") }, { id: "exam", label: tcL("Sınav", "Prüfung", "Exam") }, { id: "analysis", label: tcL("Analiz", "Analyse", "Analysis") }], state.examStep, tcL("Sınav Modu adımları", "Schritte Prüfungsmodus", "Exam Mode steps")) : ""}
+      ${isTelcSel && !isTelcEx ? `<div class="dtfacts"><span><b>3</b>${esc(tcL("bölüm", "Teile", "parts"))}</span><span><b>${TELC_MINUTES} ${esc(tcL("dk", "Min.", "min"))}</b>${esc(tcL("süre", "Zeit", "time"))}</span><span><b>48</b>${esc(tcL("puan", "Punkte", "points"))}</span></div><div class="dtparts"><div><i>1</i><span><b>Textrekonstruktion</b><small>${esc(tcL("6 boşluk, 8 cümle · 12 puan", "6 Lücken, 8 Sätze · 12 Punkte", "6 gaps, 8 sentences · 12 points"))}</small></span></div><div><i>2</i><span><b>Selektives Verstehen</b><small>${esc(tcL("6 ifade, 5 paragraf · 12 puan", "6 Aussagen, 5 Absätze · 12 Punkte", "6 statements, 5 paragraphs · 12 points"))}</small></span></div><div><i>3</i><span><b>Detailverstehen und Globalverstehen</b><small>${esc(tcL("11 ifade, 1 başlık · 24 puan", "11 Aussagen, 1 Überschrift · 24 Punkte", "11 statements, 1 headline · 24 points"))}</small></span></div></div>` : (isTelcSel || S ? "" : renderLevelSelectors())}
 
       <!-- Two-Layer Input Cards: Layer A (Exam Model) & Layer B (Responsible Topic) -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+      ${S ? '<div data-dt-pane="model">' + renderLevelSelectors() : '<div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">'}
         <!-- Layer A: Exam Model -->
-        <section data-acc="Sınav Modeli" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-2.5" ${isTelcSel ? 'style="display:none"' : ""}>
+        <section ${S ? "" : 'data-acc="Sınav Modeli"'} class="${cardCls("space-y-2.5")}" ${isTelcSel ? 'style="display:none"' : ""}>
           ${isTelcSel ? "" : `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               ${state.activeModelDraft
-                ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold">&#10003; Hazır</span>`
-                : `<span class="text-[11px] font-semibold text-slate-500">Örnek sınav formatı ekle</span>`}
+                ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 dt-tag font-extrabold">&#10003; Hazır</span>`
+                : `<span class="dt-tag font-semibold text-slate-500">Örnek sınav formatı ekle</span>`}
             </div>
-            <label class="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-extrabold text-indigo-700 cursor-pointer shrink-0 transition">
+            <label class="px-2.5 py-1.5 rounded-xl ${BTN_SEC} text-xs font-extrabold cursor-pointer shrink-0 transition">
               ${ico("cam")}Fotoğraf / PDF Ekle
               <input type="file" id="layerAFileInput" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
             </label>
@@ -5309,37 +5598,39 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             </select>
             ${isTelcSel ? "" : `<button type="button" id="analyzeLayerABtn" ${state.isAnalyzingLayerA ? "disabled" : ""}
                     class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-extrabold text-white shrink-0">
-              ${state.isAnalyzingLayerA ? "Analiz Ediliyor..." : "Formatı Analiz Et"}
+              Formatı Analiz Et
             </button>`}
           </div>
+          ${state.isAnalyzingLayerA ? dtLoadShow("lsana", { text: tcL("Örnek sınav inceleniyor", "Musterprüfung wird analysiert", "Sample exam is being analyzed"), action: dtStopBtn() }) : (dtLoadHide("lsana"), "")}
           `}
 
           ${isTelcSel ? renderTelcInfo() : ""}
 
           ${state.activeModelDraft && !isTelcSel ? `
-            <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-1.5 max-h-40 overflow-y-auto scroll-box">
-              <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-1.5 dt-scroll scroll-box">
+              <div class="flex items-center justify-between gap-2 dt-tag">
                 <span class="font-extrabold text-indigo-950">&#10003; ${esc(state.activeModelDraft.paragraphLabels.filter(Boolean).join("–") || `${state.activeModelDraft.paragraphLabels.length} Paragraf`)} · ${esc(state.activeModelDraft.totalPointsLabel)}</span>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="layerASaveInput" value="${esc(state.layerASaveName)}" class="w-28 px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px]" />
-                  <button type="button" id="saveLayerABtn" class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-extrabold">Kaydet</button>
+                  <input type="text" id="layerASaveInput" value="${esc(state.layerASaveName)}" class="w-28 px-2 py-0.5 rounded border border-slate-300 bg-white dt-chip" />
+                  <button type="button" id="saveLayerABtn" class="px-2 py-0.5 rounded bg-indigo-600 text-white dt-chip font-extrabold">Kaydet</button>
                 </div>
               </div>
-              <p class="text-[11px] text-slate-700 leading-snug">${esc(state.activeModelDraft.styleSummaryTr)}</p>
+              <p class="dt-tag text-slate-700 leading-snug">${esc(state.activeModelDraft.styleSummaryTr)}</p>
             </div>
           ` : ""}
         </section>
+        ${S ? '</div><div data-dt-pane="topic" hidden>' : ""}
 
         <!-- Layer B: Responsible Topic Scope -->
         ${isTelcSel ? "" : `
-        <section data-acc="Konu Kapsamı" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-2.5">
+        <section ${S ? "" : 'data-acc="Konu Kapsamı"'} class="${cardCls("space-y-2.5")}">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               ${state.activeTopicDraft
-                ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold">&#10003; Konu Hazır</span>`
-                : `<span class="text-[11px] font-semibold text-slate-500">Ders notu veya konu metni ekle</span>`}
+                ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 dt-tag font-extrabold">&#10003; Konu Hazır</span>`
+                : `<span class="dt-tag font-semibold text-slate-500">Ders notu veya konu metni ekle</span>`}
             </div>
-            <label class="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-extrabold text-indigo-700 cursor-pointer shrink-0 transition">
+            <label class="px-2.5 py-1.5 rounded-xl ${BTN_SEC} text-xs font-extrabold cursor-pointer shrink-0 transition">
               ${ico("doc")}Fotoğraf / PDF Ekle
               <input type="file" id="layerBFileInput" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
             </label>
@@ -5355,7 +5646,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             <div class="flex flex-wrap gap-1 flex-1">
               ${state.activeTopicDraft ? `
                 <button type="button" data-topic-toggle="draft"
-                        class="px-2 py-1 rounded-lg border text-[11px] font-bold ${state.selectedTopicIds.includes("draft") ? "bg-indigo-600 border-indigo-600 text-white" : "bg-slate-50 border-slate-200 text-slate-700"}">
+                        class="px-2 py-1 rounded-lg border dt-chip font-bold ${state.selectedTopicIds.includes("draft") ? "bg-indigo-600 border-indigo-600 text-white" : "bg-slate-50 border-slate-200 text-slate-700"}">
                   ${state.selectedTopicIds.includes("draft") ? "✓ " : "+ "}${esc(state.activeTopicDraft.name)}
                 </button>
               ` : ""}
@@ -5363,7 +5654,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
                 const on = state.selectedTopicIds.includes(t.id);
                 return `
                   <button type="button" data-topic-toggle="${esc(t.id)}"
-                          class="px-2 py-1 rounded-lg border text-[11px] font-bold ${on ? "bg-indigo-600 border-indigo-600 text-white" : "bg-slate-50 border-slate-200 text-slate-700"}">
+                          class="px-2 py-1 rounded-lg border dt-chip font-bold ${on ? "bg-indigo-600 border-indigo-600 text-white" : "bg-slate-50 border-slate-200 text-slate-700"}">
                     ${on ? "✓ " : "+ "}${esc(t.name)}
                   </button>
                 `;
@@ -5371,31 +5662,32 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
             </div>
             <button type="button" id="analyzeLayerBBtn" ${state.isAnalyzingLayerB ? "disabled" : ""}
                     class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-extrabold text-white shrink-0">
-              ${state.isAnalyzingLayerB ? "Çıkarılıyor..." : "Konuyu Analiz Et"}
+              Konuyu Analiz Et
             </button>
           </div>
+          ${state.isAnalyzingLayerB ? dtLoadShow("lsanb", { text: tcL("Konu kapsamı çıkarılıyor", "Themenbereich wird erstellt", "Topic scope is being extracted"), action: dtStopBtn() }) : (dtLoadHide("lsanb"), "")}
 
           ${state.activeTopicDraft ? `
-            <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-1.5 max-h-40 overflow-y-auto scroll-box">
-              <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-1.5 dt-scroll scroll-box">
+              <div class="flex items-center justify-between gap-2 dt-tag">
                 <span class="font-extrabold text-indigo-950">&#10003; Konu Kapsamı</span>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="layerBSaveInput" value="${esc(state.layerBSaveName)}" class="w-28 px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px]" />
-                  <button type="button" id="saveLayerBBtn" class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-extrabold">Kaydet</button>
+                  <input type="text" id="layerBSaveInput" value="${esc(state.layerBSaveName)}" class="w-28 px-2 py-0.5 rounded border border-slate-300 bg-white dt-chip" />
+                  <button type="button" id="saveLayerBBtn" class="px-2 py-0.5 rounded bg-indigo-600 text-white dt-chip font-extrabold">Kaydet</button>
                 </div>
               </div>
-              <p class="text-[11px] text-slate-700 leading-snug">${esc(state.activeTopicDraft.scopeSummaryTr)}</p>
+              <p class="dt-tag text-slate-700 leading-snug">${esc(state.activeTopicDraft.scopeSummaryTr)}</p>
             </div>
           ` : ""}
         </section>
         `}
-      </div>
+      ${S ? "" : "</div>"}
 
       <!-- Exam Configuration Card (Page Length + Question Count + Bottom Generate Button) -->
-      <section data-acc="Sınav Ayarları" ${isTelcSel ? `data-telcbtn="1" class="space-y-3"${isTelcEx ? ' style="display:none"' : ""}`: 'class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-3"'}>
+      <section ${S ? "" : 'data-acc="Sınav Ayarları"'} ${isTelcSel ? `data-telcbtn="1" class="space-y-3"${isTelcEx ? ' style="display:none"' : ""}`: `class="${cardCls("space-y-3")}"`}>
         ${isTelcSel ? "" : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
+            <label class="block dt-tag font-extrabold uppercase tracking-wide text-slate-500 mb-1">
               Sayfa Uzunluğu
             </label>
             <div class="flex flex-wrap gap-1.5">
@@ -5412,7 +5704,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
           </div>
 
           <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
+            <label class="block dt-tag font-extrabold uppercase tracking-wide text-slate-500 mb-1">
               Soru Sayısı
             </label>
             <div class="flex gap-1.5">
@@ -5431,7 +5723,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 
         ${isTelcSel ? "" : `
         <div>
-          <label class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">
+          <label class="block dt-tag font-extrabold uppercase tracking-wide text-slate-500 mb-1">
             Ek istek
           </label>
           <textarea id="examExtraCriteriaInput" rows="3"
@@ -5444,7 +5736,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         <div class="${isTelcSel ? "" : "pt-2 border-t border-slate-100 "}flex flex-wrap items-center justify-end gap-2">
           ${ex ? `
             <button type="button" id="examBottomRegenBtn" ${state.isGeneratingExam ? "disabled" : ""}
-                    class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-extrabold text-slate-800 transition">
+                    class="px-3.5 py-2 rounded-xl ${BTN_SEC} disabled:opacity-50 text-xs font-extrabold transition">
               &#8635; Yeniden Oluştur
             </button>
           ` : ""}
@@ -5457,36 +5749,42 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         ${state.isGeneratingExam ? (isTelcSel ? dtLoadShow("tcgen", { text: tcL("Teil 1 hazırlanıyor", "Teil 1 wird erstellt", "Part 1 is being created"), step: 0, total: 3, action: dtStopBtn() }) : dtLoadShow("lsexam", { text: tcL("Sınav hazırlanıyor", "Prüfung wird erstellt", "Exam is being created"), action: dtStopBtn() })) : (dtLoadHide("tcgen"), dtLoadHide("lsexam"), "")}
       </section>
 
+      ${S ? '</div><div data-dt-pane="text" hidden>' : ""}
       <!-- Output: 1) Collapsible/Scrollable Interactive Reading Text + 2) Scrollable A4 Printable Exam Sheet -->
       ${isTelcEx ? renderTelcExam(ex) : ""}
+      ${S && !ex ? `<div class="dt-empty">${esc(tcL("Henüz sınav yok.", "Noch keine Prüfung.", "No exam yet."))}${GO("topic", tcL("Konu adımına git", "Zu Thema", "Go to Topic"))}</div>` : ""}
+      ${ex && !(ex.kind === TELC_ID) ? `${renderCollapsibleReadingSection(ex, "exam")}` : ""}
+      ${S ? '</div><div data-dt-pane="exam" hidden>' : ""}
+      ${S && !ex ? `<div class="dt-empty">${esc(tcL("Henüz sınav yok.", "Noch keine Prüfung.", "No exam yet."))}${GO("topic", tcL("Konu adımına git", "Zu Thema", "Go to Topic"))}</div>` : ""}
       ${ex && !(ex.kind === TELC_ID) ? `
-        ${renderCollapsibleReadingSection(ex, "exam")}
-
-        <section data-acc="A4 Sınav Kâğıdı & Cevap Anahtarı" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="dt-tools"><span class="dt-grow"></span>${dtFsHtml()}</div>
+        <section ${S ? "" : 'data-acc="A4 Sınav Kâğıdı & Cevap Anahtarı"'} class="${cardCls("overflow-hidden")}" style="padding:0">
           <div class="px-3.5 sm:px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs font-medium text-slate-600">Metin, modele sadık sorular ve cevap anahtarı tek kâğıtta.</p>
 
             <div class="gap-1.5" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));width:100%">
-              <button type="button" id="toggleExportKeyBtn" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-800">
-                ${state.includeAnswerKeyInExport ? "Cevap Anahtarı: Açık ✓" : "Cevap Anahtarı: Gizli"}
-              </button>
               <button type="button" id="printA4Btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-extrabold text-white">
                 ${ico("print")}Yazdır / PDF Kaydet
               </button>
-              <button type="button" id="copyExamTextBtn" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700">
+              <button type="button" id="copyExamTextBtn" class="px-2.5 py-1.5 rounded-xl ${BTN_SEC} text-xs font-bold">
                 Kopyala
               </button>
             </div>
           </div>
 
           <div id="examTimerBox" class="dt-timer"></div>
-          <div class="max-h-[520px] overflow-y-auto scroll-box p-4 sm:p-7 bg-white">
-            ${renderA4ExamMarkup(ex, state.includeAnswerKeyInExport)}
+          <div class="dt-scroll scroll-box p-4 sm:p-7 bg-white">
+            ${renderA4ExamMarkup(ex, state.includeAnswerKeyInExport, true)}
           </div>
 
 
         </section>
       ` : ""}
+      ${S ? `</div><div data-dt-pane="analysis" hidden>${ex && ex.kind !== TELC_ID ? `<section class="${cardCls("space-y-2.5")}"><p class="text-xs font-medium text-slate-600">${esc(tcL("Cevap anahtarı sınav kâğıdının sonunda yer alır.", "Der Lösungsschlüssel steht am Ende der Prüfung.", "The answer key is at the end of the exam."))}</p>
+              <button type="button" id="toggleExportKeyBtn" class="w-full px-3 py-2 rounded-xl ${BTN_SEC} text-xs font-bold">
+                ${state.includeAnswerKeyInExport ? "Cevap Anahtarı: Açık ✓" : "Cevap Anahtarı: Gizli"}
+              </button>
+</section>` : `<div class="dt-empty">${esc(tcL("Henüz sınav yok.", "Noch keine Prüfung.", "No exam yet."))}${GO("topic", tcL("Konu adımına git", "Zu Thema", "Go to Topic"))}</div>`}</div>` : ""}
     `;
 
     bindCommonReadingEvents(root);
@@ -5666,11 +5964,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         title,
         savedAt: new Date().toLocaleString("tr-TR")
       };
-      const existingIdx = examLibrary.findIndex(x => x.id === recId);
-      if (existingIdx >= 0) examLibrary[existingIdx] = entry;
-      else examLibrary.unshift(entry);
-      saveJson(STORAGE_KEYS.EXAMS, examLibrary);
-      try { localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
+      upsertExamRec(entry);
+      try { localStorage.removeItem(state.activeExam && state.activeExam.kind === TELC_ID ? "dt_draft_lesen_telc_v1" : "dt_draft_lesen_exam_v1"); } catch (e2) {}
       state.examSaved = true;
       showToast(`"${title}" Sınav Kütüphanesine kaydedildi.`, 2800, "info");
       renderApp();
@@ -5689,7 +5984,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
      ========================================================================= */
   function renderLibraryHub(root) {
     const sub = state.librarySubTab || "vocab";
-    const totalExamsCount = examLibrary.length + examModels.length + topicScopes.length;
+    const totalExamsCount = visibleExams().length + examModels.length + topicScopes.length;
 
     root.innerHTML = `
       <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
@@ -5738,7 +6033,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         textLibrary,
         examModels,
         topicScopes,
-        examLibrary
+        examLibrary: visibleExams(loadJson(STORAGE_KEYS.EXAMS, []))
       };
       smartSaveFile(`Deutsch_Lesen_Yedek_${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
       showToast("Yedek hazırlandı.", 2800, "info");
@@ -5756,7 +6051,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
           if (Array.isArray(p.textLibrary)) { textLibrary = p.textLibrary; saveJson(STORAGE_KEYS.TEXTS, textLibrary); }
           if (Array.isArray(p.examModels)) { examModels = p.examModels; saveJson(STORAGE_KEYS.MODELS, examModels); }
           if (Array.isArray(p.topicScopes)) { topicScopes = p.topicScopes; saveJson(STORAGE_KEYS.TOPICS, topicScopes); }
-          if (Array.isArray(p.examLibrary)) { examLibrary = p.examLibrary; saveJson(STORAGE_KEYS.EXAMS, examLibrary); }
+          if (Array.isArray(p.examLibrary)) { const keep = loadJson(STORAGE_KEYS.EXAMS, []).filter(r => !(isTelcRec(r) === isTelcFrame())); examLibrary = keep.concat(visibleExams(p.examLibrary)); saveJson(STORAGE_KEYS.EXAMS, examLibrary); }
           showToast("Yedek başarıyla geri yüklendi.", 3000, "info");
           renderApp();
         } catch {
@@ -6016,6 +6311,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         state.dailySaved = true;
         state.dailyAnswers = {};
         state.dailyResult = null;
+        state.dailyStep = "read";
         state.activeTab = "daily";
         renderApp();
         window.scrollTo({ top: 0, behavior: "auto" });
@@ -6032,7 +6328,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 
   function renderExamLibSubView(host) {
     const q = state.examSearch.trim().toLowerCase();
-    const fExams = examLibrary.filter(e => !q || `${e.title} ${e.topic} ${e.textLevel}`.toLowerCase().includes(q));
+    const fExams = visibleExams().filter(e => !q || `${e.title} ${e.topic} ${e.textLevel}`.toLowerCase().includes(q));
     const fModels = examModels.filter(m => !q || `${m.name} ${m.styleSummaryTr}`.toLowerCase().includes(q));
     const fTopics = topicScopes.filter(t => !q || `${t.name} ${(t.subtopics || []).join(" ")}`.toLowerCase().includes(q));
 
@@ -6111,8 +6407,9 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     host.querySelectorAll("[data-open-ex]").forEach(btn => {
       btn.addEventListener("click", () => {
         const rec = examLibrary.find(e => e.id === btn.getAttribute("data-open-ex"));
-        if (!rec) return;
+        if (!canOpenExam(rec)) return;
         state.activeExam = JSON.parse(JSON.stringify(rec));
+        state.examStep = "exam";
         if (rec.kind === TELC_ID && window.__telc) state.selectedModelId = TELC_ID;
         state.examTextCollapsed = false;
         state.examSaveName = rec.title || "";
@@ -6124,7 +6421,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     });
     host.querySelectorAll("[data-del-ex]").forEach(btn => {
       btn.addEventListener("click", () => {
-        examLibrary = examLibrary.filter(e => e.id !== btn.getAttribute("data-del-ex"));
+        const delId = btn.getAttribute("data-del-ex");
+        examLibrary = loadJson(STORAGE_KEYS.EXAMS, []).filter(e => !(e.id === delId && canOpenExam(e)));
         saveJson(STORAGE_KEYS.EXAMS, examLibrary);
         renderApp();
       });
@@ -6197,14 +6495,6 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         } else {
           renderApp();
         }
-      });
-    });
-
-    root.querySelectorAll("[data-font-step]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const delta = Number(btn.getAttribute("data-font-step"));
-        state.fontScale = Math.max(0, Math.min(2, state.fontScale + delta));
-        renderApp();
       });
     });
 
@@ -6285,7 +6575,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 
   document.getElementById("saveApiBtn")?.addEventListener("click", () => {
     setStoredApiKey(document.getElementById("apiKeyField").value);
-    showToast("Yapay zekâ anahtarı kaydedildi.", 2200, "info");
+    showToast(dtT("keySaved"), 2200, "info");
     state.apiPanelOpen = false;
     document.getElementById("apiSettingsPanel")?.classList.add("hidden");
   });
@@ -6322,6 +6612,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     root.querySelectorAll("section").forEach(sec => {
       if (sec.parentElement && sec.parentElement.closest("section")) return;
       if (sec.querySelector("[data-toggle-collapse]") || sec.hasAttribute("data-telcbtn") || sec.classList.contains("dtbox") || sec.closest("[data-telc]")) return;
+      if (state.activeTab === "exam" && !sec.hasAttribute("data-acc") && sec.closest("[data-dt-pane]")) return;
       let title = sec.getAttribute("data-acc");
       if (!title) {
         const h = sec.querySelector("h1,h2,h3");
@@ -6333,7 +6624,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       const body = document.createElement("div");
       body.className = keep.join(" ") + " p-3.5 sm:p-4 acc-body";
       while (sec.firstChild) body.appendChild(sec.firstChild);
-      sec.className = "bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden";
+      sec.className = cardCls("overflow-hidden");
+      sec.style.padding = "0";
       const head = document.createElement("button");
       head.type = "button";
       head.className = "acc-head w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left";
@@ -6416,6 +6708,20 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     document.querySelectorAll(".dt-select-trigger.open").forEach(t => t.classList.remove("open"));
   });
 
+  /* Adım satırı: seçili adım state'te durur, renderApp yeniden çizse de korunur */
+  function dtApplySteps(root) {
+    if (!root.querySelector(".dt-steps")) return;
+    const id = state.activeTab === "exam" ? state.examStep : state.dailyStep;
+    window.dtStepsPane(root, id);
+  }
+  document.addEventListener("dt-step", ev => {
+    const root = document.getElementById("appContainer");
+    const id = ev.detail && ev.detail.id;
+    if (!root || !id || !root.querySelector(".dt-steps") || !root.contains(ev.detail.el)) return;
+    if (state.activeTab === "exam") state.examStep = id; else if (state.activeTab === "daily") state.dailyStep = id; else return;
+    window.dtStepsPane(root, id);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  });
   function renderApp() {
     syncTopLesenActionBar();
     document.querySelectorAll(".nav-pill").forEach(btn => {
@@ -6437,6 +6743,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     else renderLibraryHub(root);
 
     enhanceAccordions(root);
+    dtApplySteps(root);
     enhanceCustomSelects(root);
     root.querySelectorAll("[data-dtt]").forEach(el => dtTapWords(el, el.getAttribute("data-dtt")));
     updateHeaderStatus();
@@ -6465,6 +6772,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     }
     if (d.type === "dt-telc-open") {
       if (!!window.__telc === (d.part === "lesen")) return;
+      if ((new URLSearchParams(location.search).get("telc") || "") !== String(d.part || "")) return; /* telc: ayri iframe; normal iframe sadece bos part kabul eder */
       if (d.part === "lesen") tcEnterMode(); else tcExitMode();
       return;
     }
@@ -6498,13 +6806,14 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       state.dailySaved = true;
       state.dailyAnswers = rec.savedAnswers ? JSON.parse(JSON.stringify(rec.savedAnswers)) : {};
       state.dailyResult = rec.savedResult ? JSON.parse(JSON.stringify(rec.savedResult)) : null;
+      state.dailyStep = "read";
       state.activeTab = "daily";
       renderApp();
       window.scrollTo({ top: 0, behavior: "auto" });
     } else if (d.type === "open-lesen-exam") {
       examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
       const rec = examLibrary.find(x => x.id === d.id);
-      if (!rec) return;
+      if (!canOpenExam(rec)) return;
       state.activeExam = JSON.parse(JSON.stringify(rec));
       state.examTextCollapsed = false;
       state.textLevel = rec.textLevel || state.textLevel;
@@ -6543,7 +6852,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
     if (rbtn) rbtn.textContent = noun + " Sıfırla";
     btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white shadow-xs transition " +
       (isSaved ? "bg-emerald-600 hover:bg-emerald-700" : "bg-indigo-600 hover:bg-indigo-700");
-    btn.textContent = isSaved ? "Kaydedildi ✓" : noun + " Kaydet";
+    btn.textContent = isSaved ? dtT("saved") + " ✓" : noun + " Kaydet";
     const has = state.activeTab === "exam" ? Boolean(state.activeExam) : Boolean(state.dailyPassage);
     const hdr = btn.closest("header"); if (hdr) hdr.style.display = (window.__telc && state.activeTab === "exam" && !has) ? "none" : "";
     btn.style.opacity = has ? "" : ".6"; if (rbtn) rbtn.style.opacity = has ? "" : ".6";
@@ -6585,7 +6894,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
         const i = examLibrary.findIndex(x => x.id === recId);
         if (i < 0) { /* Kaydet'e basılmadı: kütüphaneye yazma, geçici taslak olarak tut */
-          try { localStorage.setItem("dt_draft_lesen_exam_v1", JSON.stringify(entry)); } catch (e2) { window.__dtQuota(e2); }
+          try { localStorage.setItem(entry.kind === TELC_ID ? "dt_draft_lesen_telc_v1" : "dt_draft_lesen_exam_v1", JSON.stringify(entry)); } catch (e2) { window.__dtQuota(e2); }
           state.examSaved = false;
           return;
         }
@@ -6635,11 +6944,8 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         title,
         savedAt: new Date().toLocaleString("tr-TR")
       };
-      const existingIdx = examLibrary.findIndex(x => x.id === recId);
-      if (existingIdx >= 0) examLibrary[existingIdx] = entry;
-      else examLibrary.unshift(entry);
-      saveJson(STORAGE_KEYS.EXAMS, examLibrary);
-      try { localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
+      upsertExamRec(entry);
+      try { localStorage.removeItem(state.activeExam && state.activeExam.kind === TELC_ID ? "dt_draft_lesen_telc_v1" : "dt_draft_lesen_exam_v1"); } catch (e2) {}
       state.examSaved = true;
       closeLesenSaveModal();
       showToast(`"${title}" Sınav Kütüphanesine kaydedildi.`, 2800, "info");
@@ -6679,15 +6985,15 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
         activeExam: null, examSaved: false, examSaveName: "", examTextCollapsed: false, examKwOpen: true,
         layerAFiles: [], layerAPaste: "", activeModelDraft: null, layerASaveName: "", selectedModelId: window.__telc ? TELC_ID : "draft",
         layerBFiles: [], layerBPaste: "", activeTopicDraft: null, layerBSaveName: "", selectedTopicIds: ["draft"],
-        examExtraCriteria: ""
+        examExtraCriteria: "", examStep: "model"
       });
     } else {
       Object.assign(state, {
         dailyPassage: null, dailyTopic: "", dailyCategory: "", dailyAnswers: {}, dailyResult: null,
-        dailyTextCollapsed: false, dailySaveName: "", dailySaved: false, dailyKwOpen: true, recall: null
+        dailyTextCollapsed: false, dailySaveName: "", dailySaved: false, dailyKwOpen: true, recall: null, dailyStep: "prep"
       });
     }
-    try { localStorage.removeItem("dt_draft_lesen_exam_v1"); } catch (e2) {}
+    try { localStorage.removeItem(isTelcFrame() ? "dt_draft_lesen_telc_v1" : "dt_draft_lesen_exam_v1"); } catch (e2) {}
     showToast("Oturum sıfırlandı.", 2200, "info");
     renderApp();
     window.scrollTo({ top: 0 });
@@ -6704,11 +7010,13 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 
   /* uygulama yeniden açılınca: kaydedilmemiş son metin / sınav geri gelsin */
   try {
+    if (isTelcFrame()) throw 0; /* telc iframe normal taslaklari geri yuklemez */
     const dd = JSON.parse(localStorage.getItem("dt_draft_lesen_daily_v1") || "null");
-    if (dd && dd.id && !state.dailyPassage) { state.dailyPassage = dd; state.dailySaveName = dd.title || ""; state.dailySaved = false; state.dailyTopic = dd.topic || ""; }
+    if (dd && dd.id && !state.dailyPassage) { state.dailyPassage = dd; state.dailyStep = "read"; state.dailySaveName = dd.title || ""; state.dailySaved = false; state.dailyTopic = dd.topic || ""; }
     const de = JSON.parse(localStorage.getItem("dt_draft_lesen_exam_v1") || "null");
-    if (de && de.id && !state.activeExam && de.kind !== TELC_ID) { state.activeExam = de; state.examSaveName = de.title || ""; state.examSaved = false; }
+    if (de && de.id && !state.activeExam && de.kind !== TELC_ID) { state.activeExam = de; state.examStep = "exam"; state.examSaveName = de.title || ""; state.examSaved = false; }
   } catch (e) {}
+  dtFsInit("lesen_font_scale");
   renderApp();
 })();
 </script>
@@ -6769,17 +7077,10 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       "Örnek ve Ayarlar": "Beispiel und Einstellungen",
       "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Wähle ein Thema oder tippe es ein. Erst Erklärung, dann Übungen.",
       // Top bars, common modals & actions
-      "Kaydet": "Speichern",
-      "Kaydedildi ✓": "Gespeichert ✓",
-      "İptal": "Abbrechen",
-      "Kapat": "Schließen",
-      "Sil": "Löschen",
-      "Löschen": "Löschen",
       "Düzenle": "Bearbeiten",
       "Temizle": "Leeren",
       "Ekle": "Hinzufügen",
       "Kopyala": "Kopieren",
-      "Kopyalandı ✓": "Kopiert ✓",
       "Baştan Başla": "Neu beginnen",
       "Ek isteğin": "Dein Wunsch",
       "7 Bölüm": "7 Abschnitte",
@@ -6808,7 +7109,6 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       "Hazır": "Bereit",
       "Durum: Hazır": "Status: Bereit",
       "Seç": "Auswählen",
-      "Vazgeç": "Abbrechen",
       "Aç ▼": "Anzeigen ▼",
   "Kelime": "Wort",
   "Cümle": "Satz",
@@ -7101,17 +7401,10 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       "Örnek ve Ayarlar": "Example and settings",
       "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Pick or type a topic. Explanation first, then exercises.",
       // Top bars, common modals & actions
-      "Kaydet": "Save",
-      "Kaydedildi ✓": "Saved ✓",
-      "İptal": "Cancel",
-      "Kapat": "Close",
-      "Sil": "Delete",
-      "Löschen": "Delete",
       "Düzenle": "Edit",
       "Temizle": "Clear",
       "Ekle": "Add",
       "Kopyala": "Copy",
-      "Kopyalandı ✓": "Copied ✓",
       "Baştan Başla": "Start over",
       "Ek isteğin": "Your request",
       "7 Bölüm": "7 sections",
@@ -7140,7 +7433,6 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
       "Hazır": "Ready",
       "Durum: Hazır": "Status: Ready",
       "Seç": "Select",
-      "Vazgeç": "Cancel",
       "Aç ▼": "Show ▼",
   "Kelime": "Word",
   "Cümle": "Sentence",
@@ -7520,18 +7812,15 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   "Gizle ▲": "Hide ▲",
   "Aç ▼": "Show ▼",
   "İnternet yok": "No internet",
-  "Yapay zekâ anahtarı geçersiz görünüyor": "The AI key looks invalid",
   "Kullanım sınırı doldu, biraz sonra dene": "Usage limit reached, try again in a moment",
   "Yapay zekâ şu an yoğun, tekrar dene": "The AI is busy right now, try again",
   "Sonuç alınamadı, tekrar dene": "No result, try again",
   "Bağlantı yavaş, tekrar dene": "Connection is slow, try again",
   "Önce yapay zekâ anahtarını gir": "Enter your AI key first",
-  "İptal edildi.": "Cancelled.",
   "Kelime çözümlenemedi.": "The word could not be analyzed.",
   "↻ Yeniden Oluştur": "↻ Regenerate",
   "Anahtar Gir": "Enter key",
   "Anahtar silindi.": "Key deleted.",
-  "Yapay zekâ anahtarı kaydedildi.": "AI key saved.",
   "Yapay zekâ anahtarı yok": "No AI key",
   "Yapay zekâ anahtarı:": "AI key:",
   "Yapay zekâ anahtarı: AIza...": "AI key: AIza...",
@@ -7545,7 +7834,6 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   "Daha fazla": "More",
   "Menü": "Menu",
   "Ekle": "Add",
-  "Tamam": "Done",
   "Ad geçersiz veya zaten var.": "Name is invalid or already exists.",
   "Ayrıntı": "Details",
   "Bağlantı çalışıyor.": "Connection works.",
@@ -7686,18 +7974,15 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   "Gizle ▲": "Ausblenden ▲",
   "Aç ▼": "Anzeigen ▼",
   "İnternet yok": "Kein Internet",
-  "Yapay zekâ anahtarı geçersiz görünüyor": "Der KI-Schlüssel scheint ungültig zu sein",
   "Kullanım sınırı doldu, biraz sonra dene": "Nutzungslimit erreicht, versuche es später erneut",
   "Yapay zekâ şu an yoğun, tekrar dene": "Die KI ist gerade ausgelastet, versuche es erneut",
   "Sonuç alınamadı, tekrar dene": "Kein Ergebnis, versuche es erneut",
   "Bağlantı yavaş, tekrar dene": "Verbindung langsam, versuche es erneut",
   "Önce yapay zekâ anahtarını gir": "Gib zuerst deinen KI-Schlüssel ein",
-  "İptal edildi.": "Abgebrochen.",
   "Kelime çözümlenemedi.": "Das Wort konnte nicht analysiert werden.",
   "↻ Yeniden Oluştur": "↻ Neu erstellen",
   "Anahtar Gir": "Schlüssel eingeben",
   "Anahtar silindi.": "Schlüssel gelöscht.",
-  "Yapay zekâ anahtarı kaydedildi.": "KI-Schlüssel gespeichert.",
   "Yapay zekâ anahtarı yok": "Kein KI-Schlüssel vorhanden",
   "Yapay zekâ anahtarı:": "KI-Schlüssel:",
   "Yapay zekâ anahtarı: AIza...": "KI-Schlüssel: AIza...",
@@ -7711,7 +7996,6 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   "Daha fazla": "Mehr",
   "Menü": "Menü",
   "Ekle": "Hinzufügen",
-  "Tamam": "OK",
   "Ad geçersiz veya zaten var.": "Name ungültig oder schon vorhanden.",
   "Ayrıntı": "Details",
   "Bağlantı çalışıyor.": "Verbindung funktioniert.",
@@ -7841,6 +8125,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
   "Yeni liste adı": "Name der neuen Liste"
 };
     Object.assign(EXACT.en, EN); Object.assign(EXACT.de, DE);
+    try { const X = window.dtTExact && window.dtTExact(); if (X) { Object.assign(EXACT.en, X.en); Object.assign(EXACT.de, X.de); } } catch (e) {}
     Object.assign(EXACT.en, { "Hazır model: telc C1 Hochschule": "Built-in model: telc C1 Hochschule", "telc C1 Hochschule sınavı hazırlanıyor: 3 Teil, kurallar kontrol ediliyor...": "Preparing the telc C1 Hochschule exam: 3 parts, checking the format rules..." });
     Object.assign(EXACT.de, { "Hazır model: telc C1 Hochschule": "Fertiges Modell: telc C1 Hochschule", "telc C1 Hochschule sınavı hazırlanıyor: 3 Teil, kurallar kontrol ediliyor...": "Die telc-C1-Hochschule-Prüfung wird erstellt: 3 Teile, Regeln werden geprüft..." });
     const PHEN = {}, PHDE = {};
@@ -8096,7 +8381,7 @@ Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","
 (function(){
   var TITLE='.acc-head>span:first-child,[data-toggle-drawer] span.font-extrabold:first-child,.hex-acc-title,.dlg-h,.kc-h1,[data-gr-acc] span.font-extrabold:first-child,.dt-title';
   var SUB='#dailyOpts>summary,.dlg-more-sugg>summary';
-  var H40='#aiGenBtn,#lkMake,.dt-chipgrid>button,#dlgGen,#hrEmptyAi,#hrEmptyFile,#step1AiLessonBtn,#step1AddAudioBtn',H36='#topSaveLesenBtn,#topSaveSchreibenBtn,#topSaveHoerenBtn,#topSaveGrammatikBtn';var H44='#dailyBottomRegenBtn,#deepenDailyBtn,#checkDailyQuizBtn,#retryWrongBtn,#examBottomRegenBtn,.dtw-hsave,#topResetLesenBtn,#topSaveLesenBtn,#dailyGenerateBtn,#analyzeLayerABtn,#analyzeLayerBBtn,#generateA4ExamBtn,[data-cat-chip],'+H36+','+H40;function hh(b,pr){try{if(b.matches(H44))return'44px';}catch(e){}return pr?'40px':'36px';}
+  var H40='#aiGenBtn,#lkMake,.dt-chipgrid>button,#dlgGen,#hrEmptyAi,#hrEmptyFile,#step1AiLessonBtn,#step1AddAudioBtn',H36='#topSaveLesenBtn,#topSaveSchreibenBtn,#topSaveHoerenBtn,#topSaveGrammatikBtn';function hh(b,pr){var big=false;try{big=window.innerWidth<=900||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);}catch(e){}if(big)return'44px';try{if(b.matches(H36))return'40px';if(b.matches(H40))return'40px';}catch(e){}return pr?'40px':'36px';}
 var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-lvl-btn,.hex-topic-chip,.dlg-seg .hoeren-mode-btn,.kc-chip';
   var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,svg:1,SVG:1};
   function prim(cs){var m=(cs.backgroundColor||'').match(/\d+/g);if(!m||m.length<3)return false;var r=+m[0],g=+m[1],b=+m[2],a=m[3]===undefined?1:+m[3];return a>.5&&b>150&&r<120&&g<120;}
@@ -8109,9 +8394,10 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
     for(var i=0;i<BI.length;i++){if(BI[i][0].test(t)){b.dataset.dti='1';b.insertAdjacentHTML('afterbegin',window.__dtIco(BI[i][1]));var v=b.firstChild;if(v&&v.style){v.style.marginRight='6px';}if(b.tagName==='LABEL'){b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('flex-direction','row','important');}return;}}
   }
   function one(e){
-    if(e.closest&&e.closest('#dt-dd'))return;
+    if(e.closest&&e.closest('#dt-dd,.dt-steps'))return;
     if(e.tagName==='BUTTON'||e.tagName==='LABEL')iconize(e);
     if(e.dataset.dtt||SKIP[e.nodeName])return;
+    if(e.closest('.dt-opt,.dt-seg,.dt-fs,.dt-fs-text'))return;
     var has=false,n=e.firstChild;while(n){if(n.nodeType===3&&n.nodeValue.trim()){has=true;break;}n=n.nextSibling;}
     if(!has)return;
     if(e.closest('.module-tabs,.hoeren-mode-tabs,[data-nav-tab],[data-main-tab]'))return;
@@ -8126,7 +8412,7 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
       var t=(btn.textContent||'').trim();if(t.length>60)return;
       var pr=prim(getComputedStyle(btn))&&t.length>=8;
       if(e===btn||btn.contains(e)){set(e,pr?13:12,pr?800:700);}
-      if(!btn.dataset.dtb&&parseFloat(getComputedStyle(btn).flexGrow)===0&&btn.parentElement&&!btn.parentElement.dataset.dtfit&&!btn.closest('[data-toggle-drawer],.deck,.gtile,.tile,.menuitem')&&t.length>=6&&t.length<=30&&!btn.querySelector('div,p,small,br,span+span')&&btn.getBoundingClientRect().height<56){
+      if(!btn.dataset.dtb&&parseFloat(getComputedStyle(btn).flexGrow)===0&&btn.parentElement&&!btn.parentElement.dataset.dtfit&&!btn.closest('[data-toggle-drawer],.deck,.gtile,.tile,.menuitem,.dt-opt,.dt-seg>button,.dt-fs button')&&t.length>=6&&t.length<=30&&!btn.querySelector('div,p,small,br,span+span')&&btn.getBoundingClientRect().height<56){
         btn.dataset.dtb='1';var bs=btn.style;bs.setProperty('border-radius','12px','important');bs.setProperty('min-height',hh(btn,pr),'important');
         var pd=btn.matches('.dt-chipgrid>button')?'8px':'16px';bs.setProperty('padding-left',pd,'important');bs.setProperty('padding-right',pd,'important');bs.setProperty('white-space','nowrap','important');
         bs.setProperty('display','inline-flex','important');bs.setProperty('align-items','center','important');bs.setProperty('justify-content','center','important');bs.setProperty('gap','6px','important');bs.setProperty('line-height','1.2','important');
@@ -8194,7 +8480,7 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
   document.head.appendChild(s);})();
   function rgb(s){var m=(s||'').match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0];}
   function classify(b){
-    if(b.tagName!=='BUTTON'||b.closest('#dt-dd'))return;
+    if(b.tagName!=='BUTTON'||b.closest('#dt-dd,.dt-opt,.dt-seg,.dt-fs,.dt-steps'))return;
     if(!b.dataset.dtmain&&b.offsetParent&&/^[✓✔\s]*(Sınavı Oluştur|Dersi Hazırla|Metin Oluştur|Diyalog Üret|Sınav Kâğıdı Oluştur|Cevapları Kontrol Et & Hata Analizi Yap)$/.test((b.textContent||'').trim())){b.dataset.dtmain='1';var pp=b.parentElement,pd=pp?getComputedStyle(pp).display:'';b.style.setProperty('flex','1 1 0','important');b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('justify-content','center','important');b.style.setProperty('gap','6px','important');b.style.setProperty('min-width','0','important');if(pd.indexOf('flex')<0){b.style.setProperty('width','100%','important');}else{pp.style.setProperty('flex-wrap','nowrap','important');pp.style.setProperty('justify-content','stretch','important');}}
     if(b.classList.contains('btn-sm')&&!b.dataset.dtsm&&b.offsetParent){b.dataset.dtsm='1';var T=(b.textContent||'').trim(),st=b.style;st.setProperty('border-radius','12px','important');st.setProperty('padding-left','16px','important');st.setProperty('padding-right','16px','important');st.setProperty('min-height',hh(b,b.classList.contains('btn-primary')&&T.length>=8),'important');st.setProperty('display','inline-flex','important');st.setProperty('align-items','center','important');st.setProperty('justify-content','center','important');}
     if(!b.dataset.dtk2&&b.offsetParent){var tx=(b.textContent||'').trim();if(tx.length>=3&&!b.querySelector('svg')){if(((b.matches('.btn-danger,.btn.danger,button.bg-red-600,button.bg-red-50')&&/(^|\s)(Sil|Kaldır)\b/i.test(tx))||/^(Sil|Anahtarı Sil|Evet, sil|Kalıbı Sil|Dersi Sil|Hepsini Sil)$/i.test(tx))&&!/^[✕×]/.test(tx)){b.dataset.dtk2='del';b.style.setProperty('color','var(--dt-del)','important');}else if(b.matches('.btn-success')&&/Kay[ıi]tl|Eklendi/.test(tx))b.dataset.dtk2='ok';}}

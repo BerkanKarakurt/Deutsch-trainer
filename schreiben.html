@@ -80,6 +80,17 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
   function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
   var avail = null, availP = null;
   function race(p, ms) { return new Promise(function (res, rej) { var t = setTimeout(function () { var e = new Error("nvtimeout"); e.timeout = true; rej(e); }, ms); p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); }); }); }
+  /* İptal: sinyal tetiklenince bekleyen NVIDIA isteği hemen AbortError ile biter */
+  function abortErrNv() { var e = new Error("abort"); e.name = "AbortError"; e.aborted = true; return e; }
+  function abortable(p, sig) {
+    if (!sig) return p;
+    return new Promise(function (res, rej) {
+      if (sig.aborted) { rej(abortErrNv()); return; }
+      var on = function () { rej(abortErrNv()); };
+      sig.addEventListener("abort", on, { once: true });
+      p.then(function (v) { sig.removeEventListener("abort", on); res(v); }, function (e) { sig.removeEventListener("abort", on); rej(e); });
+    });
+  }
   function loadAvail() {
     if (avail) return Promise.resolve(avail);
     try { var o = JSON.parse(localStorage.getItem("dt_nv_models") || "null"); if (o && Date.now() - o.t < 864e5 && o.ids && o.ids.length) { avail = o.ids; return Promise.resolve(avail); } } catch (e) {}
@@ -134,6 +145,7 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
     var http = cap(), status, data;
     var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, opt.timeout || 12000);
+    if (opt.signal) { if (opt.signal.aborted) ctl.abort(); else opt.signal.addEventListener("abort", function () { ctl.abort(); }, { once: true }); }
     try {
       var sh = shellHttp();
       if (sh) { var r0 = await race(sh("POST", url, hd, body, (opt.timeout || 12000)), (opt.timeout || 12000) + 1500); status = r0.status; data = r0.data; }
@@ -183,13 +195,14 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
   async function nvChat(messages, opt) {
     var key0 = String((messages[messages.length - 1] || {}).content || "").slice(0, 200);
     if (lastFail.k === key0 && Date.now() - lastFail.t < 20000) throw lastFail.e;
-    try { return await nvChat0(withLen(withLang(messages)), opt); } catch (e) { lastFail = { k: key0, t: Date.now(), e: e }; throw e; }
+    try { return await abortable(nvChat0(withLen(withLang(messages)), opt), opt && opt.signal); } catch (e) { if (!(e && e.aborted)) lastFail = { k: key0, t: Date.now(), e: e }; throw e; }
   }
   async function nvChat0(messages, opt) {
     var c = cfg(), last, list;
     if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
     var t0 = Date.now(), tries = 0, maxTries = opt.heavy ? 2 : 2, dl = opt.heavy ? 1200000 : 22000;
     for (var i = 0; i < list.length && tries < maxTries && Date.now() - t0 < dl; i++) {
+      if (opt.signal && opt.signal.aborted) throw abortErrNv();
       if (badM[list[i]]) continue;
       tries++;
       try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
@@ -211,9 +224,9 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
       if (!msgs || hf.length < 2) return orig();
       var gc = b.generationConfig || {}, m2 = msgs.slice();
       if (/json/i.test(gc.responseMimeType || "")) m2.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-      return nvChat(m2, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, timeout: 600000, heavy: true }).then(function (t) {
+      return nvChat(m2, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, timeout: 600000, heavy: true, signal: init && init.signal }).then(function (t) {
         return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
-      }).catch(orig);
+      }).catch(function (e) { if (e && e.aborted) throw e; return orig(); });
     };
     var go = function () { return OF(input, init).then(function (r) { if (r && (r.status === 429 || r.status >= 500)) bad(); else stat("gm"); return r; }, function (e) { bad(); throw e; }); };
     return back(go);
@@ -230,9 +243,10 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
       if (om) {
         var og = ob.generationConfig || {};
         if (/json/i.test(og.responseMimeType || "")) om.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: true, timeout: 600000 }).then(function (t) {
+        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: true, timeout: 600000, signal: init && init.signal }).then(function (t) {
           return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
         }).catch(function (e) {
+          if (e && e.aborted) throw e;
           return new Response(JSON.stringify({ error: { code: 503, message: "NVIDIA: " + String((e && (e.status || e.message)) || "hata"), status: "UNAVAILABLE" } }), { status: 503, headers: { "Content-Type": "application/json" } });
         });
       }
@@ -246,13 +260,14 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
     var gc = b.generationConfig || {}, json = /json/i.test(gc.responseMimeType || "");
     if (json) msgs.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
     var viaNv = function () {
-      return nvChat(msgs, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens }).then(function (t) {
+      return nvChat(msgs, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, signal: init && init.signal }).then(function (t) {
         fails = 0;
         return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
       });
     };
     /* Kısa işler (flash-lite): önce NVIDIA, hata verirse Gemini. Ağır işler heavy() içinde: önce Gemini, yedek NVIDIA. */
-    return viaNv().catch(function () {
+    return viaNv().catch(function (e) {
+      if (e && e.aborted) throw e;
       if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; }
       return OF(input, init);
     });
@@ -519,7 +534,6 @@ window.__dtApplyTheme=apply;})();</script>
 /*DTC:loadcss:begin*/
 /* ortak yükleme kartı (dt-load) */
 .dt-load{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line,#e2e8f0);border-radius:14px;background:var(--card,#fff);color:var(--ink,#0f172a);box-sizing:border-box;width:100%;min-width:0}
-.dt-load .dt-spin{border-color:rgba(127,127,160,.3);border-top-color:var(--accent,#4f46e5)}
 .dt-load .dtl-main{flex:1;min-width:0}
 .dt-load .dtl-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .dt-load .dtl-txt{font-size:13px;font-weight:800;line-height:1.35;min-width:0;overflow-wrap:anywhere}
@@ -528,12 +542,73 @@ window.__dtApplyTheme=apply;})();</script>
 .dt-load .dtl-fill{height:100%;border-radius:99px;background:var(--accent,#4f46e5);transition:width .4s}
 .dt-load.ind .dtl-fill{position:absolute;width:35%;animation:dtlInd 1.3s ease-in-out infinite}
 @keyframes dtlInd{0%{left:-35%}100%{left:100%}}
+.dt-load .dtl-stage{font-size:12px;font-weight:600;color:var(--muted,#64748b);margin-top:6px;line-height:1.35}
 .dt-load .dtl-cnt{font-size:11.5px;font-weight:700;color:var(--muted,#64748b);margin-top:5px}
 .dt-load .dtl-act{flex:none;margin-left:2px}
-html.dt-dark .dt-load .dt-spin{border-color:rgba(160,160,200,.28)!important;border-top-color:var(--accent,#8b8cff)!important}
 html.dt-dark .dt-load .dtl-bar{background:rgb(42 48 66)!important}
 html.dt-dark .dt-load .dtl-fill{background:var(--accent,#8b8cff)!important}
 /*DTC:loadcss:end*/
+/*DTC:uicss:begin*/
+/* ===== dt-ui: ortak ekran bilesenleri (referans: Gunluk Dinleme) =====
+   Sinif oneki dt-. Moduller kendi eski siniflarini bu siniflara tasir; stil TEK yerde durur. */
+:root{--dt-ink:#0f172a;--dt-mute:#64748b;--dt-line:#e2e8f0;--dt-card:#fff;--dt-soft:#eef2ff;--dt-acc:#4f46e5;--dt-ok:#16a34a;--dt-ok-soft:#dcfce7;--dt-bad:#dc2626;--dt-bad-soft:#fee2e2}
+html.dt-dark{--dt-ink:#e5e9f5;--dt-mute:#9aa3b8;--dt-line:#2d3750;--dt-card:#1b2232;--dt-soft:rgba(99,102,241,.18);--dt-acc:#8b8cff;--dt-ok-soft:rgba(22,163,74,.2);--dt-bad-soft:rgba(220,38,38,.2)}
+/* baslik blogu */
+.dt-head{margin:0 0 14px}
+.dt-head h1{margin:0;font-size:15px;line-height:1.3;font-weight:800;color:var(--dt-ink)}
+.dt-head p{margin:3px 0 0;font-size:12.5px;line-height:1.45;font-weight:400;color:var(--dt-mute)}
+/* kart */
+.dt-card{background:var(--dt-card);border:1px solid var(--dt-line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+@media (max-width:480px){.dt-card{padding:14px 14px}}
+/* ust arac satiri: solda segment/sekme, sagda eylemler */
+.dt-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.dt-tools .dt-grow{flex:1 1 auto;min-width:0}
+/* segment */
+.dt-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-soft)}
+.dt-seg>button{appearance:none;border:0;background:transparent;color:var(--dt-mute);font:inherit;font-size:12.5px;font-weight:700;min-height:36px;padding:6px 14px;border-radius:9px;cursor:pointer}
+.dt-seg>button.on,.dt-seg>button[aria-selected=true]{background:var(--dt-card);color:var(--dt-acc);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+@media (pointer:coarse){.dt-seg>button{min-height:44px}}
+/* yazi boyutu kontrolu */
+.dt-fs{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-soft)}
+.dt-fs button{appearance:none;border:0;background:transparent;color:var(--dt-ink);font:inherit;font-size:12.5px;font-weight:800;min-width:40px;min-height:36px;padding:0 8px;border-radius:9px;cursor:pointer}
+.dt-fs button:active{background:var(--dt-card)}
+.dt-fs output{min-width:42px;text-align:center;font-size:12px;font-weight:700;color:var(--dt-mute)}
+@media (pointer:coarse){.dt-fs button{min-height:44px;min-width:44px}}
+.dt-fs-text{font-size:calc(1rem*var(--dt-fs,1))!important;line-height:1.75}
+/* secenek (siklar): dugme ya da label, hep sola hizali */
+.dt-opt{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;margin:6px 0 0;padding:12px 14px;min-height:44px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-card);color:var(--dt-ink);font:inherit;font-size:.94rem;line-height:1.4;cursor:pointer}
+.dt-opt:hover:not(:disabled){background:var(--dt-soft);border-color:var(--dt-acc)}
+.dt-opt.sel{background:var(--dt-soft);border-color:var(--dt-acc)}
+.dt-opt.ok{background:var(--dt-ok-soft);border-color:var(--dt-ok)}
+.dt-opt.bad{background:var(--dt-bad-soft);border-color:var(--dt-bad)}
+.dt-opt input[type=radio],.dt-opt input[type=checkbox]{flex:none;width:17px;height:17px;margin:0}
+/* ayar satiri: etiket solda, kontrol sagda */
+.dt-setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--dt-line)}
+.dt-setrow:first-child{border-top:0}
+.dt-setrow b{display:block;font-size:14px;font-weight:700;color:var(--dt-ink)}
+.dt-setrow small{display:block;margin-top:2px;font-size:12px;color:var(--dt-mute)}
+.dt-setrow input[type=number]{width:72px;min-height:44px;box-sizing:border-box;text-align:center;font-size:15px;font-weight:800;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-card);color:var(--dt-ink)}
+/* bos durum */
+.dt-empty{padding:22px 16px;text-align:center;color:var(--dt-mute);font-size:13px;line-height:1.5;border:1px dashed var(--dt-line);border-radius:14px}
+/* adim satiri (referans: Gunluk Dinleme .hoeren-scroll-nav): kaydirmali hap sekmeleri, her icerik kendi adiminin altinda */
+.dt-steps{display:flex;align-items:center;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px;border-radius:12px;border:1px solid var(--dt-line);background:linear-gradient(var(--dt-soft),var(--dt-soft)),var(--dt-card);margin:0 0 12px;position:sticky;top:var(--dt-sticky-top,6px);z-index:25;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.dt-steps::-webkit-scrollbar{display:none}
+.dt-step{appearance:none;flex:none;border:1px solid transparent;background:transparent;color:var(--dt-mute);font:inherit;font-size:12px;line-height:16px;font-weight:800;padding:8px 12px;min-height:36px;border-radius:8px;white-space:nowrap;cursor:pointer}
+.dt-step:hover{color:var(--dt-ink)}
+.dt-step.on{background:var(--dt-card);color:var(--dt-acc);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.dt-step.done::after{content:" \2713";font-weight:800}
+@media (pointer:coarse){.dt-step{min-height:44px}}
+[data-dt-pane][hidden]{display:none!important}
+/* dugme: .dt-btn (ikincil, varsayilan) / .pri (birincil) / .sec (ikincil, acik) / .bad (tehlike); >=44px dokunma alani, koyu tema dahil */
+.dt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:13px;font-weight:800;cursor:pointer}
+.dt-btn.sec{background:#fff;border-color:#cbd5e1;color:#1e293b}
+.dt-btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.dt-btn.bad{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+.dt-btn:disabled{opacity:.5;cursor:default}
+html.dt-dark .dt-btn,html.dt-dark .dt-btn.sec{background:#171a23;border-color:#2a3042;color:#a9a6ff}
+html.dt-dark .dt-btn.pri{background:#5b57e6;border-color:#2a3042;color:#fff}
+html.dt-dark .dt-btn.bad{background:rgba(220,38,38,.2);border-color:rgba(248,113,113,.4);color:#fca5a5}
+/*DTC:uicss:end*/
 /*DTC:boxcss:begin*/
 /* ortak sinav kutusu (dtbox): baslik + zaman satiri, Teil sekmeleri, icerik tek kartta */
 .dtbox{display:flex;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;background:#fff;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a}
@@ -744,7 +819,7 @@ html.dt-dark .ant-done{background:rgba(34,197,94,.14);color:#6ee7b7;border-color
 .dt-soft:disabled{opacity:.5}
 .dt-soft .dti,.dt-soft svg{width:15px;height:15px;margin:0;vertical-align:0;flex:none}
 html.dt-dark .dt-soft{background:rgba(99,102,241,.14);border-color:rgba(139,140,255,.35);color:#c7d2fe}
-html.dt-dark button:not([class*="bg-indigo"]):not(.btn-primary):not(.on):not(.active):not(.kc-btn):not([class*="text-red"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not(.danger):not(.module-tab):not(.pri){color:#a9a6ff!important}
+html.dt-dark button:not([class*="bg-indigo"]):not(.btn-primary):not(.on):not(.active):not(.kc-btn):not(.dt-btn):not([class*="text-red"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not(.danger):not(.module-tab):not(.pri){color:#a9a6ff!important}
 html.dt-dark button:disabled{opacity:.5}
 
 body.dt-embedded header.sticky{display:none!important}
@@ -846,11 +921,6 @@ html.dt-dark .sc-new{color:#f87171}
 html.dt-dark .sc-try-i{background:#1e2230;border-color:#2c3246;color:#e7e9f0}html.dt-dark .sc-try-o.ok{color:#4ade80}html.dt-dark .sc-try-o.no{color:#f87171}
 .sc-ex i{display:block;color:var(--muted,#64748b);font-size:13px;margin-top:2px}
 .sc-act{display:flex;flex-wrap:wrap;gap:8px}
-.sc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#cbd5e1);background:var(--card,#fff);color:var(--ink,#1e293b);font-size:13px;font-weight:800;cursor:pointer}
-.sc-btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
-html.dt-dark .sc-btn.pri{background:#5b57e6;border-color:#5b57e6;color:#fff!important}
-html.dt-dark .sc-btn:not(.pri){color:var(--ink,#e7e9f0)!important}
-.sc-btn:disabled{opacity:.5}
 .sc-count{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-size:12px;font-weight:700;color:var(--muted,#64748b);margin-top:6px}
 .sc-bar{flex:1 1 120px;height:6px;border-radius:99px;background:var(--line,#e2e8f0);overflow:hidden;min-width:80px}
 .sc-bar>i{display:block;height:100%;background:#f59e0b;border-radius:99px}
@@ -957,6 +1027,20 @@ html body main#mainContainer,html body main#appContainer,html body #appContainer
 html body #mainContainer section,html body #konuContainer section,html body #konuContainer>*{max-width:none!important}
 }
 </style>
+<style id="dt-sz">
+/* Schreiben: ortak dt-ui ile uyum (tek kaynak: var(--dt-*)); yalniz .dt-card altindaki gray/beyaz yuzeyler baglanir */
+.dt-scroll{max-height:min(62vh,560px);overflow-y:auto}
+.dt-seg.dt-wrap{display:flex;flex-wrap:wrap}
+.dt-seg.dt-wrap>button{flex:1 1 auto}
+#mainContainer textarea.dt-fs-text,html body #mainContainer textarea.dt-fs-text{font-size:calc(1rem*var(--dt-fs,1))!important;line-height:1.6!important}
+.dt-title,.dt-card h2{margin:0;color:var(--dt-ink)}
+.dt-opt .text-gray-500{color:var(--dt-mute)!important}
+html .dt-card .text-gray-400,html .dt-card .text-gray-500,html .dt-card .text-gray-600{color:var(--dt-mute)!important}
+html .dt-card .text-gray-700,html .dt-card .text-gray-800,html .dt-card .text-gray-900{color:var(--dt-ink)!important}
+html .dt-card .border-gray-100,html .dt-card .border-gray-200,html .dt-card .border-gray-300{border-color:var(--dt-line)!important}
+html .dt-card .bg-white{background-color:var(--dt-card)!important}
+html .dt-card .bg-gray-50,html .dt-card .bg-gray-100,html .dt-card .bg-gray-50\/60,html .dt-card .bg-gray-50\/70{background-color:var(--dt-soft)!important}
+</style>
 </head>
 <body class="min-h-screen pb-16">
 
@@ -1017,7 +1101,7 @@ html body #mainContainer section,html body #konuContainer section,html body #kon
       <div class="flex items-center justify-end gap-2 pt-1">
         <button type="button" id="dtSaveModalCancelBtn"
                 class="px-4 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-xs font-extrabold text-gray-700">
-          İptal
+          Vazgeç
         </button>
         <button type="button" id="dtSaveModalConfirmBtn"
                 class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-extrabold text-white">
@@ -1185,7 +1269,7 @@ async function smartSaveFile(filename, blob) {
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;"><button data-c style="padding:8px 14px;border-radius:8px;border:0;background:#4f46e5;color:#fff;font-weight:600;">Kopyala</button><button data-x style="padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;">Kapat</button></div></div>';
     document.body.appendChild(ov);
     const ta = ov.querySelector("textarea"); ta.value = text;
-    ov.querySelector("[data-c]").onclick = async () => { try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand("copy"); } ov.querySelector("[data-c]").textContent = "Kopyalandı ✓"; };
+    ov.querySelector("[data-c]").onclick = async () => { try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand("copy"); } ov.querySelector("[data-c]").textContent = dtT("copied") + " ✓"; };
     ov.querySelector("[data-x]").onclick = () => ov.remove();
   }
   return "download";
@@ -1199,6 +1283,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     API_KEY: "schreiben_gemini_api_key",
     DRAFT: "schreiben_active_draft",
     LIBRARY: "schreiben_saved_library_v1",
+    TELC_LIBRARY: "schreiben_telc_library_v1",
     REDEMITTEL: "schreiben_redemittel_v1"
   };
 
@@ -1258,6 +1343,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         localStorage.setItem(COOL_KEY, JSON.stringify(m));
       } catch (e) { try { cfg.quota && cfg.quota(e); } catch (e2) {} }
     }
+    function stage(k) { try { document.dispatchEvent(new CustomEvent("dt-ai-stage", { detail: { s: k } })); } catch (e) {} }
     function status(ev) { try { cfg.status && cfg.status(ev); } catch (e) {} }
     function abortErr() { const e = new Error(cfg.abortMsg || "abort"); e.name = "AbortError"; e.aborted = true; return e; }
 
@@ -1271,8 +1357,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
       const t0 = performance.now();
       try {
+        stage("send");
         const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), signal: ctl.signal });
         const ms = Math.round(performance.now() - t0);
+        stage(res.ok ? "recv" : "retry");
         if (!res.ok) {
           const raw = await res.text().catch(() => "");
           let detail = raw.slice(0, 150);
@@ -1285,6 +1373,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           throw he;
         }
         const data = await res.json();
+        stage("check");
         if (cfg.requireText) {
           const text = ((data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim();
           if (!text) { if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
@@ -1294,6 +1383,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       } catch (err) {
         if (sig.aborted) throw abortErr();
         if (timedOut) {
+          stage("retry");
           if (!quiet) status({ kind: "timeout", model });
           if (!noCool) coolDown(model, 408, "");
           const te = new Error("Yanıt zamanında gelmedi"); te.timeout = true; te.model = model;
@@ -1728,10 +1818,9 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
      ========================================================================= */
   const state = {
     activeTab: "workspace",
+    wsStep: "prep", // prep | write | check
     textType: "Stellungnahme",
     level: "B2+",
-    criteriaOpen: false,
-    drawers: {},
     taskPrompt: "",
     customRubric: "",
     essayText: "",
@@ -1739,7 +1828,8 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     ocrQueues: {
       criteria: [], // [{ id, name, mimeType, base64, previewUrl }]
       question: [],
-      essay: []
+      essay: [],
+      txessay: []
     },
     ocrRunningTarget: "",
     showCorrections: true,
@@ -1768,11 +1858,15 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   if (!Array.isArray(redemittelData.C1Hochschule)) redemittelData.C1Hochschule = JSON.parse(JSON.stringify(C1_HS_REDEMITTEL));
   let savedLibrary = loadJsonStorage(STORAGE_KEYS.LIBRARY, []);
   if (!Array.isArray(savedLibrary)) savedLibrary = [];
+  /* telc-Datensaetze gehoeren nie in die normale Ansicht (Altbestand im LIBRARY-Key bleibt unangetastet) */
+  const isTelcRec = (x) => !!x && x.textType === "telc C1 Hochschule";
+  const normalLib = () => savedLibrary.filter(x => !isTelcRec(x));
 
   let apiLastStatus = "";
   let toastTimer = null;
 
   restoreActiveDraft();
+  if ((state.essayText || "").trim()) state.wsStep = "write";
 
   /* =========================================================================
      HELPERS & PERSISTENCE
@@ -1841,8 +1935,8 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     const m = String((err && err.message) || err || "");
     const st = Number(err && err.httpStatus) || 0;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.";
-    if (/API key not valid|API_KEY_INVALID|HTTP 40[013]/i.test(m) || st === 400 && /key/i.test(m) || st === 401 || st === 403) return "Yapay zekâ anahtarı geçersiz görünüyor. Menüden anahtarı kontrol et.";
-    if (/anahtarı kayıtlı değil/i.test(m) || (!getApiKey() && /anahtar|API key/i.test(m))) return "Yapay zekâ anahtarı kayıtlı değil. Menüden anahtarı ekle.";
+    if (/API key not valid|API_KEY_INVALID|HTTP 40[013]/i.test(m) || st === 400 && /key/i.test(m) || st === 401 || st === 403) return dtT("keyBad");
+    if (/anahtarı kayıtlı değil/i.test(m) || (!getApiKey() && /anahtar|API key/i.test(m))) return dtT("noKey");
     if (/429|quota|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return "Şu an çok fazla istek var. Birkaç dakika sonra tekrar dene.";
     if (/503|UNAVAILABLE|overloaded/i.test(m) || st === 503) return "Yapay zekâ servisi şu an yoğun. Birkaç dakika sonra tekrar dene.";
     if (/timeout|zaman aşımı|aborted/i.test(m)) return "Yanıt zamanında gelmedi. Tekrar dene.";
@@ -2086,7 +2180,6 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
 
     if (items.length) {
       queue.push(...items);
-      if (target === "criteria") state.criteriaOpen = true;
       showToast(
         errors.length
           ? `${items.length} fotoğraf eklendi. ${errors.length} dosya okunamadı. JPG/PNG dene.`
@@ -2118,6 +2211,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     renderApp();
   }
 
+  let ocrqTok = 0, ocrqCtl = null;
   async function processOcrQueue(target) {
     const queue = state.ocrQueues[target] || [];
     if (!queue.length) {
@@ -2125,6 +2219,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       return;
     }
 
+    const myTok = ++ocrqTok; ocrqCtl = new AbortController();
     state.ocrRunningTarget = target;
     renderApp();
 
@@ -2149,10 +2244,11 @@ Transkribiere die gesamte Aufgabenstellung in der exakten Seitenreihenfolge zu e
 Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche und exakten Punktzahlen (inkl. Dezimalzahlen wie 1,5 / 3,5 / 4,5 und Gesamtpunktzahl) über alle Seiten hinweg zu einer vollständigen, sauber strukturierten Übersicht. Gib ausschließlich diese strukturierte Kriterienliste ohne einleitenden Kommentar aus.`
     };
 
-    parts.push({ text: instructions[target] || instructions.essay });
+    parts.push({ text: instructions[target] || instructions.essay }); /* txessay: telc yazı fotoğrafı, essay ile aynı komut */
 
     try {
-      const res = await callGeminiWithFallback(parts);
+      const res = await callGeminiWithFallback(parts, {}, ocrqCtl.signal);
+      if (myTok !== ocrqTok) return;
       const extracted = (res?.data?.candidates?.[0]?.content?.parts || [])
         .map(p => p.text || "")
         .join("\n")
@@ -2161,7 +2257,11 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       if (!extracted) {
         showToast("Sayfalardan metin okunamadı. Fotoğrafların net olduğundan emin ol.", 4500, "warn");
       } else {
-        if (target === "essay") {
+        if (target === "txessay") {
+          tx.text = tx.text.trim() ? `${tx.text.trim()}\n\n${extracted}` : extracted;
+          state.ocrQueues.txessay = [];
+          try { txSave(); } catch (e) {}
+        } else if (target === "essay") {
           state.essayText = state.essayText.trim()
             ? `${state.essayText.trim()}\n\n${extracted}`
             : extracted;
@@ -2173,16 +2273,14 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
           state.customRubric = state.customRubric.trim()
             ? `${state.customRubric.trim()}\n\n${extracted}`
             : extracted;
-          state.criteriaOpen = true;
         }
         persistActiveDraft();
         showToast(`${queue.length} sayfa sırayla okundu ve birleştirildi.`, 3800, "info");
       }
     } catch (err) {
-      showToast(`Sayfalar okunamadı`, 5500, "err");
+      if (myTok === ocrqTok && !(err && err.name === "AbortError")) showToast(`Sayfalar okunamadı`, 5500, "err");
     } finally {
-      state.ocrRunningTarget = "";
-      renderApp();
+      if (myTok === ocrqTok) { state.ocrRunningTarget = ""; dtLoadHide("scocrq"); renderApp(); }
     }
   }
 
@@ -2471,7 +2569,7 @@ REGELN:
 - "suggestions": "original" MUSS exakt im Abschnitt stehen; "natural" ist die natürlichere Formulierung; "reasonTr" kurz auf ${AL}.
 
 ${glossBlock(AL)}
-Antworte AUSSCHLIESSLICH mit gültigem JSON: {"errors":[{"wrong":"","correct":"","category":"","rule":"","kind":"small","problem":"","why":"","exampleDe":"","exampleTr":"","practiceDe":"","practiceAnswer":""}],"suggestions":[{"original":"","natural":"","reasonTr":""}]}
+${dtSch.jsonOnly} {"errors":[{"wrong":"","correct":"","category":"","rule":"","kind":"small","problem":"","why":"","exampleDe":"","exampleTr":"","practiceDe":"","practiceAnswer":""}],"suggestions":[{"original":"","natural":"","reasonTr":""}]}
 
 Abschnitt:
 ${chunk}`;
@@ -2608,7 +2706,7 @@ ${knownErrorsBlock}
    - Der Umfang des Textes (Wortanzahl: ${wordCount(essay)}, Richtwert ca. ${targetWords()} Wörter) gehört zur Aufgabenbewältigung; ein deutlich zu kurzer Text wird dort abgewertet.
    - "nextStepsTr": genau 3 konkrete, kurze Arbeitsschritte auf ${AL} für den nächsten Text, nach Wirkung sortiert. Jeder Schritt beginnt mit einem Verb und enthält, wenn möglich, ein kurzes deutsches Beispiel (z. B. "Nutze mehr Konnektoren: Außerdem, jedoch, deshalb. Beispiel: Deshalb benutze ich ...").
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "gliederungCheck": [
     {
@@ -2815,10 +2913,10 @@ ${essay}`;
               &#128247;${esc(addBtnLabel)}
             </button>
             <input type="file" accept="image/*" multiple data-ocr-file-input="${target}" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;" ${isAnyRunning ? "disabled" : ""} />
-            ${queue.length > 0 ? `
+            ${isRunning ? `<div style="flex:1 1 100%">${dtLoadShow("scocrq", { text: tl("Sayfalar okunuyor", "Seiten werden gelesen", "Pages are being read"), action: dtStopBtn("scocrq") })}</div>` : queue.length > 0 ? `
               <button type="button" data-run-ocr-queue="${target}" ${isAnyRunning ? "disabled" : ""}
                       class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs font-bold text-white">
-                ${isRunning ? "Metne çevriliyor..." : `Metne Çevir (${queue.length})`}
+                ${tl("Metne Çevir", "In Text umwandeln", "Convert to text")} (${queue.length})
               </button>
             ` : ""}
           </div>
@@ -2852,7 +2950,6 @@ ${essay}`;
   /* =========================================================================
      VIEW 1: WORKSPACE (YAZI & ANALİZ)
      ========================================================================= */
-  const drawerOpen = key => (key === "criteria" ? Boolean(state.criteriaOpen) : state.drawers[key] !== false);
 
   /* ---- Hata kartı: ne yanlış, neden, doğrusu, benzer örnek ---- */
   function errDetailHtml(e, opts) {
@@ -2868,9 +2965,9 @@ ${essay}`;
     if (legacy) rows.push(`<div class="sc-row"><span class="sc-lab">Neden</span><span>${esc(legacy)}</span></div>`);
     if (!why && !legacy && rule !== "other") rows.push(`<div class="sc-row"><span class="sc-lab">Kural</span><span>${esc(antRuleTip(rule))}</span></div>`);
     if (e.exampleDe) rows.push(`<div class="sc-row"><span class="sc-lab">Benzer örnek</span><div class="sc-ex"><strong>${esc(e.exampleDe)}</strong>${e.exampleTr ? `<i>${esc(e.exampleTr)}</i>` : ""}</div></div>`);
-    if (e.practiceDe && e.practiceAnswer) rows.push(`<div class="sc-row"><span class="sc-lab">Kendini dene</span><div class="sc-try" data-try-ans="${esc(e.practiceAnswer)}"><div class="sc-try-s">${esc(e.practiceDe)}</div><div class="sc-try-r"><input type="text" class="sc-try-i" placeholder="Boşluğu yaz" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="sc-btn" data-try-check>Cevabı kontrol et</button></div><div class="sc-try-o" aria-live="polite"></div></div></div>`);
-    if (opts.study && rule) rows.push(`<div class="sc-act"><button type="button" class="sc-btn" data-study-rule="${esc(rule)}">Bu kuralı çalış</button></div>`);
-    return `<div class="sc-err">${rows.join("")}</div>`;
+    if (e.practiceDe && e.practiceAnswer) rows.push(`<div class="sc-row"><span class="sc-lab">Kendini dene</span><div class="sc-try" data-try-ans="${esc(e.practiceAnswer)}"><div class="sc-try-s">${esc(e.practiceDe)}</div><div class="sc-try-r"><input type="text" class="sc-try-i" placeholder="Boşluğu yaz" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="dt-btn sec" data-try-check>Cevabı kontrol et</button></div><div class="sc-try-o" aria-live="polite"></div></div></div>`);
+    if (opts.study && rule) rows.push(`<div class="sc-act"><button type="button" class="dt-btn sec" data-study-rule="${esc(rule)}">Bu kuralı çalış</button></div>`);
+    return `<div class="sc-err${opts.fs ? " dt-fs-text" : ""}">${rows.join("")}</div>`;
   }
 
   /* Düzeltilmiş tam metin: tüm hatalar uygulanır */
@@ -2915,7 +3012,7 @@ ${essay}`;
         <div class="font-extrabold text-base" style="color:var(--ink,#0f172a)">Puanlama alınamadı</div>
         <div class="text-sm leading-relaxed" style="color:var(--muted,#475569)">Hatalar bulundu ama puan ve yapı değerlendirmesi hazırlanamadı. Tekrar analiz ettirerek puanı alabilirsin.</div>
         <div class="sc-chips">${chips.join("")}</div>
-        <div class="sc-act"><button type="button" class="sc-btn pri" id="retryAnalyzeBtn">Tekrar analiz et</button><button type="button" class="sc-btn" id="copyCorrectedBtn">Düzeltilmiş metni kopyala</button></div>
+        <div class="sc-act"><button type="button" class="dt-btn pri" id="retryAnalyzeBtn">Tekrar analiz et</button><button type="button" class="dt-btn sec" id="copyCorrectedBtn">Düzeltilmiş metni kopyala</button></div>
       </section>`;
     }
     return `
@@ -2931,8 +3028,8 @@ ${essay}`;
         ${delta}
         ${steps.length ? `<div><div class="sc-h">Bir sonraki yazıda yapacakların</div><ol class="sc-steps">${steps.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol></div>` : ""}
         <div class="sc-act">
-          <button type="button" class="sc-btn" id="copyCorrectedBtn">Düzeltilmiş metni kopyala</button>
-          <button type="button" class="sc-btn pri" id="rewriteFromCorrectedBtn">Düzeltilmiş metinle yeniden yaz</button>
+          <button type="button" class="dt-btn sec" id="copyCorrectedBtn">Düzeltilmiş metni kopyala</button>
+          <button type="button" class="dt-btn pri" id="rewriteFromCorrectedBtn">Düzeltilmiş metinle yeniden yaz</button>
         </div>
       </section>`;
   }
@@ -2987,9 +3084,31 @@ ${essay}`;
   const dtLoadSt = {};
   let dtLoadIv = 0;
   function dtLoadSec(t0) { const n = Math.max(0, Math.floor((Date.now() - t0) / 1000)); return dtlCfg.t(`${n} sn`, `${n} s`, `${n} s`); }
+  /* aşama yazısı: ortak yapay zeka çağrısı "dt-ai-stage" olayı gönderir */
+  let dtLoadStg = "prep", dtLoadStgTm = 0;
+  function dtLoadStageText() {
+    const t = dtlCfg.t;
+    return ({
+      prep: t("İstek hazırlanıyor", "Anfrage wird vorbereitet", "Preparing the request"),
+      send: t("İstek gönderildi", "Anfrage gesendet", "Request sent"),
+      wait: t("Yanıt bekleniyor", "Warte auf Antwort", "Waiting for the response"),
+      recv: t("Yanıt alınıyor", "Antwort wird empfangen", "Receiving the response"),
+      check: t("Yanıt kontrol ediliyor", "Antwort wird geprüft", "Checking the response"),
+      retry: t("Yoğunluk var, başka model deneniyor", "Dienst ausgelastet, anderes Modell wird versucht", "Service busy, trying another model")
+    })[dtLoadStg] || "";
+  }
+  function dtLoadSetStage(k) {
+    dtLoadStg = k;
+    clearTimeout(dtLoadStgTm);
+    if (k === "send") dtLoadStgTm = setTimeout(() => { if (dtLoadStg === "send") dtLoadSetStage("wait"); }, 1500);
+    const txt = dtLoadStageText();
+    document.querySelectorAll(".dt-load .dtl-stage").forEach(el => { el.textContent = txt; });
+  }
+  document.addEventListener("dt-ai-stage", (ev) => { if (Object.keys(dtLoadSt).length) dtLoadSetStage(ev && ev.detail && ev.detail.s); });
   function dtLoadShow(id, o) {
     o = o || {};
     const st = dtLoadSt[id] || (dtLoadSt[id] = { t0: Date.now() });
+    if (!st.s0) { st.s0 = 1; if (!Object.keys(dtLoadSt).some(k => k !== id)) dtLoadStg = "prep"; }
     st.o = o;
     if (!dtLoadIv) dtLoadIv = setInterval(() => {
       const ids = Object.keys(dtLoadSt);
@@ -3001,7 +3120,7 @@ ${essay}`;
     if (dtlCfg.zero) step = Math.max(0, step);
     if (dtlCfg.clamp) step = Math.min(tot, step);
     const det = dtlCfg.zero ? tot > 0 : tot > 0 && step > 0;
-    return `<div class="dt-load${det ? "" : " ind"}" data-dtl="${dtlCfg.e(id)}" role="status" aria-live="polite"><div class="dt-spin"></div><div class="dtl-main"><div class="dtl-top"><div class="dtl-txt">${dtlCfg.e(o.text || "")}</div><div class="dtl-el">${dtlCfg.e(dtLoadSec(st.t0))}</div></div><div class="dtl-bar"><div class="dtl-fill"${det ? ` style="width:${Math.min(100, Math.round(step / tot * 100))}%"` : ""}></div></div>${tot > 0 ? `<div class="dtl-cnt">${step} / ${tot}</div>` : ""}</div>${o.action || ""}</div>`;
+    return `<div class="dt-load${det ? "" : " ind"}" data-dtl="${dtlCfg.e(id)}" role="status" aria-live="polite"><div class="dtl-main"><div class="dtl-top"><div class="dtl-txt">${dtlCfg.e(o.text || "")}</div><div class="dtl-el">${dtlCfg.e(dtLoadSec(st.t0))}</div></div><div class="dtl-bar"><div class="dtl-fill"${det ? ` style="width:${Math.min(100, Math.round(step / tot * 100))}%"` : ""}></div></div><div class="dtl-stage">${dtlCfg.e(dtLoadStageText())}</div>${tot > 0 ? `<div class="dtl-cnt">${step} / ${tot}</div>` : ""}</div>${o.action || ""}</div>`;
   }
   function dtLoadHide(id) {
     delete dtLoadSt[id];
@@ -3011,6 +3130,130 @@ ${essay}`;
   /* Durdur-Knopf: gemeinsamer Text, Klasse und Attribute je Modul */
   function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stopp", "Stop")}</button>`; }
   /*DTC:loadjs:end*/
+  /*DTC:uijs:begin*/
+  /* ===== dt-ui: ortak davranislar =====
+     Yazi boyutu: window.dtFsInit(key) bir kez cagrilir (key = localStorage anahtari, 0.85..1.6, adim 0.1).
+     Kontrol HTML'i: dtFsHtml(); [data-dt-fs-step] tiklamalari burada yonetilir; metin kabina .dt-fs-text sinifi verilir. */
+  (function () {
+    var MIN = 0.85, MAX = 1.6, STEP = 0.1, KEY = "";
+    function clamp(v) { v = Math.round(v * 100) / 100; return v < MIN ? MIN : v > MAX ? MAX : v; }
+    function read() { try { var v = Number(localStorage.getItem(KEY)); return v >= MIN && v <= MAX ? v : 1; } catch (e) { return 1; } }
+    function apply(v) {
+      document.documentElement.style.setProperty("--dt-fs", String(v));
+      var o = document.querySelectorAll("[data-dt-fs-val]"); for (var i = 0; i < o.length; i++) o[i].textContent = Math.round(v * 100) + "%";
+    }
+    window.dtFsInit = function (key) { KEY = key; apply(read()); };
+    window.dtFsGet = function () { return read(); };
+    window.dtFsHtml = function () {
+      var l = (document.documentElement.lang || "tr").slice(0, 2);
+      var tt = l === "de" ? ["Schrift kleiner", "Schrift größer"] : l === "en" ? ["Smaller text", "Larger text"] : ["Yazıyı küçült", "Yazıyı büyüt"];
+      return '<div class="dt-fs" role="group"><button type="button" data-dt-fs-step="-1" aria-label="' + tt[0] + '" title="' + tt[0] + '">A−</button><output data-dt-fs-val>' + Math.round(read() * 100) + '%</output><button type="button" data-dt-fs-step="1" aria-label="' + tt[1] + '" title="' + tt[1] + '">A+</button></div>';
+    };
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-dt-fs-step]") : null;
+      if (!b || !KEY) return;
+      var v = clamp(read() + Number(b.getAttribute("data-dt-fs-step")) * STEP);
+      try { localStorage.setItem(KEY, String(v)); } catch (e) {}
+      apply(v);
+    });
+  })();
+  /* ===== adim satiri =====
+     dtStepsHtml([{id,label,done?}], activeId, ariaLabel) -> <nav class="dt-steps">; tiklama "dt-step" olayi uretir (detail.id).
+     dtStepsPane(root, id): root icindeki [data-dt-pane] ogelerinden yalniz data-dt-pane===id gorunur.
+     dtStepsCenter(nav): aktif hapi ortalar. */
+  (function () {
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    window.dtStepsHtml = function (steps, active, label) {
+      return '<nav class="dt-steps" role="tablist" aria-label="' + esc(label || "") + '">' + steps.map(function (s) {
+        return '<button type="button" role="tab" class="dt-step' + (s.id === active ? " on" : "") + (s.done ? " done" : "") + '" aria-selected="' + (s.id === active) + '" data-dt-step="' + esc(s.id) + '">' + esc(s.label) + "</button>";
+      }).join("") + "</nav>";
+    };
+    window.dtStepsCenter = function (nav) {
+      try {
+        var a = nav && nav.querySelector(".dt-step.on"); if (!a) return;
+        var want = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+        if (Math.abs(want - nav.scrollLeft) > 4) nav.scrollTo({ left: Math.max(0, want), behavior: "auto" });
+      } catch (e) {}
+    };
+    window.dtStepsPane = function (root, id) {
+      var p = (root || document).querySelectorAll("[data-dt-pane]");
+      for (var i = 0; i < p.length; i++) p[i].hidden = p[i].getAttribute("data-dt-pane") !== id;
+      var b = (root || document).querySelectorAll("[data-dt-step]");
+      for (var j = 0; j < b.length; j++) { var on = b[j].getAttribute("data-dt-step") === id; b[j].classList.toggle("on", on); b[j].setAttribute("aria-selected", String(on)); }
+      var nav = (root || document).querySelector(".dt-steps"); window.dtStepsCenter(nav);
+    };
+
+    /* sabit adim satiri: modulun kendi sticky ust cubugunun altina oturur */
+    function stickyTop() {
+      try {
+        var hs = document.querySelectorAll("header.sticky, .topbar"), m = 0;
+        for (var i = 0; i < hs.length; i++) {
+          var cs = getComputedStyle(hs[i]);
+          if (cs.display === "none" || (cs.position !== "sticky" && cs.position !== "fixed")) continue;
+          var r = hs[i].getBoundingClientRect(); if (r.height > 0) m = Math.max(m, r.bottom);
+        }
+        document.documentElement.style.setProperty("--dt-sticky-top", (Math.round(m) + 6) + "px");
+      } catch (e) {}
+    }
+    window.dtStickyTop = stickyTop;
+    window.addEventListener("resize", stickyTop);
+    window.addEventListener("load", stickyTop);
+    document.addEventListener("DOMContentLoaded", stickyTop);
+    document.addEventListener("dt-step", function () { setTimeout(stickyTop, 0); });
+    setTimeout(stickyTop, 400); setTimeout(stickyTop, 1500);
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-dt-step]") : null;
+      if (!b) return;
+      document.dispatchEvent(new CustomEvent("dt-step", { detail: { id: b.getAttribute("data-dt-step"), el: b } }));
+    });
+  })();
+
+  /* ===== dtT: ortak dugme / toast metinleri (TR, DE, EN) =====
+     dtT(key[, lang]) -> metin; dil: lang ya da localStorage deutsch_portal_lang (varsayilan tr).
+     dtTExact(): {de:{TR metin: DE}, en:{TR metin: EN, DE metin: EN}} - modullerin DOM ceviri sozlukleri bundan beslenir.
+     Ayni anlam = ayni kelime: Vazgec, Kaydet, Tamam, Sil, Kapat, Evet, Hayir. Anlami farkli metinler buraya girmez. */
+  (function () {
+    var D = {
+      cancel: ["Vazgeç", "Abbrechen", "Cancel"],
+      save: ["Kaydet", "Speichern", "Save"],
+      ok: ["Tamam", "OK", "OK"],
+      del: ["Sil", "Löschen", "Delete"],
+      close: ["Kapat", "Schließen", "Close"],
+      yes: ["Evet", "Ja", "Yes"],
+      no: ["Hayır", "Nein", "No"],
+      saved: ["Kaydedildi", "Gespeichert", "Saved"],
+      deleted: ["Silindi", "Gelöscht", "Deleted"],
+      copied: ["Kopyalandı", "Kopiert", "Copied"],
+      cancelled: ["Vazgeçildi", "Abgebrochen", "Cancelled"],
+      keySaved: ["Yapay zekâ anahtarı kaydedildi.", "KI-Schlüssel gespeichert.", "AI key saved."],
+      keyBad: ["Yapay zekâ anahtarı geçersiz görünüyor. Menüden kontrol et.", "Der KI-Schlüssel scheint ungültig zu sein. Prüfe ihn im Menü.", "The AI key looks invalid. Check it in the menu."],
+      noKey: ["Yapay zekâ anahtarı yok. Menüden gir.", "Kein KI-Schlüssel. Gib ihn im Menü ein.", "No AI key. Enter it in the menu."]
+    };
+    var IX = { tr: 0, de: 1, en: 2 };
+    function lang() { try { var l = localStorage.getItem("deutsch_portal_lang"); return l === "de" || l === "en" ? l : "tr"; } catch (e) { return "tr"; } }
+    window.dtT = function (key, lg) {
+      var r = D[key]; if (!r) return String(key);
+      return r[IX[lg] != null ? IX[lg] : IX[lang()]];
+    };
+    window.dtTExact = function () {
+      var o = { de: {}, en: {} };
+      Object.keys(D).forEach(function (k) {
+        var r = D[k];
+        o.de[r[0]] = r[1]; o.en[r[0]] = r[2]; o.en[r[1]] = r[2];
+        if (k === "saved" || k === "copied") { o.de[r[0] + " ✓"] = r[1] + " ✓"; o.en[r[0] + " ✓"] = r[2] + " ✓"; o.en[r[1] + " ✓"] = r[2] + " ✓"; }
+      });
+      return o;
+    };
+  })();
+  /*DTC:uijs:end*/
+  /*DTC:schemas:begin*/
+  /* ===== dtSch: ortak uretim prompt/sema parcalari =====
+     Yalniz moduller arasi BIREBIR ayni olan parcalar burada durur; modula ozgu sema (soru listesi, keyWords, errors...) modulde kalir.
+     dtSch.jsonOnly: yanit bicimi cumlesi, prompt sablonunda ${dtSch.jsonOnly} olarak kullanilir. */
+  window.dtSch = Object.freeze({
+    jsonOnly: "Antworte AUSSCHLIESSLICH mit gültigem JSON:"
+  });
+  /*DTC:schemas:end*/
   /*DTC:boxjs:begin*/
   /* ortak sinav kutusu: dtBoxHtml({id,title,pts,info,bar,tabs:[{label,attrs,on,dis,done}],body}) -> HTML (info/bar/body/attrs hazir HTML) */
   function dtBoxHtml(o) {
@@ -3021,7 +3264,7 @@ ${essay}`;
   /*DTC:boxjs:end*/
   /* durdur: istek iptali + jeton, geç gelen sonuç atılır */
   let anaTok = 0, anaCtl = null, mdlTok = 0, mdlCtl = null, antTok = 0, antCtl = null, ocrTok = 0, ocrCtl = null;
-  function dtStopBtn(id) { return dtlStopHtml("sc-btn", `data-dtl-stop="${esc(id)}"`); }
+  function dtStopBtn(id) { return dtlStopHtml("dt-btn sec", `data-dtl-stop="${esc(id)}"`); }
   function anaLoadHtml() {
     const a = state.analyzeProgress || {};
     return dtLoadShow("scana", { text: a.text || tl("Metin taranıyor", "Text wird geprüft", "Text is being checked"), step: a.step || 0, total: a.total || 0, action: dtStopBtn("scana") });
@@ -3031,6 +3274,7 @@ ${essay}`;
     if (id === "scana") { anaTok++; try { anaCtl && anaCtl.abort(); } catch (e) {} state.isAnalyzing = false; dtLoadHide("scana"); renderApp(); }
     else if (id === "scmdl") { mdlTok++; try { mdlCtl && mdlCtl.abort(); } catch (e) {} state.modelLoading = false; dtLoadHide("scmdl"); renderApp(); }
     else if (id === "scant") { antTok++; try { antCtl && antCtl.abort(); } catch (e) {} ant.busy = false; dtLoadHide("scant"); renderApp(); }
+    else if (id === "scocrq") { ocrqTok++; try { ocrqCtl && ocrqCtl.abort(); } catch (e) {} state.ocrRunningTarget = ""; dtLoadHide("scocrq"); renderApp(); }
     else if (id === "scocr") { ocrTok++; try { ocrCtl && ocrCtl.abort(); } catch (e) {} ant.ocrBusy = false; dtLoadHide("scocr"); renderApp(); }
   }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dtl-stop]"); if (b) { e.preventDefault(); dtStop(b.getAttribute("data-dtl-stop")); } });
@@ -3071,13 +3315,13 @@ ${essay}`;
       naturalnessSuggestions: Array.isArray(r.suggestions) ? r.suggestions : [], logicNotes: Array.isArray(r.logicNotes) ? r.logicNotes : [],
       nextStepsTr: Array.isArray(r.nextSteps) ? r.nextSteps : [], wordCount: r.words, targetWords: 350
     };
-    const cur = loadJsonStorage(STORAGE_KEYS.LIBRARY, []); const lib = Array.isArray(cur) ? cur : [];
+    const cur = loadJsonStorage(STORAGE_KEYS.TELC_LIBRARY, []); const lib = Array.isArray(cur) ? cur : [];
     const i = lib.findIndex(x => x.id === rec.id); if (i >= 0) lib[i] = rec; else lib.unshift(rec);
-    saveJsonStorage(STORAGE_KEYS.LIBRARY, lib); return true;
+    saveJsonStorage(STORAGE_KEYS.TELC_LIBRARY, lib); return true;
   }
   function txReset() {
     Object.assign(tx, { phase: "start", running: false, endsAt: 0, remain: EXAM_SECONDS, tasks: [], picked: -1, view: -1, text: "", busy: "", progress: "", result: null, confirm: "", loadErr: "", pend2: false });
-    txGenId++; dtLoadHide("txgen"); dtLoadHide("txgen2"); dtLoadHide("txev"); txSave();
+    txGenId++; dtLoadHide("txgen"); dtLoadHide("txgen2"); dtLoadHide("txev"); try { state.ocrQueues.txessay = []; } catch (e) {} txSave();
   }
 
   /* Tolerant JSON: Codezäune, Text drumherum und abgeschnittene Antworten */
@@ -3116,9 +3360,10 @@ ${essay}`;
   }
 
   /* ---- Aufgaben ---- */
-  async function txGenTopic(area, avoid) {
+  async function txGenTopic(area, avoid, gid) {
     let lastErr = null;
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (gid != null && gid !== txGenId) { const ae = new Error("abort"); ae.aborted = true; throw ae; }
       const prompt = `Du bist Aufgabenautor für die Prüfung "telc Deutsch C1 Hochschule", Prüfungsteil "Schriftlicher Ausdruck".
 Erstelle EIN Thema, so aufgebaut wie im Original:
 - "title": Themenbezeichnung aus 1 bis 3 Wörtern.
@@ -3138,11 +3383,25 @@ ${attempt ? "Achte auf vollständiges, gültiges JSON.\n" : ""}Antworte AUSSCHLI
         };
         if (!(task.title && task.situation && task.quotes.length === 2 && task.instruction)) throw new Error("Boş yanıt");
         return task;
-      } catch (err) { lastErr = err; }
+      } catch (err) { lastErr = err; if (err && err.aborted) break; }
     }
     throw lastErr || new Error("Boş yanıt");
   }
-  let txGenId = 0;
+  let txGenId = 0, txEvTok = 0, txWasRun = false;
+  function txStopBtn(id) { return dtlStopHtml("tx-btn", `data-tx-stop="${id}"`); }
+  function txStop(id) {
+    try { dtAi.cancelAll(); } catch (e) {}
+    if (id === "txev") {
+      txEvTok++; tx.busy = ""; tx.progress = ""; dtLoadHide("txev");
+      if (txWasRun && tx.remain > 0 && tx.phase === "exam") { tx.running = true; tx.endsAt = Date.now() + tx.remain * 1000; }
+      txSave(); renderApp();
+    } else if (id === "txgen") {
+      txGenId++; tx.busy = ""; tx.loadErr = ""; dtLoadHide("txgen"); renderApp();
+    } else if (id === "txgen2") {
+      txGenId++; tx.pend2 = false; dtLoadHide("txgen2"); txPatch2();
+    }
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tx-stop]"); if (b) { e.preventDefault(); txStop(b.getAttribute("data-tx-stop")); } });
   function txPatch2() {
     if (window.__telc !== "schreiben" || tx.phase !== "exam" || tx.busy) return;
     const el = document.getElementById("txCard1");
@@ -3153,7 +3412,7 @@ ${attempt ? "Achte auf vollständiges, gültiges JSON.\n" : ""}Antworte AUSSCHLI
   }
   function txSecond(first, area, id) {
     tx.pend2 = true;
-    txGenTopic(area, first.title).then(t => {
+    txGenTopic(area, first.title, id).then(t => {
       if (id !== txGenId) return;
       if (t.title.toLowerCase() === first.title.toLowerCase() || t.quotes[0] === first.quotes[0]) throw new Error("Boş yanıt");
       tx.tasks[1] = t; tx.pend2 = false; txSave(); txPatch2();
@@ -3171,11 +3430,11 @@ ${attempt ? "Achte auf vollständiges, gültiges JSON.\n" : ""}Antworte AUSSCHLI
     const id = ++txGenId;
     try {
       const pool = TX_AREAS.slice().sort(() => Math.random() - 0.5);
-      const first = await txGenTopic(pool[0], "");
+      const first = await txGenTopic(pool[0], "", id);
       if (id !== txGenId) return;
       Object.assign(tx, { tasks: [first, null], picked: -1, text: "", result: null, phase: "exam", confirm: "" });
       tx.remain = EXAM_SECONDS;
-      if (tx.timerOn) { tx.running = true; tx.endsAt = Date.now() + EXAM_SECONDS * 1000; } else { tx.running = false; tx.endsAt = 0; }
+      tx.running = false; tx.endsAt = 0; /* süre, kullanıcı "Süreyi başlat"a basınca başlar */
       txSave();
       txSecond(first, pool[1], id);
     } catch (err) {
@@ -3268,7 +3527,9 @@ ${essay}`;
     if (!task || txWords(essay) < 30) { tx.confirm = ""; showToast(tl("Metin çok kısa. En az birkaç cümle yaz.", "Der Text ist zu kurz. Schreiben Sie mindestens einige Sätze.", "The text is too short. Write at least a few sentences."), 4000, "warn"); renderApp(); return; }
     const pick = reuse && tx.result ? tx.result.pick : tx.picked;
     const prevErr = reuse && tx.result && !tx.result.errorsFailed ? { errors: tx.result.errors, suggestions: tx.result.suggestions } : null;
+    txWasRun = !!tx.running;
     if (tx.running) { tx.remain = txRemain(); tx.running = false; tx.endsAt = 0; }
+    const evTok = ++txEvTok;
     tx.confirm = ""; tx.busy = "eval"; tx.step = 1; tx.progress = tl("Hatalar taranıyor", "Fehler werden gesucht", "Checking for errors"); txSave(); renderApp();
     try {
       let errors = [], suggestions = [], errorsFailed = false, failedChunks = 0, model = "";
@@ -3281,9 +3542,11 @@ ${essay}`;
           failedChunks = c.failedChunks || 0; model = c.model || "";
         } catch (err) { errorsFailed = true; }
       }
+      if (evTok !== txEvTok) return;
       tx.step = 2; tx.progress = tl("Puanlama hazırlanıyor", "Bewertung wird erstellt", "Preparing the score"); renderApp();
       let sc = null;
       try { sc = await txScore(task, essay, errors, errorsFailed); } catch (err) { sc = null; }
+      if (evTok !== txEvTok) return;
       const total = sc ? sc.criteria.reduce((a, c) => a + c.points, 0) : 0;
       tx.result = {
         pick, task, text: essay, words: txWords(essay), errors, suggestions, errorsFailed, failedChunks, model: (sc && sc.model) || model,
@@ -3304,6 +3567,7 @@ ${essay}`;
       renderApp();
       window.scrollTo({ top: 0, behavior: "auto" });
     } catch (err) {
+      if (evTok !== txEvTok) return;
       tx.busy = ""; tx.progress = "";
       showToast(friendlyAiError(err), 5000, "err");
       renderApp();
@@ -3330,14 +3594,28 @@ ${essay}`;
       <div class="dtfacts"><span><b>70 ${tl("dk", "Min.", "min")}</b>${tl("süre", "Zeit", "time")}</span><span><b>350</b>${tl("en az kelime", "Wörter mind.", "words min.")}</span><span><b>48</b>${tl("puan", "Punkte", "points")}</span></div>
       <div class="dtparts"><div><i>1</i><span><b>Schriftlicher Ausdruck</b><small>${tl("İki konudan birini seç, Almanca metin yaz", "Eines von zwei Themen wählen, deutschen Text schreiben", "Choose one of two topics, write a German text")}</small></span></div></div>
       ${tx.loadErr ? `<div class="tx-alert" role="alert">${esc(tx.loadErr)}</div>` : ""}
-      ${busy ? dtLoadShow("txgen", { text: tl("Konu 1 hazırlanıyor", "Thema 1 wird erstellt", "Topic 1 is being created"), step: 0, total: 2 }) : `<button type="button" class="tx-btn pri block" data-tx="start">${tl("Sınavı başlat", "Prüfung starten", "Start exam")}</button>`}
+      ${busy ? dtLoadShow("txgen", { text: tl("Konu 1 hazırlanıyor", "Thema 1 wird erstellt", "Topic 1 is being created"), step: 0, total: 2, action: txStopBtn("txgen") }) : `<button type="button" class="tx-btn pri block" data-tx="start">${tl("Sınavı başlat", "Prüfung starten", "Start exam")}</button>`}
     </section>`;
+  }
+  /* telc yazı: kâğıda yazılan sayfaların fotoğrafı metne çevrilir (normal Schreiben ile aynı okuma) */
+  function txPhotoHtml() {
+    const q = (state.ocrQueues && state.ocrQueues.txessay) || [], run = state.ocrRunningTarget === "txessay", any = !!state.ocrRunningTarget;
+    return `<div class="tx-photo" style="margin-top:12px">
+      <p class="tx-note" style="margin:0 0 8px">${tl("Kâğıda yazdıysan sayfaların fotoğrafını ekle.", "Auf Papier geschrieben? Fügen Sie Fotos der Seiten hinzu.", "Wrote on paper? Add photos of your pages.")}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button type="button" class="tx-btn" data-tx="ocradd" ${any ? "disabled" : ""}>${tl("Fotoğraf ekle", "Foto hinzufügen", "Add photo")}</button>
+        <input type="file" accept="image/*" multiple data-txocr-file style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0" ${any ? "disabled" : ""} />
+        ${q.length && !run ? `<button type="button" class="tx-btn pri" data-tx="ocrrun">${tl("Metne çevir", "In Text umwandeln", "Convert to text")} · ${q.length}</button><button type="button" class="tx-btn" data-tx="ocrclear">${tl("Temizle", "Leeren", "Clear")}</button>` : ""}
+      </div>
+      ${run ? `<div style="margin-top:10px">${dtLoadShow("scocrq", { text: tl("Sayfalar okunuyor", "Seiten werden gelesen", "Pages are being read"), action: dtlStopHtml("tx-btn", 'data-dtl-stop="scocrq"') })}</div>` : ""}
+      ${q.length && !run ? `<p class="tx-note" style="margin:8px 0 0">${tl("Eklenen sayfa", "Hinzugefügte Seiten", "Added pages")}: ${q.length}</p>` : ""}
+    </div>`;
   }
   function txTaskCard(t, i) {
     const hid = i === txView() ? "" : ' style="display:none"';
     if (!t) {
       return `<section class="dtbox-flat tx-pane" data-txpane="${i}"${hid} aria-busy="${tx.pend2}">${tx.pend2
-        ? `${dtLoadShow("txgen2", { text: tl("Konu 2 hazırlanıyor", "Thema 2 wird erstellt", "Topic 2 is being created"), step: 1, total: 2 })}<span class="tx-note" style="display:block;margin-top:8px">${tl("Konu 1 ile başlayabilirsin.", "Sie können mit Thema 1 beginnen.", "You can start with topic 1.")}</span>`
+        ? `${dtLoadShow("txgen2", { text: tl("Konu 2 hazırlanıyor", "Thema 2 wird erstellt", "Topic 2 is being created"), step: 1, total: 2, action: txStopBtn("txgen2") })}<span class="tx-note" style="display:block;margin-top:8px">${tl("Konu 1 ile başlayabilirsin.", "Sie können mit Thema 1 beginnen.", "You can start with topic 1.")}</span>`
         : `<button type="button" class="tx-btn" data-tx="retry2">${tl("Tekrar dene", "Erneut versuchen", "Try again")}</button>`}</section>`;
     }
     const sel = tx.picked === i, locked = txTimeUp();
@@ -3351,7 +3629,7 @@ ${essay}`;
   }
   function txExamHtml() {
     if (tx.busy === "eval") {
-      return `<section class="tx-card tx-center">${dtLoadShow("txev", { text: tx.progress, step: tx.step || 1, total: 2 })}<p class="tx-p mut">${tl("Birkaç saniye sürebilir. Metnin kayıtlı, sayfayı kapatma.", "Das kann einen Moment dauern. Ihr Text ist gespeichert.", "This may take a moment. Your text is saved.")}</p></section>`;
+      return `<section class="tx-card tx-center">${dtLoadShow("txev", { text: tx.progress, step: tx.step || 1, total: 2, action: txStopBtn("txev") })}<p class="tx-p mut">${tl("Birkaç saniye sürebilir. Metnin kayıtlı, sayfayı kapatma.", "Das kann einen Moment dauern. Ihr Text ist gespeichert.", "This may take a moment. Your text is saved.")}</p></section>`;
     }
     const up = txTimeUp();
     const w = txWords(tx.text);
@@ -3361,6 +3639,7 @@ ${essay}`;
       ${tx.picked >= 0 ? `<div class="tx-write" id="txWrite"${txView() === tx.picked ? "" : ' style="display:none"'}>
         <label class="tx-h2" for="txArea">${tl("Metnin", "Ihr Text", "Your text")}</label>
         <textarea id="txArea" class="tx-area" rows="14" lang="de" spellcheck="false" autocapitalize="sentences" autocomplete="off" autocorrect="off" ${up ? "readonly" : ""} placeholder="${esc(tl("Metnini buraya yaz.", "Schreiben Sie hier Ihren Text.", "Write your text here."))}">${esc(tx.text)}</textarea>
+        ${up ? "" : txPhotoHtml()}
       </div>` : ""}`;
     return `${up ? `<div class="tx-alert" role="alert">${tl("Süre doldu. Metni teslim et.", "Die Zeit ist abgelaufen. Geben Sie Ihren Text ab.", "Time is up. Submit your text.")}</div>` : ""}
       ${dtBoxHtml({
@@ -3451,6 +3730,9 @@ ${essay}`;
     if (a === "treset") { if (confirm(tl("Sınav sıfırlansın mı? Yazdığın metin silinir.", "Prüfung zurücksetzen? Dein Text geht verloren.", "Reset the exam? Your text will be deleted."))) { txReset(); renderApp(); } }
     else if (a === "tsave") { txSave(); try { txToLibrary(); } catch (e) { console.warn("[telc save]", e); } txSavedFlag = true; renderApp(); setTimeout(() => { txSavedFlag = false; try { renderApp(); } catch (e) {} }, 2500); }
     else if (a === "start") txStart();
+    else if (a === "ocradd") { const f = document.querySelector("[data-txocr-file]"); if (f) f.click(); }
+    else if (a === "ocrrun") processOcrQueue("txessay");
+    else if (a === "ocrclear") { state.ocrQueues.txessay = []; renderApp(); }
     else if (a === "retry2") txRetrySecond();
     else if (a === "timer") {
       if (tx.running) { tx.remain = txRemain(); tx.running = false; tx.endsAt = 0; }
@@ -3485,6 +3767,7 @@ ${essay}`;
   function txChange(ev) {
     const o = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-tx-opt");
     if (o === "timerOn") { tx.timerOn = !!ev.target.checked; txSave(); }
+    if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-txocr-file")) { const inp = ev.target, fl = Array.from(inp.files || []); addFilesToOcrQueue("txessay", fl).then(() => { try { inp.value = ""; } catch (e) {} }); }
   }
   setInterval(() => {
     if (window.__telc !== "schreiben" || tx.phase !== "exam" || !tx.running || tx.busy) return;
@@ -3541,7 +3824,7 @@ ${task}
 Schülertext zur Orientierung am Thema (nicht kopieren):
 ${String(res.originalText || "").slice(0, 1200)}
 
-Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"Mustertext mit Absätzen (\\n\\n zwischen Absätzen)","notesTr":["3-5 kurze Hinweise auf ${AL}: Welches Redemittel, welchen Konnektor oder welchen Aufbau hat der Mustertext genutzt und warum wirkt das gut? Jeweils mit einem kurzen deutschen Zitat aus dem Mustertext."]}`;
+Gib KEINE HTML-Tags aus. ${dtSch.jsonOnly} {"text":"Mustertext mit Absätzen (\\n\\n zwischen Absätzen)","notesTr":["3-5 kurze Hinweise auf ${AL}: Welches Redemittel, welchen Konnektor oder welchen Aufbau hat der Mustertext genutzt und warum wirkt das gut? Jeweils mit einem kurzen deutschen Zitat aus dem Mustertext."]}`;
     try {
       const r = await callGeminiWithFallback([{ text: prompt }], { responseMimeType: "application/json", temperature: 0.4 }, sig);
       if (myTok !== mdlTok) return;
@@ -3560,21 +3843,15 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   }
 
 
-  function renderDrawer(key, title, badgeHtml, hint, contentHtml) {
-    const open = drawerOpen(key);
+  /* Düz bölüm kartı (açılır çekmece yok): başlık + isteğe bağlı rozet + içerik */
+  function renderSecCard(key, title, badgeHtml, contentHtml) {
     return `
-      <section class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <button type="button" data-toggle-drawer="${key}" class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-extrabold text-sm sm:text-base text-gray-900">${title}</span>
-              ${badgeHtml || ""}
-            </div>
-            ${!open && hint ? `<div class="text-xs text-gray-500 mt-0.5">${hint}</div>` : ""}
-          </div>
-          <span class="text-xs font-bold text-indigo-600 shrink-0">${open ? "Gizle ▲" : "Aç ▼"}</span>
-        </button>
-        ${open ? `<div class="px-4 sm:px-5 pb-5 pt-3 border-t border-gray-100 space-y-3">${contentHtml}</div>` : ""}
+      <section class="dt-card space-y-3" data-sec="${key}">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-extrabold">${title}</h2>
+          ${badgeHtml || ""}
+        </div>
+        ${contentHtml}
       </section>
     `;
   }
@@ -3582,24 +3859,26 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   function renderWorkspaceView(root) {
     const rubric = getOfficialTelcRubric(state.level, state.textType);
     const hasCustomRubric = Boolean((state.customRubric || "").trim());
+    const typeBtn = (id, sub) => `
+          <button type="button" data-set-type="${id}"
+                  class="dt-opt${state.textType === id ? " sel" : ""}" style="margin:0;display:block">
+            <div class="font-extrabold text-sm">${id}</div>
+            <div class="text-xs text-gray-500 mt-0.5">${sub}</div>
+          </button>`;
 
     root.innerHTML = `
-      ${renderDrawer("type", "Yazı Türü", "", "", `
+      <div class="dt-head"><h1>${esc(tl("Yazı", "Schreiben", "Writing"))}</h1><p>${esc(tl("Yazı türünü seç, metnini yaz ve analiz ettir.", "Wähle die Textsorte, schreibe deinen Text und lass ihn analysieren.", "Choose the text type, write your text and have it analysed."))}</p></div>
+      ${dtStepsHtml([{ id: "prep", label: tl("Hazırla", "Vorbereiten", "Prepare") }, { id: "write", label: tl("Yaz", "Schreiben", "Write") }, { id: "check", label: tl("Kontrol", "Prüfen", "Check") }], state.wsStep, tl("Yazı adımları", "Schritte Schreiben", "Writing steps"))}
+
+      <div data-dt-pane="prep" class="space-y-4">
+      ${renderSecCard("type", "Yazı Türü", "", `
         <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" data-set-type="Stellungnahme"
-                  class="p-3 rounded-xl border text-left transition ${state.textType === "Stellungnahme" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}">
-            <div class="font-extrabold text-sm ${state.textType === "Stellungnahme" ? "text-indigo-700" : "text-gray-900"}">Stellungnahme</div>
-            <div class="text-xs text-gray-500 mt-0.5">Tez, gerekçe, görüş</div>
-          </button>
-          <button type="button" data-set-type="Erörterung"
-                  class="p-3 rounded-xl border text-left transition ${state.textType === "Erörterung" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}">
-            <div class="font-extrabold text-sm ${state.textType === "Erörterung" ? "text-indigo-700" : "text-gray-900"}">Erörterung</div>
-            <div class="text-xs text-gray-500 mt-0.5">Artı–eksi ve sonuç</div>
-          </button>
+          ${typeBtn("Stellungnahme", "Tez, gerekçe, görüş")}
+          ${typeBtn("Erörterung", "Artı–eksi ve sonuç")}
         </div>
       `)}
 
-      ${renderDrawer("criteria", "Değerlendirme Kriterleri", `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${hasCustomRubric ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${hasCustomRubric ? "Özel Kriter Aktif" : esc(rubric.shortLabel)}</span>`, "İstersen kendi kriterini ekle", `
+      ${renderSecCard("criteria", "Değerlendirme Kriterleri", `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${hasCustomRubric ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${hasCustomRubric ? "Özel Kriter Aktif" : esc(rubric.shortLabel)}</span>`, `
         <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
           <strong>Buraya kendi kriterini ekleyebilirsin.</strong> Boş bırakırsan resmi telc ölçeği kullanılır.
         </div>
@@ -3627,11 +3906,11 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
         </details>
       `)}
 
-      ${renderDrawer("task", "Konu veya Soru", "", "Sınav sorusunu yaz veya fotoğrafla ekle", `
+      ${renderSecCard("task", "Konu veya Soru", "", `
         <div>
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="sc-h" style="margin:0">Konu seç</div>
-            <button type="button" id="moreTopicsBtn" class="sc-btn" style="min-height:44px">Başka konular</button>
+            <button type="button" id="moreTopicsBtn" class="dt-btn sec" style="min-height:44px">Başka konular</button>
           </div>
           <div class="sc-topics">
             ${topicSuggestions().map((t, i) => `<button type="button" class="sc-topic" data-pick-topic="${i}"><strong>${esc(t[0])}</strong><small>${esc(t[1].slice(0, 92))}${t[1].length > 92 ? "…" : ""}</small></button>`).join("")}
@@ -3642,8 +3921,15 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
                   class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm leading-relaxed resize-y focus:outline-none focus:border-indigo-600">${esc(state.taskPrompt)}</textarea>
         ${renderOcrQueueBlock("question", "Fotoğraf Ekle")}
       `)}
+      </div>
 
-      ${renderDrawer("essay", "Metnin", "", "Metnini yaz ya da yazı fotoğrafını ekle", `
+      <div data-dt-pane="write" class="space-y-4" hidden>
+      <section class="dt-card space-y-3" data-sec="essay">
+        <div class="dt-tools" style="margin:0">
+          <h2 class="font-extrabold">Metnin</h2>
+          <span class="dt-grow"></span>
+          ${dtFsHtml()}
+        </div>
         <div class="flex justify-end">
           <button type="button" id="goRedemittelFromEditorBtn" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700" style="min-height:44px">
             Redemittel'e Göz At
@@ -3651,12 +3937,14 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
         </div>
         <textarea id="essayTextarea" rows="10"
                   placeholder="Almanca ${esc(state.textType)} metnini yaz"
-                  class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm sm:text-base leading-relaxed resize-y focus:outline-none focus:border-indigo-600">${esc(state.essayText)}</textarea>
+                  class="dt-fs-text w-full px-3.5 py-3 rounded-xl border border-gray-300 leading-relaxed resize-y focus:outline-none focus:border-indigo-600">${esc(state.essayText)}</textarea>
         <div class="sc-count" id="essayCount"><span data-wc></span><div class="sc-bar"><i style="width:0"></i></div></div>
         ${renderOcrQueueBlock("essay", "Fotoğraf Ekle")}
-      `)}
+      </section>
+      </div>
 
-      <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5">
+      <div data-dt-pane="check" class="space-y-4" hidden>
+      <section class="dt-card">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="resetDraftBtn" class="px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700">
@@ -3673,23 +3961,29 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
 
         ${state.isAnalyzing ? `<div class="mt-3">${anaLoadHtml()}</div>` : ""}
       </section>
+      </div>
 
     `;
 
     bindWorkspaceEvents(root);
+    window.dtStepsPane(root, state.wsStep);
   }
 
   function renderAnalysisView(root) {
+    const head = `<div class="dt-head"><h1>${esc(tl("Analiz", "Analyse", "Analysis"))}</h1><p>${esc(tl("Puanını, düzeltmelerini ve hata haritanı incele.", "Sieh dir deine Punkte, Korrekturen und Fehlerkarte an.", "Review your score, corrections and error map."))}</p></div>`;
     if (!state.analysisResult) {
       root.innerHTML = `
-        <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 text-center">
-          <span style="margin:0 auto 12px;display:flex;width:52px;height:52px;align-items:center;justify-content:center;border-radius:16px;background:#eef2ff;color:#4f46e5"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14 7l3 3"/></svg></span>
-          <div class="font-extrabold text-gray-900 mb-1">Henüz analiz yok</div>
-          <div class="text-sm text-gray-500 mb-4">Yazını analiz ettirdiğinde sonuç burada görünür.</div>
+        ${head}
+        <div class="dt-empty">
+          <span style="margin:0 auto 12px;display:flex;width:52px;height:52px;align-items:center;justify-content:center;border-radius:16px;background:var(--dt-soft);color:var(--dt-acc)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14 7l3 3"/></svg></span>
+          <div class="font-extrabold mb-1" style="color:var(--dt-ink)">Henüz analiz yok</div>
+          <div class="mb-4">Yazını analiz ettirdiğinde sonuç burada görünür.</div>
           <button type="button" data-nav-tab-go="workspace" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-extrabold text-white">Yazmaya Başla</button>
-        </section>`;
+        </div>`;
     } else {
       root.innerHTML = `
+        ${head}
+        <div class="dt-tools"><span class="dt-grow"></span>${dtFsHtml()}</div>
         ${state.isAnalyzing ? anaLoadHtml() : ""}
         ${renderEvaluationPanels(state.analysisResult)}`;
     }
@@ -3721,10 +4015,10 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
           : "bg-indigo-50 text-indigo-700";
 
       return `
-        <section class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden" id="panel_${key}">
-          <button type="button" data-toggle-panel="${key}" class="w-full px-4 sm:px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition">
+        <section class="dt-card" style="padding:0;overflow:hidden" id="panel_${key}">
+          <button type="button" data-toggle-panel="${key}" class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition" style="min-height:44px">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-extrabold text-sm sm:text-base text-gray-900">${esc(title)}</span>
+              <span class="dt-title font-extrabold">${esc(title)}</span>
               ${badge ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${badgeCls}">${esc(badge)}</span>` : ""}
             </div>
             <span class="text-xs font-bold text-indigo-600 shrink-0">${open ? "Gizle ▲" : "Aç ▼"}</span>
@@ -3747,7 +4041,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
           ${state.showCorrections ? "Kırmızı Düzeltmeleri Kapat" : "Kırmızı Düzeltmeleri Aç"}
         </button>
       </div>
-      <div class="essay-paper bg-[#fffdfa] border border-gray-200 rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-[1.9] text-gray-800 whitespace-pre-wrap break-words">${renderAnnotatedEssay(res.originalText, errors, state.showCorrections, res)}</div>
+      <div class="essay-paper dt-fs-text bg-[#fffdfa] border border-gray-200 rounded-xl p-4 sm:p-5 leading-[1.9] text-gray-800 whitespace-pre-wrap break-words">${renderAnnotatedEssay(res.originalText, errors, state.showCorrections, res)}</div>
     `;
 
     /* Panel 2: 7-Category Grammar Error Map */
@@ -3806,7 +4100,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
               </summary>
               <div class="px-3.5 pb-3.5">
                 <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-2">${esc(normalizeGrammarCategory(e.category))}</span>
-                ${errDetailHtml(e, { study: true })}
+                ${errDetailHtml(e, { study: true, fs: true })}
               </div>
             </details>
           `).join("")}
@@ -3962,11 +4256,11 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     `;
 
     const p7Html = res.modelText
-      ? `<div class="sc-model">${esc(res.modelText.text)}</div>
+      ? `<div class="sc-model dt-fs-text">${esc(res.modelText.text)}</div>
          ${(res.modelText.notes || []).length ? `<div class="sc-h" style="margin-top:12px">Bu metinde neye dikkat et</div><ol class="sc-steps">${res.modelText.notes.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol>` : ""}
-         <div class="sc-act" style="margin-top:12px"><button type="button" class="sc-btn" id="copyModelBtn">Model metni kopyala</button>${state.modelLoading ? "" : `<button type="button" class="sc-btn" id="modelTextBtn">Başka bir model metin yaz</button>`}</div>${state.modelLoading ? mdlLoadHtml() : ""}`
+         <div class="sc-act" style="margin-top:12px"><button type="button" class="dt-btn sec" id="copyModelBtn">Model metni kopyala</button>${state.modelLoading ? "" : `<button type="button" class="dt-btn sec" id="modelTextBtn">Başka bir model metin yaz</button>`}</div>${state.modelLoading ? mdlLoadHtml() : ""}`
       : `<p class="text-sm" style="color:var(--muted,#475569)">Aynı konuda iyi yapılandırılmış ve doğru Redemittel kullanan bir örnek metin yazılır. Kendi metninle karşılaştırıp neyi farklı yaptığını görürsün.</p>
-         <div class="sc-act" style="margin-top:10px">${state.modelLoading ? "" : `<button type="button" class="sc-btn pri" id="modelTextBtn">Model metin yaz</button>`}</div>${state.modelLoading ? mdlLoadHtml() : ""}`;
+         <div class="sc-act" style="margin-top:10px">${state.modelLoading ? "" : `<button type="button" class="dt-btn pri" id="modelTextBtn">Model metin yaz</button>`}</div>${state.modelLoading ? mdlLoadHtml() : ""}`;
 
     return `
       ${renderSummaryCard(res)}
@@ -4003,15 +4297,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       btn.addEventListener("click", () => {
         state.textType = btn.getAttribute("data-set-type");
         persistActiveDraft();
-        renderApp();
-      });
-    });
-
-    root.querySelectorAll("[data-toggle-drawer]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const key = btn.getAttribute("data-toggle-drawer");
-        if (key === "criteria") state.criteriaOpen = !state.criteriaOpen;
-        else state.drawers[key] = !drawerOpen(key);
         renderApp();
       });
     });
@@ -4062,7 +4347,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       const res = state.analysisResult; if (!res) return;
       state.essayText = correctedEssay(res);
       state.taskPrompt = res.taskPrompt || state.taskPrompt;
-      state.drawers.essay = true;
+      state.wsStep = "write";
       state.activeTab = "workspace";
       persistActiveDraft();
       renderApp();
@@ -4139,7 +4424,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       state.taskPrompt = "";
       state.customRubric = "";
       state.essayText = "";
-      state.ocrQueues = { criteria: [], question: [], essay: [] };
+      state.ocrQueues = { criteria: [], question: [], essay: [], txessay: [] };
       state.analysisResult = null;
       state.currentSavedId = null;
       persistActiveDraft();
@@ -4238,38 +4523,28 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     const activeType = state.redemittelType || "Stellungnahme";
     const sections = redemittelData[activeType] || [];
 
+    const segBtn = (id, label) => `<button type="button" data-rm-filter="${id}" class="${activeType === id ? "on" : ""}" aria-pressed="${activeType === id}">${label}</button>`;
     root.innerHTML = `
-      <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h1 class="text-lg font-extrabold text-gray-900">Redemittel Kütüphanesi</h1>
-            <p class="text-xs text-gray-500 mt-0.5">Kalıpları incele, düzenle ya da kendi kalıplarını ekle.</p>
-          </div>
-          <button type="button" id="resetRedemittelDefaultsBtn" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-extrabold text-indigo-700 transition">
+      <div class="dt-head"><h1>${esc(tl("Redemittel Kütüphanesi", "Redemittel-Bibliothek", "Redemittel Library"))}</h1><p>${esc(tl("Kalıpları incele, düzenle ya da kendi kalıplarını ekle.", "Sieh dir Redemittel an, bearbeite sie oder füge eigene hinzu.", "Browse and edit phrases or add your own."))}</p></div>
+      <div class="dt-tools">
+        <div class="dt-seg dt-wrap" role="group">
+          ${segBtn("Stellungnahme", "Stellungnahme")}
+          ${segBtn("Erörterung", "Erörterung")}
+          ${window.__telc ? segBtn("C1Hochschule", "C1 Hochschule") : ""}
+        </div>
+        <span class="dt-grow"></span>
+        ${dtFsHtml()}
+      </div>
+
+      <section class="dt-card">
+        <div class="flex justify-end mb-3">
+          <button type="button" id="resetRedemittelDefaultsBtn" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-extrabold text-indigo-700 transition" style="min-height:44px">
             Varsayılan Kalıpları Geri Yükle
           </button>
         </div>
 
-        <div class="grid grid-cols-2 ${window.__telc ? "sm:grid-cols-3" : ""} gap-2.5 mb-4">
-          <button type="button" data-rm-filter="Stellungnahme"
-                  class="p-3 rounded-xl border text-left transition ${activeType === "Stellungnahme" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}">
-            <div class="font-extrabold text-sm ${activeType === "Stellungnahme" ? "text-indigo-700" : "text-gray-900"}">Stellungnahme</div>
-            <div class="text-xs text-gray-500">7 Bölüm</div>
-          </button>
-          <button type="button" data-rm-filter="Erörterung"
-                  class="p-3 rounded-xl border text-left transition ${activeType === "Erörterung" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}">
-            <div class="font-extrabold text-sm ${activeType === "Erörterung" ? "text-indigo-700" : "text-gray-900"}">Erörterung</div>
-            <div class="text-xs text-gray-500">7 Bölüm</div>
-          </button>
-          ${window.__telc ? `<button type="button" data-rm-filter="C1Hochschule"
-                  class="p-3 rounded-xl border text-left transition ${activeType === "C1Hochschule" ? "border-indigo-600 bg-indigo-50/70" : "border-gray-200 bg-gray-50 hover:bg-white"}" style="min-height:44px">
-            <div class="font-extrabold text-sm ${activeType === "C1Hochschule" ? "text-indigo-700" : "text-gray-900"}">C1 Hochschule</div>
-            <div class="text-xs text-gray-500">Akademik argümantasyon</div>
-          </button>`: ""}
-        </div>
-
         <!-- Add New Redemittel Form -->
-        <div class="pt-3 border-t border-gray-100 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           <div>
             <label for="newRmSecSelect" class="block text-xs font-bold text-gray-700 mb-1">Bölüm</label>
             <select id="newRmSecSelect" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-xs font-semibold focus:outline-none focus:border-indigo-600">
@@ -4298,10 +4573,10 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
           : idx === 0;
 
         return `
-          <section class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <button type="button" data-toggle-rm-sec="${esc(sec.id)}" class="w-full px-4 sm:px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition">
+          <section class="dt-card" style="padding:0;overflow:hidden">
+            <button type="button" data-toggle-rm-sec="${esc(sec.id)}" class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition" style="min-height:44px">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-extrabold text-sm sm:text-base text-gray-900">${esc(sec.title)}</span>
+                <span class="dt-title font-extrabold">${esc(sec.title)}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-50 text-indigo-700">${sec.items.length} Kalıp</span>
               </div>
               <span class="text-xs font-bold text-indigo-600 shrink-0">${isOpen ? "Gizle ▲" : "Aç ▼"}</span>
@@ -4312,8 +4587,8 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
                 ${sec.items.length ? sec.items.map(it => `
                   <div class="w-full bg-white border border-gray-200 rounded-xl p-3.5 sm:p-4">
                     <div class="w-full">
-                      <div class="text-sm sm:text-base font-bold text-gray-900 leading-relaxed">${esc(it.de)}</div>
-                      ${it.tr ? `<div class="text-xs sm:text-sm text-gray-500 mt-1 leading-relaxed">${esc(it.tr)}</div>` : ""}
+                      <div class="dt-fs-text font-bold text-gray-900">${esc(it.de)}</div>
+                      ${it.tr ? `<div class="dt-fs-text text-gray-500 mt-1" style="font-size:calc(.875rem*var(--dt-fs,1))!important">${esc(it.tr)}</div>` : ""}
                     </div>
                     <div class="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-end gap-2">
                       <button type="button" data-edit-rm="${esc(sec.id)}|${esc(it.id)}"
@@ -4326,7 +4601,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
                       </button>
                     </div>
                   </div>
-                `).join("") : `<div class="text-xs text-gray-500">Bu bölümde henüz kalıp yok. Yukarıdan yeni kalıp ekleyebilirsin.</div>`}
+                `).join("") : `<div class="dt-empty">Bu bölümde henüz kalıp yok. Yukarıdan yeni kalıp ekleyebilirsin.</div>`}
               </div>
             ` : ""}
           </section>
@@ -4414,7 +4689,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
 
     let totalErrorsAcrossLibrary = 0;
 
-    savedLibrary.forEach(rec => {
+    normalLib().forEach(rec => {
       const errs = Array.isArray(rec.errors) ? rec.errors : [];
       errs.forEach(err => {
         const catId = normalizeGrammarCategory(err.category);
@@ -4438,11 +4713,11 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
         <div class="mb-3">
           <h1 class="text-lg font-extrabold text-gray-900">Kümülatif Dilbilgisi Hata Haritası</h1>
           <p class="text-xs text-gray-500 mt-0.5">
-            Kayıt Kütüphanesindeki <strong>${savedLibrary.length}</strong> yazıda tespit edilen toplam <strong>${totalErrorsAcrossLibrary}</strong> hata kategorilere göre sayılır ve en sık tekrarlayan konular en üstte gösterilir.
+            Kayıt Kütüphanesindeki <strong>${normalLib().length}</strong> yazıda tespit edilen toplam <strong>${totalErrorsAcrossLibrary}</strong> hata kategorilere göre sayılır ve en sık tekrarlayan konular en üstte gösterilir.
           </p>
         </div>
 
-        ${savedLibrary.length > 0 ? `
+        ${normalLib().length > 0 ? `
           <div class="space-y-2.5">
             ${sortedCumulative.map((cat, idx) => {
               const pct = totalErrorsAcrossLibrary > 0 ? Math.round((cat.totalCount / totalErrorsAcrossLibrary) * 100) : 0;
@@ -4483,12 +4758,12 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       <!-- Named Saved Records List -->
       <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 class="text-base sm:text-lg font-extrabold text-gray-900">Kayıtlı Yazılar &amp; Tam Analiz Arşivi (${savedLibrary.length})</h2>
+          <h2 class="text-base sm:text-lg font-extrabold text-gray-900">Kayıtlı Yazılar &amp; Tam Analiz Arşivi (${normalLib().length})</h2>
         </div>
 
-        ${savedLibrary.length > 0 ? `
+        ${normalLib().length > 0 ? `
           <div class="space-y-3">
-            ${savedLibrary.map(rec => {
+            ${normalLib().map(rec => {
               const sc = rec.scoring || {};
               const errCount = Array.isArray(rec.errors) ? rec.errors.length : 0;
               return `
@@ -4560,7 +4835,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     root.querySelectorAll("[data-open-record]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-open-record");
-        const rec = savedLibrary.find(r => r.id === id);
+        const rec = normalLib().find(r => r.id === id);
         if (!rec) return;
 
         state.textType = rec.textType || "Stellungnahme";
@@ -4591,7 +4866,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     root.querySelectorAll("[data-rename-record]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-rename-record");
-        const rec = savedLibrary.find(r => r.id === id);
+        const rec = normalLib().find(r => r.id === id);
         if (!rec) return;
         state.renamingArchiveId = id;
         document.getElementById("renameArchiveInput").value = rec.title || "";
@@ -4692,7 +4967,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   document.getElementById("saveApiKeyBtn")?.addEventListener("click", () => {
     setApiKey(document.getElementById("apiKeyField").value);
     closeModal("apiModal");
-    showToast("Yapay zekâ anahtarı kaydedildi.", 2500, "info");
+    showToast(dtT("keySaved"), 2500, "info");
     renderApp();
   });
 
@@ -5049,7 +5324,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   }
 
   function antCardShell(inner, top) {
-    return `<section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 max-w-2xl mx-auto">${top || ""}${inner}</section>`;
+    return `<section class="dt-card">${top || ""}${inner}</section>`;
   }
   function antBackBtn(label) { return `<button type="button" data-ant="home" class="text-xs font-extrabold text-gray-500 hover:text-gray-800">← ${esc(label || "Geri")}</button>`; }
   function antBtn(attr, label, kind, extra) {
@@ -5066,9 +5341,14 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     else if (ant.view === "review") html = antReviewHtml(d);
     else if (ant.view === "rule") html = antRuleHtml(d);
     else if (ant.view === "write") html = antWriteHtml(d);
-    else html = antCardShell(`<div class="text-center py-6"><div class="text-lg font-extrabold text-gray-900">${ant.dayMode ? "Bugünkü çalışma tamam ✓" : "Tekrar bitti"}</div><p class="text-sm text-gray-500 mt-1">${ant.dayMode ? "Yarın yeni tekrarlar seni bekliyor." : "Hatalarını doğru yazdıkça kartlar daha seyrek gelir."}</p><div class="mt-4">${antBtn('data-ant="home"', "Başa dön")}</div></div>`);
+    else html = antCardShell(`<div class="text-center py-6"><h2 class="font-extrabold">${ant.dayMode ? "Bugünkü çalışma tamam ✓" : "Tekrar bitti"}</h2><p class="text-sm text-gray-500 mt-1">${ant.dayMode ? "Yarın yeni tekrarlar seni bekliyor." : "Hatalarını doğru yazdıkça kartlar daha seyrek gelir."}</p><div class="mt-4">${antBtn('data-ant="home"', "Başa dön")}</div></div>`);
     if (ant.dayMode && ant.view !== "home") html = html.replace(/(<section[^>]*>)/, "$1" + antStrip(d));
-    root.innerHTML = html;
+    const sub = ant.view === "home" ? tl("Hatalarından kısa alıştırmalar çıkar.", "Aus deinen Fehlern entstehen kurze Übungen.", "Your mistakes become short exercises.")
+      : ant.view === "review" ? tl("Cümledeki hatayı düzelt.", "Korrigiere den Fehler im Satz.", "Correct the mistake in the sentence.")
+      : ant.view === "write" ? tl("Almanca yaz. Bitince hataların bulunur ve Alıştırma'ya eklenir.", "Schreibe auf Deutsch. Danach werden deine Fehler gefunden und zur Übung hinzugefügt.", "Write in German. Afterwards your mistakes are found and added to Practice.")
+      : ant.view === "rule" ? tl("Bu kuralı adım adım çalış.", "Übe diese Regel Schritt für Schritt.", "Practise this rule step by step.")
+      : tl("Tekrarını tamamla.", "Schließe deine Wiederholung ab.", "Finish your review.");
+    root.innerHTML = `<div class="dt-head"><h1>${esc(tl("Alıştırma", "Übung", "Practice"))}</h1><p>${esc(sub)}</p></div>` + html;
     antBind(root, d);
   }
 
@@ -5079,15 +5359,14 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     const trend = rate && rate.prev !== null ? (rate.now < rate.prev ? " ↓" : rate.now > rate.prev ? " ↑" : "") : "";
     const tile = (n, l) => `<div class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-center"><div class="text-xl font-extrabold text-gray-900">${n}</div><div class="text-[11px] font-bold text-gray-500 mt-0.5">${esc(l)}</div></div>`;
     if (!d.items.length) {
-      return antCardShell(`<div class="text-center py-2">
-        <span style="margin:0 auto 12px;display:flex;width:52px;height:52px;align-items:center;justify-content:center;border-radius:16px;background:#eef2ff;color:#4f46e5"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9"/></svg></span>
-        <div class="font-extrabold text-gray-900 mb-1">Henüz alıştırma yok</div>
-        <p class="text-sm text-gray-500 mb-4">Analiz ettirdiğin yazılardaki hatalar burada alıştırmaya dönüşür.</p>
+      return (`<div class="dt-empty">
+        <span style="margin:0 auto 12px;display:flex;width:52px;height:52px;align-items:center;justify-content:center;border-radius:16px;background:var(--dt-soft);color:var(--dt-acc)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9"/></svg></span>
+        <div class="font-extrabold mb-1" style="color:var(--dt-ink)">Henüz alıştırma yok</div>
+        <p class="mb-4">Analiz ettirdiğin yazılardaki hatalar burada alıştırmaya dönüşür.</p>
         <div class="flex justify-center">${antBtn('data-ant="write"', "Yazmaya Başla")}</div></div>`);
     }
     return antCardShell(`
-      <h1 class="text-lg font-extrabold text-gray-900">Alıştırma</h1>
-      <div class="grid grid-cols-2 gap-2.5 mt-4">
+      <div class="grid grid-cols-2 gap-2.5">
         ${tile(due, "Bekleyen tekrar")}
         ${tile(rate ? rate.now.toFixed(1) + trend : "–", "100 kelimede hata")}
       </div>
@@ -5099,7 +5378,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
           <div class="mt-3">${left ? antBtn('data-ant="day"', left === 3 ? "Başla" : "Devam et") : '<span class="text-sm font-extrabold text-emerald-600">Bugün tamam ✓</span>'}</div>
         </div>`; })()}
       <div class="mt-3 flex flex-wrap gap-2">${antBtn('data-ant="write"', "Serbest yazı", "ghost")}</div>
-      <h2 class="text-sm font-extrabold text-gray-900 mt-6 mb-2">Şu an çalıştığın kurallar</h2>
+      <h2 class="font-extrabold mt-6 mb-2">Şu an çalıştığın kurallar</h2>
       <div class="space-y-2">
         ${act.map(a => { const s = d.rs[a.id] || { lvl: 1 }; return `
           <div class="rounded-xl border border-gray-200 p-3 flex items-center gap-3">
@@ -5115,17 +5394,17 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   function antReviewHtml(d) {
     const it = antCurItem(d);
     if (!it) { return antCardShell(`<div class="text-sm text-gray-600">Kart bulunamadı.</div><div class="mt-3">${antBtn('data-ant="home"', "Başa dön")}</div>`); }
-    const top = `<div class="flex items-center justify-between mb-3">${antBackBtn("Alıştırma")}<span class="text-xs font-bold text-gray-500">${Math.min(ant.i + 1, ant.q.length)} / ${ant.q.length}</span></div>`;
+    const top = `<div class="dt-tools">${antBackBtn("Alıştırma")}<span class="dt-grow"></span><span class="text-xs font-bold text-gray-500">${Math.min(ant.i + 1, ant.q.length)} / ${ant.q.length}</span>${dtFsHtml()}</div>`;
     if (ant.phase === "ask") {
       return antCardShell(`
         <div class="text-xs font-bold text-gray-500 mb-2">Bu cümlede hata var. Düzelt:</div>
-        <textarea id="antAns" rows="3" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(ant.ans)}</textarea>
+        <textarea id="antAns" rows="3" class="dt-fs-text w-full px-3 py-2.5 rounded-xl border border-gray-300" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(ant.ans)}</textarea>
         <div class="mt-3">${antBtn('data-ant="check"', "Kontrol et")}</div>`, top);
     }
     const right = ant.ok === true;
     return antCardShell(`
       <div class="text-sm font-extrabold ${right ? "text-emerald-600" : "text-red-600"}">${right ? "Doğru" : "Doğrusu şu:"}</div>
-      <div class="mt-2 rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm text-gray-900 leading-relaxed">${antMark(it.fixed, it.correct)}</div>
+      <div class="dt-fs-text mt-2 rounded-xl bg-gray-50 border border-gray-200 p-3 text-gray-900">${antMark(it.fixed, it.correct)}</div>
       ${!right && antNorm(ant.ans) !== antNorm(it.sentence) ? `<div class="text-xs text-gray-500 mt-2">Senin cümlen: ${esc(ant.ans)}</div>` : ""}
       <div class="mt-3 text-sm text-gray-700">${esc(it.expl || "")}</div>
       ${it.ex && it.ex.de ? `<div class="sc-ex mt-3 text-sm"><span class="sc-lab" style="display:block;margin-bottom:2px">Benzer örnek</span><strong>${esc(it.ex.de)}</strong>${it.ex.tr ? `<i>${esc(it.ex.tr)}</i>` : ""}</div>` : ""}
@@ -5142,7 +5421,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   function antRuleHtml(d) {
     const id = ant.rule, s = antRs(d, id), items = antRuleItems(d, id);
     const head = `<div class="flex items-center justify-between mb-3">${antBackBtn("Alıştırma")}<span class="text-xs font-bold text-gray-500">Seviye ${s.lvl}/3 · ${esc(ANT_LV[s.lvl - 1])}</span></div>
-      <h1 class="text-base font-extrabold text-gray-900">${esc(antRuleLabel(id))}</h1>
+      <h2 class="font-extrabold">${esc(antRuleLabel(id))}</h2>
       <div class="mt-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-gray-700">${esc(antRuleTip(id))}</div>`;
     const lvbar = `<div class="flex gap-1 mt-3">${ANT_LV.map((n, i) => `<div class="flex-1 h-2 rounded-full ${i < s.lvl - 1 || s.done ? "bg-emerald-500" : i === s.lvl - 1 ? "bg-indigo-600" : "bg-gray-200"}"></div>`).join("")}</div>`;
     let body = "";
@@ -5164,7 +5443,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     if (ant.result) {
       const r = ant.result;
       return antCardShell(`
-        <h1 class="text-base font-extrabold text-gray-900">${r.n} hata · 100 kelimede ${r.rate.toFixed(1)}</h1>
+        <h2 class="font-extrabold">${r.n} hata · 100 kelimede ${r.rate.toFixed(1)}</h2>
         ${r.focusLine ? `<p class="text-sm text-gray-700 mt-1">${esc(r.focusLine)}</p>` : ""}
         <div class="mt-3 space-y-2">${r.errors.map(e => `
           <div class="rounded-xl border border-gray-200 p-3">
@@ -5177,18 +5456,21 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     }
     const sel = `<select id="antFocus" class="px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold w-full"><option value="">Serbest</option>${act.map(a => `<option value="${esc(a.id)}" ${a.id === focusId ? "selected" : ""}>${esc(antRuleLabel(a.id))}</option>`).join("")}</select>`;
     return antCardShell(`
-      <h1 class="text-base font-extrabold text-gray-900">Yazı yaz</h1>
-      <p class="text-xs text-gray-500 mt-0.5">Almanca yaz. Bitince hataların bulunur ve Alıştırma'ya eklenir.</p>
+      <h2 class="font-extrabold">Yazı yaz</h2>
       <div class="mt-3 text-xs font-bold text-gray-500">Odaklanacağın kural</div><div class="mt-1">${sel}</div>
       ${focusId ? `<div class="mt-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-xs text-gray-700">${esc(antRuleTip(focusId))}</div>` : ""}
       <div class="mt-3 rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm text-gray-900"><strong>Konu:</strong> ${esc(topic)} <button type="button" data-ant="topic" class="ml-1 text-xs font-extrabold text-indigo-600">Başka konu</button></div>
-      <div class="mt-3 flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 w-fit">
-        <button type="button" data-ant-input="type" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold ${ant.input === "type" ? "bg-white text-indigo-700 shadow-sm" : "text-gray-600"}">Klavye</button>
-        <button type="button" data-ant-input="pen" class="nav-tab-btn px-3.5 py-2 rounded-xl text-sm font-bold ${ant.input === "pen" ? "bg-white text-indigo-700 shadow-sm" : "text-gray-600"}">Kalem</button>
+      <div class="dt-tools mt-3" style="margin-bottom:0">
+        <div class="dt-seg" role="group">
+          <button type="button" data-ant-input="type" class="${ant.input === "type" ? "on" : ""}" aria-pressed="${ant.input === "type"}">Klavye</button>
+          <button type="button" data-ant-input="pen" class="${ant.input === "pen" ? "on" : ""}" aria-pressed="${ant.input === "pen"}">Kalem</button>
+        </div>
+        <span class="dt-grow"></span>
+        ${dtFsHtml()}
       </div>
       ${ant.input === "pen" ? `
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          ${[["pen", "Kalem"], ["erase", "Silgi"]].map(([k, l]) => `<button type="button" data-ant-tool="${k}" class="px-3.5 py-2.5 rounded-xl border bg-white hover:bg-gray-50 text-sm font-extrabold ${ant.tool === k ? "border-indigo-500 text-indigo-700 ring-2 ring-indigo-300" : "border-gray-300 text-gray-700"}">${l}</button>`).join("")}
+          <div class="dt-seg" role="group">${[["pen", "Kalem"], ["erase", "Silgi"]].map(([k, l]) => `<button type="button" data-ant-tool="${k}" class="${ant.tool === k ? "on" : ""}" aria-pressed="${ant.tool === k}">${l}</button>`).join("")}</div>
           <div class="flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-300 bg-white">
             <span class="text-xs font-bold text-gray-500">${ant.tool === "erase" ? "Boyut" : "Kalınlık"}</span>
             <input id="antSize" type="range" min="${ant.tool === "erase" ? 8 : 1}" max="${ant.tool === "erase" ? 48 : 10}" step="${ant.tool === "erase" ? 1 : 0.5}" value="${ant.tool === "erase" ? ant.ew : ant.pw}" class="w-24 sm:w-28">
@@ -5205,7 +5487,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
           ${ant.ocrBusy ? `<div style="flex:1 1 100%">${dtLoadShow("scocr", { text: tl("Yazı okunuyor", "Schrift wird gelesen", "Handwriting is being read"), action: dtStopBtn("scocr") })}</div>` : antBtn('data-ant="ocr"', "Yazıyı metne çevir", "", "")}
         </div>
         <div class="text-xs font-bold text-gray-500 mt-3">Okunan metin</div>` : ""}
-      <textarea id="antText" rows="${ant.input === "pen" ? 4 : 8}" class="w-full mt-2 px-3 py-2.5 rounded-xl border border-gray-300 text-sm" placeholder="${ant.input === "pen" ? "Kalemle yazdığın metin burada görünür" : "Almanca yaz…"}" spellcheck="false" ${ant.busy ? "disabled" : ""}>${esc(ant.text)}</textarea>
+      <textarea id="antText" rows="${ant.input === "pen" ? 4 : 8}" class="dt-fs-text w-full mt-2 px-3 py-2.5 rounded-xl border border-gray-300" placeholder="${ant.input === "pen" ? "Kalemle yazdığın metin burada görünür" : "Almanca yaz…"}" spellcheck="false" ${ant.busy ? "disabled" : ""}>${esc(ant.text)}</textarea>
       <div class="mt-3">${ant.busy ? dtLoadShow("scant", { text: tl("Metin kontrol ediliyor", "Text wird geprüft", "Text is being checked"), action: dtStopBtn("scant") }) : antBtn('data-ant="submit"', "Kontrol et", "", "")}</div>`, top);
   }
 
@@ -5412,6 +5694,16 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     if (ta) ta.addEventListener("input", () => { ant.text = ta.value; });
   }
 
+  /* Adım satırı: seçili adım state'te durur, renderApp yeniden çizse de korunur */
+  document.addEventListener("dt-step", ev => {
+    const root = document.getElementById("mainContainer");
+    const id = ev.detail && ev.detail.id;
+    if (!root || !id || window.__telc || state.activeTab !== "workspace" || !root.contains(ev.detail.el)) return;
+    state.wsStep = id;
+    window.dtStepsPane(root, id);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  });
+
   let lastRenderedTab = "";
   function renderApp() {
     const telcOn = window.__telc === "schreiben";
@@ -5429,7 +5721,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     });
 
     const badge = document.getElementById("libraryBadgeCount");
-    if (badge) badge.textContent = String(savedLibrary.length);
+    if (badge) badge.textContent = String(normalLib().length);
 
     const root = document.getElementById("mainContainer");
     if (!root) return;
@@ -5447,6 +5739,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
   window.addEventListener("message", (e) => {
     const d0 = e && e.data;
     if (d0 && d0.type === "dt-telc-open" && e.source === window.parent && e.origin === window.location.origin) {
+      if ((new URLSearchParams(location.search).get("telc") || "") !== String(d0.part || "")) return; /* telc: ayri iframe; normal iframe sadece bos part kabul eder */
       const wasTelc = window.__telc;
       window.__telc = String(d0.part || "");
       if (window.__telc === wasTelc) return;
@@ -5482,7 +5775,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       savedLibrary = loadJsonStorage(STORAGE_KEYS.LIBRARY, []);
       if (!Array.isArray(savedLibrary)) savedLibrary = [];
       const rec = savedLibrary.find(x => x.id === d.id);
-      if (!rec) return;
+      if (!rec || isTelcRec(rec)) return;
       if (window.__telc === "schreiben") { txSave(); window.__telc = ""; }
       state.textType = rec.textType || "Stellungnahme";
       state.level = rec.level || "B2+";
@@ -5520,7 +5813,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     if (rbtn) rbtn.textContent = "Yazıyı Sıfırla";
     btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white shadow-xs transition " +
       (isSaved ? "bg-emerald-600 hover:bg-emerald-700" : "bg-indigo-600 hover:bg-indigo-700");
-    btn.textContent = isSaved ? "Kaydedildi ✓" : "Yazıyı Kaydet";
+    btn.textContent = isSaved ? dtT("saved") + " ✓" : "Yazıyı Kaydet";
     const has = Boolean(state.analysisResult || (state.essayText || "").trim() || (state.taskPrompt || "").trim());
     btn.style.opacity = has ? "" : ".6"; if (rbtn) rbtn.style.opacity = has ? "" : ".6";
     if (window.__dtTranslateNow) window.__dtTranslateNow();
@@ -5608,6 +5901,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
     else if (e.key === "Escape") closeSchreibenSaveModal();
   });
 
+  dtFsInit("schreiben_font_scale");
   renderApp();
 })();
 </script>
@@ -5671,7 +5965,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Yanıt okunamadı": "Die Antwort konnte nicht gelesen werden",
       "Yanıt zamanında gelmedi": "Die Antwort kam nicht rechtzeitig",
       "Yapay zekâ anahtarı": "KI-Schlüssel",
-      "Yapay zekâ anahtarı kaydedildi.": "KI-Schlüssel gespeichert.",
       "Yapay zekâ anahtarı kayıtlı değil": "Kein KI-Schlüssel gespeichert",
       "Yapay zekâ anahtarı kayıtlı değil. Menüden yapay zekâ anahtarını ekle.": "Kein KI-Schlüssel gespeichert. Füge ihn im Menü hinzu.",
       "Yapay zekâ özelliklerini kullanmak için anahtarını bir kez gir. Tüm modüllerde geçerli olur.": "Gib deinen Schlüssel einmal ein, um die KI-Funktionen zu nutzen. Er gilt in allen Modulen.",
@@ -5687,7 +5980,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Oturum yenilendi; çalışma alanı sıfırlandı.": "Sitzung erneuert, Arbeitsbereich zurückgesetzt.",
       "Geri": "Zurück",
       "Daha fazla": "Mehr",
-      "Tamam": "OK",
       "Akademik giriş–gelişme–sonuç düzeni, paragraf geçişleri ve üst düzey Konnektoren.": "Akademischer Aufbau aus Einleitung, Hauptteil und Schluss, Absatzübergänge und anspruchsvolle Konnektoren.",
       "Basit ama düzenli giriş–gelişme–sonuç sırası ve temel bağlaçlar (und, aber, weil, deshalb).": "Einfacher, aber geordneter Aufbau aus Einleitung, Hauptteil und Schluss mit einfachen Konnektoren wie und, aber, weil, deshalb.",
       "Cümle dizilimi, fiil çekimi, Kasus/Präpositionen ve büyük-küçük harf doğruluğu.": "Satzbau, Verbkonjugation, Kasus und Präpositionen sowie korrekte Groß- und Kleinschreibung.",
@@ -5875,12 +6167,10 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Kopyalanamadı.": "Kopieren nicht möglich.",
       "Model metin kopyalandı.": "Mustertext kopiert.",
       "Düzeltilmiş metin yazı alanına eklendi. Geliştirip yeniden analiz ettirebilirsin.": "Der korrigierte Text steht im Schreibfeld. Verbessere ihn und analysiere erneut.",
-      "Yapay zekâ anahtarı kayıtlı değil. Menüden anahtarı ekle.": "Kein KI-Schlüssel gespeichert. Füge ihn im Menü hinzu.",
       "Şu an çok fazla istek var. Birkaç dakika sonra tekrar dene.": "Gerade gibt es zu viele Anfragen. Versuche es in ein paar Minuten erneut.",
       "Yanıt zamanında gelmedi. Tekrar dene.": "Die Antwort kam nicht rechtzeitig. Versuche es erneut.",
       "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.": "Keine Internetverbindung. Prüfe die Verbindung und versuche es erneut.",
       "Yapay zekâ yanıtı okunamadı. Tekrar dene.": "Die KI-Antwort konnte nicht gelesen werden. Versuche es erneut.",
-      "Yapay zekâ anahtarı geçersiz görünüyor. Menüden anahtarı kontrol et.": "Der KI-Schlüssel scheint ungültig. Prüfe ihn im Menü.",
       "Yapay zekâ şu an yanıt vermiyor. Biraz sonra tekrar dene.": "Die KI antwortet gerade nicht. Versuche es später erneut.",
       "Okuma Metni": "Lesetext",
       "Metin Oluştur": "Text erstellen",
@@ -5936,18 +6226,11 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Örnek ve Ayarlar": "Beispiel und Einstellungen",
       "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Wähle ein Thema oder tippe es ein. Erst Erklärung, dann Übungen.",
       // Top bars, common modals & actions
-      "Kaydet": "Speichern",
       "Değişiklikleri Kaydet": "Änderungen speichern",
-      "Kaydedildi ✓": "Gespeichert ✓",
-      "İptal": "Abbrechen",
-      "Kapat": "Schließen",
-      "Sil": "Löschen",
-      "Löschen": "Löschen",
       "Düzenle": "Bearbeiten",
       "Temizle": "Leeren",
       "Ekle": "Hinzufügen",
       "Kopyala": "Kopieren",
-      "Kopyalandı ✓": "Kopiert ✓",
       "Baştan Başla": "Neu beginnen",
       "Ek isteğin": "Dein Wunsch",
       "7 Bölüm": "7 Abschnitte",
@@ -5974,7 +6257,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Hazır": "Bereit",
       "Durum: Hazır": "Status: Bereit",
       "Seç": "Auswählen",
-      "Vazgeç": "Abbrechen",
       "Göster ▼": "Anzeigen ▼",
       "Aç ▼": "Öffnen ▼",
       "Gizle ▲": "Ausblenden ▲",
@@ -6248,7 +6530,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Yanıt okunamadı": "The response could not be read",
       "Yanıt zamanında gelmedi": "The response did not arrive in time",
       "Yapay zekâ anahtarı": "AI key",
-      "Yapay zekâ anahtarı kaydedildi.": "AI key saved.",
       "Yapay zekâ anahtarı kayıtlı değil": "No AI key saved",
       "Yapay zekâ anahtarı kayıtlı değil. Menüden yapay zekâ anahtarını ekle.": "No AI key saved. Add it from the menu.",
       "Yapay zekâ özelliklerini kullanmak için anahtarını bir kez gir. Tüm modüllerde geçerli olur.": "Enter your key once to use the AI features. It applies to all modules.",
@@ -6264,7 +6545,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Oturum yenilendi; çalışma alanı sıfırlandı.": "Session refreshed, workspace reset.",
       "Geri": "Back",
       "Daha fazla": "More",
-      "Tamam": "OK",
       "Akademik giriş–gelişme–sonuç düzeni, paragraf geçişleri ve üst düzey Konnektoren.": "Academic structure of introduction, body and conclusion, paragraph transitions and advanced connectors.",
       "Basit ama düzenli giriş–gelişme–sonuç sırası ve temel bağlaçlar (und, aber, weil, deshalb).": "Simple but orderly introduction, body and conclusion with basic connectors such as und, aber, weil, deshalb.",
       "Cümle dizilimi, fiil çekimi, Kasus/Präpositionen ve büyük-küçük harf doğruluğu.": "Sentence structure, verb conjugation, case and prepositions, and correct capitalization.",
@@ -6452,12 +6732,10 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Kopyalanamadı.": "Could not copy.",
       "Model metin kopyalandı.": "Model text copied.",
       "Düzeltilmiş metin yazı alanına eklendi. Geliştirip yeniden analiz ettirebilirsin.": "The corrected text is in the writing area. Improve it and analyze again.",
-      "Yapay zekâ anahtarı kayıtlı değil. Menüden anahtarı ekle.": "No AI key saved. Add it from the menu.",
       "Şu an çok fazla istek var. Birkaç dakika sonra tekrar dene.": "There are too many requests right now. Try again in a few minutes.",
       "Yanıt zamanında gelmedi. Tekrar dene.": "The response did not arrive in time. Try again.",
       "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene.": "No internet connection. Check your connection and try again.",
       "Yapay zekâ yanıtı okunamadı. Tekrar dene.": "The AI response could not be read. Try again.",
-      "Yapay zekâ anahtarı geçersiz görünüyor. Menüden anahtarı kontrol et.": "The AI key looks invalid. Check it in the menu.",
       "Yapay zekâ şu an yanıt vermiyor. Biraz sonra tekrar dene.": "The AI is not responding right now. Try again later.",
       "Okuma Metni": "Reading text",
       "Metin Oluştur": "Create text",
@@ -6511,20 +6789,13 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Örnek ve Ayarlar": "Example and settings",
       "Konu seç ya da yaz. Önce anlatım, sonra alıştırmalar gelir.": "Pick or type a topic. Explanation first, then exercises.",
       // Top bars, common modals & actions
-      "Kaydet": "Save",
       "Değişiklikleri Kaydet": "Save Changes",
-      "Kaydedildi ✓": "Saved ✓",
-      "İptal": "Cancel",
-      "Kapat": "Close",
-      "Sil": "Delete",
-      "Löschen": "Delete",
       "Düzenle": "Edit",
       "Temizle": "Clear",
       "Ekle": "Add",
       "Henüz alıştırma yok": "No exercises yet",
       "Kalıbı Ekle": "Add phrase",
       "Kopyala": "Copy",
-      "Kopyalandı ✓": "Copied ✓",
       "Baştan Başla": "Start over",
       "Ek isteğin": "Your request",
       "7 Bölüm": "7 sections",
@@ -6551,7 +6822,6 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
       "Hazır": "Ready",
       "Durum: Hazır": "Status: Ready",
       "Seç": "Select",
-      "Vazgeç": "Cancel",
       "Göster ▼": "Show ▼",
       "Aç ▼": "Open ▼",
       "Gizle ▲": "Hide ▲",
@@ -6889,6 +7159,7 @@ Gib KEINE HTML-Tags aus. Antworte AUSSCHLIESSLICH mit gültigem JSON: {"text":"M
 };
     Object.assign(EXACT.en, {"Benim görüşüme göre avantajlar açıkça ağır basmaktadır, bu nedenle bu gelişmeyi destekliyorum.": "In my opinion the advantages clearly outweigh the drawbacks, which is why I support this development.", "…'nın uzun vadede faydadan çok zarar getirdiği görüşünü savunuyorum.": "I defend the view that … does more harm than good in the long run.", "Kişisel deneyimlerime dayanarak …'nın vazgeçilmez olduğuna kesinlikle inanıyorum.": "Based on my personal experience, I firmly believe that … is indispensable.", "Bu öneriye son derece eleştirel yaklaşıyorum, çünkü …": "I take a highly critical view of this proposal, because …", "Burada acil eylem ihtiyacı olduğu benim için tartışmasızdır.": "For me it is beyond dispute that urgent action is needed here.", "Bu tutumu destekleyen temel bir argüman, … gerçeğidir.": "A key argument supporting this position is the fact that …", "Bunun yanı sıra, …'nın gözle görülür bir iyileşmeye yol açtığı inkâr edilemez.": "Beyond that, it is undeniable that … has led to a visible improvement.", "Bu durum özellikle … örneğinde açıkça görülmektedir; burada …": "This becomes especially clear in the example of …, where …", "Buna ek olarak, hem toplum hem de birey bundan fayda sağlamaktadır.": "In addition, both society and the individual benefit from this.", "Son olarak … da uzun vadeli sorunların çözülmesine belirleyici katkı sağlar.": "Finally, … also makes a decisive contribution to solving long-term problems.", "… olduğu doğru olsa da, bu noktada … olduğu göz ardı edilmemelidir.": "While it is true that …, it must not be overlooked at this point that …", "Bu noktaya temelde katılıyorum, ancak yalnızca … şartıyla.": "I agree with this point in principle, but only on condition that …", "Destekleyenler bir bakıma haklıdır, yine de bu bakış açısı yetersiz kalmaktadır.": "Supporters are right in a way, yet this perspective falls short.", "…'nın kısa vadede yardımcı olduğu doğru olabilir, ancak uzun vadede bu yeterli değildir.": "It may be true that … helps in the short term, but in the long term this is not enough.", "Belirli sınırlar korunduğu sürece yaklaşımı temelde mantıklı buluyorum.": "As long as certain limits are respected, I find the approach fundamentally sensible.", "Bu önlemin karşıtları sıkça … itirazında bulunur; ancak bu argüman pek ikna edici değildir, çünkü …": "Opponents of this measure often object that …; however, this argument is not very convincing, because …", "… olduğu yönündeki yaygın görüşün aksine, uygulama … olduğunu göstermektedir.": "Contrary to the widespread view that …, practice shows that …", "Buna karşılık, olumsuz sonuçların açıkça daha ağır bastığı ileri sürülebilir.": "In response, it can be argued that the negative consequences clearly weigh more heavily.", "Bu sorunun yalnızca … yoluyla çözülebileceğine inanmak yanılgı olur.": "Believing that this problem can be solved only through … would be a mistake.", "Bu iddianın karşısında duran en önemli olgu, … gerçeğidir.": "The most important fact standing against this claim is that …", "Bir yandan … inkâr edilemez avantajlar sunarken, diğer yandan buna bağlı riskler de küçümsenmemelidir.": "While … offers undeniable advantages on the one hand, the associated risks must not be underestimated on the other.", "Belirtilen argümanlar birbiriyle tartıldığında … olduğu ortaya çıkmaktadır.": "When the arguments presented are weighed against each other, it becomes apparent that …", "Eleştirmenlerin endişeleri anlaşılır olsa da, nihayetinde pratik fayda ağır basmaktadır.": "Although the critics' concerns are understandable, the practical benefit ultimately prevails.", "İki tutumun doğrudan karşılaştırılmasında … olduğu açıkça görülmektedir.": "A direct comparison of the two positions clearly shows that …", "Bu nedenle fırsatlar ile dezavantajlar arasında mantıklı bir denge bulunmalıdır.": "A sensible balance between opportunities and disadvantages must therefore be found.", "Özetle, belirtilen nedenlerden dolayı …'nın doğru yol olduğu söylenebilir.": "In summary, it can be said that, for the reasons given, … is the right path.", "Her şeyi göz önüne aldığımda, avantajların dezavantajlara açıkça ağır bastığı sonucuna varıyorum.": "All things considered, I conclude that the advantages clearly outweigh the disadvantages.", "Son olarak, … konusunda sorumlu davranmamız gerektiğini vurgulamak isterim.": "Finally, I would like to stress that we must act responsibly regarding …", "Bu bağlamda, …'nın hayata geçirilmesini acilen gerekli görüyorum.": "In this context, I consider the implementation of … urgently necessary.", "Nihayetinde başarı, dengeli bir orta yol bulunup bulunamayacağına bağlıdır.": "Ultimately, success depends on whether a balanced middle path can be found.", "Şu sıralar kamuoyunu … olup olmadığı sorusu kadar meşgul eden çok az konu vardır.": "Few topics currently occupy the public as much as the question of whether …", "Kimileri …'da büyük bir ilerleme görürken, diğerleri ciddi risklere karşı uyarmaktadır.": "While some see great progress in …, others warn of serious risks.", "Bu tartışma yazısı çerçevesinde …'nın hem avantajları hem de dezavantajları aydınlatılacaktır.": "In this discussion essay, both the advantages and the disadvantages of … will be examined.", "… hakkındaki görüşler birbirinden oldukça farklıdır, bu nedenle çok yönlü bir inceleme gereklidir.": "Opinions on … differ widely, which is why a multifaceted examination is necessary.", "Güncel tartışmanın çıkış noktası, … yönündeki gözlemdir.": "The starting point of the current debate is the observation that …", "Tartışmanın merkezinde, …'nın faydasının dezavantajlarını haklı çıkarıp çıkarmadığı sorusu yer almaktadır.": "At the heart of the debate is the question of whether the benefit of … justifies its disadvantages.", "Kesin bir yargıya varılmadan önce her iki tarafın da derinlemesine incelenmesi gerekir.": "Before reaching a definite judgment, both sides must be examined in depth.", "Destekleyenler ve karşı çıkanlar bu meselede taban tabana zıt tutumlar savunmaktadır.": "Supporters and opponents hold diametrically opposed positions on this matter.", "Dolayısıyla … ile bağlantılı olarak ne gibi uzun vadeli sonuçların ortaya çıkacağı temel sorusu doğmaktadır.": "This raises the fundamental question of what long-term consequences will arise in connection with …", "Bu tartışmayı nesnel biçimde değerlendirmek için en önemli argümanlara göz atmak yerinde olacaktır.": "To assess this debate objectively, it is appropriate to look at the most important arguments.", "… lehine ilk olarak, bu sayede yeni imkânların yaratılması konuşmaktadır.": "In favor of …, the first point is that it creates new opportunities.", "Destekleyenler özellikle …'nın daha yüksek bir verimliliğe katkı sağladığını vurgulamaktadır.": "Supporters emphasize in particular that … contributes to higher efficiency.", "Bir diğer artı nokta ise …'nın uzun vadede maliyet ve zaman tasarrufu sağlamasıdır.": "Another plus is that … saves costs and time in the long run.", "Bunun ötesinde …, değişen gereksinimlere esnek biçimde tepki vermeyi mümkün kılar.": "Beyond that, … makes it possible to react flexibly to changing requirements.", "Özellikle ikna edici kabul edilen argüman, … olgusudur.": "An argument considered particularly convincing is the fact that …", "Belirli dezavantajlar tamamen önlenemese de, net kurallarla sınırlandırılabilir.": "Although certain disadvantages cannot be avoided entirely, they can be limited by clear rules.", "Bu argüman belli bir dereceye kadar tutarlıdır, ancak önemli çerçeve koşullarını ihmal etmektedir.": "This argument is consistent to a certain degree, but it neglects important framework conditions.", "Destekleyenlere … konusunda hak vermek gerekir, ancak bu durum tüm alanlar için geçerli değildir.": "Supporters must be granted that … , but this does not apply to all areas.", "Belirli koşullar altında, … sağlandığı sürece … kesinlikle mantıklı olabilir.": "Under certain conditions, … can definitely make sense, as long as … is ensured.", "Toptancı bir değerlendirme konunun karmaşıklığının hakkını vermez.": "A blanket assessment does not do justice to the complexity of the topic.", "Öte yandan olası gölge yönler, yani … olduğu gözden kaçırılmamalıdır.": "On the other hand, the possible downsides, namely that …, must not be overlooked.", "Eleştirmenler, …'nın toplumsal eşitsizliğin artmasına yol açabileceğini düşündürmektedir.": "Critics suggest that … could lead to growing social inequality.", "Ciddi bir dezavantaj, …'nın neredeyse kontrol edilemez olmasında yatmaktadır.": "A serious disadvantage lies in the fact that … is almost impossible to control.", "Bu gelişmenin karşısında duran bir diğer nokta da önemli insani yönlerin kaybolmasıdır.": "Another point against this development is the loss of important human aspects.", "Ayrıca … riski de küçümsenmemelidir.": "In addition, the risk of … must not be underestimated.", "Bir yandan … inkâr edilemez avantajlar sunarken, diğer yandan buna bağlı riskler de göz ardı edilemez.": "While … offers undeniable advantages on the one hand, the associated risks cannot be ignored on the other.", "Eleştirmenlerin endişeleri anlaşılır olsa da, nihayetinde toplumsal fayda ağır basmaktadır.": "Although the critics' concerns are understandable, the societal benefit ultimately prevails.", "Fırsatlar ve riskler karşı karşıya konulduğunda bilanço çok yönlü bir tablo ortaya koymaktadır.": "When opportunities and risks are set against each other, the balance sheet presents a multifaceted picture.", "Tüm olumlu ve olumsuz argümanları özenle tarttıktan sonra … kanaatine varıyorum.": "After carefully weighing all positive and negative arguments, I have come to the conclusion that …", "Sonuç olarak, …'nın ne koşulsuz övülmesi ne de toptan reddedilmesi gerektiği söylenebilir.": "In conclusion, it can be said that … should be neither praised unconditionally nor rejected wholesale.", "Dolayısıyla belirleyici olan uygulanıp uygulanmaması değil, nasıl uygulanacağıdır.": "What matters, therefore, is not whether it is implemented but how.", "Bana göre hem …'yı hem de …'yı dikkate alan bir uzlaşma hedeflenmelidir.": "In my view, a compromise should be aimed for that takes into account both … and …", "Gelecek için fırsatların değerlendirilmesi ve risklerin en aza indirilmesi umulmaktadır.": "It is hoped that opportunities for the future will be seized and risks minimized.", "Redemittel Kütüphanesi (Stellungnahme)": "Redemittel Library (Stellungnahme)", "Redemittel Kütüphanesi (Erörterung)": "Redemittel Library (Erörterung)"}); Object.assign(EXACT.de, {"Benim görüşüme göre avantajlar açıkça ağır basmaktadır, bu nedenle bu gelişmeyi destekliyorum.": "Meiner Meinung nach überwiegen die Vorteile eindeutig, weshalb ich diese Entwicklung unterstütze.", "…'nın uzun vadede faydadan çok zarar getirdiği görüşünü savunuyorum.": "Ich vertrete die Ansicht, dass … langfristig mehr schadet als nützt.", "Kişisel deneyimlerime dayanarak …'nın vazgeçilmez olduğuna kesinlikle inanıyorum.": "Aufgrund meiner persönlichen Erfahrungen bin ich fest davon überzeugt, dass … unverzichtbar ist.", "Bu öneriye son derece eleştirel yaklaşıyorum, çünkü …": "Ich stehe diesem Vorschlag äußerst kritisch gegenüber, weil …", "Burada acil eylem ihtiyacı olduğu benim için tartışmasızdır.": "Für mich steht außer Frage, dass hier dringender Handlungsbedarf besteht.", "Bu tutumu destekleyen temel bir argüman, … gerçeğidir.": "Ein zentrales Argument, das diese Haltung stützt, ist die Tatsache, dass …", "Bunun yanı sıra, …'nın gözle görülür bir iyileşmeye yol açtığı inkâr edilemez.": "Darüber hinaus lässt sich nicht bestreiten, dass … zu einer sichtbaren Verbesserung geführt hat.", "Bu durum özellikle … örneğinde açıkça görülmektedir; burada …": "Dies zeigt sich besonders deutlich am Beispiel von …, wo …", "Buna ek olarak, hem toplum hem de birey bundan fayda sağlamaktadır.": "Hinzu kommt, dass sowohl die Gesellschaft als auch der Einzelne davon profitiert.", "Son olarak … da uzun vadeli sorunların çözülmesine belirleyici katkı sağlar.": "Schließlich trägt … entscheidend zur Lösung langfristiger Probleme bei.", "… olduğu doğru olsa da, bu noktada … olduğu göz ardı edilmemelidir.": "Zwar trifft es zu, dass …, doch darf an dieser Stelle nicht übersehen werden, dass …", "Bu noktaya temelde katılıyorum, ancak yalnızca … şartıyla.": "Dem stimme ich im Grundsatz zu, allerdings nur unter der Voraussetzung, dass …", "Destekleyenler bir bakıma haklıdır, yine de bu bakış açısı yetersiz kalmaktadır.": "Die Befürworter haben in gewisser Hinsicht recht, dennoch greift diese Sichtweise zu kurz.", "…'nın kısa vadede yardımcı olduğu doğru olabilir, ancak uzun vadede bu yeterli değildir.": "Es mag stimmen, dass … kurzfristig hilft, langfristig reicht das jedoch nicht aus.", "Belirli sınırlar korunduğu sürece yaklaşımı temelde mantıklı buluyorum.": "Solange gewisse Grenzen eingehalten werden, halte ich den Ansatz grundsätzlich für sinnvoll.", "Bu önlemin karşıtları sıkça … itirazında bulunur; ancak bu argüman pek ikna edici değildir, çünkü …": "Gegner dieser Maßnahme wenden häufig ein, dass …; dieses Argument überzeugt jedoch kaum, da …", "… olduğu yönündeki yaygın görüşün aksine, uygulama … olduğunu göstermektedir.": "Entgegen der weit verbreiteten Auffassung, dass …, zeigt die Praxis, dass …", "Buna karşılık, olumsuz sonuçların açıkça daha ağır bastığı ileri sürülebilir.": "Dem lässt sich entgegenhalten, dass die negativen Folgen deutlich schwerer wiegen.", "Bu sorunun yalnızca … yoluyla çözülebileceğine inanmak yanılgı olur.": "Zu glauben, dieses Problem lasse sich nur durch … lösen, wäre ein Irrtum.", "Bu iddianın karşısında duran en önemli olgu, … gerçeğidir.": "Die wichtigste Tatsache, die dieser Behauptung entgegensteht, ist, dass …", "Bir yandan … inkâr edilemez avantajlar sunarken, diğer yandan buna bağlı riskler de küçümsenmemelidir.": "Einerseits bietet … unbestreitbare Vorteile, andererseits dürfen die damit verbundenen Risiken nicht unterschätzt werden.", "Belirtilen argümanlar birbiriyle tartıldığında … olduğu ortaya çıkmaktadır.": "Wägt man die genannten Argumente gegeneinander ab, zeigt sich, dass …", "Eleştirmenlerin endişeleri anlaşılır olsa da, nihayetinde pratik fayda ağır basmaktadır.": "Auch wenn die Bedenken der Kritiker nachvollziehbar sind, überwiegt letztlich der praktische Nutzen.", "İki tutumun doğrudan karşılaştırılmasında … olduğu açıkça görülmektedir.": "Beim direkten Vergleich beider Positionen wird deutlich, dass …", "Bu nedenle fırsatlar ile dezavantajlar arasında mantıklı bir denge bulunmalıdır.": "Daher muss ein vernünftiger Ausgleich zwischen Chancen und Nachteilen gefunden werden.", "Özetle, belirtilen nedenlerden dolayı …'nın doğru yol olduğu söylenebilir.": "Zusammenfassend lässt sich sagen, dass aus den genannten Gründen … der richtige Weg ist.", "Her şeyi göz önüne aldığımda, avantajların dezavantajlara açıkça ağır bastığı sonucuna varıyorum.": "Alles in allem komme ich zu dem Schluss, dass die Vorteile die Nachteile deutlich überwiegen.", "Son olarak, … konusunda sorumlu davranmamız gerektiğini vurgulamak isterim.": "Abschließend möchte ich betonen, dass wir im Hinblick auf … verantwortungsvoll handeln müssen.", "Bu bağlamda, …'nın hayata geçirilmesini acilen gerekli görüyorum.": "In diesem Zusammenhang halte ich die Umsetzung von … für dringend erforderlich.", "Nihayetinde başarı, dengeli bir orta yol bulunup bulunamayacağına bağlıdır.": "Letztlich hängt der Erfolg davon ab, ob ein ausgewogener Mittelweg gefunden werden kann.", "Şu sıralar kamuoyunu … olup olmadığı sorusu kadar meşgul eden çok az konu vardır.": "Nur wenige Themen beschäftigen die Öffentlichkeit derzeit so sehr wie die Frage, ob …", "Kimileri …'da büyük bir ilerleme görürken, diğerleri ciddi risklere karşı uyarmaktadır.": "Während manche in … einen großen Fortschritt sehen, warnen andere vor ernsten Risiken.", "Bu tartışma yazısı çerçevesinde …'nın hem avantajları hem de dezavantajları aydınlatılacaktır.": "In dieser Erörterung werden sowohl die Vorteile als auch die Nachteile von … beleuchtet.", "… hakkındaki görüşler birbirinden oldukça farklıdır, bu nedenle çok yönlü bir inceleme gereklidir.": "Die Meinungen zu … gehen weit auseinander, weshalb eine vielseitige Betrachtung nötig ist.", "Güncel tartışmanın çıkış noktası, … yönündeki gözlemdir.": "Ausgangspunkt der aktuellen Debatte ist die Beobachtung, dass …", "Tartışmanın merkezinde, …'nın faydasının dezavantajlarını haklı çıkarıp çıkarmadığı sorusu yer almaktadır.": "Im Zentrum der Diskussion steht die Frage, ob der Nutzen von … die Nachteile rechtfertigt.", "Kesin bir yargıya varılmadan önce her iki tarafın da derinlemesine incelenmesi gerekir.": "Bevor ein abschließendes Urteil gefällt wird, müssen beide Seiten gründlich untersucht werden.", "Destekleyenler ve karşı çıkanlar bu meselede taban tabana zıt tutumlar savunmaktadır.": "Befürworter und Gegner vertreten in dieser Frage diametral entgegengesetzte Positionen.", "Dolayısıyla … ile bağlantılı olarak ne gibi uzun vadeli sonuçların ortaya çıkacağı temel sorusu doğmaktadır.": "Daraus ergibt sich die grundlegende Frage, welche langfristigen Folgen im Zusammenhang mit … entstehen.", "Bu tartışmayı nesnel biçimde değerlendirmek için en önemli argümanlara göz atmak yerinde olacaktır.": "Um diese Debatte sachlich zu beurteilen, ist ein Blick auf die wichtigsten Argumente angebracht.", "… lehine ilk olarak, bu sayede yeni imkânların yaratılması konuşmaktadır.": "Für … spricht zunächst, dass dadurch neue Möglichkeiten geschaffen werden.", "Destekleyenler özellikle …'nın daha yüksek bir verimliliğe katkı sağladığını vurgulamaktadır.": "Befürworter betonen insbesondere, dass … zu einer höheren Effizienz beiträgt.", "Bir diğer artı nokta ise …'nın uzun vadede maliyet ve zaman tasarrufu sağlamasıdır.": "Ein weiterer Pluspunkt ist, dass … langfristig Kosten und Zeit spart.", "Bunun ötesinde …, değişen gereksinimlere esnek biçimde tepki vermeyi mümkün kılar.": "Darüber hinaus ermöglicht …, flexibel auf veränderte Anforderungen zu reagieren.", "Özellikle ikna edici kabul edilen argüman, … olgusudur.": "Als besonders überzeugend gilt das Argument, dass …", "Belirli dezavantajlar tamamen önlenemese de, net kurallarla sınırlandırılabilir.": "Auch wenn sich bestimmte Nachteile nicht ganz vermeiden lassen, können sie durch klare Regeln eingegrenzt werden.", "Bu argüman belli bir dereceye kadar tutarlıdır, ancak önemli çerçeve koşullarını ihmal etmektedir.": "Dieses Argument ist bis zu einem gewissen Grad stimmig, vernachlässigt jedoch wichtige Rahmenbedingungen.", "Destekleyenlere … konusunda hak vermek gerekir, ancak bu durum tüm alanlar için geçerli değildir.": "Den Befürwortern ist in Bezug auf … recht zu geben, dies gilt jedoch nicht für alle Bereiche.", "Belirli koşullar altında, … sağlandığı sürece … kesinlikle mantıklı olabilir.": "Unter bestimmten Bedingungen kann … durchaus sinnvoll sein, sofern … gewährleistet ist.", "Toptancı bir değerlendirme konunun karmaşıklığının hakkını vermez.": "Eine pauschale Bewertung wird der Komplexität des Themas nicht gerecht.", "Öte yandan olası gölge yönler, yani … olduğu gözden kaçırılmamalıdır.": "Andererseits dürfen die möglichen Schattenseiten, nämlich dass …, nicht übersehen werden.", "Eleştirmenler, …'nın toplumsal eşitsizliğin artmasına yol açabileceğini düşündürmektedir.": "Kritiker geben zu bedenken, dass … zu wachsender sozialer Ungleichheit führen könnte.", "Ciddi bir dezavantaj, …'nın neredeyse kontrol edilemez olmasında yatmaktadır.": "Ein gravierender Nachteil liegt darin, dass … kaum zu kontrollieren ist.", "Bu gelişmenin karşısında duran bir diğer nokta da önemli insani yönlerin kaybolmasıdır.": "Gegen diese Entwicklung spricht außerdem der Verlust wichtiger menschlicher Aspekte.", "Ayrıca … riski de küçümsenmemelidir.": "Außerdem darf das Risiko von … nicht unterschätzt werden.", "Bir yandan … inkâr edilemez avantajlar sunarken, diğer yandan buna bağlı riskler de göz ardı edilemez.": "Einerseits bietet … unbestreitbare Vorteile, andererseits lassen sich die damit verbundenen Risiken nicht ausblenden.", "Eleştirmenlerin endişeleri anlaşılır olsa da, nihayetinde toplumsal fayda ağır basmaktadır.": "Auch wenn die Bedenken der Kritiker nachvollziehbar sind, überwiegt letztlich der gesellschaftliche Nutzen.", "Fırsatlar ve riskler karşı karşıya konulduğunda bilanço çok yönlü bir tablo ortaya koymaktadır.": "Stellt man Chancen und Risiken gegenüber, ergibt die Bilanz ein vielschichtiges Bild.", "Tüm olumlu ve olumsuz argümanları özenle tarttıktan sonra … kanaatine varıyorum.": "Nach sorgfältiger Abwägung aller positiven und negativen Argumente komme ich zu der Überzeugung, dass …", "Sonuç olarak, …'nın ne koşulsuz övülmesi ne de toptan reddedilmesi gerektiği söylenebilir.": "Abschließend lässt sich sagen, dass … weder bedingungslos gelobt noch pauschal abgelehnt werden sollte.", "Dolayısıyla belirleyici olan uygulanıp uygulanmaması değil, nasıl uygulanacağıdır.": "Entscheidend ist daher nicht, ob es umgesetzt wird, sondern wie.", "Bana göre hem …'yı hem de …'yı dikkate alan bir uzlaşma hedeflenmelidir.": "Meines Erachtens sollte ein Kompromiss angestrebt werden, der sowohl … als auch … berücksichtigt.", "Gelecek için fırsatların değerlendirilmesi ve risklerin en aza indirilmesi umulmaktadır.": "Es bleibt zu hoffen, dass die Chancen für die Zukunft genutzt und die Risiken minimiert werden.", "Redemittel Kütüphanesi (Stellungnahme)": "Redemittel-Bibliothek (Stellungnahme)", "Redemittel Kütüphanesi (Erörterung)": "Redemittel-Bibliothek (Erörterung)"});
     Object.assign(EXACT.en, EN); Object.assign(EXACT.de, DE);
+    try { const X = window.dtTExact && window.dtTExact(); if (X) { Object.assign(EXACT.en, X.en); Object.assign(EXACT.de, X.de); } } catch (e) {}
     const PHEN = {}, PHDE = {};
     for (const k of Object.keys(EN)) PHEN[k] = EN[k];
     for (const k of Object.keys(DE)) PHDE[k] = DE[k];
@@ -7287,9 +7558,10 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
     for(var i=0;i<BI.length;i++){if(BI[i][0].test(t)){b.dataset.dti='1';b.insertAdjacentHTML('afterbegin',window.__dtIco(BI[i][1]));var v=b.firstChild;if(v&&v.style){v.style.marginRight='6px';}if(b.tagName==='LABEL'){b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('flex-direction','row','important');}return;}}
   }
   function one(e){
-    if(e.closest&&e.closest('#dt-dd'))return;
+    if(e.closest&&e.closest('#dt-dd,.dt-steps'))return;
     if(e.tagName==='BUTTON'||e.tagName==='LABEL')iconize(e);
     if(e.dataset.dtt||SKIP[e.nodeName])return;
+    if(e.closest('.dt-opt,.dt-seg,.dt-fs,.dt-fs-text'))return;
     var has=false,n=e.firstChild;while(n){if(n.nodeType===3&&n.nodeValue.trim()){has=true;break;}n=n.nextSibling;}
     if(!has)return;
     if(e.closest('.module-tabs,.hoeren-mode-tabs,[data-nav-tab],[data-main-tab]'))return;
@@ -7372,7 +7644,7 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
   document.head.appendChild(s);})();
   function rgb(s){var m=(s||'').match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0];}
   function classify(b){
-    if(b.tagName!=='BUTTON'||b.closest('#dt-dd'))return;
+    if(b.tagName!=='BUTTON'||b.closest('#dt-dd,.dt-opt,.dt-seg,.dt-fs,.dt-steps'))return;
     if(!b.dataset.dtmain&&b.offsetParent&&/^[✓✔\s]*(Sınavı Oluştur|Dersi Hazırla|Metin Oluştur|Diyalog Üret|Sınav Kâğıdı Oluştur|Cevapları Kontrol Et & Hata Analizi Yap)$/.test((b.textContent||'').trim())){b.dataset.dtmain='1';var pp=b.parentElement,pd=pp?getComputedStyle(pp).display:'';b.style.setProperty('flex','1 1 0','important');b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('justify-content','center','important');b.style.setProperty('gap','6px','important');b.style.setProperty('min-width','0','important');if(pd.indexOf('flex')<0){b.style.setProperty('width','100%','important');}else{pp.style.setProperty('flex-wrap','nowrap','important');pp.style.setProperty('justify-content','stretch','important');}}
     if(b.classList.contains('btn-sm')&&!b.dataset.dtsm&&b.offsetParent){b.dataset.dtsm='1';var T=(b.textContent||'').trim(),st=b.style;st.setProperty('border-radius','12px','important');st.setProperty('padding-left','16px','important');st.setProperty('padding-right','16px','important');st.setProperty('min-height',hh(b,b.classList.contains('btn-primary')&&T.length>=8),'important');st.setProperty('display','inline-flex','important');st.setProperty('align-items','center','important');st.setProperty('justify-content','center','important');}
     if(!b.dataset.dtk2&&b.offsetParent){var tx=(b.textContent||'').trim();if(tx.length>=3&&!b.querySelector('svg')){if(((b.matches('.btn-danger,.btn.danger,button.bg-red-600,button.bg-red-50')&&/(^|\s)(Sil|Kaldır)\b/i.test(tx))||/^(Sil|Anahtarı Sil|Evet, sil|Kalıbı Sil|Dersi Sil|Hepsini Sil)$/i.test(tx))&&!/^[✕×]/.test(tx)){b.dataset.dtk2='del';b.style.setProperty('color','var(--dt-del)','important');}else if(b.matches('.btn-success')&&/Kay[ıi]tl|Eklendi/.test(tx))b.dataset.dtk2='ok';}}

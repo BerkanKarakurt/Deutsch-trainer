@@ -1337,6 +1337,7 @@ html.dt-dark [style^="color:#1e293b"],html.dt-dark [style*=";color:#1e293b"],htm
 .module-tabs .tab-btn.active{background:#eceafc;color:#4338ca;box-shadow:none}
 .module-tabs .tab-btn svg{display:block}
 body.at-library .module-tabs{display:none}
+#telcTabsNav{display:none}body.telc-on #moduleTabsNav{display:none!important}body.telc-on #telcTabsNav{display:flex}
 @media (max-width:760px){.module-tabs{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}.module-tabs .tab-btn{flex:0 0 80px}}
 html.dt-dark .module-tabs{background-color:#1a1b20!important;border-top-color:#26282f!important}
 html.dt-dark .module-tabs .tab-btn{color:#8e93a0!important;background:transparent!important}
@@ -1423,7 +1424,7 @@ html.dt-dark .home-key{background:rgba(99,102,241,.14);border-color:rgba(129,140
 body.dt-offline .dt-offline-pill{display:block}
 .api-note{font-size:12px;font-weight:600;color:#64748b;line-height:1.45;margin:-4px 0 12px}
 html.dt-dark .api-note{color:#94a3b8}
-.field-wrap{position:relative}.field-wrap .field-input{padding-right:46px}
+.field-wrap{position:relative;margin-bottom:14px}.field-wrap .field-input{padding-right:46px;margin-bottom:0}
 .field-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:none;background:transparent;color:#64748b;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 body.dt-modal-open::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--dt-strip,0px);background:rgba(15,23,42,.45);z-index:60;pointer-events:none}html.dt-dark body.dt-modal-open::after{background:rgba(0,0,0,.55)}
 body.dt-modal-open .module-tabs{opacity:0!important;pointer-events:none!important;transition:opacity .15s}
@@ -1610,6 +1611,11 @@ html.dt-dark #hubScreen{background-color:rgb(15 17 23)!important}
     <iframe id="frame-hoeren" class="module-frame" allow="microphone; autoplay; clipboard-write" data-src="modules/hoeren.html" title="Deutsch Hör- &amp; Aussprachetrainer"></iframe>
     <iframe id="frame-grammatik" class="module-frame" allow="microphone; autoplay; clipboard-write" data-src="modules/grammatik.html" title="Deutsch Grammatik-Trainer"></iframe>
     <iframe id="frame-kelime" class="module-frame" allow="microphone; autoplay; clipboard-write" data-src="modules/kelime.html" title="Deutsch Wortschatz-Training"></iframe>
+    <iframe id="frame-t-lesen" class="module-frame" allow="microphone; autoplay; clipboard-write" data-src="modules/lesen.html?telc=lesen" title="telc Leseverstehen"></iframe>
+    <iframe id="frame-t-grammatik" class="module-frame" allow="microphone; autoplay; clipboard-write" data-src="modules/grammatik.html?telc=sb" title="telc Sprachbausteine"></iframe>
+    <iframe id="frame-t-hoeren" class="module-frame" allow="microphone; autoplay; clipboard-write" data-src="modules/hoeren.html?telc=hoeren" title="telc Hörverstehen"></iframe>
+    <iframe id="frame-t-schreiben" class="module-frame" allow="microphone; autoplay; clipboard-write" data-src="modules/schreiben.html?telc=schreiben" title="telc Schriftlicher Ausdruck"></iframe>
+    <iframe id="frame-t-kelime" class="module-frame" allow="microphone; autoplay; clipboard-write" data-src="modules/kelime.html?telc=sprechen" title="telc Mündlicher Ausdruck"></iframe>
     <section class="lib-hub-screen" id="libraryHubScreen" aria-label="Kütüphaneler">
       <div class="lib-hub-inner" id="libraryHubContent"></div>
     </section>
@@ -1624,6 +1630,7 @@ html.dt-dark #hubScreen{background-color:rgb(15 17 23)!important}
     <button type="button" class="tab-btn" data-module="kelime" onclick="openKelime('decks')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h14v14"/></svg><span>Wortschatz</span></button>
     <button type="button" class="tab-btn" data-module="oyun" onclick="openKelime('games')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18.5 14h.01"/></svg><span data-i18n="gamesTab">Oyunlar</span></button>
   </nav>
+  <nav class="module-tabs" id="telcTabsNav" aria-label="telc"></nav>
 <style id="dt-shell-v71">
 html.dt-dark .home-cont .hc-arrow{color:#94a3b8}
 .dt-bk-st{background:#eef2ff;color:#3730a3}html.dt-dark .dt-bk-st{background:rgba(99,102,241,.18)!important;color:rgb(199 210 254)!important}
@@ -1670,7 +1677,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
           <button type="button" class="btn-danger" onclick="clearGlobalApiKey()" data-i18n="clear">Temizle</button>
         </div>
         <div class="modal-footer-row">
-          <button type="button" class="btn-secondary" id="cancelApiBtn" onclick="closeApiModal()" data-i18n="cancel">İptal</button>
+          <button type="button" class="btn-secondary" id="cancelApiBtn" onclick="closeApiModal()" data-i18n="cancel">Vazgeç</button>
           <button type="button" class="btn-primary" id="saveApiBtn" onclick="saveGlobalApiKey()" data-i18n="save">Kaydet ve Uygula</button>
         </div>
       </div>
@@ -1766,6 +1773,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     };
 
     const VALID_MODULES = ["lesen", "schreiben", "hoeren", "grammatik", "kelime"];
+    /* telc: her sinav bolumu kendi iframe'inde calisir (normal modullerle durum/ses/zamanlayici paylasmaz) */
+    const TELC_FRAME = { lesen: "t-lesen", sb: "t-grammatik", hoeren: "t-hoeren", schreiben: "t-schreiben", sprechen: "t-kelime" };
+    const TELC_FRAME_IDS = Object.keys(TELC_FRAME).map((k) => TELC_FRAME[k]);
+    const ALL_FRAME_NAMES = VALID_MODULES.concat(TELC_FRAME_IDS);
 
     // Kişisel kullanım: ilk açılışta tüm modüller aynı anahtarla başlar (Lesen dahil)
     const KEY_CLEARED_FLAG = "deutsch_portal_key_cleared";
@@ -1835,9 +1846,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         clear: "Temizle",
         testBtn: "Anahtarı Test Et",
         soundTestBtn: "Sesi dene",
-        cancel: "İptal",
+        cancel: "Vazgeç",
         save: "Kaydet ve Uygula",
         saved: "Anahtar kaydedildi.",
+        srcSaved: "Seçim kaydedildi.",
         cleared: "Anahtar silindi.",
         empty: "Lütfen geçerli bir anahtar gir.",
         // Library Hub strings
@@ -1960,6 +1972,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         cancel: "Abbrechen",
         save: "Speichern & Anwenden",
         saved: "KI-Schlüssel gespeichert.",
+        srcSaved: "Auswahl gespeichert.",
         cleared: "KI-Schlüssel gelöscht.",
         empty: "Bitte gib einen gültigen Schlüssel ein.",
         libTitle: "Bibliotheken",
@@ -2070,6 +2083,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         cancel: "Cancel",
         save: "Save & Apply",
         saved: "AI key saved.",
+        srcSaved: "Selection saved.",
         cleared: "AI key deleted.",
         empty: "Please enter a valid key.",
         libTitle: "Libraries",
@@ -2204,30 +2218,53 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     setInterval(function () { try { tfRender(); } catch (e) {} }, 30000);
     new MutationObserver(function () { try { tfRender(); } catch (e) {} }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     function openTelcHub() {
-      window.__telcPart = null;
+      window.__telcPart = null; document.querySelectorAll(".module-frame").forEach(function (f) { f.classList.remove("active"); });
       var Ls = TELC_L[currentLang] || TELC_L.tr; hubMod = "telc"; closeMenu();
       var inner = document.getElementById("hubInner");
       inner.innerHTML = '<div class="home-hello">' + Ls.t + '</div><div class="home-hello-sub">' + Ls.sub + '</div>' + Ls.parts.map(function (x) {
         return '<button type="button" class="home-card" onclick="openTelc(\'' + x[0] + '\')"><span class="home-ico" style="background:#fef3c7"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + TELC_ICO[x[0]] + '</svg></span><span class="home-card-text"><div class="home-card-title">' + x[1] + '</div><div class="home-card-desc">' + x[2] + '</div></span><span class="home-card-arrow">›</span></button>';
       }).join("") + '<section class="plan-card" style="margin-top:14px"><div style="padding:14px 16px" id="telcResBox"></div></section>';
       dtTelcRender(); document.body.classList.remove("tf-on");
-      document.body.classList.remove("at-home", "at-library", "in-section"); document.body.classList.add("at-hub");
+      document.body.classList.remove("at-home", "at-library", "in-section"); document.body.classList.add("at-hub", "telc-on");
       document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
       document.querySelectorAll(".module-frame").forEach(function (f) { f.classList.remove("active"); });
-      stopOtherModules(""); history.replaceState(null, "", "#telc");
+      stopOtherModules(""); history.replaceState(null, "", "#telc"); dtTelcNavRender();
+    }
+    /* telc'ten cikis: telc iframe'leri gizlenir, normal alt menu geri gelir */
+    function dtTelcLeave() {
+      document.body.classList.remove("telc-on");
+      TELC_FRAME_IDS.forEach(function (id) { var f = document.getElementById("frame-" + id); if (f) f.classList.remove("active"); });
+      window.__telcPart = null;
+    }
+    function dtTelcNavRender() {
+      var nav = document.getElementById("telcTabsNav"); if (!nav) return;
+      var Ls = TELC_L[currentLang] || TELC_L.tr, home = document.querySelector('#moduleTabsNav [data-module="home"] span');
+      var ico = function (p) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>"; };
+      var short = { lesen: "Lesen", sb: "Sprachb.", hoeren: "Hören", schreiben: "Schreiben", sprechen: "Sprechen" };
+      nav.innerHTML = '<button type="button" class="tab-btn' + (window.__telcPart ? "" : " active") + '" onclick="openTelcHub()">' + ico('<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>') + "<span>telc</span></button>" +
+        Ls.parts.map(function (x) { return '<button type="button" class="tab-btn' + (window.__telcPart === x[0] ? " active" : "") + '" onclick="openTelc(\'' + x[0] + '\')" aria-label="' + x[1] + '">' + ico(TELC_ICO[x[0]] || "") + "<span>" + short[x[0]] + "</span></button>"; }).join("") +
+        '<button type="button" class="tab-btn" onclick="showHome()">' + ico('<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>') + "<span>" + (home ? home.textContent : "Ana sayfa") + "</span></button>";
     }
     function openTelc(part) {
-      var M = { lesen: "lesen", sb: "grammatik", hoeren: "hoeren", schreiben: "schreiben", sprechen: "kelime" }[part]; if (!M) return;
+      var fid = TELC_FRAME[part]; if (!fid) return;
       hubMod = "telc"; window.__curSec = null; window.__telcPart = part;
-      try { localStorage.setItem("dt_last", JSON.stringify({ mod: "telc", id: part, t: Date.now() })); } catch (e) {}
-      if (M === "kelime") window.__kview = "sprechen";
-      switchModule(M);
-      document.body.classList.remove("at-hub"); document.body.classList.add("in-section");
-      var fr = document.getElementById("frame-" + M);
+      if (part === "sprechen") window.__kview = "sprechen";
+      document.body.classList.remove("at-home", "at-library", "at-hub"); document.body.classList.add("in-section", "telc-on");
+      document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+      var fr = document.getElementById("frame-" + fid); if (!fr) return;
+      ALL_FRAME_NAMES.forEach(function (n) { var f = document.getElementById("frame-" + n); if (f && f !== fr) f.classList.remove("active"); });
+      var origin = location.origin === "null" ? "*" : location.origin;
+      if (!fr.getAttribute("src") && fr.dataset.src) {
+        fr.setAttribute("src", fr.dataset.src);
+        fr.addEventListener("load", function () { try { fr.contentWindow.postMessage({ type: "deutsch-lang", lang: currentLang }, origin); fr.contentWindow.postMessage({ type: "portal-sync-storage" }, origin); } catch (e) {} }, { once: true });
+      } else if (fr.getAttribute("src")) {
+        try { fr.contentWindow.postMessage({ type: "deutsch-lang", lang: currentLang }, origin); fr.contentWindow.postMessage({ type: "portal-sync-storage" }, origin); } catch (e) {}
+      }
+      fr.classList.add("active"); stopOtherModules(fid); dtTelcNavRender();
       fr.style.transition = "opacity .15s"; fr.style.opacity = "0"; clearTimeout(window.__telcRev); window.__telcRev = setTimeout(function () { fr.style.opacity = ""; }, 1600);
       var send = function () { try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: part }, "*"); } catch (e) {} };
       send(); setTimeout(send, 350); setTimeout(send, 900); fr.addEventListener("load", function () { setTimeout(send, 150); }, { once: true });
-      setTimeout(tfRender, 50);
+      history.replaceState(null, "", "#telc"); setTimeout(tfRender, 50);
     }
     function dtTelcOff(frameId) { var fr = document.getElementById(frameId); if (!fr) return; try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: "" }, "*"); } catch (e) {} }
     window.addEventListener("message", function (e) { if (e.data && e.data.type === "dt-telc-score") dtTelcRender(); });
@@ -2237,7 +2274,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function L3(tr, de, en) { return currentLang === "de" ? de : currentLang === "en" ? en : tr; }
 
     function applyLang() {
-      document.documentElement.lang = currentLang;
+      document.documentElement.lang = currentLang; try { dtTelcNavRender(); } catch (e) {}
       try { if (hubMod && document.body.classList.contains("at-hub")) showHub(hubMod); if (window.__updHdr) window.__updHdr(); } catch (e) {}
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const k = el.getAttribute("data-i18n");
@@ -2281,7 +2318,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         renderLibraryHubView();
       }
 
-      VALID_MODULES.forEach((name) => {
+      ALL_FRAME_NAMES.forEach((name) => {
         const frame = document.getElementById(`frame-${name}`);
         if (frame && frame.getAttribute("src")) {
           try { frame.contentWindow.postMessage({ type: "deutsch-lang", lang: currentLang }, location.origin === "null" ? "*" : location.origin); } catch {}
@@ -2341,7 +2378,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     /* Sekme değişince eski modülün sesini/TTS'ini durdur */
     function stopOtherModules(activeName) {
-      VALID_MODULES.forEach((name) => {
+      ALL_FRAME_NAMES.forEach((name) => {
         if (name === activeName) return;
         const frame = document.getElementById(`frame-${name}`);
         if (!frame || !frame.getAttribute("src")) return;
@@ -2399,14 +2436,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     })();
 
     function continueLast() {
-      try { const l = JSON.parse(localStorage.getItem("dt_last") || "null"); if (!l) return; if (l.mod === "games") openKelime("games"); else if (l.mod === "sprechen") openKelime("sprechen"); else if (l.mod === "kelime") openKelime("decks"); else if (l.id) openSection(l.mod, l.id); else openModule(l.mod); } catch (e) {}
+      try { const l = JSON.parse(localStorage.getItem("dt_last") || "null"); if (!l || l.mod === "telc") return; if (l.mod === "games") openKelime("games"); else if (l.mod === "sprechen") openKelime("sprechen"); else if (l.mod === "kelime") openKelime("decks"); else if (l.id) openSection(l.mod, l.id); else openModule(l.mod); } catch (e) {}
     }
 
     function updateContinueCard() {
       const el = document.getElementById("homeCont"); if (!el) return;
       try {
         const l = JSON.parse(localStorage.getItem("dt_last") || "null");
-        if (!l || !l.mod) { el.style.display = "none"; return; }
+        if (!l || !l.mod || l.mod === "telc") { el.style.display = "none"; return; }
         const names = { lesen: "Lesen", schreiben: "Schreiben", hoeren: "Hören", grammatik: "Grammatik", kelime: "Wortschatz", sprechen: "Sprechen", games: t("gamesTab") || "Oyunlar" };
         let nm = names[l.mod] || l.mod;
         const h = HUBS[l.mod];
@@ -2419,7 +2456,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
 
     function showHome(updateHash = true) {
-      closeMenu();
+      closeMenu(); dtTelcLeave();
       document.body.classList.remove("at-library", "at-hub", "in-section");
       document.body.classList.add("at-home");
       document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
@@ -2477,7 +2514,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function showHub(mod) {
       if (mod === "telc") { openTelcHub(); return; }
       const h = HUBS[mod]; if (!h) return;
-      hubMod = mod; closeMenu();
+      dtTelcLeave(); hubMod = mod; closeMenu();
       const inner = document.getElementById("hubInner");
       inner.innerHTML = `<div class="home-hello">${h.title}</div><div class="home-hello-sub">${hx(h.sub)}</div>` + h.items.map((it) =>
         `<button type="button" class="home-card" onclick="openSection('${mod}','${it.id}')"><span class="home-ico ${h.cls}">${it.ico}</span><span class="home-card-text"><div class="home-card-title">${hx(it.t)}</div><div class="home-card-desc">${hx(it.d)}</div></span><span class="home-card-arrow">›</span></button>`).join("");
@@ -2571,6 +2608,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         moduleName = "lesen";
       }
       const wasHome = document.body.classList.contains("at-home") || document.body.classList.contains("at-library");
+      dtTelcLeave();
       document.body.classList.remove("at-home");
       document.body.classList.remove("at-library");
       document.body.classList.remove("at-hub", "in-section");
@@ -2752,6 +2790,15 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function nvSrcChg(w) {
       const n = document.getElementById("nvOnChk"), g = document.getElementById("nvGemChk");
       if (!n.checked && !g.checked) { (w === "n" ? g : n).checked = true; }
+      /* anahtarı değiştirmeden yalnızca açık/kapalı seçimi hemen kaydedilir */
+      try {
+        const hasNv = !!(localStorage.getItem("dt_nvidia_key") || "").trim();
+        const nOn = hasNv && n.checked, gOn = g.checked || !nOn;
+        localStorage.setItem("dt_nvidia_on", n.checked ? "1" : "0");
+        localStorage.setItem("dt_nv_only", (nOn && !gOn) ? "1" : "0");
+        if (nOn && !gOn && !getBestAvailableKey()) syncKeysAcrossModules("NVIDIA-TEST-MODU-ANAHTAR-0000");
+        showToast(t("srcSaved"));
+      } catch (e) {}
     }
     function saveGlobalApiKey() {
       let val = document.getElementById("globalApiKeyInput").value.trim().replace(/^["']|["']$/g, "");
@@ -2833,7 +2880,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     window.addEventListener("popstate", onRouteChange);
 
     function broadcastStorageSyncToModules() {
-      VALID_MODULES.forEach((name) => {
+      ALL_FRAME_NAMES.forEach((name) => {
         const frame = document.getElementById(`frame-${name}`);
         if (frame && frame.getAttribute("src")) {
           try { frame.contentWindow.postMessage({ type: "portal-sync-storage" }, location.origin === "null" ? "*" : location.origin); } catch {}
@@ -2843,7 +2890,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     window.addEventListener("message", (ev) => {
       const d = ev && ev.data;
-      const allowedSources = VALID_MODULES.map(name => document.getElementById(`frame-${name}`)?.contentWindow).filter(Boolean);
+      const allowedSources = ALL_FRAME_NAMES.map(name => document.getElementById(`frame-${name}`)?.contentWindow).filter(Boolean);
       if (ev.origin !== location.origin && !(location.origin === "null" && ev.origin === "null")) return;
       if (!allowedSources.includes(ev.source)) return;
       if (!d || typeof d !== "object") return;
@@ -2922,6 +2969,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
     function hubTopicOf(v) { return (v && v.topic && v.topic !== GENERAL_TOPIC) ? String(v.topic) : GENERAL_TOPIC; }
 
+    /* telc kayitlari merkezi kutuphanede ve hata haritasinda gorunmez (telc ayri calisir) */
+    const notTelcExam = (x) => !(x && x.kind === "telc_c1_hs");
+    const notTelcSch = (x) => !(x && (x.textType === "telc C1 Hochschule" || String(x.id || "").indexOf("rec_tc_") === 0));
+    const notTelcGr = (x) => !(x && x.sb === 3);
     function readJsonArr(key) {
       try {
         const raw = localStorage.getItem(key);
@@ -2948,7 +2999,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
     function getPreservedSchreibenErrors() {
-      const records = readJsonArr(LIB_HUB_KEYS.schreibenLib);
+      const records = readJsonArr(LIB_HUB_KEYS.schreibenLib).filter(notTelcSch);
       let archive = readJsonArr(LIB_HUB_KEYS.schreibenErrorArchive);
       const seenKeys = new Set(archive.map(e => `${e.recordId || ""}|${e.category || ""}|${e.wrong || ""}|${e.correct || ""}`));
       let added = false;
@@ -2991,6 +3042,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
     function openItemInModule(moduleName, messageObj) {
+      dtTelcLeave();
       document.body.classList.remove("at-library");
       document.body.classList.remove("at-home");
       document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -3743,7 +3795,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
       // 2. Lesen Kayıtları data
       const texts = readJsonArr(LIB_HUB_KEYS.lesenTexts);
-      const exams = readJsonArr(LIB_HUB_KEYS.lesenExams);
+      const exams = readJsonArr(LIB_HUB_KEYS.lesenExams).filter(notTelcExam);
       const models = readJsonArr(LIB_HUB_KEYS.lesenModels);
       const topics = readJsonArr(LIB_HUB_KEYS.lesenTopics);
       const totalLesenCount = texts.length + exams.length + models.length + topics.length;
@@ -3755,11 +3807,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       // 3C. Grammatik Kayıtları data
       const grExams = readJsonArr(LIB_HUB_KEYS.grammatikExams);
       const grModels = readJsonArr(LIB_HUB_KEYS.grammatikModels);
-      const grKonu = readJsonArr(LIB_HUB_KEYS.grammatikKonu);
+      const grKonu = readJsonArr(LIB_HUB_KEYS.grammatikKonu).filter(notTelcGr);
       const totalGrammatikCount = grExams.length + grModels.length + grKonu.length;
 
       // 4. Schreiben Kayıtları + Hata Haritası data
-      const sRecs = readJsonArr(LIB_HUB_KEYS.schreibenLib);
+      const sRecs = readJsonArr(LIB_HUB_KEYS.schreibenLib).filter(notTelcSch);
       const preservedErrors = getPreservedSchreibenErrors();
       const errorCats = [
         "Satzbau & Verbstellung",

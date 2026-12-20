@@ -80,6 +80,17 @@
   function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
   var avail = null, availP = null;
   function race(p, ms) { return new Promise(function (res, rej) { var t = setTimeout(function () { var e = new Error("nvtimeout"); e.timeout = true; rej(e); }, ms); p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); }); }); }
+  /* İptal: sinyal tetiklenince bekleyen NVIDIA isteği hemen AbortError ile biter */
+  function abortErrNv() { var e = new Error("abort"); e.name = "AbortError"; e.aborted = true; return e; }
+  function abortable(p, sig) {
+    if (!sig) return p;
+    return new Promise(function (res, rej) {
+      if (sig.aborted) { rej(abortErrNv()); return; }
+      var on = function () { rej(abortErrNv()); };
+      sig.addEventListener("abort", on, { once: true });
+      p.then(function (v) { sig.removeEventListener("abort", on); res(v); }, function (e) { sig.removeEventListener("abort", on); rej(e); });
+    });
+  }
   function loadAvail() {
     if (avail) return Promise.resolve(avail);
     try { var o = JSON.parse(localStorage.getItem("dt_nv_models") || "null"); if (o && Date.now() - o.t < 864e5 && o.ids && o.ids.length) { avail = o.ids; return Promise.resolve(avail); } } catch (e) {}
@@ -134,6 +145,7 @@
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
     var http = cap(), status, data;
     var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, opt.timeout || 12000);
+    if (opt.signal) { if (opt.signal.aborted) ctl.abort(); else opt.signal.addEventListener("abort", function () { ctl.abort(); }, { once: true }); }
     try {
       var sh = shellHttp();
       if (sh) { var r0 = await race(sh("POST", url, hd, body, (opt.timeout || 12000)), (opt.timeout || 12000) + 1500); status = r0.status; data = r0.data; }
@@ -183,13 +195,14 @@
   async function nvChat(messages, opt) {
     var key0 = String((messages[messages.length - 1] || {}).content || "").slice(0, 200);
     if (lastFail.k === key0 && Date.now() - lastFail.t < 20000) throw lastFail.e;
-    try { return await nvChat0(withLen(withLang(messages)), opt); } catch (e) { lastFail = { k: key0, t: Date.now(), e: e }; throw e; }
+    try { return await abortable(nvChat0(withLen(withLang(messages)), opt), opt && opt.signal); } catch (e) { if (!(e && e.aborted)) lastFail = { k: key0, t: Date.now(), e: e }; throw e; }
   }
   async function nvChat0(messages, opt) {
     var c = cfg(), last, list;
     if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
     var t0 = Date.now(), tries = 0, maxTries = opt.heavy ? 2 : 2, dl = opt.heavy ? 1200000 : 22000;
     for (var i = 0; i < list.length && tries < maxTries && Date.now() - t0 < dl; i++) {
+      if (opt.signal && opt.signal.aborted) throw abortErrNv();
       if (badM[list[i]]) continue;
       tries++;
       try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
@@ -211,9 +224,9 @@
       if (!msgs || hf.length < 2) return orig();
       var gc = b.generationConfig || {}, m2 = msgs.slice();
       if (/json/i.test(gc.responseMimeType || "")) m2.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-      return nvChat(m2, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, timeout: 600000, heavy: true }).then(function (t) {
+      return nvChat(m2, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, timeout: 600000, heavy: true, signal: init && init.signal }).then(function (t) {
         return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
-      }).catch(orig);
+      }).catch(function (e) { if (e && e.aborted) throw e; return orig(); });
     };
     var go = function () { return OF(input, init).then(function (r) { if (r && (r.status === 429 || r.status >= 500)) bad(); else stat("gm"); return r; }, function (e) { bad(); throw e; }); };
     return back(go);
@@ -230,9 +243,10 @@
       if (om) {
         var og = ob.generationConfig || {};
         if (/json/i.test(og.responseMimeType || "")) om.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
-        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: true, timeout: 600000 }).then(function (t) {
+        return nvChat(om, { temperature: og.temperature, maxTokens: og.maxOutputTokens, heavy: true, timeout: 600000, signal: init && init.signal }).then(function (t) {
           return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
         }).catch(function (e) {
+          if (e && e.aborted) throw e;
           return new Response(JSON.stringify({ error: { code: 503, message: "NVIDIA: " + String((e && (e.status || e.message)) || "hata"), status: "UNAVAILABLE" } }), { status: 503, headers: { "Content-Type": "application/json" } });
         });
       }
@@ -246,13 +260,14 @@
     var gc = b.generationConfig || {}, json = /json/i.test(gc.responseMimeType || "");
     if (json) msgs.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
     var viaNv = function () {
-      return nvChat(msgs, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens }).then(function (t) {
+      return nvChat(msgs, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, signal: init && init.signal }).then(function (t) {
         fails = 0;
         return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: "nvidia" }), { status: 200, headers: { "Content-Type": "application/json" } });
       });
     };
     /* Kısa işler (flash-lite): önce NVIDIA, hata verirse Gemini. Ağır işler heavy() içinde: önce Gemini, yedek NVIDIA. */
-    return viaNv().catch(function () {
+    return viaNv().catch(function (e) {
+      if (e && e.aborted) throw e;
       if (++fails >= 3) { offUntil = Date.now() + 10 * 60e3; fails = 0; }
       return OF(input, init);
     });
@@ -827,8 +842,6 @@ window.__dtApplyTheme=apply;})();</script>
   .lt-tabs, .lt-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .tr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .tr-head h2 { margin: 0 !important; }
-  .tr-font { display: flex; gap: 6px; flex: none; }
-  .tr-font .lt-btn { padding: 4px 11px; }
   .lt-btn { border: 1px solid var(--line, #e2e8f0); background: #fff; color: #334155; font-weight: 800; font-size: .8rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
   .lt-btn.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
   .lt-btn.on { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
@@ -998,10 +1011,6 @@ window.__dtApplyTheme=apply;})();</script>
   html.dt-dark .dtg-role{background-color:rgb(30 34 48)!important;color:rgb(203 209 224)!important}
   html.dt-dark .dtg-focus{background-color:rgb(228 200 88 / 0.111)!important;border-top-color:rgb(224 196 82 / 0.300)!important;border-right-color:rgb(224 196 82 / 0.300)!important;border-bottom-color:rgb(224 196 82 / 0.300)!important;border-left-color:rgb(224 196 82 / 0.300)!important;color:rgb(240 174 137)!important}
   html.dt-dark .dtg ul{color:rgb(203 209 224)!important}
-
-  /* Kayıtlı kelime: tüm modüllerde aynı yeşil alt çizgi */
-  .saved-word{border-bottom:2px solid #16a34a!important;border-radius:0!important}
-  html.dt-dark .saved-word{border-bottom-color:#4ade80!important}
   /*DTC:wordcss:end*/
   .word-pop-badge { font-size: 11px; font-weight: 800; color: #4338ca; background: #eef2ff; border: 1px solid #c7d2fe; padding: 2px 8px; border-radius: 8px; }
   #createProgressBox{padding:0!important;border:0!important;background:none!important}
@@ -1063,10 +1072,6 @@ window.__dtApplyTheme=apply;})();</script>
   .hx-solve-item { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
   .hx-solve-q { font-weight: 700; font-size: .92rem; line-height: 1.45; margin-bottom: 8px; }
   .hx-solve-in { display: flex; flex-direction: column; gap: 6px; }
-  .hx-opt { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card-soft); cursor: pointer; font-size: .9rem; }
-  .hx-opt.ok { border-color: var(--ok); background: var(--ok-soft); }
-  .hx-opt.bad { border-color: var(--err); background: var(--err-soft); }
-  .hx-opt input { width: 17px; height: 17px; accent-color: var(--accent); }
   .hx-gap { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: .95rem; box-sizing: border-box; }
   /* koyu tema: satır içi sabit açık renkler */
   html.dt-dark .hex-a4-sheet [style*="#0f172a"], html.dt-dark .hex-a4-sheet [style*="#1e293b"], html.dt-dark .hex-a4-sheet h2, html.dt-dark .hex-a4-sheet h3 { color: var(--ink) !important; }
@@ -1084,14 +1089,14 @@ window.__dtApplyTheme=apply;})();</script>
   html.dt-dark .hex-a4-line { border-bottom-color: #64748b !important; }
   html.dt-dark [style*="border:1px solid #fecaca"] { border-color: rgba(244,63,94,.38) !important; }
   html:root body input[type=range].seek-bar { height: 44px; }
-  html:root body #dictPrevBtn, html:root body #dictNextBtn, html:root body .tr-font .lt-btn { min-width: 44px !important; min-height: 44px !important; padding-left: 0 !important; padding-right: 0 !important; }
-  html:root body .hex-lvl-btn, html:root body .hex-topic-chip, html:root body .kc-chip, html:root body .dlg-sc,
+  html:root body #dictPrevBtn, html:root body #dictNextBtn { min-width: 44px !important; min-height: 44px !important; padding-left: 0 !important; padding-right: 0 !important; }
+  html:root body .hex-topic-chip, html:root body .kc-chip, html:root body .dlg-sc,
   html:root body [data-set-text-lvl], html:root body [data-set-vocab-lvl], html:root body [data-daily-len], html:root body [data-page-len], html:root body [data-q-count] {
     min-height: 44px; border-radius: 10px !important; font-size: 12px !important; font-weight: 700 !important;
     display: inline-flex; align-items: center; justify-content: center;
   }
   @media (max-width: 900px), (pointer: coarse) {
-    html:root body .hoeren-mode-btn, html:root body .hex-lvl-btn, html:root body .hoeren-nav-pill, html:root body .lt-btn, html:root body .pool-btn, html:root body .btn, html:root body .play-btn, html:root body .dlg-sc, html:root body .dlg-go, html:root body .dt-select-trigger { min-height: 44px !important; }
+    html:root body .hoeren-mode-btn, html:root body .lt-btn, html:root body .pool-btn, html:root body .btn, html:root body .play-btn, html:root body .dlg-sc, html:root body .dlg-go, html:root body .dt-select-trigger { min-height: 44px !important; }
     html:root body .lt-btn { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
     html:root body select, html:root body .speed-select, html:root body .hex-select, html:root body input[type="text"], html:root body input[type="search"] { min-height: 44px !important; }
     html:root body details > summary { padding-top: 14px; padding-bottom: 14px; }
@@ -1637,19 +1642,9 @@ window.__dtApplyTheme=apply;})();</script>
     display: none;
   }
   .hoeren-nav-pill {
-    appearance: none;
-    border: 1px solid transparent;
-    background: transparent;
+    /* olculer ortak .dt-step'ten gelir (12px/800, 8px 12px, kapsul, dokunmatikte 44px) */
     color: #475569;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    font-size: 12px !important;
-    line-height: 16px !important;
-    font-weight: 800 !important;
-    padding: 6px 12px !important;
-    border-radius: 8px !important;
-    white-space: nowrap;
     flex-shrink: 0;
-    cursor: pointer;
     transition: all 0.15s ease;
   }
   .hoeren-nav-pill:hover {
@@ -1807,7 +1802,7 @@ window.__dtApplyTheme=apply;})();</script>
 <style id="portal-standard">
 /* ===== Ortak tasarım standardı (Lesen · Schreiben · Hören aynı) ===== */
 /* 1) Üst sekmeler */
-.nav-pill, .nav-tab-btn, .hoeren-scroll-nav button {
+.nav-pill, .nav-tab-btn {
   font-size: .8rem !important; font-weight: 800 !important;
   padding: .42rem .85rem !important; border-radius: .6rem !important; line-height: 1.25 !important;
 }
@@ -1941,7 +1936,6 @@ body.c1-on header.topbar,body.c1-on #drawerPanel{display:none!important}
 /*DTC:loadcss:begin*/
 /* ortak yükleme kartı (dt-load) */
 .dt-load{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line,#e2e8f0);border-radius:14px;background:var(--card,#fff);color:var(--ink,#0f172a);box-sizing:border-box;width:100%;min-width:0}
-.dt-load .dt-spin{border-color:rgba(127,127,160,.3);border-top-color:var(--accent,#4f46e5)}
 .dt-load .dtl-main{flex:1;min-width:0}
 .dt-load .dtl-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .dt-load .dtl-txt{font-size:13px;font-weight:800;line-height:1.35;min-width:0;overflow-wrap:anywhere}
@@ -1950,12 +1944,73 @@ body.c1-on header.topbar,body.c1-on #drawerPanel{display:none!important}
 .dt-load .dtl-fill{height:100%;border-radius:99px;background:var(--accent,#4f46e5);transition:width .4s}
 .dt-load.ind .dtl-fill{position:absolute;width:35%;animation:dtlInd 1.3s ease-in-out infinite}
 @keyframes dtlInd{0%{left:-35%}100%{left:100%}}
+.dt-load .dtl-stage{font-size:12px;font-weight:600;color:var(--muted,#64748b);margin-top:6px;line-height:1.35}
 .dt-load .dtl-cnt{font-size:11.5px;font-weight:700;color:var(--muted,#64748b);margin-top:5px}
 .dt-load .dtl-act{flex:none;margin-left:2px}
-html.dt-dark .dt-load .dt-spin{border-color:rgba(160,160,200,.28)!important;border-top-color:var(--accent,#8b8cff)!important}
 html.dt-dark .dt-load .dtl-bar{background:rgb(42 48 66)!important}
 html.dt-dark .dt-load .dtl-fill{background:var(--accent,#8b8cff)!important}
 /*DTC:loadcss:end*/
+/*DTC:uicss:begin*/
+/* ===== dt-ui: ortak ekran bilesenleri (referans: Gunluk Dinleme) =====
+   Sinif oneki dt-. Moduller kendi eski siniflarini bu siniflara tasir; stil TEK yerde durur. */
+:root{--dt-ink:#0f172a;--dt-mute:#64748b;--dt-line:#e2e8f0;--dt-card:#fff;--dt-soft:#eef2ff;--dt-acc:#4f46e5;--dt-ok:#16a34a;--dt-ok-soft:#dcfce7;--dt-bad:#dc2626;--dt-bad-soft:#fee2e2}
+html.dt-dark{--dt-ink:#e5e9f5;--dt-mute:#9aa3b8;--dt-line:#2d3750;--dt-card:#1b2232;--dt-soft:rgba(99,102,241,.18);--dt-acc:#8b8cff;--dt-ok-soft:rgba(22,163,74,.2);--dt-bad-soft:rgba(220,38,38,.2)}
+/* baslik blogu */
+.dt-head{margin:0 0 14px}
+.dt-head h1{margin:0;font-size:15px;line-height:1.3;font-weight:800;color:var(--dt-ink)}
+.dt-head p{margin:3px 0 0;font-size:12.5px;line-height:1.45;font-weight:400;color:var(--dt-mute)}
+/* kart */
+.dt-card{background:var(--dt-card);border:1px solid var(--dt-line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+@media (max-width:480px){.dt-card{padding:14px 14px}}
+/* ust arac satiri: solda segment/sekme, sagda eylemler */
+.dt-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.dt-tools .dt-grow{flex:1 1 auto;min-width:0}
+/* segment */
+.dt-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-soft)}
+.dt-seg>button{appearance:none;border:0;background:transparent;color:var(--dt-mute);font:inherit;font-size:12.5px;font-weight:700;min-height:36px;padding:6px 14px;border-radius:9px;cursor:pointer}
+.dt-seg>button.on,.dt-seg>button[aria-selected=true]{background:var(--dt-card);color:var(--dt-acc);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+@media (pointer:coarse){.dt-seg>button{min-height:44px}}
+/* yazi boyutu kontrolu */
+.dt-fs{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-soft)}
+.dt-fs button{appearance:none;border:0;background:transparent;color:var(--dt-ink);font:inherit;font-size:12.5px;font-weight:800;min-width:40px;min-height:36px;padding:0 8px;border-radius:9px;cursor:pointer}
+.dt-fs button:active{background:var(--dt-card)}
+.dt-fs output{min-width:42px;text-align:center;font-size:12px;font-weight:700;color:var(--dt-mute)}
+@media (pointer:coarse){.dt-fs button{min-height:44px;min-width:44px}}
+.dt-fs-text{font-size:calc(1rem*var(--dt-fs,1))!important;line-height:1.75}
+/* secenek (siklar): dugme ya da label, hep sola hizali */
+.dt-opt{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;margin:6px 0 0;padding:12px 14px;min-height:44px;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-card);color:var(--dt-ink);font:inherit;font-size:.94rem;line-height:1.4;cursor:pointer}
+.dt-opt:hover:not(:disabled){background:var(--dt-soft);border-color:var(--dt-acc)}
+.dt-opt.sel{background:var(--dt-soft);border-color:var(--dt-acc)}
+.dt-opt.ok{background:var(--dt-ok-soft);border-color:var(--dt-ok)}
+.dt-opt.bad{background:var(--dt-bad-soft);border-color:var(--dt-bad)}
+.dt-opt input[type=radio],.dt-opt input[type=checkbox]{flex:none;width:17px;height:17px;margin:0}
+/* ayar satiri: etiket solda, kontrol sagda */
+.dt-setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--dt-line)}
+.dt-setrow:first-child{border-top:0}
+.dt-setrow b{display:block;font-size:14px;font-weight:700;color:var(--dt-ink)}
+.dt-setrow small{display:block;margin-top:2px;font-size:12px;color:var(--dt-mute)}
+.dt-setrow input[type=number]{width:72px;min-height:44px;box-sizing:border-box;text-align:center;font-size:15px;font-weight:800;border:1px solid var(--dt-line);border-radius:12px;background:var(--dt-card);color:var(--dt-ink)}
+/* bos durum */
+.dt-empty{padding:22px 16px;text-align:center;color:var(--dt-mute);font-size:13px;line-height:1.5;border:1px dashed var(--dt-line);border-radius:14px}
+/* adim satiri (referans: Gunluk Dinleme .hoeren-scroll-nav): kaydirmali hap sekmeleri, her icerik kendi adiminin altinda */
+.dt-steps{display:flex;align-items:center;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px;border-radius:12px;border:1px solid var(--dt-line);background:linear-gradient(var(--dt-soft),var(--dt-soft)),var(--dt-card);margin:0 0 12px;position:sticky;top:var(--dt-sticky-top,6px);z-index:25;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.dt-steps::-webkit-scrollbar{display:none}
+.dt-step{appearance:none;flex:none;border:1px solid transparent;background:transparent;color:var(--dt-mute);font:inherit;font-size:12px;line-height:16px;font-weight:800;padding:8px 12px;min-height:36px;border-radius:8px;white-space:nowrap;cursor:pointer}
+.dt-step:hover{color:var(--dt-ink)}
+.dt-step.on{background:var(--dt-card);color:var(--dt-acc);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.dt-step.done::after{content:" \2713";font-weight:800}
+@media (pointer:coarse){.dt-step{min-height:44px}}
+[data-dt-pane][hidden]{display:none!important}
+/* dugme: .dt-btn (ikincil, varsayilan) / .pri (birincil) / .sec (ikincil, acik) / .bad (tehlike); >=44px dokunma alani, koyu tema dahil */
+.dt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:13px;font-weight:800;cursor:pointer}
+.dt-btn.sec{background:#fff;border-color:#cbd5e1;color:#1e293b}
+.dt-btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.dt-btn.bad{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+.dt-btn:disabled{opacity:.5;cursor:default}
+html.dt-dark .dt-btn,html.dt-dark .dt-btn.sec{background:#171a23;border-color:#2a3042;color:#a9a6ff}
+html.dt-dark .dt-btn.pri{background:#5b57e6;border-color:#2a3042;color:#fff}
+html.dt-dark .dt-btn.bad{background:rgba(220,38,38,.2);border-color:rgba(248,113,113,.4);color:#fca5a5}
+/*DTC:uicss:end*/
 /*DTC:boxcss:begin*/
 /* ortak sinav kutusu (dtbox): baslik + zaman satiri, Teil sekmeleri, icerik tek kartta */
 .dtbox{display:flex;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;background:#fff;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a}
@@ -2029,55 +2084,8 @@ html.dt-dark .dtbox-body{border-top-color:rgb(42 48 66)!important}
 @media (min-width: 720px) {
   .hex-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
 }
-.hex-pill-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.hex-lvl-btn {
-  appearance: none;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #1e293b;
-  font-size: 0.76rem;
-  font-weight: 800;
-  padding: 6px 11px;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: all 0.14s ease;
-}
-.hex-lvl-btn:hover { background: #ffffff; }
-.hex-lvl-btn.active {
-  background: #4f46e5;
-  border-color: #4f46e5;
-  color: #ffffff;
-}
-.hex-src-tabs {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  background: #f1f5f9;
-  padding: 4px;
-  border-radius: 11px;
-  border: 1px solid #e2e8f0;
-  margin-bottom: 10px;
-}
-.hex-src-btn {
-  appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #475569;
-  font-size: 0.76rem;
-  font-weight: 800;
-  padding: 6px 11px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-.hex-src-btn.active {
-  background: #ffffff;
-  color: #4338ca;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-}
+.hex-src-tabs.dt-seg { display: flex; width: 100%; margin-bottom: 10px; }
+.hex-src-tabs.dt-seg > button { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.2; }
 .hex-input, .hex-textarea, .hex-select {
   width: 100%;
   border: 1px solid #cbd5e1;
@@ -2282,7 +2290,6 @@ html.dt-dark .dtbox-body{border-top-color:rgb(42 48 66)!important}
 #hoerenDialogRoot{max-width:1152px;margin:0 auto;padding:14px 16px 32px;display:none}
 #hoerenDialogRoot.active{display:block}
 .dlg-card{margin-bottom:12px}
-.dlg-h{margin:0 0 4px;font-size:1.15rem;font-weight:800}
 .dlg-sub{margin:4px 0 10px;font-size:.85rem;color:#64748b;line-height:1.45}
 .dlg-sub2{font-size:.78rem;color:#64748b}
 .dlg-lab{display:block;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#64748b;margin:10px 0 6px}
@@ -2313,9 +2320,6 @@ html.dt-dark .dtbox-body{border-top-color:rgb(42 48 66)!important}
 .dlg-time{text-align:center;font-size:.76rem;color:#64748b;margin-top:2px}
 .dlg-bar{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-top:8px}.dlg-bar i{display:block;height:100%;background:#4f46e5;transition:width .3s}
 .dlg-q .dlg-qn{font-weight:700;margin-bottom:8px;line-height:1.4}
-.dlg-opt{display:block;width:100%;text-align:left;border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:10px;padding:11px 12px;min-height:44px;margin-top:6px;font-size:.88rem;cursor:pointer}
-.dlg-opt:hover:not(:disabled){background:#eef2ff;border-color:#c7d2fe}
-.dlg-opt.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ink)}.dlg-opt.bad{background:var(--err-soft);border-color:var(--err);color:var(--ink)}
 .dlg-why{margin-top:8px;font-size:.8rem;color:#475569;line-height:1.45}
 .dlg-score{font-size:.95rem;margin-bottom:6px}
 .dlg-reader{margin-top:10px}
@@ -2329,9 +2333,7 @@ html.dt-dark .dtbox-body{border-top-color:rgb(42 48 66)!important}
 .dlg-ph:last-child{border-bottom:0}.dlg-tr2{font-size:.84rem;color:#475569}.dlg-ph small{color:#64748b;font-size:.74rem}
 html.dt-dark .dlg-sub,html.dt-dark .dlg-sub2,html.dt-dark .dlg-lab,html.dt-dark .dlg-note,html.dt-dark .dlg-why,html.dt-dark .dlg-tr,html.dt-dark .dlg-tr2,html.dt-dark .dlg-ph small,html.dt-dark .dlg-time{color:#94a3b8!important}
 html.dt-dark .dlg-sc{background:#1e2536!important;border-color:#2d3750!important;color:#cbd5e1!important}
-html.dt-dark .dlg-open,html.dt-dark .dlg-opt{background:#1b2232!important;border-color:#2d3750!important;color:#e5e9f5!important}
-html.dt-dark .dlg-opt.ok{background:var(--ok-soft)!important;border-color:var(--ok)!important;color:var(--ink)!important}
-html.dt-dark .dlg-opt.bad{background:var(--err-soft)!important;border-color:var(--err)!important;color:var(--ink)!important}
+html.dt-dark .dlg-open{background:#1b2232!important;border-color:#2d3750!important;color:#e5e9f5!important}
 html.dt-dark .dlg-player{background:#171d2b!important;border-color:#2d3750!important}
 html.dt-dark .dlg-pb{background:#1b2232!important;border-color:#2d3750!important;color:#e5e9f5!important}
 html.dt-dark .dlg-pb.big{background:#5b5bd6!important;color:#fff!important}
@@ -2382,11 +2384,11 @@ html.dt-dark .dlg-pb.big{background:#5b5bd6!important;border-color:#5b5bd6!impor
 .dlg-more-sugg .dlg-chips{margin:0 0 10px}
 html.dt-dark .dlg-more-sugg{background:#1a1b20;border-color:#2a2d3a}
 html.dt-dark .dlg-more-sugg>summary{color:#cbd5e1}
-.dlg-seg,.dlg-tabs{display:flex;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto}
 .dlg-grid>*{min-width:0}
-.dlg-grid .dlg-seg{flex-wrap:wrap;overflow-x:visible}
-.dlg-grid .dlg-seg .hoeren-mode-btn{flex:1 1 auto}
-.dlg-seg .hoeren-mode-btn,.dlg-tabs .hoeren-mode-btn{flex:1}
+.dlg-seg{display:flex;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.dlg-seg>button,.dlg-tabs>button{flex:1 1 auto}
+.dlg-tabs{display:flex;width:100%;box-sizing:border-box;margin-top:10px}
+.dlg-tabs>button{flex:1 1 0;min-width:0}
 .dlg-sc{border-radius:.5rem!important;font-size:.79rem!important;font-weight:600;padding:.42rem .7rem!important}
 .btn.dlg-go{font-size:.85rem!important;font-weight:800!important;padding:.6rem 1.25rem!important;border-radius:.75rem!important}
 #dlgRand.dlg-go{background:#eef2ff;border-color:#c7d2fe;color:#4338ca}
@@ -2520,11 +2522,6 @@ html.dt-dark .hoeren-mode-btn.active{background-color:rgb(23 26 35)!important;co
 html.dt-dark .hex-card{background-color:rgb(23 26 35)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
 html.dt-dark .hex-card-title{color:rgb(231 233 240)!important}
 html.dt-dark .hex-label{color:rgb(154 163 181)!important}
-html.dt-dark .hex-lvl-btn{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important;color:rgb(231 233 240)!important}
-html.dt-dark .hex-lvl-btn:hover{background-color:rgb(23 26 35)!important}
-html.dt-dark .hex-src-tabs{background-color:rgb(30 34 48)!important;border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important}
-html.dt-dark .hex-src-btn{color:rgb(203 209 224)!important}
-html.dt-dark .hex-src-btn.active{background-color:rgb(23 26 35)!important;color:rgb(156 150 227)!important}
 html.dt-dark .hex-input,html.dt-dark .hex-textarea,html.dt-dark .hex-select{border-top-color:rgb(54 60 82)!important;border-right-color:rgb(54 60 82)!important;border-bottom-color:rgb(54 60 82)!important;border-left-color:rgb(54 60 82)!important;color:rgb(231 233 240)!important;background-color:rgb(23 26 35)!important}
 html.dt-dark .hex-topic-chip{border-top-color:rgb(42 48 66)!important;border-right-color:rgb(42 48 66)!important;border-bottom-color:rgb(42 48 66)!important;border-left-color:rgb(42 48 66)!important;background-color:rgb(15 17 23)!important;color:rgb(203 209 224)!important}
 html.dt-dark .hex-topic-chip:hover{background-color:rgb(88 121 228 / 0.104)!important;border-top-color:rgb(82 110 224 / 0.300)!important;border-right-color:rgb(82 110 224 / 0.300)!important;border-bottom-color:rgb(82 110 224 / 0.300)!important;border-left-color:rgb(82 110 224 / 0.300)!important;color:rgb(156 150 227)!important}
@@ -2664,10 +2661,8 @@ html.dt-dark .btn-primary,html.dt-dark .btn.btn-primary{background:#5b57e6!impor
 @media (max-width:520px){.dt-chipgrid>:last-child:nth-child(odd),.kc-grid>:last-child:nth-child(odd),.dlg-chips>:last-child:nth-child(odd),[data-dtfit="2"]>:last-child:nth-child(odd){grid-column:1/-1}}
 button:focus-visible{outline:2px solid #6366f1;outline-offset:2px}
 button:focus:not(:focus-visible){outline:none}
-.hex-src-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.hex-src-tabs .hex-src-btn{width:100%;text-align:center;white-space:normal;line-height:1.2;padding:8px 4px}
 
 .hex-acc-title{font-size:1rem!important;letter-spacing:-.01em}
-.dlg-h{font-size:1.125rem!important}
 .dlg-more-sugg>summary{font-size:.9375rem!important;font-weight:800!important}
 .dlg-lab{font-size:.65rem!important;font-weight:600!important;opacity:.8}
 
@@ -2682,13 +2677,6 @@ html.dt-dark #toastBanner,html.dt-dark #toastBox,html.dt-dark #toastBar,html.dt-
 .hex-acc-head{background:linear-gradient(90deg,#f1f2ff,rgba(241,242,255,0) 70%)!important}
 .hex-acc-title::before{content:"";display:inline-block;width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#6366f1,#4338ca);margin-right:10px;vertical-align:-3px}
 html.dt-dark .hex-acc-head{background:linear-gradient(90deg,#23244a,rgba(35,36,74,0) 70%)!important}
-
-/* dt-chip: seçim düğmeleri uygulama genelinde aynı */
-.hex-lvl-btn,.dlg-seg .hoeren-mode-btn{padding:6px 12px!important;border-radius:10px!important;border:1px solid #e2e8f0!important;background:#f8fafc!important;color:#334155!important;font-size:12px!important;font-weight:800!important;box-shadow:none!important}
-.hex-lvl-btn.active,.dlg-seg .hoeren-mode-btn.active{background:#4f46e5!important;border-color:#4f46e5!important;color:#fff!important}
-.dlg-seg{background:none!important;border:0!important;padding:0!important;gap:6px!important;box-shadow:none!important;border-radius:0!important}
-html.dt-dark .hex-lvl-btn,html.dt-dark .dlg-seg .hoeren-mode-btn{background:#0f1117!important;border-color:#2a3042!important;color:#a9a6ff!important}
-html.dt-dark .hex-lvl-btn.active,html.dt-dark .dlg-seg .hoeren-mode-btn.active{background:#4f46e5!important;border-color:#4f46e5!important;color:#fff!important}
 
 /* dt-file: dosya seçme alanı uygulama genelinde aynı */
 input[type=file]{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;font-weight:600;color:#64748b;border:1px dashed #cbd5e1;background:#f8fafc;border-radius:12px;padding:8px}
@@ -2718,7 +2706,7 @@ html body.dt-hr-empty header.topbar,html body.dt-hr-empty #drawerPanel,html body
 </style>
 <style id="dt-ui2">
 /* dt-ui2: seçim düğmesi, alan ve açılır liste ölçüleri uygulama genelinde aynı */
-[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-lvl-btn,.dlg-seg .hoeren-mode-btn,.kc-chip,.hex-topic-chip{min-height:32px;padding:6px 12px!important;border-radius:10px!important;font-size:12px!important;font-weight:700!important;line-height:1.25!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.kc-chip,.hex-topic-chip{min-height:32px;padding:6px 12px!important;border-radius:10px!important;font-size:12px!important;font-weight:700!important;line-height:1.25!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 [data-page-len],[data-q-count],.kc-chip:not(.on),.hex-topic-chip{background:#f8fafc!important;border:1px solid #e2e8f0!important;color:#334155!important}
 [data-page-len].border-indigo-600,[data-q-count].border-indigo-600,.kc-chip.on{background:#4f46e5!important;border:1px solid #4f46e5!important;color:#fff!important}
 html.dt-dark [data-page-len]:not(.border-indigo-600),html.dt-dark [data-q-count]:not(.border-indigo-600),html.dt-dark .kc-chip:not(.on),html.dt-dark .hex-topic-chip{background:#0f1117!important;border-color:#2a3042!important;color:#a9a6ff!important}
@@ -2736,7 +2724,7 @@ select.speed-select,select.kc-sel,select[data-move-topic]{min-height:0!important
 </style>
 <style id="dt-dark-sel">
 textarea{resize:none!important}html body input::placeholder,html body textarea::placeholder{color:#6b7280!important;opacity:1!important}html.dt-dark body input::placeholder,html.dt-dark body textarea::placeholder{color:#8b93a7!important}.gtile:disabled{opacity:.62}.gtile:disabled b,.gtile:disabled small{color:inherit}html.dt-dark [style*="border-top: 1px solid #f1f5f9"],html.dt-dark [style*="border-top:1px solid #f1f5f9"],html.dt-dark [style*="border-top: 1px solid rgb(241"]{border-top-color:rgb(42 48 66)!important}.lkmin button,.seg button{white-space:nowrap}html.dt-dark button[disabled].btn,html.dt-dark button:disabled.btn{opacity:1;background:rgb(32 36 50)!important;color:#9aa3b8!important;border-color:rgb(48 54 72)!important}html.dt-dark .modal-card,html.dt-dark .dlg-modal,html.dt-dark .hex-modal,html.dt-dark .modal-backdrop>div,html.dt-dark .sheet{border:1px solid rgb(62 68 92)!important;box-shadow:0 24px 60px rgba(0,0,0,.65)!important}html body label.cursor-pointer.shrink-0{min-height:40px;display:inline-flex!important;align-items:center}html body #dlgGen{width:100%!important;flex:1 1 100%!important}.gtile:disabled{opacity:.78}.gtile:disabled .gar{visibility:hidden}html body .hex-lvl-btn,html body .hoeren-mode-btn,html body .kc-chip,html body .dlg-sc,html body button.rounded-lg.py-1\.5{min-height:40px!important}html body textarea,html body textarea.hex-textarea-resizable{resize:none!important}@media (max-width:600px){html body main#mainContainer,html body main#appContainer,html body #appContainer,html body #konuContainer,html body #hoerenDailyWrap,html body #hoerenDialogRoot,html body #hoerenExamRoot{padding-left:12px!important;padding-right:12px!important}}
-html.dt-dark .hex-src-btn.active,html.dt-dark .seg button.on,html.dt-dark .seg>button.active{background:#2b2f63!important;color:#d3d4ff!important;box-shadow:inset 0 0 0 1px #6a6ef0!important}
+html.dt-dark .seg button.on,html.dt-dark .seg>button.active{background:#2b2f63!important;color:#d3d4ff!important;box-shadow:inset 0 0 0 1px #6a6ef0!important}
 html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600,html.dt-dark div.p-3.rounded-xl.border.text-left.border-indigo-600{background-color:#2b2f63!important}
 html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:#d3d4ff!important}
 </style>
@@ -2745,6 +2733,9 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:#d
 html body main#mainContainer,html body main#appContainer,html body #appContainer,html body #konuContainer,html body #hoerenDailyWrap,html body #hoerenDialogRoot,html body #hoerenExamRoot,html body .max-w-6xl.mx-auto,html body .max-w-4xl.mx-auto,html body .max-w-3xl.mx-auto,html body header.sticky nav>div{max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
 html body #mainContainer section,html body #konuContainer section,html body #konuContainer>*{max-width:none!important}
 }
+/* ortak .dt-seg: sigmayan satir (Lesen/Grammatik ile ayni) */
+.dt-seg.dt-wrap{display:flex;flex-wrap:wrap}
+.dt-seg.dt-wrap>button{flex:1 1 auto}
 </style>
 <style id="dt-filepick">.dt-filepick{display:flex;align-items:center;gap:10px;min-width:0}.dt-filepick span{font-size:13px;color:#64748b;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.dt-dark .dt-filepick span{color:#94a3b8}#fieldMp3{position:relative}</style>
 </head>
@@ -2807,7 +2798,7 @@ html body #mainContainer section,html body #konuContainer section,html body #kon
       <input type="text" id="dtSaveModalInput" placeholder="Ders adı" />
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;">
-      <button type="button" id="dtSaveModalCancelBtn" class="btn btn-sm">İptal</button>
+      <button type="button" id="dtSaveModalCancelBtn" class="btn btn-sm">Vazgeç</button>
       <button type="button" id="dtSaveModalConfirmBtn" class="btn btn-primary btn-sm">Kaydet</button>
     </div>
   </div>
@@ -2841,6 +2832,7 @@ html body #mainContainer section,html body #konuContainer section,html body #kon
           <div class="ai-gen-btns">
             <button type="button" id="aiGenBtn" class="btn btn-sm btn-primary">&#10024; Almanca Metin Oluştur</button>
           </div>
+          <div id="hxj-aigen"></div>
           <div id="aiGenInfo" class="rng-info"></div>
           <div class="rng-info">Yapay zekâ metni, bilgiler kurgusal olabilir.</div>
         </div>
@@ -3395,6 +3387,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         localStorage.setItem(COOL_KEY, JSON.stringify(m));
       } catch (e) { try { cfg.quota && cfg.quota(e); } catch (e2) {} }
     }
+    function stage(k) { try { document.dispatchEvent(new CustomEvent("dt-ai-stage", { detail: { s: k } })); } catch (e) {} }
     function status(ev) { try { cfg.status && cfg.status(ev); } catch (e) {} }
     function abortErr() { const e = new Error(cfg.abortMsg || "abort"); e.name = "AbortError"; e.aborted = true; return e; }
 
@@ -3408,8 +3401,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
       const t0 = performance.now();
       try {
+        stage("send");
         const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), signal: ctl.signal });
         const ms = Math.round(performance.now() - t0);
+        stage(res.ok ? "recv" : "retry");
         if (!res.ok) {
           const raw = await res.text().catch(() => "");
           let detail = raw.slice(0, 150);
@@ -3422,6 +3417,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           throw he;
         }
         const data = await res.json();
+        stage("check");
         if (cfg.requireText) {
           const text = ((data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim();
           if (!text) { if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
@@ -3431,6 +3427,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       } catch (err) {
         if (sig.aborted) throw abortErr();
         if (timedOut) {
+          stage("retry");
           if (!quiet) status({ kind: "timeout", model });
           if (!noCool) coolDown(model, 408, "");
           const te = new Error("Yanıt zamanında gelmedi"); te.timeout = true; te.model = model;
@@ -4751,7 +4748,7 @@ ${transcript.slice(0, 9000)}`;
     const drawer = document.getElementById("drawerPanel");
     const __sl = drawer.scrollLeft;
     drawer.innerHTML = STEPS.map(s =>
-      `<button type="button" class="hoeren-nav-pill ${s.num === p.currentStep ? "active" : ""}" data-jump-step="${s.num}">${escapeHtml(s.short)}</button>`
+      `<button type="button" class="hoeren-nav-pill dt-step ${s.num === p.currentStep ? "active" : ""}" data-jump-step="${s.num}">${escapeHtml(s.short)}</button>`
     ).join("");
     drawer.scrollLeft = __sl;
     const activePill = drawer.querySelector(".hoeren-nav-pill.active");
@@ -4853,9 +4850,10 @@ ${transcript.slice(0, 9000)}`;
   }
 
   async function addOneQuestion(lesson) {
-    const btn = document.getElementById("addQuestionBtn");
     if (!getApiKey()) { showToast("Soru eklemek için yapay zekâ anahtarı gerekli. Menüden gir.", 4000, "warn"); return; }
-    if (btn) { btn.disabled = true; btn.textContent = "Hazırlanıyor..."; }
+    const qBtns = () => ["addQuestionBtn", "regenQuestionsBtn"].map(i => document.getElementById(i));
+    const qJob = hxAiJob("hxq", hxX('Yeni soru hazırlanıyor', 'Neue Frage wird erstellt', 'A new question is being created'), { el: document.getElementById("hxj-q"), onCancel: () => qBtns().forEach(b => { if (b) b.disabled = false; }) });
+    qBtns().forEach(b => { if (b) b.disabled = true; });
     const oldPrompts = (lesson.questions || []).map(q => "- " + q.prompt).join("\n");
     const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes genau 1 NEUE Verständnisfrage als JSON.
 Die Frage muss eine andere Textstelle bzw. ein anderes Detail abfragen als diese bisherigen Fragen:
@@ -4867,27 +4865,32 @@ ${HX_QRULES}
 Text:
 ${String(lesson.transcript || "").slice(0, 9000)}`;
     try {
-      const res = await callGeminiTextWithFallback([{ text: prompt }], { generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      const res = await callGeminiTextWithFallback([{ text: prompt }], { signal: qJob.sig, generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      if (qJob.stale()) return;
       const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
         .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const parsed = dlgLoose(raw);
       const q = (Array.isArray(parsed.questions) ? parsed.questions : []).map(x => hxNormQ(x, `aq_${Date.now()}`)).find(Boolean);
       if (!q) throw new Error("Yeni soru oluşturulamadı.");
+      qJob.end();
       lesson.questions = lesson.questions || [];
       lesson.questions.push(q);
       saveState();
       showToast("1 soru eklendi.", 2000, "info");
       renderAll();
     } catch (err) {
+      if (qJob.stale()) return;
+      qJob.end();
       showToast("Soru eklenemedi: " + friendlyAiError(err), 5000, "err");
-      if (btn) { btn.disabled = false; btn.innerHTML = "&#65291; Soru Ekle"; }
+      qBtns().forEach(b => { if (b) b.disabled = false; });
     }
   }
 
   async function regenerateQuestions(lesson) {
-    const btn = document.getElementById("regenQuestionsBtn");
     if (!getApiKey()) { showToast("Soruları yenilemek için yapay zekâ anahtarı gerekli. Menüden gir.", 4000, "warn"); return; }
-    if (btn) { btn.disabled = true; btn.textContent = "Hazırlanıyor..."; }
+    const qBtns = () => ["addQuestionBtn", "regenQuestionsBtn"].map(i => document.getElementById(i));
+    const qJob = hxAiJob("hxq", hxX('Yeni sorular hazırlanıyor', 'Neue Fragen werden erstellt', 'New questions are being created'), { el: document.getElementById("hxj-q"), onCancel: () => qBtns().forEach(b => { if (b) b.disabled = false; }) });
+    qBtns().forEach(b => { if (b) b.disabled = true; });
     const oldPrompts = (lesson.questions || []).map(q => "- " + q.prompt).join("\n");
     const prompt = `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes 7 NEUE Verständnisfragen als JSON.
 Die neuen Fragen müssen sich inhaltlich deutlich von diesen bisherigen Fragen unterscheiden (andere Textstellen/Details):
@@ -4899,13 +4902,15 @@ ${HX_QRULES}
 Text:
 ${String(lesson.transcript || "").slice(0, 9000)}`;
     try {
-      const res = await callGeminiTextWithFallback([{ text: prompt }], { generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      const res = await callGeminiTextWithFallback([{ text: prompt }], { signal: qJob.sig, generationConfig: { responseMimeType: "application/json", ...DIVERSE_CFG } });
+      if (qJob.stale()) return;
       const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
         .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const parsed = dlgLoose(raw);
       const stamp = Date.now();
       const qs = (Array.isArray(parsed.questions) ? parsed.questions : []).map((q, i) => hxNormQ(q, `rq_${stamp}_${i + 1}`)).filter(Boolean).slice(0, 7);
       if (!qs.length) throw new Error("Yeni soru oluşturulamadı.");
+      qJob.end();
       lesson.questions = qs;
       lesson.qGeneric = false;
       lesson.progress.quizAnswers = {};
@@ -4914,8 +4919,10 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
       showToast("Yeni sorular hazır.", 2500, "info");
       renderAll();
     } catch (err) {
+      if (qJob.stale()) return;
+      qJob.end();
       showToast("Sorular yenilenemedi: " + friendlyAiError(err), 5000, "err");
-      if (btn) { btn.disabled = false; btn.innerHTML = "&#8635; Soruları Yenile"; }
+      qBtns().forEach(b => { if (b) b.disabled = false; });
     }
   }
 
@@ -5380,6 +5387,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
       else if (!r) body = `<div class="hx-note" style="margin:0 0 10px;">${hxS("Cümleyi söyle, kendi sesini dinle ve telaffuzunu analiz ettir.")}</div><div class="hx-row" style="margin-top:0;"><button type="button" class="btn btn-primary hx-chk-btn" id="hxRecStart">${hxS("Kayda başla")}</button></div>`;
       else body = `<audio class="hx-audio" controls preload="metadata" src="${r.url}"></audio>
         <div class="hx-row"><button type="button" class="btn hx-chk-btn" id="hxRecCmp">${hxS("Modelle karşılaştır")}</button><button type="button" class="btn btn-primary hx-chk-btn" id="hxRecAn" ${r.busy ? "disabled" : ""}>${r.busy ? hxS("Analiz ediliyor...") : hxS("Telaffuzumu analiz et")}</button><button type="button" class="btn hx-chk-btn" id="hxRecAgain">${hxS("Yeniden kaydet")}</button></div>
+        ${r.busy ? hxJobHtml("hxpron") : ""}
         ${r.analysis ? hxPronResultHtml(r.analysis, target) : ""}`;
       host.innerHTML = `<span class="hx-lbl">${hxS("Kendi sesini kaydet")}</span>${body}${msg ? `<div class="hx-note" style="color:var(--err);">${escapeHtml(msg)}</div>` : ""}`;
       host.querySelector("#hxRecStart")?.addEventListener("click", start);
@@ -5436,17 +5444,20 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
     const analyze = async () => {
       const r = rec(); if (!r || r.busy) return;
       if (!getApiKey()) { showToast(hxS("Analiz için yapay zekâ anahtarı gerekli. Menüden gir."), 3400, "warn"); return; }
+      const pJob = hxAiJob("hxpron", hxX("Telaffuz analiz ediliyor", "Aussprache wird analysiert", "Pronunciation is being analyzed"), { onCancel: () => { r.busy = false; draw(); } });
       r.busy = true; draw();
       try {
         const wav = await hxWavForAi(r.blob);
         const b64 = await fileToBase64(wav);
-        const res = await callGeminiTextWithFallback([{ inlineData: { mimeType: "audio/wav", data: b64 } }, { text: hxPronPrompt(target) }], { task: "pron", generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+        const res = await callGeminiTextWithFallback([{ inlineData: { mimeType: "audio/wav", data: b64 } }, { text: hxPronPrompt(target) }], { task: "pron", signal: pJob.sig, generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+        if (pJob.stale()) return;
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
         const a = dlgLoose(raw);
         if (!a || typeof a !== "object") throw new Error("bad");
-        r.analysis = a; r.busy = false; draw();
+        pJob.end(); r.analysis = a; r.busy = false; draw();
       } catch (err) {
-        r.busy = false;
+        if (pJob.stale()) return;
+        pJob.end(); r.busy = false;
         draw(err && err.quiet ? hxS("Kaydın çok sessiz. Mikrofona yaklaşıp daha net söyleyerek yeniden kaydet.") : hxS("Analiz alınamadı. İnternet bağlantını kontrol edip tekrar dene."));
       }
     };
@@ -5538,7 +5549,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;margin-bottom:12px;">
         <button type="button" id="addQuestionBtn" class="btn btn-sm">&#65291; Soru Ekle</button>
         <button type="button" id="regenQuestionsBtn" class="btn btn-sm">&#8635; Soruları Yenile</button>
-      </div>`);
+      </div><div id="hxj-q" style="margin-bottom:12px;"></div>`);
     document.getElementById("regenQuestionsBtn")?.addEventListener("click", () => regenerateQuestions(lesson));
     document.getElementById("addQuestionBtn")?.addEventListener("click", () => addOneQuestion(lesson));
 
@@ -5805,7 +5816,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
     const srcLabel = audioSourceLabel(lesson);
     container.innerHTML = `
       ${playerHtml("Lesen & Hören Gleichzeitig", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1)}
-      <div class="card text-reader">
+      <div class="card text-reader dt-fs-text">
         ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
       </div>
     `;
@@ -5826,7 +5837,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
         </div>
         <button type="button" id="downloadPdfBtn" class="btn btn-primary btn-sm">PDF İndir</button>
       </div>
-      <div class="card text-reader">
+      <div class="card text-reader dt-fs-text">
         ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
       </div>
     `;
@@ -6177,12 +6188,19 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
     });
   }
 
+/*DTC:schemas:begin*/
+/* ===== dtSch: ortak uretim prompt/sema parcalari =====
+   Yalniz moduller arasi BIREBIR ayni olan parcalar burada durur; modula ozgu sema (soru listesi, keyWords, errors...) modulde kalir.
+   dtSch.jsonOnly: yanit bicimi cumlesi, prompt sablonunda ${dtSch.jsonOnly} olarak kullanilir. */
+window.dtSch = Object.freeze({
+  jsonOnly: "Antworte AUSSCHLIESSLICH mit gültigem JSON:"
+});
+/*DTC:schemas:end*/
   /* =========================================================================
      GÜNLÜK MOD EKLERİ: konu grupları, ders araç çubuğu, sekmeler, çeviri, kelime/gramer panelleri, AI metin üretimi
      ========================================================================= */
   var viewTab = "steps"; // steps | grammar
   var hxTrOn = (() => { try { return localStorage.getItem("hoeren_tr_on") === "1"; } catch { return false; } })();
-  var hxFont = (() => { try { return Number(localStorage.getItem("hoeren_font_scale")) || 1; } catch { return 1; } })();
   const hxSentCache = new Map();
   const HX_TOPICS_KEY = "lesen_trainer_v5_vocab_topics";
   const HX_LAST_TOPIC_KEY = "lesen_trainer_v5_last_vocab_topic";
@@ -6765,7 +6783,7 @@ Regeln: höchstens 4 issues, nach Wichtigkeit sortiert. "level" ehrlich: gut nur
   async function hxRunSentence(word, sentence) {
     const host = document.getElementById("hxSentHost");
     if (!host) return;
-    host.innerHTML = `<div class="word-pop-box">Cümle çözümleniyor...</div>`;
+    const sJob = hxAiJob("hxsent", hxX("Cümle çözümleniyor", "Satz wird analysiert", "Sentence is being analyzed"), { el: host, onCancel: () => hxSentFail(word, sentence) });
     try {
       const prompt = `Du bist ein erfahrener DaF-Grammatiklehrer. Analysiere diesen deutschen Satz für einen türkischsprachigen Lerner (Niveau B1-C1).
 Satz: "${sentence}"
@@ -6783,17 +6801,24 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON (alle Erklärungen auf Türkisch, gr
   "keyGrammar": ["Wichtige Strukturen kurz auf Türkisch erklärt"]
 }
 Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des Satzes. Keine erfundenen Satzteile. Kein HTML.`;
-      const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
+      const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", signal: sJob.sig, generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
+      if (sJob.stale()) return;
       const a = hxJson(res);
+      sJob.end();
       hxSentCache.set(sentence, a);
       const h = document.getElementById("hxSentHost");
       if (h) h.innerHTML = hxSentHtml(a, true);
     } catch (err) {
-      const h = document.getElementById("hxSentHost");
-      if (!h) return;
-      h.innerHTML = `<div class="word-pop-box" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Cümle analizi yapılamadı. <button type="button" id="hxSentRetry" class="btn btn-sm" style="margin-left:6px;">Tekrar dene</button></div>`;
-      document.getElementById("hxSentRetry")?.addEventListener("click", () => hxRunSentence(word, sentence));
+      if (sJob.stale()) return;
+      sJob.end();
+      hxSentFail(word, sentence);
     }
+  }
+  function hxSentFail(word, sentence) {
+    const h = document.getElementById("hxSentHost");
+    if (!h) return;
+    h.innerHTML = `<div class="word-pop-box" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Cümle analizi yapılamadı. <button type="button" id="hxSentRetry" class="btn btn-sm" style="margin-left:6px;">Tekrar dene</button></div>`;
+    document.getElementById("hxSentRetry")?.addEventListener("click", () => hxRunSentence(word, sentence));
   }
 
   /* Ders araç çubuğu: sekmeler + Öğrenildi / Favori / yazı boyutu / çeviri */
@@ -6884,7 +6909,6 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     try { dlgMarkSaved(); } catch (e) {}
     const reader = document.querySelector("#stepBody .text-reader");
     if (!reader) return;
-    reader.style.fontSize = `${hxFont}rem`;
     const isSaved = hxSavedMatcher();
     reader.querySelectorAll(".word-token").forEach(t => t.classList.toggle("saved-word", isSaved(t.getAttribute("data-word"))));
     reader.querySelectorAll(".tr-line").forEach(n => n.remove());
@@ -6899,12 +6923,20 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     if (!getApiKey()) { showToast("Çeviri için yapay zekâ anahtarı gerekli.", 2800, "warn"); return; }
     if (lesson._trLoading) return;
     lesson._trLoading = true;
-    showToast("Paragraflar Türkçeye çevriliyor...", 2200, "info");
+    const tSlot = document.createElement("div"); tSlot.id = "hxj-tr"; tSlot.style.margin = "0 0 10px";
+    reader.parentNode.insertBefore(tSlot, reader);
+    const tJob = hxAiJob("hxtr", hxX("Paragraflar çevriliyor", "Absätze werden übersetzt", "Paragraphs are being translated"), { el: tSlot, onCancel: () => {
+      lesson._trLoading = false; hxTrOn = false;
+      try { localStorage.setItem("hoeren_tr_on", "0"); } catch {}
+      tSlot.remove();
+      if (getActiveLesson() === lesson && viewTab === "steps") renderAll();
+    } });
     (async () => {
       try {
         const texts = paras.map(p => p.textContent);
         const prompt = `Übersetze jeden der folgenden deutschen Absätze natürlich ins Türkische. Antworte AUSSCHLIESSLICH mit gültigem JSON {"paragraphs":["...","..."]} mit GENAU ${texts.length} Einträgen in derselben Reihenfolge.\n\n` + texts.map((t, i) => `[${i + 1}] ${t}`).join("\n\n");
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", signal: tJob.sig, generationConfig: { responseMimeType: "application/json" } });
+        if (tJob.stale()) return;
         const j = hxJson(res);
         if (!(Array.isArray(j.paragraphs) && j.paragraphs.length)) throw new Error("Çeviri biçimi geçersiz");
         const arr = j.paragraphs.map(String);
@@ -6912,12 +6944,16 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
         lesson.trParas = arr;
         saveState();
       } catch (err) {
+        if (tJob.stale()) return;
         showToast("Çeviri alınamadı. Çeviri düğmesine tekrar bas.", 3600, "warn");
         hxTrOn = false;
         try { localStorage.setItem("hoeren_tr_on", "0"); } catch {}
       } finally {
-        lesson._trLoading = false;
-        if (getActiveLesson() === lesson && viewTab === "steps") { renderAll(); }
+        if (!tJob.stale()) {
+          tJob.end(); tSlot.remove();
+          lesson._trLoading = false;
+          if (getActiveLesson() === lesson && viewTab === "steps") { renderAll(); }
+        }
       }
     })();
   }
@@ -6939,7 +6975,12 @@ Regeln: Teile den Satz vollständig in "structure" auf, in der Reihenfolge des S
     };
     if (Array.isArray(lesson.grammarNotes) && lesson.grammarNotes.length) { draw(); return; }
     if (!getApiKey()) { body.innerHTML = `<div class="card">Gramer özeti için yapay zekâ anahtarı gerekli. Menüden gir.</div>`; return; }
-    body.innerHTML = `<div class="card">Gramer yapıları çıkarılıyor...</div>`;
+    const grHost = document.createElement("div"); grHost.className = "card";
+    body.innerHTML = ""; body.appendChild(grHost);
+    const grJob = hxAiJob("hxgram", hxX("Gramer yapıları çıkarılıyor", "Grammatikstrukturen werden ermittelt", "Grammar structures are being extracted"), { el: grHost, onCancel: () => {
+      body.innerHTML = `<div class="card"><button type="button" id="gnRetry" class="btn btn-sm btn-primary">${escapeHtml(hxX("Gramer yapılarını çıkar", "Grammatikstrukturen ermitteln", "Extract grammar structures"))}</button></div>`;
+      body.querySelector("#gnRetry")?.addEventListener("click", () => renderLessonGrammar(body, lesson));
+    } });
     (async () => {
       try {
         const prompt = `Analysiere diesen deutschen Hörtext und nenne die 6 wichtigsten grammatischen Strukturen, die ein Lerner (Niveau B2-C1, telc/DSH) daraus lernen sollte (z. B. Passiv, Konjunktiv II, Partizip als Attribut, Nominalisierung, Relativsatz, Konnektoren, Nebensatz-Wortstellung, Genitiv).
@@ -6948,11 +6989,15 @@ ${String(lesson.transcript || "").slice(0, 6000)}
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbegriffe auf Deutsch):
 {"notes":[{"title":"Struktur (z. B. Passiv Präteritum)","level":"B1|B2|C1","explanation":"2-3 Sätze auf Türkisch: Bildung und Verwendung","example":"EXAKTER Satz aus dem Text","tip":"kurzer Merksatz auf Türkisch"}]}`;
-        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json" } });
+        const res = await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", signal: grJob.sig, generationConfig: { responseMimeType: "application/json" } });
+        if (grJob.stale()) return;
         const j = hxJson(res);
+        grJob.end();
         lesson.grammarNotes = (Array.isArray(j.notes) ? j.notes : []).filter(n => n && n.title).slice(0, 8);
         saveState();
       } catch (err) {
+        if (grJob.stale()) return;
+        grJob.end();
         body.innerHTML = `<div class="card"><div class="word-pop-box" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Gramer özeti alınamadı. Modeller yoğun olabilir.</div><button type="button" id="gnRetry" class="btn btn-sm btn-primary" style="margin-top:8px;">&#8635; Tekrar dene</button></div>`;
         body.querySelector("#gnRetry")?.addEventListener("click", () => renderLessonGrammar(body, lesson));
         return;
@@ -6989,16 +7034,18 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON (Erklärungen auf Türkisch, Fachbeg
     if (!topic) { topic = HX_DAILY_TOPICS[Math.floor(Math.random() * HX_DAILY_TOPICS.length)]; const ti = document.getElementById("aiGenTopic"); if (ti) ti.value = topic; }
     const target = hxTargetWords(minutes, level);
     btn.disabled = true; if (rbtn) rbtn.disabled = true;
-    if (info) info.textContent = `Metin üretiliyor (hedef ≈ ${target} kelime / ${minutes} dk)...`;
+    if (info) info.textContent = "";
+    const gJob = hxAiJob("hxaigen", hxX("Metin üretiliyor", "Text wird erstellt", "Text is being created"), { el: document.getElementById("hxj-aigen"), onCancel: () => { btn.disabled = false; if (rbtn) rbtn.disabled = false; } });
     try {
       const mk = (extra) => `Schreibe einen natürlichen, gut hörbaren deutschen Sprechtext (Radiobeitrag, Vortrag oder Gespräch, durchgehender Fließtext in Absätzen, KEINE Aufzählungen, keine Regieanweisungen) zum Thema "${topic}" auf Niveau ${level}.
 LÄNGE: Zielumfang genau ${target} Wörter (${minutes} Minuten Sprechzeit), Abweichung höchstens 15 %. Das ist verbindlich. Erfinde keine echten Personen, Studien oder Statistiken. Zahlen nur als Beispiel kennzeichnen. Kein Verweis auf reale Institutionen als Quelle.${extra || ""}
-Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","transcript":"vollständiger Text mit Absätzen getrennt durch Leerzeilen"}`;
-      const opts = { task: "hxexam", generationConfig: { responseMimeType: "application/json", temperature: 0.9 } };
+${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger Text mit Absätzen getrennt durch Leerzeilen"}`;
+      const opts = { task: "hxexam", signal: gJob.sig, generationConfig: { responseMimeType: "application/json", temperature: 0.9 } };
       let j = hxJson(await callGeminiTextWithFallback([{ text: mk("") }], opts));
+      if (gJob.stale()) return;
       let n = hxWc(j.transcript);
       if (n < target * 0.85 || n > target * 1.3) {
-        if (info) info.textContent = `Uzunluk ayarlanıyor (${n} → ≈${target} kelime)...`;
+        gJob.setText(hxX("Metin uzunluğu ayarlanıyor", "Textlänge wird angepasst", "Text length is being adjusted"));
         const fit = await hxFitLength(target, j.transcript, async (m) => {
           const j2 = hxJson(await callGeminiTextWithFallback([{ text: mk(`\nKORREKTUR: Der vorherige Text hatte ${m} Wörter. Er muss ${target} Wörter haben (${m < target ? "länger: erweitere mit weiteren Beispielen, Details und Absätzen" : "kürzer"}). Behalte Thema und Stil bei.\nVORHERIGER TEXT:\n${String(j.transcript || "").slice(0, 8000)}`) }], opts));
           return String(j2.transcript || "");
@@ -7006,6 +7053,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
         if (fit.text !== j.transcript) j = { ...j, transcript: fit.text };
         n = fit.n;
       }
+      if (gJob.stale()) return;
       const tx = String(j.transcript || "").trim();
       if (!tx) throw new Error("Boş metin döndü.");
       const ta = document.getElementById("newLessonTranscript");
@@ -7014,9 +7062,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
       if (ti && (forceRandom || !ti.value.trim() || ti.dataset.aiTitle === ti.value)) { ti.value = String(j.title || topic).slice(0, 80); ti.dataset.aiTitle = ti.value; }
       if (info) info.textContent = `Hazır: ${n} kelime ≈ ${Math.max(1, Math.round(n / (target / minutes)))} dk. Metni aşağıdan düzenleyebilir, sonra "Dersi Oluştur"a bas.`;
     } catch (err) {
-      if (info) info.textContent = `Metin üretilemedi: ${friendlyAiError(err)}`;
+      if (!gJob.stale() && info) info.textContent = `Metin üretilemedi: ${friendlyAiError(err)}`;
     } finally {
-      btn.disabled = false; if (rbtn) rbtn.disabled = false;
+      if (!gJob.stale()) { gJob.end(); btn.disabled = false; if (rbtn) rbtn.disabled = false; }
     }
   }
   document.getElementById("aiGenBtn")?.addEventListener("click", () => runAiGen(false));
@@ -7033,7 +7081,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
         : escapeHtml(tok)
     ).join("");
     const head = withFont
-      ? `<div class="tr-head"><h2>${escapeHtml(title)}</h2><div class="tr-font"><button type="button" class="lt-btn" data-lt-font="-1" title="Yazıyı küçült">A-</button><button type="button" class="lt-btn" data-lt-font="1" title="Yazıyı büyüt">A+</button></div></div>`
+      ? `<div class="tr-head"><h2>${escapeHtml(title)}</h2>${dtFsHtml()}</div>`
       : `<h2>${escapeHtml(title)}</h2>`;
     return head + bodyParas.map(par => `<p>${tokenize(par)}</p>`).join("");
   }
@@ -7046,13 +7094,6 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
   }
 
   document.addEventListener("click", ev => {
-    const fb = ev.target.closest && ev.target.closest("[data-lt-font]");
-    if (fb) {
-      hxFont = Math.max(0.85, Math.min(1.6, hxFont + Number(fb.getAttribute("data-lt-font")) * 0.1));
-      try { localStorage.setItem("hoeren_font_scale", String(hxFont)); } catch {}
-      decorateTextReader(getActiveLesson());
-      return;
-    }
     const tok = ev.target.closest && ev.target.closest(".text-reader .word-token");
     if (tok) {
       const w = tok.getAttribute("data-word");
@@ -7637,6 +7678,35 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
     const f = hxStopFns[b.getAttribute("data-dtl-stop")];
     if (f) { e.preventDefault(); f(); }
   });
+  /* tek kalıp: ortak yükleme kartı + Durdur + iptal. hxAiJob(id, metin, {el, onCancel}) -> iş; iş.sig çağrıya verilir, iş.stale() iptal/yeni iş kontrolü, iş.end() kartı kaldırır */
+  const hxJobs = {};
+  function hxAiJob(id, text, o) {
+    o = o || {};
+    if (hxJobs[id]) hxJobs[id].cancel(true);
+    const ctl = new AbortController();
+    const job = {
+      id, text, el: o.el || null, sig: ctl.signal, ended: false,
+      stale() { return job.ended || hxJobs[id] !== job; },
+      html() { return dtLoadShow(id, { text: job.text, action: hxStopBtn(id) }); },
+      paint() { if (job.el && job.el.isConnected) job.el.innerHTML = job.html(); },
+      setText(t) { job.text = t; job.paint(); },
+      end() {
+        if (hxJobs[id] === job) { delete hxJobs[id]; delete hxStopFns[id]; }
+        job.ended = true; dtLoadHide(id);
+        if (job.el && job.el.isConnected) job.el.innerHTML = "";
+      },
+      cancel(silent) {
+        if (job.ended) return;
+        try { ctl.abort(); } catch (e) {}
+        job.end();
+        if (!silent && o.onCancel) { try { o.onCancel(); } catch (e) {} }
+      }
+    };
+    hxJobs[id] = job; hxStopFns[id] = () => job.cancel();
+    job.paint();
+    return job;
+  }
+  function hxJobHtml(id) { const j = hxJobs[id]; return j ? j.html() : ""; }
 
   /* ---- MP3 dakika aralığı seçimi ---- */
   let pickedAudio = { file: null, decoded: null, duration: 0 };
@@ -7876,6 +7946,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
     }
     if (d.type === "dt-telc-open") {
       const wasT = window.__telc;
+      if ((new URLSearchParams(location.search).get("telc") || "") !== String(d.part || "")) return; /* telc: ayri iframe; normal iframe sadece bos part kabul eder */
       window.__telc = d.part === "hoeren" ? "hoeren" : "";
       if (window.__telc === wasT) return;
       try {
@@ -8202,6 +8273,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON: {"title":"kurzer deutscher Titel","
       showToast("Sınav modeli analizi için yapay zekâ anahtarı gerekli. Menüden gir.", 3500, "warn");
       return;
     }
+    const mJob = hxAiJob("hxmodel", hxX("Sınav biçimi analiz ediliyor", "Prüfungsformat wird analysiert", "Exam format is being analyzed"), { onCancel: () => { hexState.isAnalyzingModel = false; renderHoerenExamView(); } });
     hexState.isAnalyzingModel = true;
     renderHoerenExamView();
 
@@ -8229,7 +8301,7 @@ Verwende für Aufgabenformate NUR diese Typen:
 - "tabelle" (Tabelle: links Stichwort/Kategorie, rechts die zu ergänzende Information)
 - "matching" (Zuordnung von Aussagen zu Sprechern/Abschnitten)
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "suggestedName": "Prägnanter Modellname (z. B. B2 Hörverstehen – Richtig/Falsch & Stichworte)",
   "totalPointsLabel": "25 Punkte",
@@ -8243,9 +8315,10 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
 
     try {
       const res = await callGeminiTextWithFallback(parts, {
-        task: "hxexam",
+        task: "hxexam", signal: mJob.sig,
         generationConfig: { responseMimeType: "application/json" }
       });
+      if (mJob.stale()) return;
       const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
         .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const data = JSON.parse(raw);
@@ -8265,10 +8338,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       hexState.modelSaveName = draft.name;
       showToast("Örnek sınav incelendi.", 2600, "info");
     } catch (err) {
-      showToast("Örnek sınav incelenemedi: " + friendlyAiError(err), 4500, "err");
+      if (!mJob.stale()) showToast("Örnek sınav incelenemedi: " + friendlyAiError(err), 4500, "err");
     } finally {
-      hexState.isAnalyzingModel = false;
-      renderHoerenExamView();
+      if (!mJob.stale()) { mJob.end(); hexState.isAnalyzingModel = false; renderHoerenExamView(); }
     }
   }
 
@@ -8375,7 +8447,7 @@ AUFGABENTYPEN: Verwende AUSSCHLIESSLICH Typen, die in der Modell-Struktur oben v
 - "multiple_choice": { "taskNumber": 6, "type": "multiple_choice", "instruction": "Wählen Sie die richtige Lösung (A, B oder C).", "pointsLine": "_____ / 8 P.", "items": [{ "question": "...", "options": ["A) ...", "B) ...", "C) ..."], "correctOption": "A) ...", "textEvidence": "..." }] }
 - "structured_fields": { "taskNumber": 7, "type": "structured_fields", "instruction": "Ergänzen Sie die folgenden Stichpunkte zum Hörtext.", "pointsLine": "_____ / 6 P.", "fields": ["...", "..."], "sampleAnswers": ["...", "..."], "textEvidence": "..." }
 
-Antworte AUSSCHLIESSLICH mit gültigem JSON:
+${dtSch.jsonOnly}
 {
   "examHeaderTag": "Übungsprüfung ${hexState.textLevel} · Hörverstehen",
   "examTitle": "${topicTitle || "Hörverstehen Prüfung"}",
@@ -8988,7 +9060,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
   }
   function hxSolveHtml(ex) {
     const items = hxSolveItems(ex);
-    if (!items.length) return `<p class="hx-note" style="margin:0;">${hxX("Bu sınavda ekranda çözülecek soru yok.", "In dieser Prüfung gibt es keine Aufgaben zum Lösen am Bildschirm.", "This exam has no tasks to solve on screen.")}</p>`;
+    if (!items.length) return `<div class="dt-empty">${hxX("Bu sınavda ekranda çözülecek soru yok.", "In dieser Prüfung gibt es keine Aufgaben zum Lösen am Bildschirm.", "This exam has no tasks to solve on screen.")}</div>`;
     const key = String(ex.title || "") + "|" + items.length;
     if (hxSolve.key !== key) { hxSolve.key = key; hxSolve.ans = {}; hxSolve.checked = false; }
     const A = hxSolve.ans, chk = hxSolve.checked;
@@ -8999,8 +9071,8 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON:
       const v = A[it.id]; let st = "";
       if (chk && it.kind !== "open") { totN++; const good = it.kind === "rf" ? v === it.answer : it.kind === "mc" ? v === it.answer : hxGapOk(v, it.answer); if (good) okN++; else wrongNums.add(it.num); st = good ? "ok" : "bad"; }
       let inner = "";
-      if (it.kind === "rf") inner = ["richtig", "falsch"].map(o => `<label class="hx-opt ${chk && o === it.answer ? "ok" : (chk && v === o ? "bad" : "")}"><input type="radio" name="hxs_${it.id}" value="${o}" ${v === o ? "checked" : ""} ${chk ? "disabled" : ""}><span>${o === "richtig" ? "Richtig" : "Falsch"}</span></label>`).join("");
-      else if (it.kind === "mc") inner = it.options.map((o, k) => `<label class="hx-opt ${chk && k === it.answer ? "ok" : (chk && v === k ? "bad" : "")}"><input type="radio" name="hxs_${it.id}" value="${k}" ${v === k ? "checked" : ""} ${chk ? "disabled" : ""}><span>${String.fromCharCode(65 + k)}) ${escapeHtml(o)}</span></label>`).join("");
+      if (it.kind === "rf") inner = ["richtig", "falsch"].map(o => `<label class="dt-opt ${chk && o === it.answer ? "ok" : (chk && v === o ? "bad" : "")}"><input type="radio" name="hxs_${it.id}" value="${o}" ${v === o ? "checked" : ""} ${chk ? "disabled" : ""}><span>${o === "richtig" ? "Richtig" : "Falsch"}</span></label>`).join("");
+      else if (it.kind === "mc") inner = it.options.map((o, k) => `<label class="dt-opt ${chk && k === it.answer ? "ok" : (chk && v === k ? "bad" : "")}"><input type="radio" name="hxs_${it.id}" value="${k}" ${v === k ? "checked" : ""} ${chk ? "disabled" : ""}><span>${String.fromCharCode(65 + k)}) ${escapeHtml(o)}</span></label>`).join("");
       else if (it.kind === "gap") inner = `<input type="text" class="hx-gap" data-hxs="${it.id}" value="${escapeHtml(v || "")}" ${chk ? "disabled" : ""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${escapeHtml(hxX("Cevabın", "Deine Antwort", "Your answer"))}">`;
       else inner = `<textarea class="hx-ta" rows="2" data-hxs="${it.id}" ${chk ? "disabled" : ""} placeholder="${escapeHtml(hxX("Cevabını tam cümleyle yaz", "Antworte in ganzen Sätzen", "Answer in full sentences"))}">${escapeHtml(v || "")}</textarea>`;
       let fb = "";
@@ -9173,9 +9245,31 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
   const dtLoadSt = {};
   let dtLoadIv = 0;
   function dtLoadSec(t0) { const n = Math.max(0, Math.floor((Date.now() - t0) / 1000)); return dtlCfg.t(`${n} sn`, `${n} s`, `${n} s`); }
+  /* aşama yazısı: ortak yapay zeka çağrısı "dt-ai-stage" olayı gönderir */
+  let dtLoadStg = "prep", dtLoadStgTm = 0;
+  function dtLoadStageText() {
+    const t = dtlCfg.t;
+    return ({
+      prep: t("İstek hazırlanıyor", "Anfrage wird vorbereitet", "Preparing the request"),
+      send: t("İstek gönderildi", "Anfrage gesendet", "Request sent"),
+      wait: t("Yanıt bekleniyor", "Warte auf Antwort", "Waiting for the response"),
+      recv: t("Yanıt alınıyor", "Antwort wird empfangen", "Receiving the response"),
+      check: t("Yanıt kontrol ediliyor", "Antwort wird geprüft", "Checking the response"),
+      retry: t("Yoğunluk var, başka model deneniyor", "Dienst ausgelastet, anderes Modell wird versucht", "Service busy, trying another model")
+    })[dtLoadStg] || "";
+  }
+  function dtLoadSetStage(k) {
+    dtLoadStg = k;
+    clearTimeout(dtLoadStgTm);
+    if (k === "send") dtLoadStgTm = setTimeout(() => { if (dtLoadStg === "send") dtLoadSetStage("wait"); }, 1500);
+    const txt = dtLoadStageText();
+    document.querySelectorAll(".dt-load .dtl-stage").forEach(el => { el.textContent = txt; });
+  }
+  document.addEventListener("dt-ai-stage", (ev) => { if (Object.keys(dtLoadSt).length) dtLoadSetStage(ev && ev.detail && ev.detail.s); });
   function dtLoadShow(id, o) {
     o = o || {};
     const st = dtLoadSt[id] || (dtLoadSt[id] = { t0: Date.now() });
+    if (!st.s0) { st.s0 = 1; if (!Object.keys(dtLoadSt).some(k => k !== id)) dtLoadStg = "prep"; }
     st.o = o;
     if (!dtLoadIv) dtLoadIv = setInterval(() => {
       const ids = Object.keys(dtLoadSt);
@@ -9187,7 +9281,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     if (dtlCfg.zero) step = Math.max(0, step);
     if (dtlCfg.clamp) step = Math.min(tot, step);
     const det = dtlCfg.zero ? tot > 0 : tot > 0 && step > 0;
-    return `<div class="dt-load${det ? "" : " ind"}" data-dtl="${dtlCfg.e(id)}" role="status" aria-live="polite"><div class="dt-spin"></div><div class="dtl-main"><div class="dtl-top"><div class="dtl-txt">${dtlCfg.e(o.text || "")}</div><div class="dtl-el">${dtlCfg.e(dtLoadSec(st.t0))}</div></div><div class="dtl-bar"><div class="dtl-fill"${det ? ` style="width:${Math.min(100, Math.round(step / tot * 100))}%"` : ""}></div></div>${tot > 0 ? `<div class="dtl-cnt">${step} / ${tot}</div>` : ""}</div>${o.action || ""}</div>`;
+    return `<div class="dt-load${det ? "" : " ind"}" data-dtl="${dtlCfg.e(id)}" role="status" aria-live="polite"><div class="dtl-main"><div class="dtl-top"><div class="dtl-txt">${dtlCfg.e(o.text || "")}</div><div class="dtl-el">${dtlCfg.e(dtLoadSec(st.t0))}</div></div><div class="dtl-bar"><div class="dtl-fill"${det ? ` style="width:${Math.min(100, Math.round(step / tot * 100))}%"` : ""}></div></div><div class="dtl-stage">${dtlCfg.e(dtLoadStageText())}</div>${tot > 0 ? `<div class="dtl-cnt">${step} / ${tot}</div>` : ""}</div>${o.action || ""}</div>`;
   }
   function dtLoadHide(id) {
     delete dtLoadSt[id];
@@ -9197,6 +9291,123 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
   /* Durdur-Knopf: gemeinsamer Text, Klasse und Attribute je Modul */
   function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stopp", "Stop")}</button>`; }
   /*DTC:loadjs:end*/
+  /*DTC:uijs:begin*/
+  /* ===== dt-ui: ortak davranislar =====
+     Yazi boyutu: window.dtFsInit(key) bir kez cagrilir (key = localStorage anahtari, 0.85..1.6, adim 0.1).
+     Kontrol HTML'i: dtFsHtml(); [data-dt-fs-step] tiklamalari burada yonetilir; metin kabina .dt-fs-text sinifi verilir. */
+  (function () {
+    var MIN = 0.85, MAX = 1.6, STEP = 0.1, KEY = "";
+    function clamp(v) { v = Math.round(v * 100) / 100; return v < MIN ? MIN : v > MAX ? MAX : v; }
+    function read() { try { var v = Number(localStorage.getItem(KEY)); return v >= MIN && v <= MAX ? v : 1; } catch (e) { return 1; } }
+    function apply(v) {
+      document.documentElement.style.setProperty("--dt-fs", String(v));
+      var o = document.querySelectorAll("[data-dt-fs-val]"); for (var i = 0; i < o.length; i++) o[i].textContent = Math.round(v * 100) + "%";
+    }
+    window.dtFsInit = function (key) { KEY = key; apply(read()); };
+    window.dtFsGet = function () { return read(); };
+    window.dtFsHtml = function () {
+      var l = (document.documentElement.lang || "tr").slice(0, 2);
+      var tt = l === "de" ? ["Schrift kleiner", "Schrift größer"] : l === "en" ? ["Smaller text", "Larger text"] : ["Yazıyı küçült", "Yazıyı büyüt"];
+      return '<div class="dt-fs" role="group"><button type="button" data-dt-fs-step="-1" aria-label="' + tt[0] + '" title="' + tt[0] + '">A−</button><output data-dt-fs-val>' + Math.round(read() * 100) + '%</output><button type="button" data-dt-fs-step="1" aria-label="' + tt[1] + '" title="' + tt[1] + '">A+</button></div>';
+    };
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-dt-fs-step]") : null;
+      if (!b || !KEY) return;
+      var v = clamp(read() + Number(b.getAttribute("data-dt-fs-step")) * STEP);
+      try { localStorage.setItem(KEY, String(v)); } catch (e) {}
+      apply(v);
+    });
+  })();
+  /* ===== adim satiri =====
+     dtStepsHtml([{id,label,done?}], activeId, ariaLabel) -> <nav class="dt-steps">; tiklama "dt-step" olayi uretir (detail.id).
+     dtStepsPane(root, id): root icindeki [data-dt-pane] ogelerinden yalniz data-dt-pane===id gorunur.
+     dtStepsCenter(nav): aktif hapi ortalar. */
+  (function () {
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    window.dtStepsHtml = function (steps, active, label) {
+      return '<nav class="dt-steps" role="tablist" aria-label="' + esc(label || "") + '">' + steps.map(function (s) {
+        return '<button type="button" role="tab" class="dt-step' + (s.id === active ? " on" : "") + (s.done ? " done" : "") + '" aria-selected="' + (s.id === active) + '" data-dt-step="' + esc(s.id) + '">' + esc(s.label) + "</button>";
+      }).join("") + "</nav>";
+    };
+    window.dtStepsCenter = function (nav) {
+      try {
+        var a = nav && nav.querySelector(".dt-step.on"); if (!a) return;
+        var want = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+        if (Math.abs(want - nav.scrollLeft) > 4) nav.scrollTo({ left: Math.max(0, want), behavior: "auto" });
+      } catch (e) {}
+    };
+    window.dtStepsPane = function (root, id) {
+      var p = (root || document).querySelectorAll("[data-dt-pane]");
+      for (var i = 0; i < p.length; i++) p[i].hidden = p[i].getAttribute("data-dt-pane") !== id;
+      var b = (root || document).querySelectorAll("[data-dt-step]");
+      for (var j = 0; j < b.length; j++) { var on = b[j].getAttribute("data-dt-step") === id; b[j].classList.toggle("on", on); b[j].setAttribute("aria-selected", String(on)); }
+      var nav = (root || document).querySelector(".dt-steps"); window.dtStepsCenter(nav);
+    };
+
+    /* sabit adim satiri: modulun kendi sticky ust cubugunun altina oturur */
+    function stickyTop() {
+      try {
+        var hs = document.querySelectorAll("header.sticky, .topbar"), m = 0;
+        for (var i = 0; i < hs.length; i++) {
+          var cs = getComputedStyle(hs[i]);
+          if (cs.display === "none" || (cs.position !== "sticky" && cs.position !== "fixed")) continue;
+          var r = hs[i].getBoundingClientRect(); if (r.height > 0) m = Math.max(m, r.bottom);
+        }
+        document.documentElement.style.setProperty("--dt-sticky-top", (Math.round(m) + 6) + "px");
+      } catch (e) {}
+    }
+    window.dtStickyTop = stickyTop;
+    window.addEventListener("resize", stickyTop);
+    window.addEventListener("load", stickyTop);
+    document.addEventListener("DOMContentLoaded", stickyTop);
+    document.addEventListener("dt-step", function () { setTimeout(stickyTop, 0); });
+    setTimeout(stickyTop, 400); setTimeout(stickyTop, 1500);
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-dt-step]") : null;
+      if (!b) return;
+      document.dispatchEvent(new CustomEvent("dt-step", { detail: { id: b.getAttribute("data-dt-step"), el: b } }));
+    });
+  })();
+
+  /* ===== dtT: ortak dugme / toast metinleri (TR, DE, EN) =====
+     dtT(key[, lang]) -> metin; dil: lang ya da localStorage deutsch_portal_lang (varsayilan tr).
+     dtTExact(): {de:{TR metin: DE}, en:{TR metin: EN, DE metin: EN}} - modullerin DOM ceviri sozlukleri bundan beslenir.
+     Ayni anlam = ayni kelime: Vazgec, Kaydet, Tamam, Sil, Kapat, Evet, Hayir. Anlami farkli metinler buraya girmez. */
+  (function () {
+    var D = {
+      cancel: ["Vazgeç", "Abbrechen", "Cancel"],
+      save: ["Kaydet", "Speichern", "Save"],
+      ok: ["Tamam", "OK", "OK"],
+      del: ["Sil", "Löschen", "Delete"],
+      close: ["Kapat", "Schließen", "Close"],
+      yes: ["Evet", "Ja", "Yes"],
+      no: ["Hayır", "Nein", "No"],
+      saved: ["Kaydedildi", "Gespeichert", "Saved"],
+      deleted: ["Silindi", "Gelöscht", "Deleted"],
+      copied: ["Kopyalandı", "Kopiert", "Copied"],
+      cancelled: ["Vazgeçildi", "Abgebrochen", "Cancelled"],
+      keySaved: ["Yapay zekâ anahtarı kaydedildi.", "KI-Schlüssel gespeichert.", "AI key saved."],
+      keyBad: ["Yapay zekâ anahtarı geçersiz görünüyor. Menüden kontrol et.", "Der KI-Schlüssel scheint ungültig zu sein. Prüfe ihn im Menü.", "The AI key looks invalid. Check it in the menu."],
+      noKey: ["Yapay zekâ anahtarı yok. Menüden gir.", "Kein KI-Schlüssel. Gib ihn im Menü ein.", "No AI key. Enter it in the menu."]
+    };
+    var IX = { tr: 0, de: 1, en: 2 };
+    function lang() { try { var l = localStorage.getItem("deutsch_portal_lang"); return l === "de" || l === "en" ? l : "tr"; } catch (e) { return "tr"; } }
+    window.dtT = function (key, lg) {
+      var r = D[key]; if (!r) return String(key);
+      return r[IX[lg] != null ? IX[lg] : IX[lang()]];
+    };
+    window.dtTExact = function () {
+      var o = { de: {}, en: {} };
+      Object.keys(D).forEach(function (k) {
+        var r = D[k];
+        o.de[r[0]] = r[1]; o.en[r[0]] = r[2]; o.en[r[1]] = r[2];
+        if (k === "saved" || k === "copied") { o.de[r[0] + " ✓"] = r[1] + " ✓"; o.en[r[0] + " ✓"] = r[2] + " ✓"; o.en[r[1] + " ✓"] = r[2] + " ✓"; }
+      });
+      return o;
+    };
+  })();
+  /*DTC:uijs:end*/
+  dtFsInit("hoeren_font_scale");
   /*DTC:boxjs:begin*/
   /* ortak sinav kutusu: dtBoxHtml({id,title,pts,info,bar,tabs:[{label,attrs,on,dis,done}],body}) -> HTML (info/bar/body/attrs hazir HTML) */
   function dtBoxHtml(o) {
@@ -9215,12 +9426,13 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       delete C1.pend[t]; C1.partErr[t] = friendlyAiError(err); c1Refresh();
     });
   }
+  function c1StopBtn() { return dtlStopHtml("btn c1-btn", 'data-c1stop="1"'); }
   function c1WaitHtml(t) {
     if (C1.partErr && C1.partErr[t]) return `<p class="c1-note c1-err">${c1X(`Teil ${t} hazırlanamadı.`, `Teil ${t} konnte nicht erstellt werden.`, `Part ${t} could not be created.`)} ${escapeHtml(C1.partErr[t])}</p><button type="button" class="btn btn-primary c1-btn" data-c1retry="${t}">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button>`;
     const au = C1.au[t];
     if (au && au.status === "err") return `<p class="c1-note c1-err">${escapeHtml(au.err)}</p><button type="button" class="btn btn-primary c1-btn" id="c1RetryAudio">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button>`;
     const hasTx = !!(C1.exam && C1.exam["t" + t]);
-    return dtLoadShow("c1p"+t, { text: hasTx ? c1X(`Teil ${t} sesi hazırlanıyor`, `Teil ${t} Audio wird vorbereitet`, `Part ${t} audio is being prepared`) : c1X(`Teil ${t} metni hazırlanıyor`, `Teil ${t} wird erstellt`, `Part ${t} is being created`), step: t - 1, total: 3 });
+    return dtLoadShow("c1p"+t, { text: hasTx ? c1X(`Teil ${t} sesi hazırlanıyor`, `Teil ${t} Audio wird vorbereitet`, `Part ${t} audio is being prepared`) : c1X(`Teil ${t} metni hazırlanıyor`, `Teil ${t} wird erstellt`, `Part ${t} is being created`), step: t - 1, total: 3, action: c1StopBtn() });
   }
   const c1PartReady = (t) => t === 1 || !!(C1.exam && C1.exam["t" + t] && (C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready")));
 
@@ -9517,7 +9729,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     h += clockRow + `<div class="hex-card c1-wrap">`;
     if (!ex) {
       if (C1.gen) {
-        h += `<p class="c1-inst"><b>${c1X("Metinler oluşturuluyor", "Die Texte werden erstellt", "Creating the texts")}</b></p>${dtLoadShow("c1gen", { text: c1X("Teil 1 metni hazırlanıyor", "Teil 1 wird erstellt", "Part 1 is being created"), step: 0, total: 3 })}<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("İptal", "Abbrechen", "Cancel")}</button></div>`;
+        h += `<p class="c1-inst"><b>${c1X("Metinler oluşturuluyor", "Die Texte werden erstellt", "Creating the texts")}</b></p>${dtLoadShow("c1gen", { text: c1X("Teil 1 metni hazırlanıyor", "Teil 1 wird erstellt", "Part 1 is being created"), step: 0, total: 3, action: c1StopBtn() })}</div>`;
       } else {
         const run = c1Peek();
         h += `<div class="dtfacts"><span><b>3</b>${c1X("bölüm", "Teile", "parts")}</span><span><b>≈40 ${c1X("dk", "Min.", "min")}</b>${c1X("süre", "Zeit", "time")}</span><span><b>48</b>${c1X("puan", "Punkte", "points")}</span></div><div class="dtparts"><div><i>1</i><span><b>Globalverstehen</b><small>${c1X("8 kısa konuşma, 10 ifade · 8 puan", "8 kurze Beiträge, 10 Aussagen · 8 Punkte", "8 short statements, 10 items · 8 points")}</small></span></div><div><i>2</i><span><b>Detailverstehen</b><small>${c1X("Konuşma, 10 görev · 20 puan", "Gespräch, 10 Aufgaben · 20 Punkte", "Conversation, 10 tasks · 20 points")}</small></span></div><div><i>3</i><span><b>Informationstransfer</b><small>${c1X("Sunum, 10 bilgi · 20 puan", "Vortrag, 10 Angaben · 20 Punkte", "Lecture, 10 details · 20 points")}</small></span></div></div><p class="c1-inst">${c1X("Her metin yalnızca bir kez çalınır. Üç bölümün ardından cevapları aktarmak için 5 dakikan olur.", "Jeder Text wird nur einmal gespielt. Nach Teil 3 haben Sie 5 Minuten, um Ihre Lösungen zu übertragen.", "Each text is played only once. After Teil 3 you have 5 minutes to transfer your answers.")}</p>
@@ -9531,10 +9743,11 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       const { done, total } = c1PrepStats(), ready = !!(C1.heard[1] || (C1.au[1] && C1.au[1].status === "ready")), errs = [1, 2, 3].filter(t => C1.au[t] && C1.au[t].status === "err");
       const nAu = [1, 2, 3].filter(t => C1.exam["t" + t]), rdy = nAu.filter(t => C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready")).length, cur = nAu.find(t => !(C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready"))) || 1;
       if (ready) h += `<p class="c1-inst" style="margin:0"><b>${c1X("Sınav hazır.", "Die Prüfung ist bereit.", "The exam is ready.")}</b></p>`;
-      else if (!errs.length) h += dtLoadShow("c1aud", { text: c1X(`Teil ${cur} sesi hazırlanıyor`, `Teil ${cur} Audio wird vorbereitet`, `Part ${cur} audio is being prepared`), step: Math.min(3, rdy + 1), total: 3 }) + `<p class="c1-note"><span id="c1PrepInfo">${c1PrepInfo()}</span></p><p class="c1-note">${c1X("Dakikada en fazla 3 ses isteği gönderilebilir. Sınav, ilk bölümün sesi hazır olunca başlar.", "Pro Minute sind höchstens 3 Audio-Anfragen möglich. Die Prüfung beginnt, sobald Teil 1 bereit ist.", "At most 3 audio requests per minute are possible. The exam starts as soon as part 1 is ready.")}</p>`;
+      else if (!errs.length) h += dtLoadShow("c1aud", { text: c1X(`Teil ${cur} sesi hazırlanıyor`, `Teil ${cur} Audio wird vorbereitet`, `Part ${cur} audio is being prepared`), step: Math.min(3, rdy + 1), total: 3, action: c1StopBtn() }) + `<p class="c1-note"><span id="c1PrepInfo">${c1PrepInfo()}</span></p><p class="c1-note">${c1X("Dakikada en fazla 3 ses isteği gönderilebilir. Sınav, ilk bölümün sesi hazır olunca başlar.", "Pro Minute sind höchstens 3 Audio-Anfragen möglich. Die Prüfung beginnt, sobald Teil 1 bereit ist.", "At most 3 audio requests per minute are possible. The exam starts as soon as part 1 is ready.")}</p>`;
       if (errs.length) h += `<p class="c1-note c1-err">${escapeHtml(C1.au[errs[0]].err)}</p><button type="button" class="btn btn-primary c1-btn" id="c1RetryAudio">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button> `;
       if (ready) h += `<p class="c1-note">${c1X("Her metin yalnızca bir kez çalınır.", "Jeder Text wird nur einmal gespielt.", "Each text is played only once.")}</p><button type="button" class="btn btn-primary c1-btn" id="c1Begin">${c1X("Sınava başla", "Prüfung beginnen", "Begin exam")}</button> `;
-      h += `<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("İptal", "Abbrechen", "Cancel")}</button></div>`;
+      if (ready || errs.length) h += `<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("İptal", "Abbrechen", "Cancel")}</button>`;
+      h += `</div>`;
       root.innerHTML = h; c1Bind(root); return;
     }
     if (C1.teil === 4 || C1.submitted) { root.innerHTML = h + c1ResultHtml() + `</div>`; c1Bind(root); return; }
@@ -9555,7 +9768,8 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     on("c1ClockBtn", c1ClockToggle);
     on("c1Gen", c1Generate); on("c1Restore", c1Restore); on("c1New", () => { c1Reset(); renderHoerenExamView(); });
     on("c1Submit", () => c1Submit(false));
-    on("c1Cancel", () => { if (C1.exam && C1.started && !C1.submitted && !confirm(c1X("Sınav silinecek. Devam edilsin mi?", "Die Prüfung wird verworfen. Fortfahren?", "The exam will be discarded. Continue?"))) return; c1Reset(); renderHoerenExamView(); });
+    const c1CancelFn = () => { if (C1.exam && C1.started && !C1.submitted && !confirm(c1X("Sınav silinecek. Devam edilsin mi?", "Die Prüfung wird verworfen. Fortfahren?", "The exam will be discarded. Continue?"))) return; c1Reset(); renderHoerenExamView(); };
+    on("c1Cancel", c1CancelFn); root.querySelectorAll("[data-c1stop]").forEach(b => b.addEventListener("click", c1CancelFn));
     on("c1Begin", () => { C1.started = true; C1.tLeft = C1_TOTAL_MS; C1.tRun = true; C1.tEnd = Date.now() + C1.tLeft; C1.teil = [1, 2, 3].find(k => C1.phase[k] !== "done") || 3; c1Save(); c1Refresh(); });
     on("c1StartRead", () => c1StartReading(C1.teil)); on("c1Resume", c1ResumeAudio);
     on("c1PlayToggle", () => { if (C1.el && !C1.el.paused) { try { C1.el.pause(); } catch (e) {} } else c1ResumeAudio(); });
@@ -9583,17 +9797,17 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       <div class="hex-grid-2">
         <div>
           <label class="hex-label">Metin Seviyesi</label>
-          <div class="hex-pill-row">
+          <div class="dt-seg dt-wrap" role="group">
             ${HEX_CEFR.map(lvl => `
-              <button type="button" data-hex-text-lvl="${lvl}" class="hex-lvl-btn ${hexState.textLevel === lvl ? "active" : ""}">${lvl}</button>
+              <button type="button" data-hex-text-lvl="${lvl}" class="${hexState.textLevel === lvl ? "on" : ""}">${lvl}</button>
             `).join("")}
           </div>
         </div>
         <div>
           <label class="hex-label">Kelime Seviyesi</label>
-          <div class="hex-pill-row">
+          <div class="dt-seg dt-wrap" role="group">
             ${HEX_CEFR.map(lvl => `
-              <button type="button" data-hex-vocab-lvl="${lvl}" class="hex-lvl-btn ${hexState.vocabLevel === lvl ? "active" : ""}">${lvl}</button>
+              <button type="button" data-hex-vocab-lvl="${lvl}" class="${hexState.vocabLevel === lvl ? "on" : ""}">${lvl}</button>
             `).join("")}
           </div>
         </div>
@@ -9622,6 +9836,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
       <textarea id="hexModelPasteInput" class="hex-textarea hex-textarea-resizable" rows="2"
                 placeholder="Örnek soruları buraya yapıştır">${escapeHtml(hexState.layerAPaste)}</textarea>
 
+      ${hexState.isAnalyzingModel ? `<div style="margin-top:8px;">${hxJobHtml("hxmodel")}</div>` : ""}
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
         <select id="hexModelSelect" class="hex-select" style="flex:1;min-width:170px;">
           ${hexState.activeModelDraft ? `<option value="draft" ${hexState.selectedModelId === "draft" ? "selected" : ""}>Aktif: ${escapeHtml(hexState.activeModelDraft.name)}</option>` : ""}
@@ -9648,10 +9863,10 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     `;
 
     const secSourceHtml = `
-      <div class="hex-src-tabs">
-        <button type="button" data-hex-src="topic" class="hex-src-btn ${hexState.sourceTab === "topic" ? "active" : ""}">Konudan Oluştur</button>
-        <button type="button" data-hex-src="paste" class="hex-src-btn ${hexState.sourceTab === "paste" ? "active" : ""}">Metin Yapıştır</button>
-        <button type="button" data-hex-src="mp3" class="hex-src-btn ${hexState.sourceTab === "mp3" ? "active" : ""}">Ses Dosyası</button>
+      <div class="hex-src-tabs dt-seg" role="group">
+        <button type="button" data-hex-src="topic" class="${hexState.sourceTab === "topic" ? "on" : ""}">Konudan Oluştur</button>
+        <button type="button" data-hex-src="paste" class="${hexState.sourceTab === "paste" ? "on" : ""}">Metin Yapıştır</button>
+        <button type="button" data-hex-src="mp3" class="${hexState.sourceTab === "mp3" ? "on" : ""}">Ses Dosyası</button>
       </div>
 
       ${hexState.sourceTab === "topic" ? `
@@ -9734,6 +9949,7 @@ Format: {"title":"...","text":"...","items":[{"label":"...","answers":["..."]}, 
     ` : "";
 
     root.innerHTML = `
+      <div class="dt-head"><h1>${hxX("Sınav Modu", "Prüfungsmodus", "Exam Mode")}</h1><p>${hxX("Örnek sınava uygun bir dinleme sınavı hazırla.", "Erstelle eine Hörprüfung nach deinem Muster.", "Create a listening exam based on your sample.")}</p></div>
       ${renderHexAccordion("levels", "Seviye Seçimi", secLevelsHtml)}
 
       <div class="hex-grid-2">
@@ -10347,7 +10563,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   /* ---------- görünüm ---------- */
   function dlgHeadTabs() {
     const tabs = [["listen", "Dinle"], ["quiz", "Sorular"], ["text", "Transkript"], ["phrases", "Kalıplar"]];
-    return `<div class="hoeren-mode-tabs dlg-tabs" style="margin-top:10px">${tabs.map(([k, l]) => `<button type="button" class="hoeren-mode-btn${dlgS.tab === k ? " active" : ""}" data-dlg-tab="${k}">${l}</button>`).join("")}</div>`;
+    return `<div class="dt-seg dlg-tabs" role="group">${tabs.map(([k, l]) => `<button type="button" class="${dlgS.tab === k ? "on" : ""}" data-dlg-tab="${k}">${l}</button>`).join("")}</div>`;
   }
   function dlgRender() {
     const root = dlgEl(); if (!root) return;
@@ -10363,10 +10579,9 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   function dlgFormHtml() {
     const draft = dlgReadDraft();
     const lib = readLib(DLG_LIB_KEY);
-    const seg = (name, val, items) => `<div class="hoeren-mode-tabs dlg-seg">${items.map(([v, l]) => `<button type="button" data-dlg-set="${name}" data-v="${v}" class="hoeren-mode-btn${String(val) === String(v) ? " active" : ""}">${l}</button>`).join("")}</div>`;
-    return `<div class="hex-card dlg-card">
-      <h2 class="dlg-h">Diyalog</h2>
-      <p class="dlg-sub">Günlük hayattan diyaloglar dinle.</p>
+    const seg = (name, val, items) => `<div class="dt-seg dt-wrap dlg-seg" role="group">${items.map(([v, l]) => `<button type="button" data-dlg-set="${name}" data-v="${v}" class="${String(val) === String(v) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    return `<div class="dt-head"><h1>${hxX("Diyalog", "Dialog", "Dialogue")}</h1><p>${hxX("Günlük hayattan diyaloglar dinle.", "Höre Dialoge aus dem Alltag.", "Listen to everyday dialogues.")}</p></div>
+    <div class="dt-card dlg-card">
       <label class="dlg-lab">Konu</label>
       <div class="dlg-row"><input id="dlgTopic" class="hex-input" style="flex:1;min-width:0" placeholder="Konu yaz ya da boş bırak" value="${dlgEsc(dlgS.topic)}" /></div>
       <details class="dlg-more-sugg"><summary>Konu Önerileri</summary>      <div class="dlg-chips">${(dlgS.sugg || (dlgShuffleSugg(), dlgS.sugg)).map(s => `<button type="button" class="dlg-sc" data-dlg-sc="${dlgEsc(s)}">${dlgEsc(s)}</button>`).join("")}<button type="button" class="dlg-sc" id="dlgMore">Başka Öneriler</button></div></details>
@@ -10380,15 +10595,15 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
       <p class="dlg-note">Kaydetmeden diyalog kütüphanede görünmez.</p>
       <p class="dlg-note">${hxX("Yapay zekâ metni, bilgiler kurgusal olabilir.", "KI-Text, Angaben können erfunden sein.", "AI text, details may be fictional.")}</p>
     </div>
-    ${draft ? `<div class="hex-card dlg-card"><div class="dlg-lab">Kaydedilmemiş son diyalog</div>${dlgItemHtml(draft, true)}</div>` : ""}
-    <div class="hex-card dlg-card"><div class="dlg-lab">Kütüphane · ${lib.length}</div>${lib.length ? lib.map(r => dlgItemHtml(r, false)).join("") : `<p class="dlg-note">Henüz kayıtlı diyalog yok.</p>`}</div>`;
+    ${draft ? `<div class="dt-card dlg-card"><div class="dlg-lab">Kaydedilmemiş son diyalog</div>${dlgItemHtml(draft, true)}</div>` : ""}
+    <div class="dt-card dlg-card"><div class="dlg-lab">Kütüphane · ${lib.length}</div>${lib.length ? lib.map(r => dlgItemHtml(r, false)).join("") : `<div class="dt-empty">${hxX("Henüz kayıtlı diyalog yok.", "Noch keine gespeicherten Dialoge.", "No saved dialogues yet.")}</div>`}</div>`;
   }
   function dlgItemHtml(r, isDraft) {
     return `<div class="dlg-item"><button type="button" class="dlg-open" data-dlg-open="${dlgEsc(r.id)}" data-draft="${isDraft ? 1 : 0}"><b>${dlgEsc(r.title)}</b><small>${(r.speakers || []).length} kişi · ${(r.lines || []).length} replik · ${dlgEsc(r.savedAt || r.created || "")}</small></button>${isDraft ? "" : `<button type="button" class="btn btn-sm dlg-del" data-dlg-del="${dlgEsc(r.id)}" title="Sil">🗑</button>`}</div>`;
   }
   function dlgStudyHtml() {
     const r = dlgS.rec;
-    const top = `<div class="hex-card dlg-card"><div class="dlg-toprow"><button type="button" class="btn btn-sm" id="dlgBack">← Liste</button><div style="flex:1;min-width:0"><div class="dlg-title">${dlgEsc(r.title)}</div><div class="dlg-sub2">${dlgEsc(r.titleTr || "")}</div></div>
+    const top = `<div class="dt-card dlg-card"><div class="dlg-toprow"><button type="button" class="btn btn-sm" id="dlgBack">← Liste</button><div style="flex:1;min-width:0"><div class="dlg-title">${dlgEsc(r.title)}</div><div class="dlg-sub2">${dlgEsc(r.titleTr || "")}</div></div>
       <button type="button" class="btn btn-sm ${dlgS.saved ? "btn-success" : "btn-primary"}" id="dlgSaveBtn">${dlgS.saved ? "✓ Kayıtlı" : "💾 Kaydet"}</button></div>${dlgHeadTabs()}</div>`;
     let body = "";
     if (dlgS.tab === "quiz") body = dlgQuizHtml(r);
@@ -10419,18 +10634,18 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
         ${part ? `<div style="text-align:center;margin-bottom:10px"><button type="button" class="btn btn-primary dlg-ibtn" id="dlgSeqBtn">${sq && sq.playing ? `${DT_ICO.pause}Duraklat` : `${DT_ICO.play}Hazır kısmı dinle`}</button></div>` : ""}
         <div style="text-align:center"><button type="button" class="btn ${part ? "" : "btn-primary"}" id="dlgBuild">${hIco("spk")}${au.err ? "Tekrar dene" : "Sesi hazırla"}</button></div></div>`;
     }
-    return `<div class="hex-card dlg-card"><p class="dlg-sub" style="margin-top:0">${dlgEsc(r.setting)}</p><div class="dlg-chips-row">${chips}</div>${player}
+    return `<div class="dt-card dlg-card"><p class="dlg-sub" style="margin-top:0">${dlgEsc(r.setting)}</p><div class="dlg-chips-row">${chips}</div>${player}
       <div class="dlg-row" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn btn-sm" id="dlgLiveBtn">${dlgS.live ? "Transkripti gizle" : "Transkripti göster"}</button>${dlgS.live ? `<button type="button" class="btn btn-sm" id="dlgTrBtn">${dlgS.showTr ? "Türkçeyi gizle" : "Türkçeyi göster"}</button>` : ""}</div>
       ${dlgS.live ? `<div class="dlg-live text-reader dlg-reader" data-dlg="1">${dlgLinesHtml(r)}</div>` : `<p class="dlg-note">İpucu: önce transkript kapalıyken dinle, sonra “Sorular”a geç, en son transkriptle kontrol et.</p>`}</div>`;
   }
   function dlgQuizHtml(r) {
-    if (!r.questions.length) return `<div class="hex-card dlg-card"><p class="dlg-note">Bu diyalog için soru üretilmedi.</p></div>`;
+    if (!r.questions.length) return `<div class="dt-empty">${hxX("Bu diyalog için soru üretilmedi.", "Für diesen Dialog wurden keine Fragen erstellt.", "No questions were generated for this dialogue.")}</div>`;
     const ans = r.answers || {}; let done = 0, ok = 0;
     r.questions.forEach((q, i) => { if (ans[i] != null) { done++; if (ans[i] === q.answer) ok++; } });
     const cards = r.questions.map((q, i) => {
       const a = ans[i];
-      return `<div class="hex-card dlg-card dlg-q"><div class="dlg-qn">${i + 1}. ${dlgEsc(q.q)}</div>${q.options.map((o, k) => {
-        let cls = "dlg-opt"; if (a != null) { if (k === q.answer) cls += " ok"; else if (k === a) cls += " bad"; }
+      return `<div class="dt-card dlg-card dlg-q"><div class="dlg-qn">${i + 1}. ${dlgEsc(q.q)}</div>${q.options.map((o, k) => {
+        let cls = "dt-opt dlg-opt"; if (a != null) { if (k === q.answer) cls += " ok"; else if (k === a) cls += " bad"; }
         return `<button type="button" class="${cls}" data-dlg-ans="${i}" data-k="${k}" ${a != null ? "disabled" : ""}>${String.fromCharCode(65 + k)}) ${dlgEsc(o)}</button>`;
       }).join("")}${a != null ? `<div class="dlg-why">${a === q.answer ? "✅ " : "❌ "}${a === q.answer ? "" : `<b>${dlgEsc(hxS("Doğrusu şu"))}:</b> ${dlgEsc(String.fromCharCode(65 + q.answer))}) ${dlgEsc(q.options[q.answer] || "")}. `}${dlgEsc(q.why || "")}</div>` : ""}</div>`;
     }).join("");
@@ -10438,7 +10653,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
     const wrongNums = r.questions.map((q, i) => (ans[i] != null && ans[i] !== q.answer ? i + 1 : 0)).filter(Boolean);
     const pct = Math.round((ok / total) * 100);
     const summary = done === total ? `<div class="hx-sum ${pct >= 60 ? "pass" : "fail"}"><div class="hx-sum-h">${pct >= 60 ? hxS("Baraj geçildi") : hxS("Baraj geçilmedi")}: %${pct}, ${ok} / ${total}</div><div class="hx-sum-t">${dlgEsc(wrongNums.length ? hxT({ tr: `Yanlış yaptığın sorular: ${wrongNums.join(", ")}. Transkript sekmesinde bu yerleri bul, sonra diyalogu bir kez daha dinle.`, de: `Falsch beantwortet: ${wrongNums.join(", ")}. Suche die Stellen im Reiter Transkript und höre den Dialog noch einmal.`, en: `Questions you got wrong: ${wrongNums.join(", ")}. Find these spots in the Transcript tab and listen to the dialog once more.` }) : hxT({ tr: "Tüm sorular doğru. Kalıplar sekmesinden ifadeleri çalışabilirsin.", de: "Alle Fragen richtig. Im Reiter Kalıplar kannst du die Wendungen üben.", en: "All questions correct. You can study the phrases in the Kalıplar tab." }))}</div></div>` : "";
-    return `<div class="hex-card dlg-card"><div class="dlg-score">${done ? hxT({ tr: `Skor: <b>${ok}/${total}</b>, ${done} soru cevaplandı`, de: `Ergebnis: <b>${ok}/${total}</b>, ${done} Fragen beantwortet`, en: `Score: <b>${ok}/${total}</b>, ${done} questions answered` }) : `${total} ${hxT({ tr: "soru", de: "Fragen", en: "questions" })}`}</div>${done ? `<button type="button" class="btn btn-sm" id="dlgQReset">↺ ${hxT({ tr: "Cevapları sıfırla", de: "Antworten zurücksetzen", en: "Reset answers" })}</button>` : ""}</div>${cards}${summary}`;
+    return `<div class="dt-card dlg-card"><div class="dlg-score">${done ? hxT({ tr: `Skor: <b>${ok}/${total}</b>, ${done} soru cevaplandı`, de: `Ergebnis: <b>${ok}/${total}</b>, ${done} Fragen beantwortet`, en: `Score: <b>${ok}/${total}</b>, ${done} questions answered` }) : `${total} ${hxT({ tr: "soru", de: "Fragen", en: "questions" })}`}</div>${done ? `<button type="button" class="btn btn-sm" id="dlgQReset">↺ ${hxT({ tr: "Cevapları sıfırla", de: "Antworten zurücksetzen", en: "Reset answers" })}</button>` : ""}</div>${cards}${summary}`;
   }
   function dlgTokenize(par) {
     return String(par).split(/([A-Za-zÄÖÜäöüß-]+)/).map(tok => (/^[A-Za-zÄÖÜäöüß-]+$/.test(tok) && tok.replace(/-/g, "").length >= 2) ? `<span class="word-token" data-word="${dlgEsc(tok)}">${dlgEsc(tok)}</span>` : dlgEsc(tok)).join("");
@@ -10451,15 +10666,15 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   }
   function dlgTextHtml(r) {
     const lines = dlgLinesHtml(r);
-    return `<div class="hex-card dlg-card"><div class="dlg-row" style="flex-wrap:wrap"><button type="button" class="btn btn-sm" id="dlgTrBtn">${dlgS.showTr ? "Türkçeyi gizle" : "Türkçeyi göster"}</button>
+    return `<div class="dt-card dlg-card"><div class="dlg-row" style="flex-wrap:wrap"><button type="button" class="btn btn-sm" id="dlgTrBtn">${dlgS.showTr ? "Türkçeyi gizle" : "Türkçeyi göster"}</button>
       <button type="button" class="btn btn-sm" id="dlgTxtDl">Transkripti indir</button><button type="button" class="btn btn-sm" id="dlgWavDl" ${dlgS.au.blob ? "" : "disabled"}>Sesi indir</button></div>
       <p class="dlg-note">Bir kelimeye dokun → sözlük kartı, kaydedersen Wortschatz'a eklenir. Bir replik satırına dokun → o repliği dinle.</p>
       <div class="text-reader dlg-reader" data-dlg="1">${lines}</div></div>`;
   }
   function dlgPhrasesHtml(r) {
-    if (!r.phrases.length) return `<div class="hex-card dlg-card"><p class="dlg-note">Kalıp üretilmedi.</p></div>`;
+    if (!r.phrases.length) return `<div class="dt-empty">${hxX("Kalıp üretilmedi.", "Keine Wendungen erstellt.", "No phrases generated.")}</div>`;
     const have = new Set(readLib(LIB_WORDS_KEY).map(w => String(w.word || "").toLowerCase()));
-    return `<div class="hex-card dlg-card"><p class="dlg-note" style="margin-top:0">Günlük konuşmada işine yarayacak ifadeler. “＋ Wortschatz” ile kelime çalışmana ekle.</p>${r.phrases.map((p, i) => `<div class="dlg-ph"><div style="flex:1;min-width:0"><b>${dlgEsc(p.de)}</b><div class="dlg-tr2">${dlgEsc(p.tr)}</div>${p.note ? `<small>${dlgEsc(p.note)}</small>` : ""}</div>
+    return `<div class="dt-card dlg-card"><p class="dlg-note" style="margin-top:0">Günlük konuşmada işine yarayacak ifadeler. “＋ Wortschatz” ile kelime çalışmana ekle.</p>${r.phrases.map((p, i) => `<div class="dlg-ph"><div style="flex:1;min-width:0"><b>${dlgEsc(p.de)}</b><div class="dlg-tr2">${dlgEsc(p.tr)}</div>${p.note ? `<small>${dlgEsc(p.note)}</small>` : ""}</div>
       ${dlgPhraseLine(p) >= 0 ? `<button type="button" class="btn btn-sm" data-dlg-say="${i}" title="Diyalogda dinle" aria-label="Diyalogda dinle">${hIco("spk")}</button>` : ""}
       <button type="button" class="btn btn-sm ${have.has(p.de.toLowerCase()) ? "btn-success" : "btn-primary"}" data-dlg-addph="${i}" ${have.has(p.de.toLowerCase()) ? "disabled" : ""}>${have.has(p.de.toLowerCase()) ? "✓ Eklendi" : "＋ Wortschatz"}</button></div>`).join("")}</div>`;
   }
@@ -11999,7 +12214,7 @@ Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1);
   var TITLE='.acc-head>span:first-child,[data-toggle-drawer] span.font-extrabold:first-child,.hex-acc-title,.dlg-h,.kc-h1,[data-gr-acc] span.font-extrabold:first-child,.dt-title';
   var SUB='#dailyOpts>summary,.dlg-more-sugg>summary';
   var H40='#aiGenBtn,#lkMake,.dt-chipgrid>button,#dlgGen,#hrEmptyAi,#hrEmptyFile,#step1AiLessonBtn,#step1AddAudioBtn',H36='#topSaveLesenBtn,#topSaveSchreibenBtn,#topSaveHoerenBtn,#topSaveGrammatikBtn';function hh(b,pr){var big=false;try{big=window.innerWidth<=900||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);}catch(e){}if(big)return'44px';try{if(b.matches(H36))return'40px';if(b.matches(H40))return'40px';}catch(e){}return pr?'40px':'36px';}
-var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-lvl-btn,.hex-topic-chip,.dlg-seg .hoeren-mode-btn,.kc-chip';
+var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-page-len],[data-q-count],.hex-topic-chip,.kc-chip';
   var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,svg:1,SVG:1};
   function prim(cs){var m=(cs.backgroundColor||'').match(/\d+/g);if(!m||m.length<3)return false;var r=+m[0],g=+m[1],b=+m[2],a=m[3]===undefined?1:+m[3];return a>.5&&b>150&&r<120&&g<120;}
   function set(e,px,w,ls){var s=e.style;s.setProperty('font-size',px+'px','important');if(w)s.setProperty('font-weight',w,'important');if(ls)s.setProperty('letter-spacing',ls,'important');e.dataset.dtt='1';}
@@ -12011,8 +12226,9 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
     for(var i=0;i<BI.length;i++){if(BI[i][0].test(t)){b.dataset.dti='1';b.insertAdjacentHTML('afterbegin',window.__dtIco(BI[i][1]));var v=b.firstChild;if(v&&v.style){v.style.marginRight='6px';}if(b.tagName==='LABEL'){b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('flex-direction','row','important');}return;}}
   }
   function one(e){
-    if(e.closest&&e.closest('#dt-dd'))return;
+    if(e.closest&&e.closest('#dt-dd,.dt-steps,.dt-step'))return;
     if(e.tagName==='BUTTON'||e.tagName==='LABEL')iconize(e);
+    if(e.closest('.dt-opt,.dt-seg,.dt-fs,.dt-fs-text'))return;
     if(e.dataset.dtt||SKIP[e.nodeName])return;
     var has=false,n=e.firstChild;while(n){if(n.nodeType===3&&n.nodeValue.trim()){has=true;break;}n=n.nextSibling;}
     if(!has)return;
@@ -12028,7 +12244,7 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
       var t=(btn.textContent||'').trim();if(t.length>60)return;
       var pr=prim(getComputedStyle(btn))&&t.length>=8;
       if(e===btn||btn.contains(e)){set(e,pr?13:12,pr?800:700);}
-      if(!btn.dataset.dtb&&parseFloat(getComputedStyle(btn).flexGrow)===0&&btn.parentElement&&!btn.parentElement.dataset.dtfit&&!btn.closest('[data-toggle-drawer],.deck,.gtile,.tile,.menuitem')&&t.length>=6&&t.length<=30&&!btn.querySelector('div,p,small,br,span+span')&&btn.getBoundingClientRect().height<56){
+      if(!btn.dataset.dtb&&parseFloat(getComputedStyle(btn).flexGrow)===0&&btn.parentElement&&!btn.parentElement.dataset.dtfit&&!btn.closest('[data-toggle-drawer],.deck,.gtile,.tile,.menuitem,.dlg-opt,.dt-opt,.dt-seg>button,.dt-fs button,.dt-step')&&t.length>=6&&t.length<=30&&!btn.querySelector('div,p,small,br,span+span')&&btn.getBoundingClientRect().height<56){
         btn.dataset.dtb='1';var bs=btn.style;bs.setProperty('border-radius','12px','important');bs.setProperty('min-height',hh(btn,pr),'important');
         var pd=btn.matches('.dt-chipgrid>button')?'8px':'16px';bs.setProperty('padding-left',pd,'important');bs.setProperty('padding-right',pd,'important');bs.setProperty('white-space','nowrap','important');
         if(bs.display!=='none')bs.setProperty('display','inline-flex','important');bs.setProperty('align-items','center','important');bs.setProperty('justify-content','center','important');bs.setProperty('gap','6px','important');bs.setProperty('line-height','1.2','important');
@@ -12096,7 +12312,7 @@ var CHIPSEL='[data-set-text-lvl],[data-set-vocab-lvl],[data-daily-len],[data-pag
   document.head.appendChild(s);})();
   function rgb(s){var m=(s||'').match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0];}
   function classify(b){
-    if(b.tagName!=='BUTTON'||b.closest('#dt-dd'))return;
+    if(b.tagName!=='BUTTON'||b.closest('#dt-dd,.dt-opt,.dt-seg,.dt-fs,.dt-steps,.dt-step'))return;
     if(!b.dataset.dtmain&&b.offsetParent&&/^[✓✔\s]*(Sınavı Oluştur|Dersi Hazırla|Metin Oluştur|Diyalog Üret|Sınav Kâğıdı Oluştur|Cevapları Kontrol Et & Hata Analizi Yap)$/.test((b.textContent||'').trim())){b.dataset.dtmain='1';var pp=b.parentElement,pd=pp?getComputedStyle(pp).display:'';b.style.setProperty('flex','1 1 0','important');b.style.setProperty('display','inline-flex','important');b.style.setProperty('align-items','center','important');b.style.setProperty('justify-content','center','important');b.style.setProperty('gap','6px','important');b.style.setProperty('min-width','0','important');if(pd.indexOf('flex')<0){b.style.setProperty('width','100%','important');}else{pp.style.setProperty('flex-wrap','nowrap','important');pp.style.setProperty('justify-content','stretch','important');}}
     if(b.classList.contains('btn-sm')&&!b.dataset.dtsm&&b.offsetParent){b.dataset.dtsm='1';var T=(b.textContent||'').trim(),st=b.style;st.setProperty('border-radius','12px','important');st.setProperty('padding-left','16px','important');st.setProperty('padding-right','16px','important');st.setProperty('min-height',hh(b,b.classList.contains('btn-primary')&&T.length>=8),'important');st.setProperty('display','inline-flex','important');st.setProperty('align-items','center','important');st.setProperty('justify-content','center','important');}
     if(!b.dataset.dtk2&&b.offsetParent){var tx=(b.textContent||'').trim();if(tx.length>=3&&!b.querySelector('svg')){if(((b.matches('.btn-danger,.btn.danger,button.bg-red-600,button.bg-red-50')&&/(^|\s)(Sil|Kaldır)\b/i.test(tx))||/^(Sil|Anahtarı Sil|Evet, sil|Kalıbı Sil|Dersi Sil|Hepsini Sil)$/i.test(tx))&&!/^[✕×]/.test(tx)){b.dataset.dtk2='del';b.style.setProperty('color','var(--dt-del)','important');}else if(b.matches('.btn-success')&&/Kay[ıi]tl|Eklendi/.test(tx))b.dataset.dtk2='ok';}}
