@@ -551,12 +551,16 @@ html.dt-dark .dt-load .dtl-fill{background:var(--accent,#8b8cff)!important}
 /*DTC:uicss:begin*/
 /* ===== dt-ui: ortak ekran bilesenleri (referans: Gunluk Dinleme) =====
    Sinif oneki dt-. Moduller kendi eski siniflarini bu siniflara tasir; stil TEK yerde durur. */
-:root{--dt-ink:#0f172a;--dt-mute:#64748b;--dt-line:#e2e8f0;--dt-card:#fff;--dt-soft:#eef2ff;--dt-acc:#4f46e5;--dt-ok:#16a34a;--dt-ok-soft:#dcfce7;--dt-bad:#dc2626;--dt-bad-soft:#fee2e2}
-html.dt-dark{--dt-ink:#e5e9f5;--dt-mute:#9aa3b8;--dt-line:#2d3750;--dt-card:#1b2232;--dt-soft:rgba(99,102,241,.18);--dt-acc:#8b8cff;--dt-ok-soft:rgba(22,163,74,.2);--dt-bad-soft:rgba(220,38,38,.2)}
+:root{--dt-ink:#0f172a;--dt-mute:#64748b;--dt-line:#e2e8f0;--dt-card:#fff;--dt-soft:#eef2ff;--dt-nav:#f1f5f9;--dt-acc:#4f46e5;--dt-ok:#16a34a;--dt-ok-soft:#dcfce7;--dt-bad:#dc2626;--dt-bad-soft:#fee2e2}
+html.dt-dark{--dt-ink:#e7e9f0;--dt-mute:#9aa3b5;--dt-line:#2a3042;--dt-card:#171a23;--dt-soft:rgba(139,140,255,.14);--dt-nav:#1e2230;--dt-acc:#9c96e3;--dt-ok-soft:rgba(22,163,74,.2);--dt-bad-soft:rgba(220,38,38,.2)}
 /* baslik blogu */
-.dt-head{margin:0 0 14px}
-.dt-head h1{margin:0;font-size:15px;line-height:1.3;font-weight:800;color:var(--dt-ink)}
-.dt-head p{margin:3px 0 0;font-size:12.5px;line-height:1.45;font-weight:400;color:var(--dt-mute)}
+.dt-head{margin:0 0 14px;background:var(--dt-card);border:1px solid var(--dt-line);border-radius:16px;padding:12px 16px}
+.dt-head h1{margin:0;font-size:1.05rem;line-height:1.3;font-weight:800;color:var(--dt-ink)}
+.dt-head p{margin:3px 0 0;font-size:.8rem;line-height:1.45;font-weight:400;color:var(--dt-mute)}
+/* hub basligi: kabuktaki hub ile ayni (kartsiz, 24px) */
+.dt-head.dt-hub{background:none;border:0;border-radius:0;padding:0;margin:0 0 18px}
+.dt-head.dt-hub h1{font-size:24px;line-height:1.1;letter-spacing:-.03em}
+.dt-head.dt-hub p{font-size:14px;margin:4px 0 0}
 /* kart */
 .dt-card{background:var(--dt-card);border:1px solid var(--dt-line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 @media (max-width:480px){.dt-card{padding:14px 14px}}
@@ -591,11 +595,11 @@ html.dt-dark{--dt-ink:#e5e9f5;--dt-mute:#9aa3b8;--dt-line:#2d3750;--dt-card:#1b2
 /* bos durum */
 .dt-empty{padding:22px 16px;text-align:center;color:var(--dt-mute);font-size:13px;line-height:1.5;border:1px dashed var(--dt-line);border-radius:14px}
 /* adim satiri (referans: Gunluk Dinleme .hoeren-scroll-nav): kaydirmali hap sekmeleri, her icerik kendi adiminin altinda */
-.dt-steps{display:flex;align-items:center;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px;border-radius:12px;border:1px solid var(--dt-line);background:linear-gradient(var(--dt-soft),var(--dt-soft)),var(--dt-card);margin:0 0 12px;position:sticky;top:var(--dt-sticky-top,6px);z-index:25;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.dt-steps{display:flex;align-items:center;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px;border-radius:12px;border:1px solid var(--dt-line);background:var(--dt-nav);margin:0 0 12px;position:sticky;top:var(--dt-sticky-top,6px);z-index:25;box-shadow:0 2px 8px rgba(15,23,42,.06)}
 .dt-steps::-webkit-scrollbar{display:none}
 .dt-step{appearance:none;flex:none;border:1px solid transparent;background:transparent;color:var(--dt-mute);font:inherit;font-size:12px;line-height:16px;font-weight:800;padding:8px 12px;min-height:36px;border-radius:8px;white-space:nowrap;cursor:pointer}
 .dt-step:hover{color:var(--dt-ink)}
-.dt-step.on{background:var(--dt-card);color:var(--dt-acc);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.dt-step.on{background:var(--dt-card);color:#4338ca;box-shadow:0 1px 2px rgba(15,23,42,.08)}
 .dt-step.done::after{content:" \2713";font-weight:800}
 @media (pointer:coarse){.dt-step{min-height:44px}}
 [data-dt-pane][hidden]{display:none!important}
@@ -608,6 +612,10 @@ html.dt-dark{--dt-ink:#e5e9f5;--dt-mute:#9aa3b8;--dt-line:#2d3750;--dt-card:#1b2
 html.dt-dark .dt-btn,html.dt-dark .dt-btn.sec{background:#171a23;border-color:#2a3042;color:#a9a6ff}
 html.dt-dark .dt-btn.pri{background:#5b57e6;border-color:#2a3042;color:#fff}
 html.dt-dark .dt-btn.bad{background:rgba(220,38,38,.2);border-color:rgba(248,113,113,.4);color:#fca5a5}
+html.dt-dark .dt-step.on{color:#9c96e3}
+/* sayfa zemini: kabuk hub'indaki hafif isik (tek kaynak) */
+html body{background:radial-gradient(120% 60% at 50% 0%,#eef0ff 0%,#f8fafc 60%) fixed,#f8fafc!important}
+html.dt-dark body{background:radial-gradient(120% 60% at 50% 0%,#1b1d3a 0%,#0f1117 60%) fixed,#0f1117!important}
 /*DTC:uicss:end*/
 /*DTC:boxcss:begin*/
 /* ortak sinav kutusu (dtbox): baslik + zaman satiri, Teil sekmeleri, icerik tek kartta */
