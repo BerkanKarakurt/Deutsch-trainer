@@ -125,6 +125,53 @@ jobs:
               open(d + "/" + name, "w").write(src)
           print("Indirilenler eklentisi eklendi, paket:", pkg)
           PY
+      - name: Paylas menusu (secilen metni Deutsch Trainer ile ac)
+        run: |
+          python3 - <<'PY'
+          import glob
+          mf = "android/app/src/main/AndroidManifest.xml"
+          mp = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)[0]
+          m, j = open(mf).read(), open(mp).read()
+          flt = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.SEND" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="text/plain" />
+                      </intent-filter>
+          """
+          code = """
+              private void dtTakeShared(android.content.Intent i) {
+                  if (i == null || !android.content.Intent.ACTION_SEND.equals(i.getAction())) return;
+                  if ((i.getFlags() & android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+                  CharSequence t = i.getCharSequenceExtra(android.content.Intent.EXTRA_TEXT);
+                  String s = i.getStringExtra(android.content.Intent.EXTRA_SUBJECT);
+                  if (t == null || t.length() == 0) return;
+                  String x = t.length() > 60000 ? t.toString().substring(0, 60000) : t.toString();
+                  dtPushShared("(function(){if(window.dtReceiveShared){window.dtReceiveShared(" + org.json.JSONObject.quote(x) + "," + org.json.JSONObject.quote(s == null ? "" : s) + ");return 1}return 0})()", 0);
+              }
+              private void dtPushShared(final String js, final int n) {
+                  if (n > 60) return;
+                  new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                      if (getBridge() == null || getBridge().getWebView() == null) { dtPushShared(js, n + 1); return; }
+                      getBridge().getWebView().evaluateJavascript(js, r -> { if (!"1".equals(r)) dtPushShared(js, n + 1); });
+                  }, 500);
+              }
+              @Override
+              protected void onNewIntent(android.content.Intent intent) {
+                  super.onNewIntent(intent);
+                  dtTakeShared(intent);
+              }
+          """
+          call = "super.onCreate(savedInstanceState);"
+          if "dtTakeShared" not in j and m.count("</activity>") == 1 and j.count(call) == 1 and j.rstrip().endswith("}"):
+              j = j.replace(call, call + "\n        if (savedInstanceState == null) dtTakeShared(getIntent());")
+              j = j.rstrip()[:-1] + code + "}\n"
+              open(mp, "w").write(j)
+              open(mf, "w").write(m.replace("</activity>", flt + "        </activity>"))
+              print("Paylas menusu eklendi")
+          else:
+              print("::warning title=Paylas menusu eklenmedi::Beklenen dosya yapisi bulunamadi, uygulama bu ozellik olmadan derleniyor.")
+          PY
       - name: Uygulama simgesi
         run: unzip -o icons.zip -d android/app/src/main/res/
       - run: npx cap sync
