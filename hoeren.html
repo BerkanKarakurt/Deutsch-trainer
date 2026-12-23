@@ -166,12 +166,12 @@
 /* ORTAK YAPAY ZEKA ISTEMLERI (hoeren): her istem bir fonksiyondur; metinler burada, cagri yeri modulde. Metni degistirmek icin sadece burayi duzenle. */
 window.DTP = window.DTP || {};
 /* 20_sek_v37_gemini_tts_cekirdegi_zaman_asi.part:671 - Du bist ein erfahrener telc/DSH-Hörverstehen-Trainer für türkischsprachige Lern */
-DTP.hoeren_1 = function ({ hxQFields, HX_QRULES, hxLgName, transcript }) {
-  return `Du bist ein erfahrener telc/DSH-Hörverstehen-Trainer für türkischsprachige Lernende (Niveau B2). Analysiere den folgenden deutschen Text und erstelle JSON mit genau drei Schlüsseln:
+DTP.hoeren_1 = function ({ hxQFields, HX_QRULES, hxLgName, transcript, level }) {
+  return `Du bist ein erfahrener telc/DSH-Hörverstehen-Trainer für türkischsprachige Lernende${level ? ` (Niveau ${level}; Fragen und Antworten sprachlich genau auf diesem Niveau)` : ". Richte Fragen und Antworten am Sprachniveau des Textes aus"}. Analysiere den folgenden deutschen Text und erstelle JSON mit genau drei Schlüsseln:
 1. "questions": Array von GENAU 7 Einzel-Fragen-Objekten (nicht weniger, nicht mehr). Jedes Objekt hat: "prompt" (genau eine konkrete Detailfrage auf Deutsch, kein Lückentext "___"), "options" (Array mit 4 Antworten auf Deutsch), "correct" (Array mit 0-basierten Indexen der richtigen Antworten), "multi" (boolean), "points" (1 oder 2), ${hxQFields()}.
 ${HX_QRULES}
-2. "dictation": Array mit genau 10 vollständigen deutschen Sätzen, wörtlich aus dem Text, je 6 bis 20 Wörter, in der Reihenfolge des Textes, ohne Zahlen in Ziffern und ohne Abkürzungen.
-3. "shadowing": Array mit genau 6 Sätzen aus dem Text (6 bis 16 Wörter, gut sprechbar). Jedes Objekt hat: "text" (der Satz wörtlich), "lautsprache" (der Satz so, wie er im schnellen Alltag klingt, z. B. "haben wir" wird "ham wir", "ist es" wird "ist's"; ändert sich nichts, dann EXAKT derselbe Satz), "parts" (Array mit 1 oder 2 logisch sinnvollen Satzteilen; niemals ein einzelnes Wort nach einem Komma abtrennen), "tip" (auf ${hxLgName()}: höchstens 2 Sätze mit einem konkreten Aussprachehinweis für türkischsprachige Lernende zu den schwierigsten Lauten GENAU in diesem Satz: nenne das Wort, den Laut und wie man ihn bildet).
+2. "dictation": Array mit 10 vollständigen deutschen Sätzen, wörtlich aus dem Text, je 6 bis 20 Wörter, in der Reihenfolge des Textes, ohne Zahlen in Ziffern und ohne Abkürzungen. Gibt es weniger passende Sätze, nimm nur diese; erfinde und verändere keinen Satz.
+3. "shadowing": Array mit 6 Sätzen aus dem Text (6 bis 16 Wörter, gut sprechbar), bei kurzem Text nur so viele, wie passen. Jedes Objekt hat: "text" (der Satz wörtlich), "lautsprache" (der Satz so, wie er im schnellen Alltag klingt, z. B. "haben wir" wird "ham wir", "ist es" wird "ist's"; ändert sich nichts, dann EXAKT derselbe Satz), "parts" (Array mit 1 oder 2 logisch sinnvollen Satzteilen; niemals ein einzelnes Wort nach einem Komma abtrennen), "tip" (auf ${hxLgName()}: höchstens 2 Sätze mit einem konkreten Aussprachehinweis für türkischsprachige Lernende zu den schwierigsten Lauten GENAU in diesem Satz: nenne das Wort, den Laut und wie man ihn bildet).
 
 Antworte NUR mit gültigem JSON ohne Markdown-Codeblöcke.
 
@@ -180,7 +180,7 @@ ${transcript.slice(0, 9000)}`;
 };
 /* 20_sek_v37_gemini_tts_cekirdegi_zaman_asi.part:962 - Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Texte */
 DTP.hoeren_2 = function ({ oldPrompts, hxLgName, HX_QRULES, lesson }) {
-  return `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes genau 1 NEUE Verständnisfrage als JSON.
+  return `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes genau 1 NEUE Verständnisfrage${lesson.level ? ` auf Niveau ${lesson.level}` : ""} als JSON.
 Die Frage muss eine andere Textstelle bzw. ein anderes Detail abfragen als diese bisherigen Fragen:
 ${oldPrompts}
 
@@ -192,7 +192,7 @@ ${String(lesson.transcript || "").slice(0, 9000)}`;
 };
 /* 20_sek_v37_gemini_tts_cekirdegi_zaman_asi.part:999 - Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Texte */
 DTP.hoeren_3 = function ({ oldPrompts, hxLgName, HX_QRULES, lesson }) {
-  return `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes 7 NEUE Verständnisfragen als JSON.
+  return `Du bist ein deutscher Hörverstehen-Trainer. Erstelle anhand des folgenden Textes 7 NEUE Verständnisfragen${lesson.level ? ` auf Niveau ${lesson.level}` : ""} als JSON.
 Die neuen Fragen müssen sich inhaltlich deutlich von diesen bisherigen Fragen unterscheiden (andere Textstellen/Details):
 ${oldPrompts}
 
@@ -269,7 +269,7 @@ ${dtSch.jsonOnly}
 };
 /* 21_sek_v60_aciklamali_sorular_diktat_kont.part:193 - Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage */
 DTP.hoeren_8 = function () {
-  return `Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage prüft genau eine Information, die im Text eindeutig vorkommt und beim einmaligen Hören verstehbar ist. Falsche Optionen sind plausible Ablenker (im Text erwähnt oder anklingend, aber falsch für diese Frage). Alle Optionen sind ähnlich lang. Die richtige Antwort steht nicht immer an derselben Position. Die richtige Option ist sinngemäß umformuliert, nicht wörtlich aus dem Text kopiert. Höchstens eine Frage mit mehreren richtigen Antworten (dann genau 2 richtige).`;
+  return `Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage prüft genau eine Information, die im Text eindeutig vorkommt und beim einmaligen Hören verstehbar ist. Falsche Optionen sind plausible Ablenker (im Text erwähnt oder anklingend, aber falsch für diese Frage). Alle Optionen sind ähnlich lang. Die richtige Antwort steht nicht immer an derselben Position. Die richtige Option ist sinngemäß umformuliert, nicht wörtlich aus dem Text kopiert. Höchstens eine Frage mit mehreren richtigen Antworten (dann genau 2 richtige). Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere "correct", falls nötig.`;
 };
 /* 21_sek_v60_aciklamali_sorular_diktat_kont.part:351 - Du bist ein Aussprachetrainer für Deutsch als Fremdsprache. Der Lernende sprich */
 DTP.hoeren_9 = function ({ target, L }) {
@@ -330,7 +330,7 @@ Format: {"title":"...","dialogue":[{"s":"M","text":"..."},{"s":"E","text":"..."}
 };
 /* 26_body.part:355 - Erstelle Teil 3 (Informationstransfer) einer telc Deutsch C1 Hochschule Hörvers */
 DTP.hoeren_15 = function ({ th, C1_RULES }) {
-  return `Erstelle Teil 3 (Informationstransfer) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Vortrag einer einzigen Person (Lehrveranstaltung an der Hochschule) von ca. 10 Minuten Sprechdauer, 1000 bis 1300 Wörter, klar gegliedert, mit Einleitung, drei bis vier Hauptpunkten und Schluss. ${th} Dazu ein Handzettel wie im Original: 4 bis 6 Folien ("slides") in der Reihenfolge des Vortrags, jede mit kurzer Überschrift und 2 bis 4 Stichpunkten. Auf den Folien stehen insgesamt genau 10 Lücken, markiert als [1] bis [10] in der Reihenfolge des Vortrags (1 bis 3 Lücken pro Folie, jede genau einmal, höchstens eine pro Stichpunkt); die übrigen Stichpunkte sind vollständig und helfen beim Mithören. Die Lücken fragen wichtige Inhalte ab, nicht Nebensächliches. Dazu "items" mit 10 Einträgen, Eintrag i gehört zur Lücke [i]. Jede Notiz hat ein "label" (kurzer Notizanfang, der mit der Lücke endet, z. B. "Hauptziel des Projekts:") und "answers" (1 bis 3 akzeptierte Antworten, je 1 bis 4 Wörter, wörtlich oder fast wörtlich im Vortrag vorkommend).
+  return `Erstelle Teil 3 (Informationstransfer) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Vortrag einer einzigen Person (Lehrveranstaltung an der Hochschule) von ca. 10 Minuten Sprechdauer, 1000 bis 1300 Wörter, klar gegliedert, mit Einleitung, drei bis vier Hauptpunkten und Schluss. ${th} Dazu ein Handzettel wie im Original: 4 bis 6 Folien ("slides") in der Reihenfolge des Vortrags, jede mit kurzer Überschrift und 2 bis 4 Stichpunkten. Auf den Folien stehen insgesamt genau 10 Lücken, markiert als [1] bis [10] in der Reihenfolge des Vortrags (1 bis 3 Lücken pro Folie, jede genau einmal, höchstens eine pro Stichpunkt); die übrigen Stichpunkte sind vollständig und helfen beim Mithören. Die Lücken fragen wichtige Inhalte ab, nicht Nebensächliches. Dazu "items" mit 10 Einträgen, Eintrag i gehört zur Lücke [i]. Jede Notiz hat ein "label" (kurzer Notizanfang, der mit der Lücke endet, z. B. "Hauptziel des Projekts:") und "answers" (1 bis 6 akzeptierte Antworten, je 1 bis 4 Wörter: zuerst die Form wörtlich aus dem Vortrag, danach nur Synonyme und Umschreibungen, die an dieser Stelle inhaltlich ebenso richtig sind, z. B. "Folge", "Wirkung", "Auswirkung"; keine Oberbegriffe und keine verkürzte Form, der ein unterscheidendes Wort fehlt, z. B. nicht "Ungleichheit" für "soziale Ungleichheit"; gibt es kein gleichwertiges Synonym, genügt die Form aus dem Vortrag).
 ${C1_RULES}
 Format: {"title":"...","text":"...","slides":[{"title":"Überschrift","points":["Vollständiger Stichpunkt","Hauptziel: [1]"]}],"items":[{"label":"Hauptziel","answers":["..."]}, ... genau 10]}`;
 };
@@ -424,7 +424,7 @@ Wörter: ${words.join("; ")}`;
   window.dtToast = function (msg, ms, tone, act) { /* act: {label, fn} -> bildirimde düğme */
     var el = document.getElementById("dtToast");
     if (!el) { el = document.createElement("div"); el.id = "dtToast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, 4500);
+    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, tone === "err" ? 9000 : 5000);
     var m = msg; try { if (window.__dtToastTr) m = window.__dtToastTr(msg) || msg; } catch (e) {}
     el.textContent = m;
     if (act && act.fn) {
@@ -433,7 +433,7 @@ Wörter: ${words.join("; ")}`;
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block";
+    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -1055,7 +1055,7 @@ window.dtDevSpeak = function (text, rate, hooks) {
     /* Muendlicher Ausdruck 1A/1B: Praesentationsthemen */
     ma1: {
       Wissenschaft: ["eine Erkenntnis oder Erfindung, die das Denken verändert hat", "Fragen, die mehrere Fächer gemeinsam beantworten müssen", "Grundlagenforschung und praktische Anwendung", "Aufgaben der Wissenschaft in der Gesellschaft"],
-      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "Autorität von Lehrenden"],
+      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "wie Lehrende und Studierende miteinander umgehen"],
       Gesellschaft: ["Grundeinkommen", "Handwerk und Digitalisierung", "Nutzen des Waldes für die Gesellschaft", "Zukunft der Arbeit", "Vorbilder", "Verzicht und Konsum"]
     },
     /* Muendlicher Ausdruck 2: Denkanstoesse */
@@ -1745,10 +1745,11 @@ window.__dtApplyTheme=apply;})();
   .dtw-opt:active,.dtw-opt:hover{background:var(--c-indigo50)}
   .dtw-opt.cur{color:var(--c-indigo700)}
   .dtw-opt.cur::after{content:"  \2022";}
+  .dtw-opt[hidden]{display:none}
   .dtw-opt-new{color:var(--c-indigo600);border-top:1px solid var(--c-slate200);border-radius:0 0 10px 10px;margin-top:2px}
   .dtw-newrow{padding:6px 4px 4px}
   .dtw-slot{display:inline-flex}
-  .dtw-hsave{appearance:none;border:0;border-radius:var(--dt-r-4);background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 10px;min-height:44px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .dtw-hsave{appearance:none;border:0;border-radius:var(--dt-r-4);background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 10px;min-height:44px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
   .dtw-hsave.done{background:var(--c-059669);cursor:pointer}
   .dtw-savebtn{width:100%;min-height:44px;margin-top:8px;border-radius:var(--dt-r-4);border:0;background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-4);font-weight:800;cursor:pointer}
   .dtw-savebtn[disabled]{background:var(--c-059669);opacity:.92;cursor:default}
@@ -2954,8 +2955,12 @@ html.dt-dark .dtbox-pts{background:rgba(99,102,241,.25)!important;color:var(--c-
 html.dt-dark .dtbox-tab{background:rgb(27 31 43)!important;border-color:rgb(54 60 82)!important;color:rgb(203 209 224)!important}
 html.dt-dark .dtbox-tab.act{background:var(--c-indigo600)!important;border-color:var(--c-indigo600)!important;color:var(--c-white)!important}
 html.dt-dark .dtbox-body{border-top-color:rgb(42 48 66)!important}
+/* süre satırı kayarken üstte kalır: Leseverstehen, Hörverstehen */
+:is(#tcBox,#c1Box) .dtbox-head{display:contents;background:inherit}:is(#tcBox,#c1Box) .dtbox-ttl{margin:14px 14px 0}:is(#tcBox,#c1Box) .dtbox-info{margin:6px 14px 0}:is(#tcBox,#c1Box) .dtbox-bar{position:sticky;top:calc(var(--dt-sticky-top,6px) - 6px);z-index:20;margin:0;padding:10px 14px 12px;background:inherit}
 /*DTC:boxcss:end*/
 .c1-wrap .dt-load{margin:8px 0}
+/* süre kayarken üstte kalır (Leseverstehen ile aynı) */
+#c1Box .c1-clockrow{margin:0}
 .c1-sl{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:var(--dt-r-4);color:var(--ink);font-size:var(--dt-text-3)}
 .c1-sl-h{margin:0;font-size:var(--dt-text-4);font-weight:800}.c1-pt{position:relative;padding-left:14px;line-height:1.5;overflow-wrap:anywhere}.c1-pt::before{content:"•";position:absolute;left:0}
 .c1-blank{white-space:nowrap;font-weight:800;color:var(--accent)}.c1-nl{display:flex;align-items:center;gap:8px;margin-bottom:6px}.c1-nl:last-child{margin-bottom:0}.c1-nl label{flex:none;min-width:24px;font-weight:800}.c1-nl .c1-inp{flex:1 1 0;min-width:0}
@@ -3703,7 +3708,7 @@ html body #mainContainer section,html body #konuContainer section,html body #kon
 <main id="hoerenDailyWrap" class="wrap">
   <div id="lessonToolbar"></div>
   <div class="step-header dt-head">
-    <h1 id="stepTitle" class="step-title">1. Audio hören (2x)</h1>
+    <h1 id="stepTitle" class="step-title">1. Audio anhören</h1>
     <p id="stepSubtitle" class="step-subtitle">Ses kaydını dikkatlice 2 kez dinle!</p>
   </div>
   <div id="stepBody"></div>
@@ -3733,7 +3738,7 @@ html body #mainContainer section,html body #konuContainer section,html body #kon
       <div class="field" id="aiGenBox">
         <label>Metin için konu, seviye ve süre</label>
         <div class="rng-card">
-          <input type="text" id="aiGenTopic" placeholder="Konu yaz ya da boş bırak" style="margin-bottom:8px;" />
+          <input type="text" id="aiGenTopic" placeholder="Konu yaz" style="margin-bottom:8px;" />
           <div class="rng-row" style="gap:8px;">
             <div class="rng-col">
               <span class="rng-cap">Seviye</span>
@@ -4553,11 +4558,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   const TTS_MODELS = dtAi.models("tts");
 
   const STEPS = [
-    { num: 1, title: "Audio Hören", short: "Audio", sub: "Metne bakmadan dinle, ana fikri yakala." },
+    { num: 1, title: "Audio anhören", short: "Audio", sub: "Metne bakmadan dinle, ana fikri yakala." },
     { num: 2, title: "Verständnistest", short: "Verständnis", sub: "Metindeki somut detayları ölçen tek soruluk sınav maddeleri" },
-    { num: 3, title: "Diktat", short: "Diktat", sub: "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al." },
-    { num: 4, title: "Lesen & Hören Gleichzeitig", short: "Mitlesen", sub: "Transkripti ekrandan takip ederken aynı anda dinle." },
-    { num: 5, title: "Originaltext Lesen", short: "Originaltext", sub: "Orijinal transkripti PDF olarak indirip kendi başına analiz et." },
+    { num: 3, title: "Diktat", short: "Diktat", sub: "Seçilen cümleleri dinle ve duyduğunu yaz." },
+    { num: 4, title: "Gleichzeitig lesen und hören", short: "Mitlesen", sub: "Transkripti ekrandan takip ederken aynı anda dinle." },
+    { num: 5, title: "Originaltext lesen", short: "Originaltext", sub: "Orijinal transkripti PDF olarak indirip kendi başına analiz et." },
     { num: 6, title: "Lautsprache & Aussprache", short: "Aussprache", sub: "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması." },
     { num: 7, title: "Abschließendes Hören", short: "Abschluss", sub: "Tüm çalışmalardan sonra metni son kez baştan sona dinle." }
   ];
@@ -5521,11 +5526,15 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
 
   /* Questions, Dictation & Shadowing Content: Automatic Fallback Chain (3.5 -> 3.1 -> 2.5 Flash Lite) */
+  const hxNorm = (s) => String(s == null ? "" : s).toLowerCase().replace(/ß/g, "ss").replace(/[.,;:!?"„“'’()\-]/g, " ").replace(/\s+/g, " ").trim();
+  /* yapay zekânın ürettiği dinleme metninin seviyesi; yapıştırılan metinde bilinmez */
+  let hxGenLvl = { t: "", l: "" };
+  const hxLevelOf = (tx) => hxGenLvl.t && String(tx || "").trim().startsWith(hxGenLvl.t) ? hxGenLvl.l : "";
   async function enrichLessonWithGemini(title, transcript, fallbackContent, signal) {
     if (!getApiKey()) {
       return { content: fallbackContent, aiUsed: false, reason: "Yapay zekâ anahtarı boş, yerel mod kullanıldı" };
     }
-    const prompt = DTP.hoeren_1({ hxQFields, HX_QRULES, hxLgName, transcript });
+    const prompt = DTP.hoeren_1({ hxQFields, HX_QRULES, hxLgName, transcript, level: hxLevelOf(transcript) });
 
     try {
       const res = await callGeminiTextWithFallback([{ text: prompt }], {
@@ -5545,7 +5554,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
       const parsed = dlgLoose(rawText);
       const qNorm = (Array.isArray(parsed.questions) ? parsed.questions : []).map((q, idx) => hxNormQ(q, `gq_${idx + 1}`)).filter(Boolean).slice(0, 7);
-      const questions = qNorm.length >= 3 ? qNorm : fallbackContent.questions;
+      const questions = qNorm.length ? qNorm : fallbackContent.questions;
 
       const inTx = (x) => { const n = hxNorm(x); return n.length > 3 && hxNorm(transcript).includes(n); };
       let dictation = (Array.isArray(parsed.dictation) ? parsed.dictation : []).map(x => String(x || "").trim()).filter(inTx);
@@ -5577,7 +5586,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
       return {
         content: { questions, dictation, shadowing },
-        qAi: qNorm.length >= 3,
+        qAi: qNorm.length > 0,
         aiUsed: true,
         model: res.model,
         httpStatus: res.httpStatus
@@ -5729,6 +5738,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     else if (p.currentStep === 6) renderStep6(body, lesson);
     else renderStep7(body, lesson);
     if (viewTab === "steps") decorateTextReader(lesson);
+    if (viewTab !== "grammar" && p.currentStep < 7) {
+      const nx = STEPS[p.currentStep];
+      body.insertAdjacentHTML("beforeend", `<button type="button" id="goNextStepBtn" class="btn btn-primary" style="width:100%;margin:4px 0 12px;" data-next-step="${nx.num}">${escapeHtml(hxX(`Sonraki adım: ${nx.short}`, `Nächster Schritt: ${nx.short}`, `Next step: ${nx.short}`))}</button>`);
+      bindNextStepButton();
+    }
 
     const nb = body.querySelector(".next-bar");
     if (nb) body.prepend(nb);
@@ -6191,6 +6205,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     host.querySelector("#dictCheckBtn").addEventListener("click", () => {
       if (!ta.value.trim()) { showToast(hxS("Önce duyduğun cümleyi yaz."), 2400, "warn"); ta.focus(); return; }
       out.innerHTML = `<div class="hx-res">${hxDictResultHtml(hxDictDiff(sentence, ta.value))}</div>`;
+      hxDid(p, 3, idx, (lesson.dictation || []).length);
     });
     host.querySelector("#dictClearBtn").addEventListener("click", () => { ta.value = ""; window.__hxTyped[key] = ""; out.innerHTML = ""; ta.focus(); });
   }
@@ -6202,7 +6217,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     { re: /ei/, t: { tr: "{w}: ei, ay gibi okunur (Zeit = tsayt), ey değil.", de: "{w}: ei klingt wie türkisch ay (Zeit), nicht wie ey.", en: "{w}: ei sounds like English eye (Zeit), not like ay." } },
     { re: /eu|äu/, t: { tr: "{w}: eu ve äu, oy gibi okunur (heute = hoyte).", de: "{w}: eu und äu klingen wie oy (heute).", en: "{w}: eu and äu sound like oy (heute)." } },
     { re: /ie/, t: { tr: "{w}: ie uzun bir i sesidir, ie diye iki ayrı harf okunmaz (viel = fiil).", de: "{w}: ie ist ein langes i, nicht i und e getrennt.", en: "{w}: ie is one long i sound, not two letters." } },
-    { re: /^w|(?<=[aeiouäöü])w/, t: { tr: "{w}: w, v gibi okunur (Weg = vek).", de: "{w}: w klingt wie v (Weg).", en: "{w}: w sounds like English v (Weg)." } },
+    { re: /^w|(?<=[aeiouäöü])w/, t: { tr: "{w}: w, v gibi okunur (Weg = vek).", de: "{w}: w klingt wie türkisches v (Weg).", en: "{w}: w sounds like English v (Weg)." } },
     { re: /^v[aeiouäöülr]/, t: { tr: "{w}: Almanca kelimelerde v çoğunlukla f okunur (viel = fiil, von = fon). Yabancı kökenli kelimelerde v kalır.", de: "{w}: In deutschen Wörtern wird v meist wie f gesprochen (viel, von).", en: "{w}: In German words v is usually pronounced f (viel, von)." } },
     { re: /(?:^s|(?<=[aeiouäöü])s)(?=[aeiouäöü])/, t: { tr: "{w}: Ünlüden önce s, z gibi tınlar (Sonne = zone). Türkçedeki sert s değildir.", de: "{w}: s vor einem Vokal ist stimmhaft wie z (Sonne).", en: "{w}: s before a vowel is voiced like z (Sonne)." } },
     { re: /^(st|sp)/, t: { tr: "{w}: Kelime başında st ve sp, şt ve şp okunur (Stadt = ştat).", de: "{w}: Am Wortanfang klingen st und sp wie scht und schp.", en: "{w}: At the start of a word st and sp sound like sht and shp." } },
@@ -6414,6 +6429,20 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       : hxS("Tüm sorular doğru. Diktat adımına geçebilirsin.");
     return `<div class="hx-sum ${passed ? "pass" : "fail"}"><div class="hx-sum-h">${passed ? hxS("Baraj geçildi") : hxS("Baraj geçilmedi")}: %${pct}, ${fmtPts(earned)} / ${total} ${hxT({ tr: "puan", de: "Punkte", en: "points" })}</div><div class="hx-sum-t">${escapeHtml(advice)}</div></div>`;
   }
+  const HX_RETRY = () => hxX("Yanlışlarımı tekrar çöz", "Meine Fehler wiederholen", "Retry my mistakes");
+  const HX_REOPENED = () => hxX("Yanlış yaptığın sorular yeniden açıldı.", "Deine falschen Fragen sind wieder offen.", "Your wrong questions are open again.");
+  /* Yapılan adımlar: dinleme sonuna kadar çalınca, tüm sorular cevaplanınca, tüm diktat ve gölgeleme cümleleri çalışılınca, metin okunup ilerleyince */
+  function hxDid(p, step, idx, total) {
+    const d = p.did || (p.did = {});
+    if (d[step] === true) return;
+    if (idx === undefined) d[step] = true;
+    else { const L = Array.isArray(d[step]) ? d[step] : []; if (!L.includes(idx)) L.push(idx); d[step] = L.length >= total ? true : L; }
+    saveState();
+  }
+  function hxDidCount(lesson) {
+    const p = lesson.progress, d = p.did || {}, qs = lesson.questions || [];
+    return [1, 2, 3, 4, 5, 6, 7].filter(n => d[n] === true || (n === 2 && qs.length > 0 && qs.every(q => p.quizSubmitted[q.id]))).length;
+  }
   function renderStep2(container, lesson) {
     const p = lesson.progress;
     const questions = lesson.questions || [];
@@ -6440,7 +6469,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         <div class="dt-q">
           <div class="dt-q-top">
             <h3 class="dt-q-text">${escapeHtml(q.prompt)}</h3>
-            <span class="dt-q-badge">Punkte ${q.points || 1}</span>
+            <span class="dt-q-badge">${q.points || 1} ${(q.points || 1) === 1 ? "Punkt" : "Punkte"}</span>
           </div>
           <div class="dt-q-opts">
             ${q.options.map((opt, oIdx) => {
@@ -6470,6 +6499,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       `;
     }).join("") + (allDone ? hxQuizSummaryHtml(questions, p, pct, passed, earnedPoints, totalPoints) : "");
 
+    const wrongQs = questions.filter(q => p.quizSubmitted[q.id] && scoreQuestion(q, p.quizAnswers[q.id]) < (q.points || 1));
+    if (wrongQs.length) container.insertAdjacentHTML("beforeend", `<button type="button" id="hxRetryWrong" class="btn" style="width:100%;margin:4px 0 12px;">${HX_RETRY()}</button>`);
+    document.getElementById("hxRetryWrong")?.addEventListener("click", () => {
+      wrongQs.forEach(q => { delete p.quizSubmitted[q.id]; delete p.quizAnswers[q.id]; });
+      saveState(); renderAll();
+      container.querySelectorAll(".dt-q")[questions.indexOf(wrongQs[0])]?.scrollIntoView({ block: "start", behavior: "smooth" });
+      showToast(HX_REOPENED(), 2600, "info");
+    });
     container.insertAdjacentHTML("beforeend", `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;margin-bottom:12px;">
         <button type="button" id="addQuestionBtn" class="btn btn-sm">&#65291; Soru Ekle</button>
@@ -6493,6 +6530,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const qid = btn.getAttribute("data-qid");
         p.quizSubmitted[qid] = true;
         saveState();
+        if ((lesson.questions || []).every(q => p.quizSubmitted[q.id])) hxDid(p, 2);
         const qs = lesson.questions || [], max = qs.reduce((a, q) => a + (q.points || 1), 0);
         if (max && qs.every(q => p.quizSubmitted[q.id])) dtProg.add({ skill: "hoeren", pct: 100 * qs.reduce((a, q) => a + scoreQuestion(q, p.quizAnswers[q.id]), 0) / max, kind: "quiz", title: lesson.title, level: lesson.level, id: lesson.id });
         const q0 = qs.find(q => String(q.id) === String(qid)), c0 = q0 ? (q0.correct || []).map(Number) : [];
@@ -6529,7 +6567,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         <div class="meta-row">
           <span class="upper-tag">CÜMLE ${idx + 1} / ${list.length}</span>
           <div class="inline-ctrl">
-            <span>Not Alma Süresi:</span>
+            <span>Yazma süresi:</span>
             <select id="dictatePauseSelect">
               ${[2, 3, 4, 5, 7, 10].map(s => `<option value="${s}" ${pauseSec === s ? "selected" : ""}>${s} sn</option>`).join("")}
             </select>
@@ -6618,7 +6656,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (dState.phase === 1) {
         while (dState.remainingWaitSec > 0) {
           if (dState.paused || token !== activeRunToken) return;
-          setStatus("pause", `Durum: Kağıda yazma süresi — ${dState.remainingWaitSec} sn`);
+          setStatus("pause", `Durum: Yazma süresi — ${dState.remainingWaitSec} sn`);
           await new Promise(res => { activeTimerId = setTimeout(res, 1000); });
           if (dState.paused || token !== activeRunToken) return;
           dState.remainingWaitSec -= 1;
@@ -6644,6 +6682,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       isSequenceRunning = false;
       syncButtons();
 
+      hxDid(p, 3, idx, list.length);
       const typedNow = String((document.getElementById("dictTyped") || {}).value || "").trim();
       if (typedNow) {
         setStatus("", hxS("Durum: Cümle bitti. Yazdığını kontrol et ya da sonraki cümleye geç."));
@@ -6746,7 +6785,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const hasMp3 = Boolean(getActiveAudioSrc(lesson));
     const srcLabel = audioSourceLabel(lesson);
     container.innerHTML = `
-      ${playerHtml("Lesen & Hören Gleichzeitig", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1)}
+      ${playerHtml("Gleichzeitig lesen und hören", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1)}
       <div class="card text-reader dt-fs-box">
         ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
         ${dtDue.lineHtml(lesson.dueWords, lesson.transcript)}
@@ -6777,6 +6816,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     document.getElementById("downloadPdfBtn")?.addEventListener("click", async () => {
       try {
         const r = await exportLessonPdf(lesson, safeFileName);
+        if (r !== "error") hxDid(lesson.progress, 5);
         if (r === "native") showToast("PDF hazır: açılan menüden Kaydet / Drive'ı seç.", 4200, "info");
         else if (r === "documents") showToast("PDF kaydedildi: " + (window.__dtSavedPath || "Belgeler/DeutschTrainer"), 5000, "info");
         else if (r === "error") showToast("PDF kaydedilemedi: " + (window.__dtSaveErr || "bilinmeyen hata"), 7000, "err");
@@ -6966,6 +7006,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       sState.resumeAudioTime = 0;
       isSequenceRunning = false;
       syncShadowButtons();
+      hxDid(p, 6, idx, items.length);
       setBox("", "Bu ifadenin gölgeleme turu tamamlandı.");
     };
 
@@ -7065,21 +7106,22 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
   function renderStep7(container, lesson) {
     const p = lesson.progress;
+    const did = hxDidCount(lesson), all = did === 7;
     const hasMp3 = Boolean(getActiveAudioSrc(lesson));
     const srcLabel = hasMp3 ? (lesson.audioName || "Ders sesi") : "Yerleşik Almanca Ses Okuyucu";
     container.innerHTML = `
       ${playerHtml("Abschließendes Hören", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1)}
       <div class="card finish-box">
         <div class="finish-left">
-          <div class="check-circle">&#10003;</div>
+          ${all ? `<div class="check-circle">&#10003;</div>` : ""}
           <div>
             <h2 class="finish-title">Lektion ${state.lessons.findIndex(l => l.id === lesson.id) + 1} - ${escapeHtml(lesson.title)}</h2>
-            <p class="finish-desc">7 aşamalı dinleme ve telaffuz döngüsü tamamlandı.</p>
+            <p class="finish-desc">${all ? "7 aşamalı dinleme ve telaffuz döngüsü tamamlandı." : hxX(`Yapılan adım: ${did} / 7`, `Erledigte Schritte: ${did} / 7`, `Steps done: ${did} / 7`)}</p>
           </div>
         </div>
         <div style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;width:100%;">
           <div class="finish-actions" style="margin-top:0;">
-            <button type="button" id="completeLessonBtn" class="btn btn-sm">Tamamlandı &#10003;</button>
+            <button type="button" id="completeLessonBtn" class="btn btn-sm">${all ? "Tamamlandı &#10003;" : hxX("Dersi tamamla", "Lektion abschließen", "Finish lesson")}</button>
             <button type="button" id="finishNewLessonBtn" class="btn btn-sm">+ Yeni Ders</button>
           </div>
         </div>
@@ -7087,6 +7129,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     `;
     bindMainPlayer(lesson);
     document.getElementById("completeLessonBtn")?.addEventListener("click", () => {
+      const left = 7 - hxDidCount(lesson);
+      if (left) { showToast(hxX(`Önce kalan ${left} adımı yap.`, left === 1 ? "Mach zuerst den letzten offenen Schritt." : `Mach zuerst die ${left} offenen Schritte.`, left === 1 ? "Do the remaining step first." : `Do the ${left} remaining steps first.`), 2800, "warn"); return; }
       p.completed = true;
       saveState();
       showToast(`"${lesson.title}" dersi tamamlandı olarak işaretlendi.`);
@@ -7114,7 +7158,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       lesson.progress = createFreshProgress();
       saveState();
       renderAll();
-      showToast("Oturum yenilendi; tüm adımlar ve cevaplar sıfırlandı.", 2600, "info");
+      showToast("Adımlar ve cevaplar temizlendi.", 2600, "info");
     });
     document.getElementById("finishNewLessonBtn")?.addEventListener("click", () => {
       openModal("newLessonModal");
@@ -7157,10 +7201,10 @@ window.dtSch = Object.freeze({
   function hxCleanSpeech(w) { return String(w || "").replace(/\([^)]*\)/g, " ").replace(/,\s*[-–¨][^,]*/g, "").replace(/[;/].*$/, "").replace(/\s+/g, " ").trim(); }
   const dtwCfg = {
     t: (a, b, c) => hxX(a, b, c),
-    ai: async (prompt, kind) => {
+    ai: async (prompt, kind, sg) => {
       if (!getApiKey()) throw new Error(hxX("Yapay zekâ anahtarı yok. Menüden gir.", "Kein KI-Schlüssel. Im Menü eingeben.", "No AI key. Enter it in the menu."));
       if (kind === "word") return await dtAi.card(prompt, { validate: dtwCardCheck });
-      return hxJson(await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }));
+      return hxJson(await callGeminiTextWithFallback([{ text: prompt }], { task: "hxlite", signal: sg, generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }));
     },
     getKey: getApiKey,
     toast: (m, tone) => showToast(m, 4500, tone || "info"),
@@ -7253,7 +7297,7 @@ window.dtSch = Object.freeze({
   }
   const DT_ROLE_TR = [[/pr(ä|ae)dikat/i,"yüklem",2],[/subjekt/i,"özne",1],[/akkusativ/i,"-i hâli nesnesi",3],[/dativ/i,"-e hâli nesnesi",3],[/genitiv/i,"tamlayan, -in hâli",3],[/pr(ä|ae)positional/i,"edatlı nesne",3],[/objekt/i,"nesne",3],[/temporal/i,"zaman belirteci",4],[/kausal/i,"neden belirteci",4],[/modal/i,"tarz belirteci",4],[/lokal/i,"yer belirteci",4],[/final/i,"amaç belirteci",4],[/konditional/i,"koşul belirteci",4],[/konzessiv/i,"karşıtlık belirteci",4],[/angabe|adverbial/i,"belirteç",4],[/konnektor|konjunktion/i,"bağlaç",5],[/attribut/i,"tamlayan",5],[/negation/i,"olumsuzluk",5],[/artikel/i,"tanımlık",5]];
   const DT_KIND_TR = [[/satzgef/i,"ana cümle + yan cümle"],[/satzreihe/i,"bağlı ana cümleler"],[/relativ/i,"ilgi cümlesi"],[/neben/i,"yan cümle"],[/haupt/i,"ana cümle"],[/infinit/i,"mastar grubu"],[/frage/i,"soru cümlesi"],[/passiv/i,"edilgen çatı"]];
-  const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
+  const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"şimdiki ve geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
   function dtGloss(str, map) {
     const t = String(str || ""); let g = "";
     for (const m of map) { if (m[0].test(t)) { g = m[1]; break; } }
@@ -7343,6 +7387,8 @@ window.dtSch = Object.freeze({
     if (i.exampleTr && String(i.exampleTr).trim() === String(i.example || "").trim()) i.exampleTr = "";
     return i;
   }
+  /* "der Einfluss, die Einflüsse", "der Einfluss, -e" ve "der Einfluss" aynı kelimedir */
+  function dtwBase(x) { return String(x || "").split(/[,(]/)[0].replace(/\s+/g, " ").trim().toLowerCase(); }
   function dtwWordPrompt(word, sentence) {
     return `Du bist ein zweisprachiges Deutsch-Türkisch-Lernerwörterbuch.
   Erkläre das deutsche Wort "${word}" exakt im Kontext dieses Satzes:
@@ -7350,7 +7396,7 @@ window.dtSch = Object.freeze({
 
   Antworte AUSSCHLIESSLICH mit gültigem JSON:
   {
-    "lemma": "Grundform mit Artikel bei Nomen (z. B. der Einfluss, -e) oder Infinitiv bei Verben",
+    "lemma": "Grundform mit Artikel und ausgeschriebenem Plural bei Nomen (z. B. der Einfluss, die Einflüsse); Nomen ohne gebräuchlichen Plural nur im Singular (die Hilfe), reine Pluralwörter nur im Plural (die Leute); oder Infinitiv bei Verben; bei trennbaren Verben immer mit dem Präfix aus dem Satz (nimmt … mit -> mitnehmen), bei reflexivem Gebrauch mit sich",
     "grammarInfo": "Wortart auf Türkisch mit deutschem Fachbegriff, sehr kurz, getrennt mit ' · ', z. B. 'Fiil (Verb) · dönüşlü · düzensiz' oder 'İsim (Nomen) · der · Çoğul: die Einflüsse' oder 'Sıfat (Adjektiv)'",
     "turkishMeaning": "Bedeutung in genau diesem Satzkontext auf Türkisch: 1 bis 3 kurze, natürliche Entsprechungen, die passendste zuerst, keine langen Sätze. Format: nur Türkisch, getrennt mit Komma und Leerzeichen (z. B. 'seçilen, tercih edilen'), ohne Nummerierung, ohne Punkt, ohne Aufzählungszeichen, ohne englische Wörter",
     "germanExplanation": "Einfache Erklärung auf Deutsch in einem kurzen Satz mit leichteren Wörtern als das Zielwort (höchstens Niveau B1) + 1 Synonym, z. B. 'Etwas hat mit einer Sache zu tun. Synonym: betreffen'",
@@ -7378,6 +7424,7 @@ window.dtSch = Object.freeze({
         ${(d.topics || []).map(t => `<button type="button" class="dtw-opt ${t === d.pickTopic ? "cur" : ""}" data-dtw-list="${e(t)}">${e(t)}</button>`).join("")}
         <button type="button" class="dtw-opt dtw-opt-new" data-dtw-newbtn>${e(T("+ Yeni liste…", "+ Neue Liste…", "+ New list…"))}</button>
         <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="${e(T("Yeni liste adı", "Name der neuen Liste", "New list name"))}" /><button type="button" class="dtw-savebtn" data-dwa="save">${e(T("Oluştur ve kaydet", "Erstellen und speichern", "Create and save"))}</button></div>
+        <button type="button" class="dtw-opt dtw-opt-new" data-dtw-rm ${d.savedTopic ? "" : "hidden"}>${e(T("Listeden çıkar", "Aus der Liste entfernen", "Remove from the list"))}</button>
       </div>
       <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
       <div class="dtw-snd">
@@ -7399,7 +7446,7 @@ window.dtSch = Object.freeze({
       <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
     </div>`;
   }
-  /* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, onRemove()->bool, toast(msg,tone)} */
+  /* o: {word, sentence, spoken, getKey, callAi(prompt,kind,signal)->obj, conjWord, lastTopic()->liste, onSave(topicValue,newName)->topic|null (kayıtlıysa listeyi değiştirir), onRemove()->bool, toast(msg,tone)} */
   function dtWordCardBind(root, o) {
     const T = dtwT;
     const q = (s) => root.querySelector(s);
@@ -7418,9 +7465,9 @@ window.dtSch = Object.freeze({
     snd("w", o.spoken, 1); snd("ws", o.spoken, 0.75); snd("s", o.sentence, 1);
     const toggle = (key, btn, loader) => {
       const panel = q(`[data-dtw-panel="${key}"]`); if (!btn || !panel) return;
-      let loaded = false, tok = 0;
+      let loaded = false, tok = 0, ctl = null;
       const lid = "dtwp-" + key;
-      const stop = () => { tok++; dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
+      const stop = () => { tok++; if (ctl) ctl.abort(); dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
       btn.addEventListener("click", async () => {
         if (!panel.hidden) { if (!loaded) { stop(); return; } panel.hidden = true; btn.classList.remove("on"); return; }
         root.querySelectorAll("[data-dtw-panel]").forEach((x) => { x.hidden = true; });
@@ -7430,10 +7477,10 @@ window.dtSch = Object.freeze({
         show();
         if (loaded) return;
         const run = async () => {
-          const my = ++tok;
+          const my = ++tok, sg = (ctl = new AbortController()).signal;
           panel.innerHTML = dtLoadShow(lid, { text: key === "gr" ? T("Cümle çözümleniyor", "Satz wird analysiert", "Sentence is being analyzed") : T("Çekimler hazırlanıyor", "Formen werden erstellt", "Forms are being prepared"), action: dtlStopHtml("dtw-btn", "data-dtw-stop") });
           const sb = panel.querySelector("[data-dtw-stop]"); if (sb) sb.addEventListener("click", (ev) => { ev.stopPropagation(); stop(); });
-          try { await loader(panel, () => my === tok); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
+          try { await loader(panel, () => my === tok, sg); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
           catch (err) {
             if (my !== tok) return;
             dtLoadHide(lid);
@@ -7444,21 +7491,21 @@ window.dtSch = Object.freeze({
         await run();
       });
     };
-    toggle("gr", q('[data-dwa="gr"]'), async (panel, live) => {
+    toggle("gr", q('[data-dwa="gr"]'), async (panel, live, sg) => {
       const sk = String(o.word || "").toLowerCase() + "|" + String(o.sentence || "").slice(0, 300);
       let a = dtSentCache.get(sk);
       if (!a) {
-        a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence");
+        a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence", sg);
         if (!a || typeof a !== "object" || (!a.translation && !a.structure)) throw new Error("bad");
         dtSentCache.set(sk, a);
       }
       if (live()) panel.innerHTML = dtGrammarHtml(a, o.sentence, o.word);
     });
-    toggle("cj", q('[data-dwa="cj"]'), async (panel, live) => {
+    toggle("cj", q('[data-dwa="cj"]'), async (panel, live, sg) => {
       const key = String(o.conjWord || o.word).toLowerCase().trim();
       let c = dtConjCache.get(key);
       if (!c) {
-        c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj");
+        c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj", sg);
         if (!c || typeof c !== "object" || !c.pos) throw new Error("bad");
         dtConjCache.set(key, c);
       }
@@ -7468,32 +7515,35 @@ window.dtSch = Object.freeze({
     const slot = (root.parentElement || document).querySelector(".dtw-slot");
     let hb = null;
     const savedName = pick ? pick.getAttribute("data-saved") : "";
-    const markSaved = (name) => { if (!hb) return; hb.textContent = "\u2713 " + name; hb.title = T("Listeden çıkarmak için dokun", "Zum Entfernen aus der Liste tippen", "Tap to remove from the list"); hb.disabled = false; hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
-    const markUnsaved = () => { if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.disabled = false; hb.classList.remove("done"); hb.removeAttribute("data-on"); if (pick) pick.removeAttribute("data-saved"); };
+    const opts = () => Array.from(root.querySelectorAll("[data-dtw-list]")), rm = q("[data-dtw-rm]");
+    const markSaved = (name) => { if (rm) rm.hidden = false; opts().forEach((x) => x.classList.toggle("cur", x.getAttribute("data-dtw-list") === name)); if (!hb) return; hb.textContent = T("Kaydedildi", "Gespeichert", "Saved") + " · " + name; hb.title = T("Listeyi değiştir", "Liste ändern", "Change list"); hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
+    const markUnsaved = () => { if (rm) rm.hidden = true; if (pick) pick.removeAttribute("data-saved"); if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.classList.remove("done"); hb.removeAttribute("data-on"); };
     if (slot && pick) {
       slot.innerHTML = "";
       hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
       if (savedName) markSaved(savedName); else markUnsaved();
+      /* ilk dokunuş hemen son kullanılan listeye kaydeder; kayıtlıyken dokunuş liste seçimini açar */
       hb.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (hb.getAttribute("data-on")) {
-          if (o.onRemove && o.onRemove()) { markUnsaved(); if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); }
-          return;
-        }
+        if (!hb.getAttribute("data-on")) { doSave((o.lastTopic && o.lastTopic()) || "", ""); return; }
         pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none";
       });
+      if (rm) rm.addEventListener("click", () => { if (!(o.onRemove && o.onRemove())) return; markUnsaved(); pick.hidden = true; if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); });
       const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
       document.addEventListener("pointerdown", outside, true);
     }
     const doSave = (val, newName) => {
       const topic = o.onSave(val, newName);
+      if (topic === false) { if (o.toast) o.toast(T("Kelime kaydedilemedi.", "Das Wort konnte nicht gespeichert werden.", "The word could not be saved."), "warn"); return; }
       if (!topic) { if (o.toast) o.toast(T("Yeni liste için bir ad yaz.", "Gib einen Namen für die neue Liste ein.", "Enter a name for the new list."), "warn"); if (inp) inp.focus(); return; }
       if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
+      if (nb && !opts().some((x) => x.getAttribute("data-dtw-list") === topic)) { const x = document.createElement("button"); x.type = "button"; x.className = "dtw-opt"; x.setAttribute("data-dtw-list", topic); x.textContent = topic; bindOpt(x); nb.before(x); }
+      if (inp) inp.value = "";
       markSaved(topic);
       if (o.toast) o.toast(T("Kaydedildi", "Gespeichert", "Saved") + " ✓ · " + topic, "info");
     };
-    root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
-    const nb = q("[data-dtw-newbtn]");
+    const nb = q("[data-dtw-newbtn]"), bindOpt = (bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), ""));
+    opts().forEach(bindOpt);
     if (nb) nb.addEventListener("click", () => { if (newRow) { newRow.style.display = ""; if (inp) inp.focus(); } });
     if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
   }
@@ -7577,7 +7627,7 @@ window.dtSch = Object.freeze({
     function render(body, word, sentence, info) {
       const lemma = String(info.lemma || word);
       const lvl = (String(info.level || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "";
-      const saved = (dtwCfg.own() || []).find(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase());
+      const saved = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
       const sTr = (info._ctx && info._ctx === sentence && info.sentenceTr) ? String(info.sentenceTr) : "";
       body.innerHTML = dtWordCardHtml({
         lemma, pos: String(info.grammarInfo || ""), level: lvl,
@@ -7588,14 +7638,22 @@ window.dtSch = Object.freeze({
       dtWordCardBind(body, {
         word, sentence, spoken: clean(lemma) || word, conjWord: lemma || word,
         getKey: dtwCfg.getKey,
-        callAi: (pr, kind) => dtwCfg.ai(pr, kind),
+        callAi: (pr, kind, sg) => dtwCfg.ai(pr, kind, sg),
         toast: (m, tone) => dtwCfg.toast(m, tone || "info"),
-        onRemove: () => { dtwCfg.remove(lemma); refresh(); return true; },
+        lastTopic: () => dtwCfg.lastTopic(),
+        onRemove: () => { const w0 = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma)); dtwCfg.remove(w0 ? w0.word : lemma); refresh(); return true; },
         onSave: (topicValue, newName) => {
-          if ((dtwCfg.own() || []).some(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase())) return topicValue === "__new__" ? dtwCfg.general : topicValue;
+          const find = () => (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
           let topic = dtwCfg.general;
           if (topicValue === "__new__") { topic = dtwCfg.addTopic(newName); if (!topic) return null; }
           else topic = topicValue || dtwCfg.general;
+          /* zaten kayıtlı: aynı kayıt (kimliği ve çalışma ilerlemesiyle) seçilen listeye geçer */
+          const old = find();
+          if (old) {
+            if (dtwCfg.topicOf(old) !== topic) { if (dtwCfg.move) dtwCfg.move(lemma, topic); else { const rec = Object.assign({}, old, { topic }); dtwCfg.remove(lemma); dtwCfg.add(rec, topic); } }
+            refresh();
+            return topic;
+          }
           dtwCfg.add({
             word: lemma, surface: String(word || ""),
             grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
@@ -7605,7 +7663,7 @@ window.dtSch = Object.freeze({
             level: lvl, topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
           }, topic);
           refresh();
-          return topic;
+          return find() ? topic : false;
         }
       });
     }
@@ -7887,7 +7945,7 @@ window.dtSch = Object.freeze({
     const isOn = () => { try { return localStorage.getItem(KEY) === "1"; } catch (x) { return false; } };
     function toggleHtml() {
       const n = words(12).length, ok = n >= 3, on = ok && isOn();
-      return `<div class="dtdw"><button type="button" class="dt-btn sec dtdw-sw"${on ? ' style="background:var(--dt-soft)!important;border-color:var(--dt-acc)!important;color:var(--dt-acc)!important"' : ""} role="switch" aria-checked="${on}" data-dtdw-sw ${ok ? "" : "disabled"}>${on ? "&#10003; " : ""}${e(T("Tekrar kelimelerimi metne kat", "Wiederholungswörter einbauen", "Use my review words"))}${ok ? ` · ${n}` : ""}</button>${ok ? "" : `<div class="dt-hint">${e(T("Tekrar için en az 3 kelime çalış", "Lerne zuerst mindestens 3 Wörter", "Study at least 3 words first"))}</div>`}</div>`;
+      return `<div class="dtdw"><button type="button" class="dt-btn sec dtdw-sw"${on ? ' style="background:var(--dt-soft)!important;border-color:var(--dt-acc)!important;color:var(--dt-acc)!important"' : ""} role="switch" aria-checked="${on}" data-dtdw-sw ${ok ? "" : "disabled"}>${on ? "&#10003; " : ""}${e(T("Tekrar kelimelerimi metne kat", "Wiederholungswörter einbauen", "Use my review words"))}${ok ? ` · ${n}` : ""}</button>${ok ? "" : `<div class="dt-hint">${e(T("Önce Wortschatz'ta 3 kelime çalış", "Lerne zuerst 3 Wörter im Wortschatz", "Study 3 words in Wortschatz first"))}</div>`}</div>`;
     }
     /* üretimde kullanılacak kelimeler (kapalı ya da 3'ten az -> boş) */
     function pick() { const w = isOn() ? words(12) : []; return w.length >= 3 ? w : []; }
@@ -8238,7 +8296,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       }
       if (gJob.stale()) return;
       const tx = String(j.transcript || "").trim();
-      if (!tx) throw new Error("Boş metin döndü.");
+      if (!tx) throw new Error("Boş metin döndü."); hxGenLvl = { t: tx.slice(0, 30), l: level };
       const ta = document.getElementById("newLessonTranscript");
       if (ta) { ta.value = tx; ta.dataset.due = JSON.stringify(dueW); }
       const ti = document.getElementById("newLessonTitle");
@@ -8392,6 +8450,8 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
             activeAudioEl = null;
             updateSeekUI(0);
             if (toggleBtn) toggleBtn.innerHTML = DT_ICO.play;
+            hxDid(p, p.currentStep);
+            if (p.currentStep === 7) renderAll();
             if (hooks.onComplete) hooks.onComplete();
           }
         };
@@ -8482,6 +8542,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
   function bindNextStepButton() {
     document.getElementById("goNextStepBtn")?.addEventListener("click", (e) => {
       const nextStep = Number(e.currentTarget.getAttribute("data-next-step")) || 1;
+      if (nextStep === 6) { const l = getActiveLesson(); if (l) hxDid(l.progress, 5); }
       jumpToStep(nextStep);
     });
   }
@@ -8944,6 +9005,15 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
 
   document.getElementById("newLessonForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (hxJobs.hxaigen) { showToast(hxX("Metin hazırlanıyor, biraz bekle.", "Der Text wird noch erstellt, bitte warten.", "The text is still being created, please wait."), 3000, "warn"); return; }
+    /* dosya ve metin yoksa: konu yazılmışsa önce metin üretilir, konu da boşsa uyarılır */
+    if (!document.getElementById("newLessonAudio")?.files?.[0] && !(document.getElementById("newLessonTranscript")?.value || "").trim()) {
+      const mp3 = document.getElementById("newLessonModal")?.getAttribute("data-mode") === "mp3", tp = document.getElementById("aiGenTopic");
+      if (mp3) { showToast(hxX("Önce ses dosyası seç ya da metin yapıştır.", "Wähle zuerst eine Audiodatei oder füge einen Text ein.", "Choose an audio file or paste a text first."), 3200, "warn"); return; }
+      if (!(tp?.value || "").trim()) { showToast(hxX("Önce konu yaz ya da metin yapıştır.", "Schreibe zuerst ein Thema oder füge einen Text ein.", "Enter a topic or paste a text first."), 3200, "warn"); tp?.focus(); return; }
+      await runAiGen(false);
+      if (!(document.getElementById("newLessonTranscript")?.value || "").trim()) return;
+    }
     createCancelled = false;
     createAbortController = new AbortController();
     const signal = createAbortController.signal;
@@ -9044,7 +9114,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       }
 
       if (!transcript) {
-        transcript = `${title}. Hier steht der deutsche Übungstext für das Hörverstehen und die Aussprache.`;
+        return;
       }
 
       const ratio = originalDuration > 0 ? Math.min(1, trimmedDuration / originalDuration) : 1;
@@ -9081,7 +9151,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
         questions: enrichRes.content.questions,
         dictation: enrichRes.content.dictation,
         shadowing: enrichRes.content.shadowing,
-        qGeneric: !enrichRes.qAi,
+        qGeneric: !enrichRes.qAi, level: hxLevelOf(alignedTranscript),
         dueWords: (() => { try { return JSON.parse(transcriptInput.dataset.due || "[]"); } catch (e) { return []; } })(),
         progress: createFreshProgress()
       };
@@ -10176,7 +10246,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
   const C1 = {
     open: false, started: false, gen: false, genMsg: "", genTok: 0, parts: {}, pend: {}, partErr: {}, exam: null, teil: 1,
     phase: { 1: "idle", 2: "idle", 3: "idle" }, readLeft: { 1: 0, 2: 0, 3: 0 }, readEnd: 0, readSecs: { 1: 60, 2: 180, 3: 60 },
-    xferSecs: 300, xferEnd: 0, xferLeft: 0, heard: { 1: false, 2: false, 3: false }, ans: { 1: {}, 2: {}, 3: {} }, au: {}, submitted: false, res: null,
+    xferSecs: 300, xferEnd: 0, xferLeft: 0, heard: { 1: false, 2: false, 3: false }, ans: { 1: {}, 2: {}, 3: {} }, au: {}, submitted: false, res: null, txt: {},
     el: null, pos: 0, tick: null, xferTick: null, prepTick: null, building: false, ctl: { cancel: false, dayDead: false }, saveT: null, internal: false
   };
   window.__c1 = C1;
@@ -10197,6 +10267,8 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
   /* Rechtschreibung zählt nicht, solange die Notiz verständlich ist: Tippfehler und andere Wortendungen werden toleriert */
   const c1Eq = (a, b) => {
     if (a === b) return true;
+    /* Gegenteil ist kein Tippfehler: Gleichheit / Ungleichheit */
+    if (a === "un" + b || b === "un" + a) return false;
     const lo = a.length <= b.length ? a : b, hi = lo === a ? b : a;
     if (lo.length >= 5 && hi.startsWith(lo) && hi.length - lo.length <= 3) return true;
     return c1Lev(a, b) <= (Math.max(a.length, b.length) >= 9 ? 2 : Math.max(a.length, b.length) >= 5 ? 1 : 0);
@@ -10206,7 +10278,9 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     const u = c1Norm(user); if (!u) return 0;
     const uT = u.split(" ").filter(w => !C1_STOP.has(w)); if (!uT.length) return 0;
     let best = 0;
+    const neg = (x) => /\b(kein|keine|keinen|keiner|keinem|keines|nicht|nie|ohne|weder)\b/.test(x);
     for (const a of answers || []) {
+      if (neg(u) !== neg(c1Norm(a))) continue; /* "keine Folge" ist nicht "Folge" */
       const aT = c1Norm(a).split(" ").filter(w => !C1_STOP.has(w)); if (!aT.length) continue;
       if (c1Eq(uT.join(" "), aT.join(" "))) return 2;
       const hit = aT.filter(t => uT.some(w => c1Eq(w, t))).length;
@@ -10281,11 +10355,11 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       return { data: { title: String(d.title || "").trim(), text, items, ...(slides ? { slides } : {}) } };
     } catch (e) { return { err: "Validierungsfehler" }; }
   }
-  async function c1GenPart(teil) {
+  async function c1GenPart(teil, signal) {
     let hint = "", lastErr = "";
-    for (let a = 0; a < 3; a++) { /* 1 Versuch + höchstens 2 Wiederholungen */
+    for (let a = 0; a < 3; a++) { /* 1 Versuch + höchstens 2 Wiederholungen, nur bei ungültiger Antwort; Serverfehler gehen sofort mit echter Ursache weiter */
+      const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { task: "hxexam", signal, generationConfig: { responseMimeType: "application/json" } });
       try {
-        const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { task: "hxexam", generationConfig: { responseMimeType: "application/json" } });
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
         const v = c1Validate(teil, JSON.parse(raw));
         if (v.data) return v.data;
@@ -10294,16 +10368,37 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     }
     throw new Error(`Teil ${teil}: ${lastErr}`);
   }
+  /* Textanfragen: je Teil abbrechbar */
+  function c1TextStart(t) { const ctl = C1.txt[t] = new AbortController(); return c1GenPart(t, ctl.signal); }
+  function c1TextAbort() { Object.values(C1.txt).forEach(c => { try { c.abort(); } catch (e) {} }); C1.txt = {}; }
+  /* Durdur: nur laufende Erstellung anhalten; fertige Teile und Antworten bleiben */
+  const c1StopTxt = () => c1X("Ses hazırlığı durduruldu.", "Die Audio-Erstellung wurde gestoppt.", "Audio preparation was stopped.");
+  /* yalnız bu bölümü durdur, diğerleri hazırlanmaya devam eder */
+  function c1StopPart(t) {
+    if (C1.pend[t]) { const c = C1.txt[t]; delete C1.pend[t]; C1.partErr[t] = "stop"; try { c && c.abort(); } catch (e) {} delete C1.txt[t]; }
+    else if (C1.au[t] && C1.au[t].status === "building") { C1.au[t].status = "err"; C1.au[t].err = c1StopTxt(); C1.au[t].stop = true; }
+    c1Refresh();
+  }
+  function c1StopGen() {
+    c1TextAbort();
+    if (!C1.exam) { C1.genTok++; C1.gen = false; C1.genMsg = ""; renderHoerenExamView(); return; }
+    Object.keys(C1.pend).forEach(t => { C1.partErr[t] = "stop"; }); C1.pend = {};
+    if (C1.building) {
+      C1.ctl.cancel = true; C1.building = false;
+      Object.values(C1.au).forEach(a => { if (a.status === "building") { a.status = "err"; a.err = c1StopTxt(); } });
+    }
+    c1Refresh();
+  }
   async function c1Generate() {
     if (C1.gen) return;
     if (!getApiKey()) { showToast(c1X("Sınav üretmek için yapay zekâ anahtarı gerekli. Menüden gir.", "Für die Erstellung ist ein KI-Schlüssel nötig. Im Menü eintragen.", "An AI key is needed to create the exam. Enter it in the menu."), 3800, "warn"); return; }
     const tok = ++C1.genTok; C1.gen = true; C1.genMsg = ""; renderHoerenExamView();
     const need = [1, 2, 3].filter(t => !C1.parts[t]);
-    const ps = {}; need.forEach(t => { ps[t] = c1GenPart(t); ps[t].catch(() => {}); });
+    const ps = {}; need.forEach(t => { ps[t] = c1TextStart(t).then(v => { if (tok === C1.genTok && !C1.exam) C1.parts[t] = v; return v; }); ps[t].catch(() => {}); });
     let t1;
     try { t1 = C1.parts[1] || await ps[1]; } catch (err) {
       if (tok !== C1.genTok) return;
-      C1.gen = false;
+      c1TextAbort(); C1.gen = false;
       C1.genMsg = c1X("Sınav oluşturulamadı. Tekrar dene.", "Die Prüfung konnte nicht erstellt werden. Bitte erneut versuchen.", "The exam could not be created. Please try again.") + " " + friendlyAiError(err);
       renderHoerenExamView(); return;
     }
@@ -10312,7 +10407,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     C1.exam = { t1, t2: C1.parts[2] || null, t3: C1.parts[3] || null, created: Date.now() };
     C1.parts = {}; C1.teil = 1; C1.started = false; C1.heard = { 1: false, 2: false, 3: false }; C1.pend = {}; C1.partErr = {};
     const exam = C1.exam;
-    [2, 3].forEach(t => { if (!exam["t" + t]) { C1.pend[t] = true; c1PartWait(exam, t, ps[t]); } });
+    [2, 3].forEach(t => { if (!exam["t" + t]) c1PartWait(exam, t, ps[t]); });
     c1Save(); renderHoerenExamView(); c1BuildAll();
   }
   const dtlCfg = { t: (a, b, c) => c1X(a, b, c), e: (s) => escapeHtml(s), zero: false, clamp: false };
@@ -10379,6 +10474,11 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       document.documentElement.style.setProperty("--dt-fs", String(v));
       var o = document.querySelectorAll("[data-dt-fs-val]"); for (var i = 0; i < o.length; i++) o[i].textContent = Math.round(v * 100) + "%";
     }
+    /* tam sınavda yarım kalmış bölüm: baştan mı, kaldığı yerden mi (bütün telc modülleri) */
+    window.dtAskRestart = function () {
+      var l = "tr"; try { l = localStorage.getItem("deutsch_portal_lang") || "tr"; } catch (e) {}
+      return confirm(l === "de" ? "In diesem Teil gibt es eine angefangene Prüfung. Neu beginnen? Deine Antworten werden gelöscht. Mit Abbrechen machst du dort weiter." : l === "en" ? "You have an unfinished exam in this part. Start over? Your answers will be deleted. Cancel continues where you left off." : "Bu bölümde yarım kalmış bir sınavın var. Baştan başlansın mı? Cevapların silinir. Vazgeç dersen kaldığın yerden devam edersin.");
+    };
     window.dtFsInit = function (key) { KEY = key; apply(read()); };
     window.dtFsGet = function () { return read(); };
     window.dtFsHtml = function () {
@@ -10493,22 +10593,23 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
   }
   /*DTC:boxjs:end*/
   function c1PartWait(exam, t, promise) {
+    C1.pend[t] = promise;
     promise.then(v => {
-      if (C1.exam !== exam) return;
+      if (C1.exam !== exam || C1.pend[t] !== promise) return;
       exam["t" + t] = v; delete C1.pend[t]; delete C1.partErr[t];
       c1Save(); c1BuildAll(); c1Refresh();
     }).catch(err => {
-      if (C1.exam !== exam) return;
+      if (C1.exam !== exam || C1.pend[t] !== promise) return;
       delete C1.pend[t]; C1.partErr[t] = friendlyAiError(err); c1Refresh();
     });
   }
-  function c1StopBtn() { return dtlStopHtml("btn c1-btn", 'data-c1stop="1"'); }
+  function c1StopBtn(t) { return dtlStopHtml("btn c1-btn", `data-c1stop="${t || ""}"`); }
   function c1WaitHtml(t) {
-    if (C1.partErr && C1.partErr[t]) return `<p class="c1-note c1-err">${c1X(`Teil ${t} hazırlanamadı.`, `Teil ${t} konnte nicht erstellt werden.`, `Part ${t} could not be created.`)} ${escapeHtml(C1.partErr[t])}</p><button type="button" class="btn btn-primary c1-btn" data-c1retry="${t}">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button>`;
+    const hasTx = !!(C1.exam && C1.exam["t" + t]), pe = C1.partErr[t];
+    if (!hasTx && !C1.pend[t]) return `<p class="c1-note c1-err">${pe === "stop" ? c1X(`Teil ${t} durduruldu.`, `Teil ${t} wurde gestoppt.`, `Part ${t} was stopped.`) : c1X(`Teil ${t} hazırlanamadı.`, `Teil ${t} konnte nicht erstellt werden.`, `Part ${t} could not be created.`) + " " + escapeHtml(pe || "")}</p><button type="button" class="btn btn-primary c1-btn" data-c1retry="${t}">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button>`;
     const au = C1.au[t];
     if (au && au.status === "err") return `<p class="c1-note c1-err">${escapeHtml(au.err)}</p><button type="button" class="btn btn-primary c1-btn" id="c1RetryAudio">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button>`;
-    const hasTx = !!(C1.exam && C1.exam["t" + t]);
-    return dtLoadShow("c1p"+t, { text: hasTx ? c1X(`Teil ${t} sesi hazırlanıyor`, `Teil ${t} Audio wird vorbereitet`, `Part ${t} audio is being prepared`) : c1X(`Teil ${t} metni hazırlanıyor`, `Teil ${t} wird erstellt`, `Part ${t} is being created`), step: t - 1, total: 3, action: c1StopBtn() });
+    return dtLoadShow("c1p"+t, { text: hasTx ? c1X(`Teil ${t} sesi hazırlanıyor`, `Teil ${t} Audio wird vorbereitet`, `Part ${t} audio is being prepared`) : c1X(`Teil ${t} metni hazırlanıyor`, `Teil ${t} wird erstellt`, `Part ${t} is being created`), step: t - 1, total: 3, action: c1StopBtn(t) });
   }
   const c1PartReady = (t) => t === 1 || !!(C1.exam && C1.exam["t" + t] && (C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready")));
 
@@ -10584,7 +10685,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
   async function c1BuildAll() {
     const exam = C1.exam; if (!exam || C1.building) return;
     if (!getApiKey()) { C1.genMsg = c1X("Yapay zekâ anahtarı gerekli.", "KI-Schlüssel nötig.", "AI key needed."); c1Refresh(); return; }
-    const parts = [1, 2, 3].filter(t => !C1.heard[t] && exam["t" + t]);
+    const parts = [1, 2, 3].filter(t => !C1.heard[t] && exam["t" + t] && !(C1.au[t] && C1.au[t].stop));
     const ctl = C1.ctl = { cancel: false, dayDead: false };
     parts.forEach(t => {
       const au = C1.au[t] || (C1.au[t] = { status: "idle", done: 0, total: 0, url: "", dur: 0, err: "", plan: null, rec: null });
@@ -10595,12 +10696,12 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     C1.building = true; C1.genMsg = ""; c1PrepTickStart(); c1Refresh();
     const todo = []; parts.forEach(t => { const au = C1.au[t]; if (au.status !== "ready") au.plan.forEach(c => { if (c.status !== "ok") todo.push([t, c]); }); });
     let next = 0;
-    const worker = async () => { while (next < todo.length && !ctl.cancel && !ctl.dayDead) { const [t, c] = todo[next++]; await c1DoChunk(C1.au[t].rec, c, ctl); if (ctl.cancel) return; if (c.status === "ok") { C1.au[t].done++; c1Refresh(); } } };
+    const worker = async () => { while (next < todo.length && !ctl.cancel && !ctl.dayDead) { const [t, c] = todo[next++]; if (C1.au[t].status !== "building") continue; await c1DoChunk(C1.au[t].rec, c, ctl); if (ctl.cancel) return; if (c.status === "ok") { C1.au[t].done++; c1Refresh(); } } };
     await Promise.all([worker(), worker()]);
-    C1.building = false;
     if (ctl.cancel || C1.exam !== exam) return;
+    C1.building = false;
     parts.forEach(t => {
-      const au = C1.au[t]; if (au.status === "ready") return;
+      const au = C1.au[t]; if (au.status !== "building") return;
       if (!au.plan.every(c => c.status === "ok")) { au.status = "err"; au.err = ctl.dayDead ? c1X("Bugünkü ses hakkı doldu.", "Das heutige Audio-Kontingent ist aufgebraucht.", "Today's audio quota is used up.") : c1X("Ses tamamlanamadı.", "Audio konnte nicht fertiggestellt werden.", "Audio could not be completed."); return; }
       const plan = au.plan, rate = plan[0].rate, gap = new Uint8Array(Math.round(rate * (t === 1 ? 4 : 0.45)) * 2);
       let total = 0; plan.forEach((c, i) => { total += c.bytes.length + (i < plan.length - 1 ? gap.length : 0); });
@@ -10628,11 +10729,15 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     if (!C1.exam || C1.submitted) return;
     try { localStorage.setItem(C1_RUN_KEY, JSON.stringify({ exam: C1.exam, ans: C1.ans, heard: C1.heard, xferEnd: C1.xferEnd, tLeft: c1ClockLeft(), t: Date.now() })); } catch (e) {}
   }
+  /* süre kapat-açta kaldığı yerden sürer */
+  setInterval(() => { if (C1.tRun && C1.exam && !C1.submitted) c1Save(); }, 10000);
+  window.addEventListener("pagehide", () => { if (C1.tRun) c1Save(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && C1.tRun) c1Save(); });
   const c1SaveSoon = () => { if (C1.saveT) clearTimeout(C1.saveT); C1.saveT = setTimeout(c1Save, 400); };
   function c1Peek() {
     try {
       const o = JSON.parse(localStorage.getItem(C1_RUN_KEY) || "null");
-      if (!o || !o.exam || !o.exam.t1 || !o.exam.t2 || !o.exam.t3 || Date.now() - (o.t || 0) > 12 * 3600e3) return null;
+      if (!o || !o.exam || !o.exam.t1 || Date.now() - (o.t || 0) > 12 * 3600e3) return null;
       return o;
     } catch (e) { return null; }
   }
@@ -10661,7 +10766,8 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     if (o.submitted) { C1.started = true; C1.submitted = true; C1.res = c1Score(C1.exam, C1.ans); C1.teil = 1; renderHoerenExamView(); return; }
     C1.teil = C1.heard[3] ? 3 : C1.heard[2] ? 3 : C1.heard[1] ? 2 : 1;
     if (C1.heard[3]) { C1.started = true; C1.xferEnd = Number(o.xferEnd) || 0; c1StartXfer(C1.xferEnd || 0); }
-    if (C1.started || C1.heard[1]) { C1.started = true; C1.tLeft = Number(o.tLeft) > 0 ? Number(o.tLeft) : C1_TOTAL_MS; C1.tRun = false; }
+    if (C1.started || C1.heard[1]) { C1.started = true; C1.tRun = false; }
+    C1.tLeft = Number(o.tLeft) > 0 ? Number(o.tLeft) : C1_TOTAL_MS;
     renderHoerenExamView();
     if ([1, 2, 3].some(t => !C1.heard[t])) c1BuildAll();
   }
@@ -10709,13 +10815,13 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     C1.xferTick = setInterval(tick, 500); tick();
   }
   function c1Reset(keepRun) {
-    c1ClosePop();
+    c1ClosePop(); c1TextAbort();
     C1.genTok++; C1.gen = false; C1.ctl.cancel = true; C1.building = false;
     c1Stop(); if (C1.xferTick) { clearInterval(C1.xferTick); C1.xferTick = null; } if (C1.prepTick) { clearInterval(C1.prepTick); C1.prepTick = null; }
     if (C1.saveT) { clearTimeout(C1.saveT); C1.saveT = null; }
     Object.values(C1.au).forEach(a => { try { a.url && URL.revokeObjectURL(a.url); } catch (e) {} });
     if (C1.el) { try { C1.el.pause(); } catch (e) {} }
-    C1.au = {}; C1.parts = {}; C1.pend = {}; C1.partErr = {}; C1.exam = null; C1.teil = 1; C1.started = false; C1.phase = { 1: "idle", 2: "idle", 3: "idle" }; C1.heard = { 1: false, 2: false, 3: false }; C1.ans = { 1: {}, 2: {}, 3: {} };
+    C1.tLeft = null; C1.tRun = false; C1.au = {}; C1.parts = {}; C1.pend = {}; C1.partErr = {}; C1.exam = null; C1.teil = 1; C1.started = false; C1.phase = { 1: "idle", 2: "idle", 3: "idle" }; C1.heard = { 1: false, 2: false, 3: false }; C1.ans = { 1: {}, 2: {}, 3: {} };
     C1.submitted = false; C1.res = null; C1.el = null; C1.xferLeft = 0; C1.xferEnd = 0; C1.genMsg = ""; C1.pos = 0;
     if (!keepRun) { try { localStorage.removeItem(C1_RUN_KEY); } catch (e) {} }
   }
@@ -10763,6 +10869,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
   }
   function c1TaskHtml(t) {
     const ex = C1.exam;
+    if (!ex["t" + t]) return "";
     if (t === 1) {
       return `<ol class="c1-stm" type="a">${ex.t1.statements.map(s => `<li>${escapeHtml(s.text)}</li>`).join("")}</ol>
       ${ex.t1.speakers.map((s, i) => `<div class="c1-row"><label for="c1a1_${i}">${c1X("Nr.", "Nr.", "No.")} ${C1_START_NR[1] + i}</label><select id="c1a1_${i}" class="c1-sel" data-t1="${i}"><option value="">–</option>${"abcdefghij".split("").map(l => `<option value="${l}" ${C1.ans[1][i] === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`).join("")}`;
@@ -10812,6 +10919,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     return best;
   }
   function c1ResultHtml() {
+    const blank = [...C1.res.d1, ...C1.res.d2, ...C1.res.d3].filter(d => !String(d.u || "").trim()).length;
     const r = C1.res, ex = C1.exam, nr = c1X("Nr.", "Nr.", "No."), yours = c1X("Cevabın", "Ihre Antwort", "Your answer"), key = c1X("Doğru cevap", "Richtig", "Correct"), tx = c1X("Metinde", "Im Text", "In the text");
     const row = (lab, v, m) => `<div class="c1-sc"><span>${lab}</span><b>${v} / ${m}</b></div>`;
     const item = (cls, head, body) => `<li class="c1-it ${cls}"><div class="c1-ith">${head}</div>${body}</li>`;
@@ -10820,7 +10928,8 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     const rev2 = r.d2.map((d, i) => { const q = ex.t2.questions[i]; return item(d.p ? "c1-ok" : "c1-no", `${nr} ${C1_START_NR[2] + i} · ${yours}: ${escapeHtml(d.u || "–")} · ${key}: ${d.k}`, `<div class="c1-ev">${escapeHtml(q.q)} … ${escapeHtml(q.options[d.k])}</div>${ev(q.evidence || c1BestTurn(ex.t2.dialogue, q.options[d.k]))}`); }).join("");
     const rev3 = r.d3.map((d, i) => { const it = ex.t3.items[i]; return item(d.p === 2 ? "c1-ok" : d.p === 1 ? "c1-half" : "c1-no", `${nr} ${C1_START_NR[3] + i} · ${yours}: ${escapeHtml(d.u || "–")} · ${key}: ${escapeHtml(it.answers.join(" / "))} · ${d.p} P`, `<div class="c1-ev">${escapeHtml(c1PointText(ex.t3, i))}</div>${ev(c1SentenceWith(ex.t3.text, it.answers))}`); }).join("");
     const det = (sum, body, open) => `<details class="c1-det" ${open ? "open" : ""}><summary>${sum}</summary>${body}</details>`;
-    return `<div class="c1-total"><span class="c1-badge">${c1X("Tahmini sonuç", "Geschätztes Ergebnis", "Estimated result")}</span><div class="c1-big">${r.total} / 48</div><div class="${r.pass ? "c1-ok" : "c1-no"}">${r.pass ? c1X(`Eşik (${C1_PASS} P) aşıldı`, `Schwelle (${C1_PASS} P) erreicht`, `Threshold (${C1_PASS} pts) reached`) : c1X(`Eşiğin (${C1_PASS} P) altında`, `Unter der Schwelle (${C1_PASS} P)`, `Below the threshold (${C1_PASS} pts)`)}</div></div>
+    return `<div class="c1-total"><span class="c1-badge">${c1X("Tahmini sonuç", "Geschätztes Ergebnis", "Estimated result")}</span><div class="c1-big">${r.total} / 48</div><div class="${r.pass ? "c1-ok" : "c1-no"}">${r.pass ? c1X(`%60 referansı olan ${C1_PASS} P aşıldı`, `Richtwert von ${C1_PASS} P (60 %) erreicht`, `Guide of ${C1_PASS} P (60%) reached`) : c1X(`%60 referansı olan ${C1_PASS} P altında`, `Unter dem Richtwert von ${C1_PASS} P (60 %)`, `Below the guide of ${C1_PASS} P (60%)`)}</div></div>
+    <p class="c1-note">${c1X(`Referans: %60 = ${C1_PASS} P. Boş bırakılan: ${blank}. Resmî geçme koşulu tüm yazılı sınavın toplamına bağlıdır.`, `Richtwert: 60 % = ${C1_PASS} P. Unbeantwortet: ${blank}. Bestanden wird über die Gesamtpunktzahl der schriftlichen Prüfung.`, `Guide: 60% = ${C1_PASS} P. Unanswered: ${blank}. Passing is decided by the total of the whole written exam.`)}</p>
     ${row("Teil 1 Globalverstehen", r.t1, 8)}${row("Teil 2 Detailverstehen", r.t2, 20)}${row("Teil 3 Informationstransfer", r.t3, 20)}
     ${det("Teil 1 Globalverstehen", `<ul class="c1-rev">${rev1}</ul>`, true)}${det("Teil 2 Detailverstehen", `<ul class="c1-rev">${rev2}</ul>`)}${det("Teil 3 Informationstransfer", `<ul class="c1-rev">${rev3}</ul>`)}
     ${det(c1X("Metinler", "Hörtexte", "Transcripts"), `<div class="c1-tx text-reader">${ex.t1.speakers.map((s, i) => `<p><b>${C1_START_NR[1] + i}</b> ${c1Tok(s.text)}</p>`).join("")}<hr>${ex.t2.dialogue.map(l => `<p><b>${l.s ? "E" : "M"}:</b> ${c1Tok(l.text)}</p>`).join("")}<hr><p>${String(ex.t3.text || "").split(/\n+/).map(c1Tok).join("</p><p>")}</p></div>`)}
@@ -10835,7 +10944,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     let h = ex ? `<div class="c1-seg c1-topbar"><button type="button" class="btn c1-btn" id="c1TopReset">${c1X("Sınavı Sıfırla", "Prüfung zurücksetzen", "Reset exam")}</button><button type="button" class="btn btn-primary c1-btn" id="c1TopSave">${C1.savedFlag ? c1X("Kaydedildi ✓", "Gespeichert ✓", "Saved ✓") : c1X("Sınavı Kaydet", "Prüfung speichern", "Save exam")}</button></div>` : "";
     const topbar = h;
     let clockRow = "";
-    if (ex && C1.started && !C1.submitted) { const l = c1ClockLeft(); clockRow = `<div class="c1-clockrow"><div class="c1-clock${l <= 300000 ? " low" : ""}" id="c1Clock" role="timer">${c1ClkFmt(l)}</div><button type="button" class="btn c1-btn" id="c1ClockBtn">${C1.tRun ? c1X("Süreyi durdur", "Zeit anhalten", "Pause timer") : c1X("Süreyi başlat", "Zeit starten", "Start timer")}</button></div>`; }
+    if (ex && C1.started && !C1.submitted && C1.phase[3] !== "done") { const l = c1ClockLeft(); clockRow = `<div class="c1-clockrow"><div class="c1-clock${l <= 300000 ? " low" : ""}" id="c1Clock" role="timer">${c1ClkFmt(l)}</div><button type="button" class="btn c1-btn" id="c1ClockBtn">${C1.tRun ? c1X("Süreyi durdur", "Zeit anhalten", "Pause timer") : c1X("Süreyi başlat", "Zeit starten", "Start timer")}</button></div>`; }
     h += clockRow + `<div class="hex-card c1-wrap">`;
     if (!ex) {
       if (C1.gen) {
@@ -10852,9 +10961,11 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     if (!C1.started && !C1.submitted) {
       const { done, total } = c1PrepStats(), ready = !!(C1.heard[1] || (C1.au[1] && C1.au[1].status === "ready")), errs = [1, 2, 3].filter(t => C1.au[t] && C1.au[t].status === "err");
       const nAu = [1, 2, 3].filter(t => C1.exam["t" + t]), rdy = nAu.filter(t => C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready")).length, cur = nAu.find(t => !(C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready"))) || 1;
-      if (ready) h += `<p class="c1-inst" style="margin:0"><b>${c1X("Sınav hazır.", "Die Prüfung ist bereit.", "The exam is ready.")}</b></p>`;
+      const miss = [2, 3].filter(t => !ex["t" + t] && !C1.pend[t]), busy = C1.building || Object.keys(C1.pend).length > 0;
+      if (ready) h += `<p class="c1-inst" style="margin:0"><b>${c1AllReady() ? c1X("Sınav hazır.", "Die Prüfung ist bereit.", "The exam is ready.") : c1X("Teil 1 hazır.", "Teil 1 ist bereit.", "Part 1 is ready.") + (busy ? " " + c1X("Diğer bölümler hazırlanıyor.", "Die anderen Teile werden vorbereitet.", "The other parts are being prepared.") : "")}</b></p>`;
       else if (!errs.length) h += dtLoadShow("c1aud", { text: c1X(`Teil ${cur} sesi hazırlanıyor`, `Teil ${cur} Audio wird vorbereitet`, `Part ${cur} audio is being prepared`), step: Math.min(3, rdy + 1), total: 3, action: c1StopBtn() }) + `<p class="c1-note"><span id="c1PrepInfo">${c1PrepInfo()}</span></p><p class="c1-note">${c1X("Dakikada en fazla 3 ses isteği gönderilebilir. Sınav, ilk bölümün sesi hazır olunca başlar.", "Pro Minute sind höchstens 3 Audio-Anfragen möglich. Die Prüfung beginnt, sobald Teil 1 bereit ist.", "At most 3 audio requests per minute are possible. The exam starts as soon as part 1 is ready.")}</p>`;
       if (errs.length) h += `<p class="c1-note c1-err">${escapeHtml(C1.au[errs[0]].err)}</p><button type="button" class="btn btn-primary c1-btn" id="c1RetryAudio">${c1X("Tekrar dene", "Erneut versuchen", "Try again")}</button> `;
+      h += miss.map(t => `<div>${c1WaitHtml(t)}</div>`).join("");
       if (ready) h += `<p class="c1-note">${c1X("Her metin yalnızca bir kez çalınır.", "Jeder Text wird nur einmal gespielt.", "Each text is played only once.")}</p><button type="button" class="btn btn-primary c1-btn" id="c1Begin">${c1X("Sınava başla", "Prüfung beginnen", "Begin exam")}</button> `;
       if (ready || errs.length) h += `<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("İptal", "Abbrechen", "Cancel")}</button>`;
       h += `</div>`;
@@ -10863,9 +10974,10 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     if (C1.teil === 4 || C1.submitted) { root.innerHTML = h + c1ResultHtml() + `</div>`; c1Bind(root); return; }
     const t = C1.teil, xfer = C1.phase[3] === "done";
     const xferHtml = xfer ? `<div class="c1-player"><span class="c1-count" id="c1Count">${c1Fmt(C1.xferLeft)}</span><span class="c1-note">${c1X("Cevapları cevap kâğıdına aktarma süresi", "Zeit zum Übertragen der Lösungen auf den Antwortbogen", "Time to transfer the answers to the answer sheet")}</span></div>` : "";
-    const body = `${xferHtml}<div class="dtbox-sub"><b>${c1TeilName(t)}</b><span class="dtbox-pts">${C1_MAX[t]} P</span></div>${c1Inst(t)}${c1PlayerHtml(t)}${c1TaskHtml(t)}
-      ${t < 3 && !c1PartReady(t + 1) ? c1WaitHtml(t + 1) : ""}
-      <div class="c1-nav">${t < 3 ? `<button type="button" class="btn btn-primary c1-btn c1-next" data-c1tab="${t + 1}" ${C1.phase[t] === "done" && c1Unlocked(t + 1) ? "" : "disabled"}>${c1X(`Teil ${t + 1}'e geç`, `Weiter zu Teil ${t + 1}`, `Continue to Teil ${t + 1}`)}</button>${C1.phase[t] === "done" && !c1Unlocked(t + 1) ? c1WaitHtml(t + 1) : ""}` : `<button type="button" class="btn btn-primary c1-btn" id="c1Submit" ${C1.phase[3] === "done" ? "" : "disabled"}>${c1X("Sınavı teslim et", "Prüfung abgeben", "Submit exam")}</button>`}<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("Sınavı bırak", "Prüfung abbrechen", "Quit exam")}</button></div>`;
+    const has = !!ex["t" + t], own = !has || (t > 1 && C1.phase[t] === "idle" && C1.phase[t - 1] === "done" && !c1PartReady(t));
+    const body = `${xferHtml}<div class="dtbox-sub"><b>${c1TeilName(t)}</b><span class="dtbox-pts">${C1_MAX[t]} P</span></div>${c1Inst(t)}${own ? c1WaitHtml(t) : c1PlayerHtml(t)}${c1TaskHtml(t)}
+      ${has && t < 3 && !c1PartReady(t + 1) ? c1WaitHtml(t + 1) : ""}
+      <div class="c1-nav">${t < 3 ? `<button type="button" class="btn btn-primary c1-btn c1-next" data-c1tab="${t + 1}" ${C1.phase[t] === "done" ? "" : "disabled"}>${c1X(`Teil ${t + 1}'e geç`, `Weiter zu Teil ${t + 1}`, `Continue to Teil ${t + 1}`)}</button>` : `<button type="button" class="btn btn-primary c1-btn" id="c1Submit" ${C1.phase[3] === "done" ? "" : "disabled"}>${c1X("Sınavı teslim et", "Prüfung abgeben", "Submit exam")}</button>`}<button type="button" class="btn c1-btn" id="c1Cancel">${c1X("Sınavı bırak", "Prüfung abbrechen", "Quit exam")}</button></div>`;
     root.innerHTML = topbar + `<div class="c1-wrap">` + dtBoxHtml({
       id: "c1Box", title: "telc C1 Hochschule · Hörverstehen", pts: `${C1_MAX[1] + C1_MAX[2] + C1_MAX[3]} P`,
       bar: clockRow, tabs: [1, 2, 3].map(k => ({ label: `Teil ${k}`, on: C1.teil === k, attrs: `data-c1tab="${k}"` })), body
@@ -10882,17 +10994,18 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       if (n > 0 && !confirm(c1X(`${n} cevap boş. Yine de teslim edilsin mi?`, `${n} Antworten fehlen. Trotzdem abgeben?`, `${n} answers are empty. Submit anyway?`))) return;
       c1Submit(false);
     });
-    const c1CancelFn = () => { if (C1.exam && C1.started && !C1.submitted && !confirm(c1X("Sınav silinecek. Devam edilsin mi?", "Die Prüfung wird verworfen. Fortfahren?", "The exam will be discarded. Continue?"))) return; c1Reset(); renderHoerenExamView(); };
-    on("c1Cancel", c1CancelFn); root.querySelectorAll("[data-c1stop]").forEach(b => b.addEventListener("click", c1CancelFn));
-    on("c1Begin", () => { C1.started = true; C1.tLeft = C1_TOTAL_MS; C1.tRun = true; C1.tEnd = Date.now() + C1.tLeft; C1.teil = [1, 2, 3].find(k => C1.phase[k] !== "done") || 3; c1Save(); c1Refresh(); });
+    const c1CancelFn = () => { if (C1.exam && !C1.submitted && !confirm(c1X("Sınav silinecek. Devam edilsin mi?", "Die Prüfung wird verworfen. Fortfahren?", "The exam will be discarded. Continue?"))) return; c1Reset(); renderHoerenExamView(); };
+    on("c1Cancel", c1CancelFn); root.querySelectorAll("[data-c1stop]").forEach(b => b.addEventListener("click", () => { const k = Number(b.getAttribute("data-c1stop")); if (k) c1StopPart(k); else c1StopGen(); }));
+    on("c1Begin", () => { C1.started = true; C1.tLeft = C1.tLeft > 0 ? C1.tLeft : C1_TOTAL_MS; C1.tRun = true; C1.tEnd = Date.now() + C1.tLeft; C1.teil = [1, 2, 3].find(k => C1.phase[k] !== "done") || 3; c1Save(); c1Refresh(); });
     on("c1StartRead", () => c1StartReading(C1.teil)); on("c1Resume", c1ResumeAudio);
     on("c1PlayToggle", () => { if (C1.el && !C1.el.paused) { try { C1.el.pause(); } catch (e) {} } else c1ResumeAudio(); });
-    on("c1RetryAudio", () => { C1.genMsg = ""; c1BuildAll(); });
+    root.querySelectorAll('[id="c1RetryAudio"]').forEach(b => b.addEventListener("click", () => { C1.genMsg = ""; Object.values(C1.au).forEach(a => { a.stop = false; }); if (C1.building) { Object.values(C1.au).forEach(a => { if (a.status === "err") a.status = "idle"; }); c1Refresh(); } else c1BuildAll(); }));
     root.querySelectorAll("[data-c1retry]").forEach(b => b.addEventListener("click", () => {
       const t = Number(b.getAttribute("data-c1retry")), exam = C1.exam; if (!exam || C1.pend[t]) return;
-      delete C1.partErr[t]; C1.pend[t] = true; c1PartWait(exam, t, c1GenPart(t)); c1Refresh();
+      if (!getApiKey()) { showToast(c1X("Yapay zekâ anahtarı gerekli.", "KI-Schlüssel nötig.", "AI key needed."), 3200, "warn"); return; }
+      delete C1.partErr[t]; c1PartWait(exam, t, c1TextStart(t)); c1Refresh();
     }));
-    root.querySelectorAll("[data-c1tab]").forEach(b => b.addEventListener("click", () => { const k = Number(b.getAttribute("data-c1tab")); if (b.classList.contains("c1-next") && !c1Unlocked(k)) return; C1.teil = k; c1ClosePop(); c1Refresh(); }));
+    root.querySelectorAll("[data-c1tab]").forEach(b => b.addEventListener("click", () => { const k = Number(b.getAttribute("data-c1tab")); if (b.classList.contains("c1-next") && C1.phase[k - 1] !== "done") return; C1.teil = k; c1ClosePop(); c1Refresh(); }));
     root.querySelectorAll("[data-t1]").forEach(s => s.addEventListener("change", () => { C1.ans[1][s.getAttribute("data-t1")] = s.value; c1SaveSoon(); }));
     root.querySelectorAll("[data-t2]").forEach(s => s.addEventListener("change", () => { C1.ans[2][s.getAttribute("data-t2")] = s.value; c1SaveSoon(); }));
     root.querySelectorAll("[data-t3]").forEach(s => s.addEventListener("input", () => { C1.ans[3][s.getAttribute("data-t3")] = s.value; c1SaveSoon(); }));
@@ -11330,12 +11443,14 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
   const dlgS = {
     view: "form", tab: "listen", rec: null, saved: false,
     topic: "", level: "mid", people: "auto", length: "mid",
-    busy: false, genMsg: "", showTr: false, live: (function(){ try { return localStorage.getItem("dt_dlg_live") !== "0"; } catch (e) { return true; } })(),
+    busy: false, genMsg: "", showTr: false, live: false,
     sugg: null,
     au: dlgNewAu()
   };
   const dlgEl = () => document.getElementById("hoerenDialogRoot");
   const dlgEsc = (s) => escapeHtml(String(s == null ? "" : s));
+  /* Transkript her diyalogda kapalı başlar; açılırsa o diyalog boyunca açık kalır (dt_dlg_live = diyalog kimliği) */
+  function dlgLiveInit() { try { dlgS.live = !!dlgS.rec && localStorage.getItem("dt_dlg_live") === String(dlgS.rec.id); } catch (e) { dlgS.live = false; } }
   function dlgReadDraft() { try { const d = JSON.parse(localStorage.getItem(DLG_DRAFT_KEY) || "null"); return d && d.id && Array.isArray(d.lines) ? d : null; } catch { return null; } }
   function dlgLoose(raw) {
     let t = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
@@ -11429,7 +11544,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       if (!j && best) j = best; if (j) { delete j.__wc; j.dueWords = dueW; }
       if (!j) throw lastErr || new Error("Diyalog üretilemedi");
       dlgStop(); dlgS.au = dlgNewAu();
-      dlgS.rec = j; dlgS.saved = false; dlgS.view = "study"; dlgS.tab = "listen";
+      dlgS.rec = j; dlgLiveInit(); dlgS.saved = false; dlgS.view = "study"; dlgS.tab = "listen";
       dlgRememberRecent(j.title);
       dlgPersist();
       showToast("Diyalog hazır, ses hazırlanıyor…", 2600, "info");
@@ -11680,7 +11795,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     else root.innerHTML = dlgFormHtml();
     dlgBind(root);
     root.querySelectorAll(".dlg-qn").forEach(e => dtTapWords(e, "tap"));
-    root.querySelectorAll(".dlg-opt").forEach(e => dtTapWords(e, "hold"));
+    root.querySelectorAll(".dlg-opt > span").forEach(e => dtTapWords(e, "hold"));
     dlgTick();
     dlgScrollLive(false);
     if (window.__dtTranslateNow) window.__dtTranslateNow();
@@ -11690,7 +11805,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       const rec = isD ? dlgReadDraft() : readLib(DLG_LIB_KEY).find(x => x.id === id);
       if (!rec) return;
       dlgStop(); dlgS.au = dlgNewAu();
-      dlgS.rec = JSON.parse(JSON.stringify(rec)); dlgS.rec.answers = dlgS.rec.answers || {}; dlgS.saved = !isD; dlgS.view = "study"; dlgS.tab = "listen";
+      dlgS.rec = JSON.parse(JSON.stringify(rec)); dlgS.rec.answers = dlgS.rec.answers || {}; dlgLiveInit(); dlgS.saved = !isD; dlgS.view = "study"; dlgS.tab = "listen";
       dlgRender();
       /* kütüphaneden/taslaktan açınca ses yalnızca önbellekte tamamen varsa otomatik gelir (istek harcamaz); yoksa "Sesi hazırla" düğmesi görünür */
       (async () => { const rec2 = dlgS.rec; const ks = dlgKeys(rec2); let all = ks.length > 0; for (const k of ks) { if (!(await dtTtsIdbHas(k))) { all = false; break; } } if (all && dlgS.rec === rec2) dlgBuildAudio(); })();
@@ -11772,14 +11887,14 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       const a = ans[i];
       return `<div class="dt-q dlg-q"><div class="dt-q-top"><h3 class="dt-q-text dlg-qn">${i + 1}. ${dlgEsc(q.q)}</h3></div><div class="dt-q-opts">${q.options.map((o, k) => {
         let cls = "dt-opt dlg-opt"; if (a != null) { if (k === q.answer) cls += " ok"; else if (k === a) cls += " bad"; }
-        return `<button type="button" class="${cls}" data-dlg-ans="${i}" data-k="${k}" ${a != null ? "disabled" : ""}>${String.fromCharCode(65 + k)}) ${dlgEsc(o)}</button>`;
+        return `<button type="button" class="${cls}" data-dlg-ans="${i}" data-k="${k}" ${a != null ? "disabled" : ""}><span>${String.fromCharCode(65 + k)}) ${dlgEsc(o)}</span></button>`;
       }).join("")}</div>${a != null ? `<div class="dlg-why">${a === q.answer ? "✅ " : "❌ "}${a === q.answer ? "" : `<b>${dlgEsc(hxS("Doğrusu şu"))}:</b> ${dlgEsc(String.fromCharCode(65 + q.answer))}) ${dlgEsc(q.options[q.answer] || "")}. `}${dlgEsc(q.why || "")}</div>` : ""}</div>`;
     }).join("");
     const total = r.questions.length;
     const wrongNums = r.questions.map((q, i) => (ans[i] != null && ans[i] !== q.answer ? i + 1 : 0)).filter(Boolean);
     const pct = Math.round((ok / total) * 100);
     const summary = done === total ? `<div class="hx-sum ${pct >= 60 ? "pass" : "fail"}"><div class="hx-sum-h">${pct >= 60 ? hxS("Baraj geçildi") : hxS("Baraj geçilmedi")}: %${pct}, ${ok} / ${total}</div><div class="hx-sum-t">${dlgEsc(wrongNums.length ? hxT({ tr: `Yanlış yaptığın sorular: ${wrongNums.join(", ")}. Transkript sekmesinde bu yerleri bul, sonra diyalogu bir kez daha dinle.`, de: `Falsch beantwortet: ${wrongNums.join(", ")}. Suche die Stellen im Reiter Transkript und höre den Dialog noch einmal.`, en: `Questions you got wrong: ${wrongNums.join(", ")}. Find these spots in the Transcript tab and listen to the dialog once more.` }) : hxT({ tr: "Tüm sorular doğru. Kalıplar sekmesinden ifadeleri çalışabilirsin.", de: "Alle Fragen richtig. Im Reiter Kalıplar kannst du die Wendungen üben.", en: "All questions correct. You can study the phrases in the Kalıplar tab." }))}</div></div>` : "";
-    return `<div class="dt-card dlg-card"><div class="dlg-score">${done ? hxT({ tr: `Skor: <b>${ok}/${total}</b>, ${done} soru cevaplandı`, de: `Ergebnis: <b>${ok}/${total}</b>, ${done} Fragen beantwortet`, en: `Score: <b>${ok}/${total}</b>, ${done} questions answered` }) : `${total} ${hxT({ tr: "soru", de: "Fragen", en: "questions" })}`}</div>${done ? `<button type="button" class="btn btn-sm" id="dlgQReset">↺ ${hxT({ tr: "Cevapları sıfırla", de: "Antworten zurücksetzen", en: "Reset answers" })}</button>` : ""}</div>${cards}${summary}`;
+    return `<div class="dt-card dlg-card"><div class="dlg-score">${done ? hxT({ tr: `Skor: <b>${ok}/${total}</b>, ${done} soru cevaplandı`, de: `Ergebnis: <b>${ok}/${total}</b>, ${done} Fragen beantwortet`, en: `Score: <b>${ok}/${total}</b>, ${done} questions answered` }) : `${total} ${hxT({ tr: "soru", de: "Fragen", en: "questions" })}`}</div>${done ? `<button type="button" class="btn btn-sm" id="dlgQReset">↺ ${hxT({ tr: "Cevapları sıfırla", de: "Antworten zurücksetzen", en: "Reset answers" })}</button>` : ""}${wrongNums.length ? ` <button type="button" class="btn btn-sm" id="dlgRetryWrong">${HX_RETRY()}</button>` : ""}</div>${cards}${summary}`;
   }
   function dlgTokenize(par) {
     return String(par).split(/([A-Za-zÄÖÜäöüß-]+)/).map(tok => (/^[A-Za-zÄÖÜäöüß-]+$/.test(tok) && tok.replace(/-/g, "").length >= 2) ? `<span class="word-token" data-word="${dlgEsc(tok)}">${dlgEsc(tok)}</span>` : dlgEsc(tok)).join("");
@@ -11848,7 +11963,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     root.querySelector("#dlgPlay")?.addEventListener("click", () => { const el = dlgS.au.el; if (!el) return; if (el.paused) el.play().catch(() => {}); else el.pause(); });
     root.querySelector("#dlgPrev")?.addEventListener("click", () => { const au = dlgS.au; const t = au.el.currentTime; const c = dlgCurIdx(t); dlgSeekLine(t - au.marks[Math.max(0, c)] > 1.5 ? c : c - 1); });
     root.querySelector("#dlgNext")?.addEventListener("click", () => dlgSeekLine(dlgCurIdx(dlgS.au.el.currentTime) + 1));
-    root.querySelector("#dlgLiveBtn")?.addEventListener("click", () => { dlgS.live = !dlgS.live; try { localStorage.setItem("dt_dlg_live", dlgS.live ? "1" : "0"); } catch (e) {} dlgRender(); });
+    root.querySelector("#dlgLiveBtn")?.addEventListener("click", () => { dlgS.live = !dlgS.live; try { localStorage.setItem("dt_dlg_live", dlgS.live ? String(dlgS.rec.id) : "0"); } catch (e) {} dlgRender(); });
     root.querySelector("#dlgRate")?.addEventListener("change", (e) => { dlgS.au.rate = Number(e.target.value) || 1; if (dlgS.au.el) dlgS.au.el.playbackRate = dlgS.au.rate; });
     const seek = root.querySelector("#dlgSeek");
     if (seek) {
@@ -11864,6 +11979,13 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       const q0 = dq[i]; if (q0 && k !== q0.answer) dtQErr.add([{ q: q0.q || q0.question, opts: q0.options || q0.opts, a: q0.answer, ev: q0.evidence || "", text: (dr.lines || []).map(l => l.de).join(" "), src: "hoeren", title: dr.title }]);
     });
     root.querySelector("#dlgQReset")?.addEventListener("click", () => { dlgS.rec.answers = {}; dlgPersist(); dlgRender(); });
+    root.querySelector("#dlgRetryWrong")?.addEventListener("click", () => {
+      const a = dlgS.rec.answers || {}; let first = -1;
+      dlgS.rec.questions.forEach((q, i) => { if (a[i] != null && a[i] !== q.answer) { delete a[i]; if (first < 0) first = i; } });
+      dlgPersist(); dlgRender();
+      root.querySelectorAll(".dlg-q")[first]?.scrollIntoView({ block: "start", behavior: "smooth" });
+      showToast(HX_REOPENED(), 2600, "info");
+    });
     root.querySelector("#dlgTrBtn")?.addEventListener("click", () => { dlgS.showTr = !dlgS.showTr; dlgRender(); });
     root.querySelector("#dlgTxtDl")?.addEventListener("click", () => dlgDownload("txt"));
     root.querySelector("#dlgWavDl")?.addEventListener("click", () => dlgDownload("wav"));
@@ -11996,7 +12118,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     const d = e && e.data;
     if (e.source !== window.parent || e.origin !== window.location.origin) return;
     if (!d || typeof d !== "object") return;
-    if (d.type === "dt-telc-fresh") { if (window.__telc === "hoeren" && C1.submitted && !C1.gen) { c1ToLibrary(); c1Reset(); renderHoerenExamView(); } return; }
+    if (d.type === "dt-telc-fresh") { if (window.__telc !== "hoeren" || C1.gen) return; if (C1.submitted) { c1ToLibrary(); c1Reset(); renderHoerenExamView(); } else if (d.first && (C1.exam || c1Peek()) && dtAskRestart()) { c1Reset(); renderHoerenExamView(); } return; }
     if (d.type === "open-telc-hoeren") { if (window.__telc === "hoeren") c1OpenSaved(d.id); return; }
     if (d.type === "open-hoeren-exam") {
       hoerenExamsLib = readLib(HEX_KEYS.EXAMS);
@@ -12057,7 +12179,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "4. Teilweise Zustimmung & Einschränkung / Yarı Katılma": "4. Teilweise Zustimmung & Einschränkung",
       "5. Widerspruch & Gegenargument / Karşı Çıkma": "5. Widerspruch & Gegenargument",
       "5. Widerspruch & Gegenargumente / Karşı Argümanlar": "5. Widerspruch & Gegenargumente",
-      "6. Pro & Contra Argumentation / Karşılaştırma & Tartım": "6. Pro & Contra Argumentation",
+      "6. Pro & Contra Argumentation / Karşılaştırma & Tartım": "6. Pro-und-Contra-Argumentation",
       "7 Bölüm": "7 Abschnitte",
       "7 aşamalı dinleme ve telaffuz döngüsü tamamlandı.": "7-stufiger Hör- und Aussprachezyklus abgeschlossen.",
       "7. Schlussfolgerung / Sonuç": "7. Schlussfolgerung",
@@ -12170,7 +12292,6 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Metnin (Schreibtext)": "Dein deutscher Text (Schreibtext)",
       "Ne Eksik / Nasıl Düzeltilir:": "Was fehlt / Wie verbessern:",
       "Nereden / Neden Puan Kırıldı:": "Wo / Warum Punkte abgezogen wurden:",
-      "Not Alma Süresi:": "Notizzeit:",
       "Okuduğunu Anlama Testi": "Leseverständnistest",
       "Okuma Ekranında Aç": "Im Lesemodus öffnen",
       "Oluşturuluyor…": "Wird erstellt...",
@@ -12196,7 +12317,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Seviye Seçimi": "Niveauauswahl",
       "Seviye, uzunluk, konu": "Niveau, Länge, Thema",
       "Seç": "Auswählen",
-      "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Hören Sie die ausgewählten Sätze und notieren Sie sie auf Papier.",
+      "Seçilen cümleleri dinle ve duyduğunu yaz.": "Hör dir die ausgewählten Sätze an und schreib auf, was du hörst.",
       "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması.": "Natürliche Aussprache und Shadowing mit ausgewählten Schlüsselausdrücken.",
       "Sonraki >": "Weiter >",
       "Soru Sayfası Ekle": "Aufgabenseite hinzufügen",
@@ -12233,6 +12354,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Yapay Zekâ Model Seviyesi": "KI-Modellstufe",
       "Yavaş Dinle (0.75x)": "Langsam anhören (0.75x)",
       "Yazdır / PDF Kaydet": "Drucken / PDF speichern",
+      "Yazma süresi:": "Schreibzeit:",
       "Yazı & Analiz": "Schreiben & Analyse",
       "Yazı Sayfası Ekle": "Textseite hinzufügen",
       "Yazı Türü (Textsorte)": "Textsorte",
@@ -12402,7 +12524,6 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Metnin (Schreibtext)": "Your German Essay (Schreibtext)",
       "Ne Eksik / Nasıl Düzeltilir:": "What Is Missing / How to Improve:",
       "Nereden / Neden Puan Kırıldı:": "Where / Why Points Were Deducted:",
-      "Not Alma Süresi:": "Note-Taking Pause:",
       "Okuduğunu Anlama Testi": "Reading Comprehension Quiz",
       "Okuma Ekranında Aç": "Open in Reading View",
       "Oluşturuluyor…": "Generating...",
@@ -12428,7 +12549,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Seviye Seçimi": "Level Selection",
       "Seviye, uzunluk, konu": "Level, length, topic",
       "Seç": "Select",
-      "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Listen to the selected sentences and write them down on paper.",
+      "Seçilen cümleleri dinle ve duyduğunu yaz.": "Listen to the selected sentences and write what you hear.",
       "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması.": "Natural pronunciation and shadowing practice with selected key phrases.",
       "Sonraki >": "Next >",
       "Soru Sayfası Ekle": "Add Prompt Page",
@@ -12465,6 +12586,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Yapay Zekâ Model Seviyesi": "AI model level",
       "Yavaş Dinle (0.75x)": "Listen Slowly (0.75x)",
       "Yazdır / PDF Kaydet": "Print / Save PDF",
+      "Yazma süresi:": "Writing time:",
       "Yazı & Analiz": "Writing & Analysis",
       "Yazı Sayfası Ekle": "Add Essay Page",
       "Yazı Türü (Textsorte)": "Text Type (Textsorte)",
@@ -12654,6 +12776,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Konserden sonra sohbet": "Gespräch nach dem Konzert",
       "Konu Kapsamı": "Prüfungsthema",
       "Konu veya Soru": "Thema oder Aufgabe",
+      "Konu yaz": "Thema eingeben",
       "Konudan Oluştur": "Text nach Thema generieren",
       "Konuşmacı eksik": "Sprecher fehlt",
       "Konuşmacı sayısı": "Sprecheranzahl",
@@ -12690,7 +12813,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Otelde check-in ve şikayet": "Check-in und Beschwerde im Hotel",
       "Otomatik": "Automatisch",
       "Oturum sıfırlandı.": "Sitzung zurückgesetzt.",
-      "Oturum yenilendi; tüm adımlar ve cevaplar sıfırlandı.": "Sitzung erneuert. Alle Schritte und Antworten wurden zurückgesetzt.",
+      "Adımlar ve cevaplar temizlendi.": "Schritte und Antworten wurden gelöscht.",
       "Oynat / Duraklat": "Abspielen / Pausieren",
       "PDF hazır: açılan menüden Kaydet / Drive'ı seç.": "PDF ist fertig. Wähle im Menü Speichern oder Drive.",
       "PDF hazır: açılan menüden Kaydet / Yazdır'ı seç.": "PDF ist fertig: Wähle im Menü Speichern oder Drucken.",
@@ -12988,6 +13111,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Konserden sonra sohbet": "Chat after a concert",
       "Konu Kapsamı": "Exam Topic",
       "Konu veya Soru": "Topic or question",
+      "Konu yaz": "Enter a topic",
       "Konudan Oluştur": "Generate Text by Topic",
       "Konuşmacı eksik": "Speaker missing",
       "Konuşmacı sayısı": "Speakers",
@@ -13024,7 +13148,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
       "Otelde check-in ve şikayet": "Hotel check-in and complaint",
       "Otomatik": "Auto",
       "Oturum sıfırlandı.": "Session reset.",
-      "Oturum yenilendi; tüm adımlar ve cevaplar sıfırlandı.": "Session renewed. All steps and answers were reset.",
+      "Adımlar ve cevaplar temizlendi.": "Steps and answers were cleared.",
       "Oynat / Duraklat": "Play / Pause",
       "PDF hazır: açılan menüden Kaydet / Drive'ı seç.": "PDF is ready. Choose Save or Drive in the menu.",
       "PDF hazır: açılan menüden Kaydet / Yazdır'ı seç.": "PDF is ready: choose Save or Print in the menu.",
@@ -13276,7 +13400,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
     return (
       P(/^Durum: (\d)\. okuma \((\D.*)\)$/, (m) => `Status: ${m[1]}. Durchgang · ${t(m[2])}`, (m) => `Status: reading ${m[1]} · ${t(m[2])}`) ||
       P(/^Durum: 2\. kontrol okuması \((\D.*)\)$/, (m) => `Status: 2. Kontrolldurchgang · ${t(m[1])}`, (m) => `Status: 2nd check reading · ${t(m[1])}`) ||
-      P(/^Durum: Kağıda yazma süresi — (\d+) sn$/, (m) => `Status: Zeit zum Aufschreiben, ${m[1]} Sek.`, (m) => `Status: time to write it down, ${m[1]} s`) ||
+      P(/^Durum: Yazma süresi — (\d+) sn$/, (m) => `Status: Zeit zum Aufschreiben, ${m[1]} Sek.`, (m) => `Status: time to write it down, ${m[1]} s`) ||
       P(/^Tekrar sırası sende \((.+)\) — (\d+) sn$/, (m) => `Du bist dran, ${t(m[1])}: ${m[2]} Sek.`, (m) => `Your turn to repeat, ${t(m[1])}: ${m[2]} s`) ||
       P(/^Okunuyor · (.+?) \((.+)\)$/, (m) => `Wird vorgelesen · ${t(m[1])} · ${t(m[2])}`, (m) => `Reading aloud · ${t(m[1])} · ${t(m[2])}`) ||
       P(/^Duraklatıldı \((.+)\) — Devam etmek için "Devam Et" butonuna bas\.$/, (m) => `Pausiert · ${t(m[1])}. Tippe auf „${t("Devam Et")}“, um fortzufahren.`, (m) => `Paused · ${t(m[1])}. Tap "${t("Devam Et")}" to continue.`) ||

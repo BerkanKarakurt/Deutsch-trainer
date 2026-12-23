@@ -109,11 +109,11 @@ html.tc-on [data-study-topic]{display:none!important}html.tc-on .kc-top.kc-tc{di
 .tcg{cursor:pointer;position:relative}.tcg::after{content:"";position:absolute;left:-4px;right:-4px;top:-14px;bottom:-14px}.tcg.cur{background:var(--k-accbg)}.tcg.flash{animation:tcfl 1.4s}@keyframes tcfl{0%,60%{background:var(--k-accbg)}100%{background:transparent}}
 .tc-ex .kc-pass{font-size:16px;line-height:1.6}.tc-ex .kc-opt{font-size:14px}
 html body #konuContainer .tc-ex .kc-opt:disabled{opacity:1!important}
-.tc-ex .kc-opt.ok{border-color:var(--k-ok);background:var(--k-okbg);color:var(--k-ok)}.tc-ex .kc-opt.bad{border-color:var(--k-bad);background:var(--k-badbg);color:var(--k-bad)}
+.tc-ex .kc-opt.ok{border-color:var(--k-ok);background:var(--k-okbg);color:var(--k-ok)}html:not(.dt-dark) .tc-ex .kc-opt.ok{background:var(--k-acc);color:var(--c-white)}.tc-ex .kc-opt.bad{border-color:var(--k-bad);background:var(--k-badbg);color:var(--k-bad)}
 .tc-ab{margin:6px 0 10px}.tc-abh{font-weight:800;font-size:.85rem;margin-bottom:6px;color:var(--k-mut)}
 .tc-abg{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}
 .tc-abc{min-height:50px;border:1.5px dashed var(--k-line);border-radius:10px;background:transparent;font-weight:800;color:var(--k-ink);line-height:1.15;cursor:pointer}.tc-abc small{display:block;font-size:.75rem;min-height:1em}
-.tc-abc.on{background:var(--t-tc-abc-on-background);color:var(--c-white);border:1.5px solid var(--k-acc)}html.dt-dark .tc-abc.on{border-color:var(--t-tc-abc-on-border-color)}
+.tc-abc.on{background:var(--t-tc-abc-on-background);color:var(--c-white);border:1.5px solid var(--k-acc)}html:not(.dt-dark) .tc-abc.on{background:var(--k-acc)}html.dt-dark .tc-abc.on{border-color:var(--t-tc-abc-on-border-color)}
 .tc-abc.ok{border:1.5px solid var(--k-ok);background:var(--k-okbg);color:var(--k-ok)}.tc-abc.bad{border:1.5px solid var(--k-bad);background:var(--k-badbg);color:var(--k-bad)}
 .tc-lst{margin:8px 0}.tc-lst>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;color:var(--k-acc)}
 .tc-why summary{cursor:pointer;color:var(--k-acc);min-height:32px;display:flex;align-items:center}.tc-why{font-size:.82rem}
@@ -271,8 +271,8 @@ Gib genau EINE Übung als NUR JSON (kompakt, kein Markdown): {"exercises":[{"typ
 /* 18_script_konu_js.part:283 - Du korrigierst Übungssätze eines Lernenden (Thema "${topic}", Niveau ${level}). */
 DTP.grammatik_4 = function ({ topic, level, isTr, G, explLang, list }) {
   return `Du korrigierst Übungssätze eines Lernenden (Thema "${topic}", Niveau ${level}).${isTr() ? " Fachbegriffe im feedback auf Türkisch: " + G.gloss + "." : ""} Prüfe pro Eintrag NUR echte Fehler: Grammatik, Rechtschreibung und ob die Aufgabe/Zielstruktur erfüllt ist. Andere korrekte Formulierungen sind RICHTIG. Natürlichkeit oder Stil sind keine Fehler und mindern die Punktzahl nicht. Leere Antwort = 0. Bist du nicht sicher, ob es ein Fehler ist, gib die volle Punktzahl und nenne die Unsicherheit im feedback.
-Punkte pro Eintrag: 1 = fehlerfrei und Aufgabe erfüllt; 0.5 = kleiner Fehler (z.B. Rechtschreibung oder eine falsche Endung wie "den Kindern" statt "den Kinder"); 0 = Zielstruktur falsch oder nicht verwendet.
-"feedback" in ${explLang()}: bei Fehlern genau in dieser Reihenfolge, je ein kurzer Satz: (1) welche Stelle falsch ist, (2) welche Regel gilt (Fachwort + Gegenstück in der Muttersprache), (3) warum Türkischsprachige oft so denken; bei richtig eine kurze Bestätigung. Echte Fehler und reine Stil-/Natürlichkeitswünsche trennst du klar: Stil nie als Fehler zählen. "correction" = korrigierte deutsche Version des Lernendensatzes (bei richtig gleich dem Satz).
+Punkte pro Eintrag: 1 = fehlerfrei und Aufgabe erfüllt; 0.5 = kleiner Fehler (z.B. Rechtschreibung oder eine falsche Endung wie "den Kinder" statt "den Kindern"); 0 = Zielstruktur falsch oder nicht verwendet.
+"feedback" in ${explLang()}: bei Fehlern genau in dieser Reihenfolge, je ein kurzer Satz: (1) welche Stelle falsch ist, (2) welche Regel gilt (Fachwort + Gegenstück in der Muttersprache), (3) nur wenn der Unterschied zum Türkischen wirklich die Ursache sein kann, ein kurzer Hinweis darauf, sonst weglassen; bei richtig eine kurze Bestätigung. Echte Fehler und reine Stil-/Natürlichkeitswünsche trennst du klar: Stil nie als Fehler zählen. "correction" = korrigierte deutsche Version des Lernendensatzes (bei richtig gleich dem Satz).
 Einträge: ${JSON.stringify(list)}
 Gib NUR JSON zurück: {"results":[{"i":0,"score":1,"correction":"...","feedback":"..."}]}`;
 };
@@ -296,7 +296,7 @@ Gib NUR JSON zurück: {"title":"...","blocks":[{"type":"head","text":"..."},{"ty
 /* 18_script_konu_js.part:195 - FACHBEGRIFFE auf Türkisch (nutze sie beim ersten Auftreten immer so: "Akkusativ */
 DTP.grammatik_6 = function ({ G }) {
   return `FACHBEGRIFFE auf Türkisch (nutze sie beim ersten Auftreten immer so: "Akkusativ (-i hâli)"): ${G.gloss}.
-KURAL-STIL: Jede Regel beginnt mit einem MERKSATZ (ein Satz, max. 20 Wörter), dann Schritt für Schritt. Zeige zu jeder Regel ein Minimalpaar (zwei fast gleiche Sätze, nur die Form wechselt) und sage ausdrücklich: "Türkçede böyle düşünürsün → Almancada şöyle olur". Erkläre bei jedem Fehlerpunkt, WARUM ein Türkischsprachiger ihn macht.
+KURAL-STIL: Jede Regel beginnt mit einem MERKSATZ (ein Satz, max. 20 Wörter), dann Schritt für Schritt. Zeige zu jeder Regel ein Minimalpaar (zwei fast gleiche Sätze, nur die Form wechselt); nur wenn sich das Türkische hier wirklich unterscheidet, füge hinzu: "Türkçede böyle düşünürsün → Almancada şöyle olur". Erkläre bei jedem Fehlerpunkt den Grund; nenne den Unterschied zum Türkischen nur, wenn er wirklich die Ursache ist, und erfinde keinen.
 `;
 };
 /* 18_script_konu_js.part:203 -  DEIN AUFTRAG: TEIL 1 des Kapitels. Setze "title" (Kapiteltitel, Deutsch), "tag */
@@ -313,7 +313,7 @@ DTP.grammatik_8 = function () {
 DEIN AUFTRAG: TEIL 2 des Kapitels (Teil 1 hat Grundidee und Grundregeln erklärt; wiederhole sie nicht, knüpfe aber daran an). Setze "title"/"tagline"/"category" leer ("") und schreibe genau diese 6 Abschnitte, jeweils mit kurzen erklärenden Absätzen:
 1. kind "examples": 8-10 Beispiele von leicht nach schwer. Jedes Beispiel mit Übersetzung UND "why" (Wort für Wort auseinandernehmen). Dazu 2 Satzbaupläne.
 2. kind "compare": Vergleich mit dem Türkischen: erkläre in Absätzen, wie man denselben Gedanken auf Türkisch ausdrückt und wo die Denkfalle liegt (compare-Feld + 1 Tabelle).
-3. kind "mistakes": mindestens 6 typische Fehler ("mistakes", mit Grund in ganzen Sätzen) und erkläre, warum Türkischsprachige sie machen.
+3. kind "mistakes": mindestens 6 typische Fehler ("mistakes", mit Grund in ganzen Sätzen) und erkläre den wirklichen Grund; der Vergleich mit dem Türkischen steht nur dort, wo er zutrifft.
 4. kind "extra": Ausnahmen, Sonderfälle, Register (gesprochen vs. geschrieben), ähnliche Strukturen im Vergleich.
 5. kind "trick": Eselsbrücken und ein Entscheidungs-Diagramm ("flow") – welche Form wähle ich wann? Erkläre den Weg in Worten.
 6. kind "summary": Merkkasten in Stichpunkten ("bullets", 6-9) + kurze Zusammenfassungstabelle.`;
@@ -341,7 +341,7 @@ Gib genau EINE Übung als NUR JSON: {"exercises":[{"type":"bank","title":"Sprach
   window.dtToast = function (msg, ms, tone, act) { /* act: {label, fn} -> bildirimde düğme */
     var el = document.getElementById("dtToast");
     if (!el) { el = document.createElement("div"); el.id = "dtToast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, 4500);
+    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, tone === "err" ? 9000 : 5000);
     var m = msg; try { if (window.__dtToastTr) m = window.__dtToastTr(msg) || msg; } catch (e) {}
     el.textContent = m;
     if (act && act.fn) {
@@ -350,7 +350,7 @@ Gib genau EINE Übung als NUR JSON: {"exercises":[{"type":"bank","title":"Sprach
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block";
+    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -396,7 +396,7 @@ const EXACT_COMMON = {
     "4. Teilweise Zustimmung & Einschränkung / Yarı Katılma": "4. Teilweise Zustimmung & Einschränkung",
     "5. Widerspruch & Gegenargument / Karşı Çıkma": "5. Widerspruch & Gegenargument",
     "5. Widerspruch & Gegenargumente / Karşı Argümanlar": "5. Widerspruch & Gegenargumente",
-    "6. Pro & Contra Argumentation / Karşılaştırma & Tartım": "6. Pro & Contra Argumentation",
+    "6. Pro & Contra Argumentation / Karşılaştırma & Tartım": "6. Pro-und-Contra-Argumentation",
     "7 Bölüm": "7 Abschnitte",
     "7 aşamalı dinleme ve telaffuz döngüsü tamamlandı.": "7-stufiger Hör- und Aussprachezyklus abgeschlossen.",
     "7. Schlussfolgerung / Sonuç": "7. Schlussfolgerung",
@@ -509,7 +509,6 @@ const EXACT_COMMON = {
     "Metnin (Schreibtext)": "Dein deutscher Text (Schreibtext)",
     "Ne Eksik / Nasıl Düzeltilir:": "Was fehlt / Wie verbessern:",
     "Nereden / Neden Puan Kırıldı:": "Wo / Warum Punkte abgezogen wurden:",
-    "Not Alma Süresi:": "Notizzeit:",
     "Okuduğunu Anlama Testi": "Leseverständnistest",
     "Okuma Ekranında Aç": "Im Lesemodus öffnen",
     "Oluşturuluyor…": "Wird erstellt...",
@@ -535,7 +534,7 @@ const EXACT_COMMON = {
     "Seviye Seçimi": "Niveauauswahl",
     "Seviye, uzunluk, konu": "Niveau, Länge, Thema",
     "Seç": "Auswählen",
-    "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Hören Sie die ausgewählten Sätze und notieren Sie sie auf Papier.",
+    "Seçilen cümleleri dinle ve duyduğunu yaz.": "Hör dir die ausgewählten Sätze an und schreib auf, was du hörst.",
     "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması.": "Natürliche Aussprache und Shadowing mit ausgewählten Schlüsselausdrücken.",
     "Sonraki >": "Weiter >",
     "Soru Sayfası Ekle": "Aufgabenseite hinzufügen",
@@ -572,6 +571,7 @@ const EXACT_COMMON = {
     "Yapay Zekâ Model Seviyesi": "KI-Modellstufe",
     "Yavaş Dinle (0.75x)": "Langsam anhören (0.75x)",
     "Yazdır / PDF Kaydet": "Drucken / PDF speichern",
+    "Yazma süresi:": "Schreibzeit:",
     "Yazı & Analiz": "Schreiben & Analyse",
     "Yazı Sayfası Ekle": "Textseite hinzufügen",
     "Yazı Türü (Textsorte)": "Textsorte",
@@ -741,7 +741,6 @@ const EXACT_COMMON = {
     "Metnin (Schreibtext)": "Your German Essay (Schreibtext)",
     "Ne Eksik / Nasıl Düzeltilir:": "What Is Missing / How to Improve:",
     "Nereden / Neden Puan Kırıldı:": "Where / Why Points Were Deducted:",
-    "Not Alma Süresi:": "Note-Taking Pause:",
     "Okuduğunu Anlama Testi": "Reading Comprehension Quiz",
     "Okuma Ekranında Aç": "Open in Reading View",
     "Oluşturuluyor…": "Generating...",
@@ -767,7 +766,7 @@ const EXACT_COMMON = {
     "Seviye Seçimi": "Level Selection",
     "Seviye, uzunluk, konu": "Level, length, topic",
     "Seç": "Select",
-    "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Listen to the selected sentences and write them down on paper.",
+    "Seçilen cümleleri dinle ve duyduğunu yaz.": "Listen to the selected sentences and write what you hear.",
     "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması.": "Natural pronunciation and shadowing practice with selected key phrases.",
     "Sonraki >": "Next >",
     "Soru Sayfası Ekle": "Add Prompt Page",
@@ -804,6 +803,7 @@ const EXACT_COMMON = {
     "Yapay Zekâ Model Seviyesi": "AI model level",
     "Yavaş Dinle (0.75x)": "Listen Slowly (0.75x)",
     "Yazdır / PDF Kaydet": "Print / Save PDF",
+    "Yazma süresi:": "Writing time:",
     "Yazı & Analiz": "Writing & Analysis",
     "Yazı Sayfası Ekle": "Add Essay Page",
     "Yazı Türü (Textsorte)": "Text Type (Textsorte)",
@@ -1309,7 +1309,7 @@ window.dtDevSpeak = function (text, rate, hooks) {
     /* Muendlicher Ausdruck 1A/1B: Praesentationsthemen */
     ma1: {
       Wissenschaft: ["eine Erkenntnis oder Erfindung, die das Denken verändert hat", "Fragen, die mehrere Fächer gemeinsam beantworten müssen", "Grundlagenforschung und praktische Anwendung", "Aufgaben der Wissenschaft in der Gesellschaft"],
-      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "Autorität von Lehrenden"],
+      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "wie Lehrende und Studierende miteinander umgehen"],
       Gesellschaft: ["Grundeinkommen", "Handwerk und Digitalisierung", "Nutzen des Waldes für die Gesellschaft", "Zukunft der Arbeit", "Vorbilder", "Verzicht und Konsum"]
     },
     /* Muendlicher Ausdruck 2: Denkanstoesse */
@@ -1890,10 +1890,11 @@ details.dtw-box[open]>summary::before{content:"▾ "}
 .dtw-opt:active,.dtw-opt:hover{background:var(--c-indigo50)}
 .dtw-opt.cur{color:var(--c-indigo700)}
 .dtw-opt.cur::after{content:"  \2022";}
+.dtw-opt[hidden]{display:none}
 .dtw-opt-new{color:var(--c-indigo600);border-top:1px solid var(--c-slate200);border-radius:0 0 10px 10px;margin-top:2px}
 .dtw-newrow{padding:6px 4px 4px}
 .dtw-slot{display:inline-flex}
-.dtw-hsave{appearance:none;border:0;border-radius:var(--dt-r-4);background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 10px;min-height:44px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.dtw-hsave{appearance:none;border:0;border-radius:var(--dt-r-4);background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 10px;min-height:44px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .dtw-hsave.done{background:var(--c-059669);cursor:pointer}
 .dtw-savebtn{width:100%;min-height:44px;margin-top:8px;border-radius:var(--dt-r-4);border:0;background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-4);font-weight:800;cursor:pointer}
 .dtw-savebtn[disabled]{background:var(--c-059669);opacity:.92;cursor:default}
@@ -2448,6 +2449,11 @@ html body .kc-in{font-size:calc(13px*var(--dt-fs,1))!important}
     document.documentElement.style.setProperty("--dt-fs", String(v));
     var o = document.querySelectorAll("[data-dt-fs-val]"); for (var i = 0; i < o.length; i++) o[i].textContent = Math.round(v * 100) + "%";
   }
+  /* tam sınavda yarım kalmış bölüm: baştan mı, kaldığı yerden mi (bütün telc modülleri) */
+  window.dtAskRestart = function () {
+    var l = "tr"; try { l = localStorage.getItem("deutsch_portal_lang") || "tr"; } catch (e) {}
+    return confirm(l === "de" ? "In diesem Teil gibt es eine angefangene Prüfung. Neu beginnen? Deine Antworten werden gelöscht. Mit Abbrechen machst du dort weiter." : l === "en" ? "You have an unfinished exam in this part. Start over? Your answers will be deleted. Cancel continues where you left off." : "Bu bölümde yarım kalmış bir sınavın var. Baştan başlansın mı? Cevapların silinir. Vazgeç dersen kaldığın yerden devam edersin.");
+  };
   window.dtFsInit = function (key) { KEY = key; apply(read()); };
   window.dtFsGet = function () { return read(); };
   window.dtFsHtml = function () {
@@ -3998,8 +4004,32 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     if (!silent) showToast(trMsg("Sınav ve varsa hata analizi Kütüphaneler > Grammatik Kayıtları'na kaydedildi.", "Prüfung und ggf. Fehleranalyse unter Bibliotheken > Grammatik gespeichert.", "Exam and error analysis (if any) saved to Libraries > Grammatik Records."), 3200, "ok");
   }
 
+  /* sınavda yanlış yapılan, uygulamada puanlanabilen sorular (seçme ve boşluk) */
+  function examRedo() {
+    const out = { choice: [], gap: [] }, ex = state.activeExam, an = state.activeAnalysis; if (!ex || !an) return out;
+    (an.items || []).filter(w => !w.isCorrect).forEach(w => {
+      for (const sec of ex.sections || []) {
+        const it = (sec.items || []).find(x => x && String(x.itemLabel || "").trim() === String(w.itemLabel || "").trim()); if (!it) continue;
+        const text = String(it.prompt || "").trim(), base = { text, why: String(w.explanationTr || it.ruleNoteTr || ""), topic: String(w.topic || sec.topic || "") };
+        if (sec.taskType === "multiple_choice") {
+          const strip = s => String(s).replace(/^\s*[a-h][).:]\s*/i, "").trim(), options = (Array.isArray(it.options) ? it.options : []).map(strip).filter(Boolean), a = String(it.answer || "").trim(), m = a.match(/^([a-h])(?=[).:\s]|$)/i);
+          const byText = options.findIndex(o => exNorm(o) === exNorm(strip(a))), answer = byText >= 0 ? byText : m ? m[1].toLowerCase().charCodeAt(0) - 97 : -1;
+          if (options.length > 1 && answer >= 0 && answer < options.length) out.choice.push({ ...base, options, answer });
+        } else if (sec.taskType === "gap_fill") {
+          const n = (text.match(/_{3,}/g) || []).length, a = String(it.answer || "").trim(), many = a.split(/\s*[·\/;,]\s*/).filter(Boolean);
+          if (n === 1 && a) out.gap.push({ ...base, answers: [a], alts: [(Array.isArray(it.answers) ? it.answers : []).map(String)] });
+          else if (n > 1 && many.length === n) out.gap.push({ ...base, answers: many, alts: many.map(() => []) });
+        }
+        break;
+      }
+    });
+    return out;
+  }
+
   function resetCurrentSession() {
     if (state.activeExam && !state.examSaved && !confirm(trMsg("Sınav sıfırlansın mı? Kaydetmediğin sınav, cevapların ve analiz silinir.", "Prüfung zurücksetzen? Die nicht gespeicherte Prüfung, deine Antworten und die Analyse werden gelöscht.", "Reset the exam? The unsaved exam, your answers and the analysis are deleted."))) return;
+    const typed = state.answerText.trim() || state.answerFiles.length || state.sourcePaste.trim() || state.sourceFiles.length || (!state.activeExam && (state.extraCriteria.trim() || state.activeModelDraft));
+    if (typed && !(state.activeExam && !state.examSaved) && !confirm(trMsg("Sıfırlansın mı? Yazdıkların ve eklediğin dosyalar silinir.", "Zurücksetzen? Deine Eingaben und hinzugefügten Dateien werden gelöscht.", "Reset? Your entries and added files are deleted."))) return;
     try { localStorage.removeItem("dt_draft_gans_v1"); } catch (e) {}
     reloadLibraryFromStorage();
     state.sourceFiles = [];
@@ -4339,6 +4369,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     ` : "";
 
     const wrongList = analysis ? analysis.items.filter(x => !x.isCorrect) : [];
+    const redo = analysis ? examRedo() : null, redoN = redo ? redo.choice.length + redo.gap.length : 0;
     const checkBodyHtml = ex ? `
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-slate-600">
@@ -4387,6 +4418,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
               </div>
               <p class="dt-fs-text text-slate-600 mt-0.5">${esc(analysis.scoreSummaryTr)}</p>
             </div>
+            ${redoN ? `<button type="button" id="grRetryWrongBtn" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs sm:text-sm font-extrabold text-indigo-700">&#8634; ${esc(trMsg("Yanlışları yeniden çöz", "Fehler nochmal üben", "Redo my mistakes"))} · ${redoN}</button>` : ""}
           </div>
 
           ${wrongList.length ? `
@@ -4571,6 +4603,9 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       ansText.addEventListener("input", () => { state.answerText = ansText.value; dtStore.set("dt_draft_gans_v1", { t: (state.activeExam || {}).title || "", text: state.answerText }); });
     }
 
+    const retryBtn = document.getElementById("grRetryWrongBtn");
+    if (retryBtn) retryBtn.addEventListener("click", () => { if (window.__konu) window.__konu.redo(examRedo(), (state.activeExam || {}).detectedLevel); });
+
     const analyzeAnsBtn = document.getElementById("grAnalyzeAnswersBtn");
     if (analyzeAnsBtn) analyzeAnsBtn.addEventListener("click", analyzeStudentAnswers);
 
@@ -4588,7 +4623,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     });
   }
 
-  const GR_GLOSS = "Nominativ = yalın hâl, Akkusativ = -i hâli, Dativ = -e hâli, Genitiv = -in hâli, Hauptsatz = ana cümle, Nebensatz = yan cümle, Konjunktion = bağlaç, Verb = fiil, Nomen = isim, Adjektiv = sıfat, Artikel = tanımlık, Präposition = edat, Infinitiv = mastar, Partizip = ortaç, Relativsatz = ilgi cümlesi, Passiv = edilgen çatı, Präsens = geniş zaman, Präteritum = yazı dilinde geçmiş zaman, Perfekt = konuşma dilinde geçmiş zaman, Plusquamperfekt = geçmişten önceki geçmiş zaman, Futur I = gelecek zaman, Futur II = bitmiş gelecek zaman, Konjunktiv II = dilek-şart kipi, Konjunktiv I = dolaylı anlatım kipi, Komparativ = karşılaştırma, Superlativ = en üstünlük";
+  const GR_GLOSS = "Nominativ = yalın hâl, Akkusativ = -i hâli, Dativ = -e hâli, Genitiv = -in hâli, Hauptsatz = ana cümle, Nebensatz = yan cümle, Konjunktion = bağlaç, Verb = fiil, Nomen = isim, Adjektiv = sıfat, Artikel = tanımlık, Präposition = edat, Infinitiv = mastar, Partizip = ortaç, Relativsatz = ilgi cümlesi, Passiv = edilgen çatı, Präsens = şimdiki ve geniş zaman, Präteritum = yazı dilinde geçmiş zaman, Perfekt = konuşma dilinde geçmiş zaman, Plusquamperfekt = geçmişten önceki geçmiş zaman, Futur I = gelecek zaman, Futur II = bitmiş gelecek zaman, Konjunktiv II = dilek-şart kipi, Konjunktiv I = dolaylı anlatım kipi, Komparativ = karşılaştırma, Superlativ = en üstünlük. Hinweis (nur erwähnen, wenn es um das Präteritum geht): war, hatte und die Modalverben stehen auch beim Sprechen meist im Präteritum";
   window.__grAI = { friendly: friendlyAiError, models: (n) => dtAi.models(n), card: (p, v) => dtAi.card(p, { validate: v }), gloss: GR_GLOSS, call: callGeminiWithFallback, json: extractJsonFromResponse, toast: showToast, tr: trMsg, esc: esc, saveJson: saveJson, pdf: exportExamPdf, key: getApiKey };
 
   window.addEventListener("message", (ev) => {
@@ -4596,11 +4631,11 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     if (ev.source !== window.parent || ev.origin !== window.location.origin) return;
     if (!d || typeof d !== "object") return;
 
-    if (d.type === "dt-telc-fresh") { if (window.__konu && window.__konu.fresh) window.__konu.fresh(); return; }
+    if (d.type === "dt-telc-fresh") { if (window.__konu && window.__konu.fresh) window.__konu.fresh(d.first); return; }
     if (d.type === "dt-telc-open") {
       if ((new URLSearchParams(location.search).get("telc") || "") !== String(d.part || "")) return; /* telc: ayri iframe; normal iframe sadece bos part kabul eder */
       const on = d.part === "sb", was = document.documentElement.classList.contains("tc-on");
-      document.documentElement.classList.toggle("tc-on", on);
+      document.documentElement.classList.toggle("tc-on", on); window.__telc = on ? "sb" : ""; /* kabuk kayıt açmak ve tam sınav için bunu bekler */
       if (on && !was) { try { window.__grShowTab("konu"); window.__konu.telcSb(); } catch (err) {} }
       if (!on && was) { try { window.__konu.tcLeave(); } catch (err) {} }
       try { window.__grSyncLabels(); } catch (err) {}
@@ -4608,7 +4643,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     }
     if (d.type === "dt-section") {
       const wasTc = document.documentElement.classList.contains("tc-on");
-      document.documentElement.classList.remove("tc-on");
+      document.documentElement.classList.remove("tc-on"); window.__telc = "";
       if (wasTc) { try { window.__konu.tcLeave(); } catch (err) {} }
       if ((d.section === "exam" || d.section === "konu") && window.__grShowTab) window.__grShowTab(d.section);
       return;
@@ -5036,7 +5071,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   const DKEY = TF ? "dt_draft_konu_telc_v1" : "dt_draft_konu_v1"; /* kaydedilmemiş son üretim (tek slot, kütüphanede görünmez) */
   function readDraft() { try { const d = JSON.parse(localStorage.getItem(DKEY) || "null"); return d && d.id && ((d.sb === 3) === TF) ? d : null; } catch { return null; } }
   function writeLib(rec) {
-    if (!rec || ((rec.sb === 3) !== TF)) return;
+    if (!rec || ((rec.sb === 3) !== TF) || (rec.exam && rec.draft)) return; /* sınav yanlışları kaydedilmedikçe taslak yerini almaz */
     if (rec.draft) { try { localStorage.setItem(DKEY, JSON.stringify(rec)); } catch (e) { window.__dtQuota(e); } return; }
     const a = readLibAll(); /* her yazmadan önce yeniden oku (ham liste: diger tarafin kayitlari korunur) */
     const i = a.findIndex((x) => x.id === rec.id);
@@ -5045,8 +5080,25 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     G.saveJson(KEY, a);
   }
   let ptimer = null;
-  function persist() { clearTimeout(ptimer); ptimer = setTimeout(() => { if (K.rec && (K.rec.lesson || K.rec.exercises)) writeLib(K.rec); }, 500); }
-  function flush() { clearTimeout(ptimer); if (K.rec && (K.rec.lesson || K.rec.exercises)) writeLib(K.rec); }
+  function persist() { clearTimeout(ptimer); ptimer = setTimeout(() => { ptimer = null; if (K.rec && (K.rec.lesson || K.rec.exercises)) writeLib(K.rec); }, 500); }
+  function flush() { clearTimeout(ptimer); ptimer = null; if (K.rec && (K.rec.lesson || K.rec.exercises)) writeLib(K.rec); }
+  /* yazılan konu ve açık çalışma: uygulama yeniden açılınca kaldığı yerden sürer */
+  const OKEY = "dt_gk_open_v1"; let openLast = "";
+  function keepOpen() {
+    if (TF) return;
+    const r = K.screen === "study" && K.rec && (K.rec.lesson || K.rec.exercises || K.rec.notes) ? K.rec : null;
+    const o = JSON.stringify({ topic: K.topic, level: K.level, note: K.note, id: r ? r.id : "", tab: K.tab, ex: K.exMode });
+    if (o !== openLast) { openLast = o; try { localStorage.setItem(OKEY, o); } catch (e) { window.__dtQuota(e); } }
+  }
+  function restoreOpen() {
+    let o = null; if (!TF) try { o = JSON.parse(localStorage.getItem(OKEY) || "null"); } catch (e) {}
+    if (!o || typeof o !== "object") { render(); return; }
+    K.topic = str(o.topic).slice(0, 120); K.note = str(o.note); if (Object.prototype.hasOwnProperty.call(PRESETS, o.level)) K.level = o.level;
+    const d = readDraft();
+    if (!o.id || !(readLib().some((x) => x.id === o.id) || (d && d.id === o.id))) { render(); return; }
+    openRec(o.id);
+    if (K.rec && !K.rec.sb && !K.rec.mix) { if (["lesson", "ex", "notes"].includes(o.tab)) K.tab = o.tab; K.exMode = o.ex === "live" ? "live" : "book"; render(); }
+  }
   window.addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
 
@@ -5612,7 +5664,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   }
   const dtwCfg = {
     t: (a, b, c) => L(a, b, c),
-    ai: async (prompt, kind) => kind === "word" ? await G.card(prompt, dtwCardCheck) : G.json(await G.call([{ text: prompt }], { temperature: 0.1 }, { rounds: 1 })),
+    ai: async (prompt, kind, sg) => kind === "word" ? await G.card(prompt, dtwCardCheck) : G.json(await G.call([{ text: prompt }], { temperature: 0.1 }, { rounds: 1, signal: sg })),
     getKey: () => G.key(),
     toast: (m, tone) => G.toast(m, 4500, tone || "info"),
     err: (e) => G.friendly(e),
@@ -5705,7 +5757,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   }
   const DT_ROLE_TR = [[/pr(ä|ae)dikat/i,"yüklem",2],[/subjekt/i,"özne",1],[/akkusativ/i,"-i hâli nesnesi",3],[/dativ/i,"-e hâli nesnesi",3],[/genitiv/i,"tamlayan, -in hâli",3],[/pr(ä|ae)positional/i,"edatlı nesne",3],[/objekt/i,"nesne",3],[/temporal/i,"zaman belirteci",4],[/kausal/i,"neden belirteci",4],[/modal/i,"tarz belirteci",4],[/lokal/i,"yer belirteci",4],[/final/i,"amaç belirteci",4],[/konditional/i,"koşul belirteci",4],[/konzessiv/i,"karşıtlık belirteci",4],[/angabe|adverbial/i,"belirteç",4],[/konnektor|konjunktion/i,"bağlaç",5],[/attribut/i,"tamlayan",5],[/negation/i,"olumsuzluk",5],[/artikel/i,"tanımlık",5]];
   const DT_KIND_TR = [[/satzgef/i,"ana cümle + yan cümle"],[/satzreihe/i,"bağlı ana cümleler"],[/relativ/i,"ilgi cümlesi"],[/neben/i,"yan cümle"],[/haupt/i,"ana cümle"],[/infinit/i,"mastar grubu"],[/frage/i,"soru cümlesi"],[/passiv/i,"edilgen çatı"]];
-  const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
+  const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"şimdiki ve geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
   function dtGloss(str, map) {
     const t = String(str || ""); let g = "";
     for (const m of map) { if (m[0].test(t)) { g = m[1]; break; } }
@@ -5795,6 +5847,8 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     if (i.exampleTr && String(i.exampleTr).trim() === String(i.example || "").trim()) i.exampleTr = "";
     return i;
   }
+  /* "der Einfluss, die Einflüsse", "der Einfluss, -e" ve "der Einfluss" aynı kelimedir */
+  function dtwBase(x) { return String(x || "").split(/[,(]/)[0].replace(/\s+/g, " ").trim().toLowerCase(); }
   function dtwWordPrompt(word, sentence) {
     return `Du bist ein zweisprachiges Deutsch-Türkisch-Lernerwörterbuch.
   Erkläre das deutsche Wort "${word}" exakt im Kontext dieses Satzes:
@@ -5802,7 +5856,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
 
   Antworte AUSSCHLIESSLICH mit gültigem JSON:
   {
-    "lemma": "Grundform mit Artikel bei Nomen (z. B. der Einfluss, -e) oder Infinitiv bei Verben",
+    "lemma": "Grundform mit Artikel und ausgeschriebenem Plural bei Nomen (z. B. der Einfluss, die Einflüsse); Nomen ohne gebräuchlichen Plural nur im Singular (die Hilfe), reine Pluralwörter nur im Plural (die Leute); oder Infinitiv bei Verben; bei trennbaren Verben immer mit dem Präfix aus dem Satz (nimmt … mit -> mitnehmen), bei reflexivem Gebrauch mit sich",
     "grammarInfo": "Wortart auf Türkisch mit deutschem Fachbegriff, sehr kurz, getrennt mit ' · ', z. B. 'Fiil (Verb) · dönüşlü · düzensiz' oder 'İsim (Nomen) · der · Çoğul: die Einflüsse' oder 'Sıfat (Adjektiv)'",
     "turkishMeaning": "Bedeutung in genau diesem Satzkontext auf Türkisch: 1 bis 3 kurze, natürliche Entsprechungen, die passendste zuerst, keine langen Sätze. Format: nur Türkisch, getrennt mit Komma und Leerzeichen (z. B. 'seçilen, tercih edilen'), ohne Nummerierung, ohne Punkt, ohne Aufzählungszeichen, ohne englische Wörter",
     "germanExplanation": "Einfache Erklärung auf Deutsch in einem kurzen Satz mit leichteren Wörtern als das Zielwort (höchstens Niveau B1) + 1 Synonym, z. B. 'Etwas hat mit einer Sache zu tun. Synonym: betreffen'",
@@ -5830,6 +5884,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
         ${(d.topics || []).map(t => `<button type="button" class="dtw-opt ${t === d.pickTopic ? "cur" : ""}" data-dtw-list="${e(t)}">${e(t)}</button>`).join("")}
         <button type="button" class="dtw-opt dtw-opt-new" data-dtw-newbtn>${e(T("+ Yeni liste…", "+ Neue Liste…", "+ New list…"))}</button>
         <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="${e(T("Yeni liste adı", "Name der neuen Liste", "New list name"))}" /><button type="button" class="dtw-savebtn" data-dwa="save">${e(T("Oluştur ve kaydet", "Erstellen und speichern", "Create and save"))}</button></div>
+        <button type="button" class="dtw-opt dtw-opt-new" data-dtw-rm ${d.savedTopic ? "" : "hidden"}>${e(T("Listeden çıkar", "Aus der Liste entfernen", "Remove from the list"))}</button>
       </div>
       <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
       <div class="dtw-snd">
@@ -5851,7 +5906,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
       <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
     </div>`;
   }
-  /* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, onRemove()->bool, toast(msg,tone)} */
+  /* o: {word, sentence, spoken, getKey, callAi(prompt,kind,signal)->obj, conjWord, lastTopic()->liste, onSave(topicValue,newName)->topic|null (kayıtlıysa listeyi değiştirir), onRemove()->bool, toast(msg,tone)} */
   function dtWordCardBind(root, o) {
     const T = dtwT;
     const q = (s) => root.querySelector(s);
@@ -5870,9 +5925,9 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     snd("w", o.spoken, 1); snd("ws", o.spoken, 0.75); snd("s", o.sentence, 1);
     const toggle = (key, btn, loader) => {
       const panel = q(`[data-dtw-panel="${key}"]`); if (!btn || !panel) return;
-      let loaded = false, tok = 0;
+      let loaded = false, tok = 0, ctl = null;
       const lid = "dtwp-" + key;
-      const stop = () => { tok++; dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
+      const stop = () => { tok++; if (ctl) ctl.abort(); dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
       btn.addEventListener("click", async () => {
         if (!panel.hidden) { if (!loaded) { stop(); return; } panel.hidden = true; btn.classList.remove("on"); return; }
         root.querySelectorAll("[data-dtw-panel]").forEach((x) => { x.hidden = true; });
@@ -5882,10 +5937,10 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
         show();
         if (loaded) return;
         const run = async () => {
-          const my = ++tok;
+          const my = ++tok, sg = (ctl = new AbortController()).signal;
           panel.innerHTML = dtLoadShow(lid, { text: key === "gr" ? T("Cümle çözümleniyor", "Satz wird analysiert", "Sentence is being analyzed") : T("Çekimler hazırlanıyor", "Formen werden erstellt", "Forms are being prepared"), action: dtlStopHtml("dtw-btn", "data-dtw-stop") });
           const sb = panel.querySelector("[data-dtw-stop]"); if (sb) sb.addEventListener("click", (ev) => { ev.stopPropagation(); stop(); });
-          try { await loader(panel, () => my === tok); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
+          try { await loader(panel, () => my === tok, sg); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
           catch (err) {
             if (my !== tok) return;
             dtLoadHide(lid);
@@ -5896,21 +5951,21 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
         await run();
       });
     };
-    toggle("gr", q('[data-dwa="gr"]'), async (panel, live) => {
+    toggle("gr", q('[data-dwa="gr"]'), async (panel, live, sg) => {
       const sk = String(o.word || "").toLowerCase() + "|" + String(o.sentence || "").slice(0, 300);
       let a = dtSentCache.get(sk);
       if (!a) {
-        a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence");
+        a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence", sg);
         if (!a || typeof a !== "object" || (!a.translation && !a.structure)) throw new Error("bad");
         dtSentCache.set(sk, a);
       }
       if (live()) panel.innerHTML = dtGrammarHtml(a, o.sentence, o.word);
     });
-    toggle("cj", q('[data-dwa="cj"]'), async (panel, live) => {
+    toggle("cj", q('[data-dwa="cj"]'), async (panel, live, sg) => {
       const key = String(o.conjWord || o.word).toLowerCase().trim();
       let c = dtConjCache.get(key);
       if (!c) {
-        c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj");
+        c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj", sg);
         if (!c || typeof c !== "object" || !c.pos) throw new Error("bad");
         dtConjCache.set(key, c);
       }
@@ -5920,32 +5975,35 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     const slot = (root.parentElement || document).querySelector(".dtw-slot");
     let hb = null;
     const savedName = pick ? pick.getAttribute("data-saved") : "";
-    const markSaved = (name) => { if (!hb) return; hb.textContent = "\u2713 " + name; hb.title = T("Listeden çıkarmak için dokun", "Zum Entfernen aus der Liste tippen", "Tap to remove from the list"); hb.disabled = false; hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
-    const markUnsaved = () => { if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.disabled = false; hb.classList.remove("done"); hb.removeAttribute("data-on"); if (pick) pick.removeAttribute("data-saved"); };
+    const opts = () => Array.from(root.querySelectorAll("[data-dtw-list]")), rm = q("[data-dtw-rm]");
+    const markSaved = (name) => { if (rm) rm.hidden = false; opts().forEach((x) => x.classList.toggle("cur", x.getAttribute("data-dtw-list") === name)); if (!hb) return; hb.textContent = T("Kaydedildi", "Gespeichert", "Saved") + " · " + name; hb.title = T("Listeyi değiştir", "Liste ändern", "Change list"); hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
+    const markUnsaved = () => { if (rm) rm.hidden = true; if (pick) pick.removeAttribute("data-saved"); if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.classList.remove("done"); hb.removeAttribute("data-on"); };
     if (slot && pick) {
       slot.innerHTML = "";
       hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
       if (savedName) markSaved(savedName); else markUnsaved();
+      /* ilk dokunuş hemen son kullanılan listeye kaydeder; kayıtlıyken dokunuş liste seçimini açar */
       hb.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (hb.getAttribute("data-on")) {
-          if (o.onRemove && o.onRemove()) { markUnsaved(); if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); }
-          return;
-        }
+        if (!hb.getAttribute("data-on")) { doSave((o.lastTopic && o.lastTopic()) || "", ""); return; }
         pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none";
       });
+      if (rm) rm.addEventListener("click", () => { if (!(o.onRemove && o.onRemove())) return; markUnsaved(); pick.hidden = true; if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); });
       const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
       document.addEventListener("pointerdown", outside, true);
     }
     const doSave = (val, newName) => {
       const topic = o.onSave(val, newName);
+      if (topic === false) { if (o.toast) o.toast(T("Kelime kaydedilemedi.", "Das Wort konnte nicht gespeichert werden.", "The word could not be saved."), "warn"); return; }
       if (!topic) { if (o.toast) o.toast(T("Yeni liste için bir ad yaz.", "Gib einen Namen für die neue Liste ein.", "Enter a name for the new list."), "warn"); if (inp) inp.focus(); return; }
       if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
+      if (nb && !opts().some((x) => x.getAttribute("data-dtw-list") === topic)) { const x = document.createElement("button"); x.type = "button"; x.className = "dtw-opt"; x.setAttribute("data-dtw-list", topic); x.textContent = topic; bindOpt(x); nb.before(x); }
+      if (inp) inp.value = "";
       markSaved(topic);
       if (o.toast) o.toast(T("Kaydedildi", "Gespeichert", "Saved") + " ✓ · " + topic, "info");
     };
-    root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
-    const nb = q("[data-dtw-newbtn]");
+    const nb = q("[data-dtw-newbtn]"), bindOpt = (bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), ""));
+    opts().forEach(bindOpt);
     if (nb) nb.addEventListener("click", () => { if (newRow) { newRow.style.display = ""; if (inp) inp.focus(); } });
     if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
   }
@@ -6029,7 +6087,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     function render(body, word, sentence, info) {
       const lemma = String(info.lemma || word);
       const lvl = (String(info.level || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "";
-      const saved = (dtwCfg.own() || []).find(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase());
+      const saved = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
       const sTr = (info._ctx && info._ctx === sentence && info.sentenceTr) ? String(info.sentenceTr) : "";
       body.innerHTML = dtWordCardHtml({
         lemma, pos: String(info.grammarInfo || ""), level: lvl,
@@ -6040,14 +6098,22 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
       dtWordCardBind(body, {
         word, sentence, spoken: clean(lemma) || word, conjWord: lemma || word,
         getKey: dtwCfg.getKey,
-        callAi: (pr, kind) => dtwCfg.ai(pr, kind),
+        callAi: (pr, kind, sg) => dtwCfg.ai(pr, kind, sg),
         toast: (m, tone) => dtwCfg.toast(m, tone || "info"),
-        onRemove: () => { dtwCfg.remove(lemma); refresh(); return true; },
+        lastTopic: () => dtwCfg.lastTopic(),
+        onRemove: () => { const w0 = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma)); dtwCfg.remove(w0 ? w0.word : lemma); refresh(); return true; },
         onSave: (topicValue, newName) => {
-          if ((dtwCfg.own() || []).some(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase())) return topicValue === "__new__" ? dtwCfg.general : topicValue;
+          const find = () => (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
           let topic = dtwCfg.general;
           if (topicValue === "__new__") { topic = dtwCfg.addTopic(newName); if (!topic) return null; }
           else topic = topicValue || dtwCfg.general;
+          /* zaten kayıtlı: aynı kayıt (kimliği ve çalışma ilerlemesiyle) seçilen listeye geçer */
+          const old = find();
+          if (old) {
+            if (dtwCfg.topicOf(old) !== topic) { if (dtwCfg.move) dtwCfg.move(lemma, topic); else { const rec = Object.assign({}, old, { topic }); dtwCfg.remove(lemma); dtwCfg.add(rec, topic); } }
+            refresh();
+            return topic;
+          }
           dtwCfg.add({
             word: lemma, surface: String(word || ""),
             grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
@@ -6057,7 +6123,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
             level: lvl, topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
           }, topic);
           refresh();
-          return topic;
+          return find() ? topic : false;
         }
       });
     }
@@ -6394,11 +6460,14 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
       return { s, w: W(ex), correct, why: it.why || "", given, q };
     });
   }
+  const isBlank = (x) => !!x && x.s < 1 && x.given === ""; /* boş bırakılan cevap yanlış sayılmaz */
   const hasAns = (v) => v == null ? false : typeof v === "string" ? v.trim() !== "" : Array.isArray(v) ? v.some(hasAns) : typeof v === "object" ? Object.values(v).some(hasAns) : true;
-  async function checkEx(ex) {
+  async function checkEx(ex, sure) {
     const ui = K.rec.ui;
     if (tcOn() && K.rec.sb === 3) { const n = ex.items.length - Object.keys(ui.ans[ex.id] || {}).filter((k) => ui.ans[ex.id][k] != null).length; if (n > 0 && n < ex.items.length && !confirm(L(n + " boşluk cevapsız. Yine de bitirilsin mi?", n + " Lücken sind offen. Trotzdem beenden?", n + " gaps are empty. Finish anyway?"))) return; }
     if (!hasAns(ui.ans[ex.id])) { G.toast(L("Önce en az bir soruyu cevapla.", "Beantworte zuerst mindestens eine Aufgabe.", "Answer at least one question first."), 2800, "warn"); return; }
+    const nb = ex.items.filter((_, i) => !hasAns((ui.ans[ex.id] || {})[i])).length;
+    if (nb && !sure && !(tcOn() && K.rec.sb === 3)) { tcDlg(L("Boş soru var", "Offene Aufgaben", "Blank questions"), L(nb + " soru boş. Yine de kontrol edilsin mi?", nb === 1 ? "1 Aufgabe ist noch offen. Trotzdem prüfen?" : nb + " Aufgaben sind noch offen. Trotzdem prüfen?", nb === 1 ? "1 question is blank. Check anyway?" : nb + " questions are blank. Check anyway?"), L("Kontrol et", "Prüfen", "Check"), () => checkEx(ex, true)); return; }
     if (ex.type !== "write") { ui.res[ex.id] = { items: gradeLocal(ex) }; afterCheck(ex); return; }
     const a = ui.ans[ex.id] || {};
     const list = ex.items.map((it, i) => ({ i, aufgabe: it.prompt, musterloesung: it.sample, fokus: it.focus, antwort: str(a[i]) }));
@@ -6487,7 +6556,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
       const it = ex.items[i] || {}, tp = rec.mix ? it.topic : rec.topic, k = norm(tp);
       if (k) { const b = by[k] || (by[k] = { e: 0, w: 0 }); b.e += x.s * x.w; b.w += x.w; }
       const src = rec.mix ? it.src : rec.id + "|" + ex.id + "|" + i;
-      if (src) { if (x.s >= 1) m[src] = 1; else delete m[src]; }
+      if (src && !isBlank(x)) { if (x.s >= 1) m[src] = 1; else delete m[src]; }
     });
     Object.keys(by).forEach((k) => { if (by[k].w) h[k] = (h[k] || []).concat(Math.round((100 * by[k].e) / by[k].w)).slice(-6); });
     writeJ(MKEY, m); writeJ(HKEY, h);
@@ -6526,7 +6595,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     recs.forEach((r) => arr(r.exercises).forEach((ex) => {
       const res = r.ui.res[ex.id]; if (!res || !arr(res.items).length) return;
       ex.items.forEach((it, i) => {
-        const x = res.items[i]; if (!x || x.s >= 1) return;
+        const x = res.items[i]; if (!x || x.s >= 1 || isBlank(x)) return;
         const key = r.id + "|" + ex.id + "|" + i; if (m[key]) return;
         const c = ex.type === "cloze" || ex.type === "bank" ? convertPassage(ex, it, i, r.topic, key) : convertItem(ex, it, r.topic, key);
         if (c) (by[norm(r.topic)] = by[norm(r.topic)] || []).push(c);
@@ -6692,7 +6761,8 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   }
   function reviewHtml() {
     const w = wrongItems(); if (!w.length) return "";
-    return `<div class="kc-rev"><button type="button" class="kc-btn block" data-act="retrywrong">↺ ${esc(L("Yanlışları yeniden çöz", "Fehler nochmal üben", "Redo my mistakes"))} · ${w.length}</button><details style="margin-top:10px"><summary class="kc-rev-sum">${esc(L("Yanlışlarımı göster", "Meine Fehler anzeigen", "Show my mistakes"))}</summary>${w.slice(0, 12).map(({ ei, i, x }) => `<div class="kc-rev-it"><div class="q"><span class="kc-rev-tag">${K.rec.sb === 3 ? i + 1 + SB3_N0 : ei + 1 + "." + (i + 1)}</span>${esc(x.q || "")}</div>${x.given !== undefined ? `<div class="g">✗ ${x.given ? esc(x.given) : esc(L("Boş bıraktın", "Leer gelassen", "Left blank"))}</div>` : ""}<div class="a">✓ ${esc(x.correct)}</div>${x.why ? `<div class="y">${esc(x.why)}</div>` : ""}</div>`).join("")}${w.length > 12 ? `<div class="kc-sub" style="margin:4px 0 8px">+${w.length - 12}</div>` : ""}</details></div>`;
+    const bl = w.some((o) => isBlank(o.x));
+    return `<div class="kc-rev"><button type="button" class="kc-btn block" data-act="retrywrong">↺ ${esc(bl ? L("Yanlış ve boşları yeniden çöz", "Falsche und leere nochmal üben", "Redo wrong and blank") : L("Yanlışları yeniden çöz", "Fehler nochmal üben", "Redo my mistakes"))} · ${w.length}</button><details style="margin-top:10px"><summary class="kc-rev-sum">${esc(bl ? L("Yanlış ve boşları göster", "Falsche und leere anzeigen", "Show wrong and blank") : L("Yanlışlarımı göster", "Meine Fehler anzeigen", "Show my mistakes"))}</summary>${w.slice(0, 12).map(({ ei, i, x }) => `<div class="kc-rev-it"><div class="q"><span class="kc-rev-tag">${K.rec.sb === 3 ? i + 1 + SB3_N0 : ei + 1 + "." + (i + 1)}</span>${esc(x.q || "")}</div>${x.given === undefined ? "" : x.given ? `<div class="g">✗ ${esc(x.given)}</div>` : `<div class="y">${esc(L("Boş bıraktın", "Leer gelassen", "Left blank"))}</div>`}<div class="a">✓ ${esc(x.correct)}</div>${x.why ? `<div class="y">${esc(x.why)}</div>` : ""}</div>`).join("")}${w.length > 12 ? `<div class="kc-sub" style="margin:4px 0 8px">+${w.length - 12}</div>` : ""}</details></div>`;
   }
   function scoreHtml(t) {
     if (!t.n || !t.done) return "";
@@ -6715,7 +6785,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   function fbHtml(x, show) {
     if (!show) return "";
     const given = x.given === undefined ? null : x.given;
-    return `<div class="kc-fb">${given === null ? "" : `<span class="g">✗ ${given ? `<s>${esc(given)}</s>` : esc(L("Boş bıraktın", "Leer gelassen", "Left blank"))}</span>`}${x.s >= 1 ? "" : `<span class="a">✓ <b>${esc(x.correct)}</b></span>`}${x.why ? `<span class="why">${esc(x.why)}</span>` : ""}</div>`;
+    return `<div class="kc-fb">${given === null ? "" : given ? `<span class="g">✗ <s>${esc(given)}</s></span>` : `<span class="y">${esc(L("Boş bıraktın", "Leer gelassen", "Left blank"))}</span>`}${x.s >= 1 ? "" : `<span class="a">✓ <b>${esc(x.correct)}</b></span>`}${x.why ? `<span class="why">${esc(x.why)}</span>` : ""}</div>`;
   }
 
   /* optionale 25-Minuten-Uhr für telc C1 */
@@ -6725,7 +6795,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     const r = K.rec, ex = r.exercises[0], done = !!r.ui.res[ex.id], run = sbEnd && sbEnd > Date.now(), a = r.ui.ans[ex.id] || {};
     const n = ex.items.filter((_, i) => a[i] != null).length;
     const left = done ? `<span class="tc-t tc-done">${esc(L("Sınav tamamlandı", "Prüfung beendet", "Exam finished"))}</span>` : run ? `<b class="kc-sbt tc-t" data-end="${sbEnd}">${sbMin(sbEnd - Date.now())}</b><button type="button" class="kc-chip" data-act="sbpause">${esc(L("Süreyi durdur", "Zeit anhalten", "Pause timer"))}</button>` : r.tcLeft > 0 ? `<span class="tc-t">${sbMin(r.tcLeft)}</span><button type="button" class="kc-chip" data-act="sbresume">${esc(L("Süreyi başlat", "Zeit starten", "Start timer"))}</button>` : `<button type="button" class="kc-chip" data-act="sbtimer">${esc(L("Süreyi başlat", "Zeit starten", "Start timer"))}</button>`;
-    return `<div class="tc-strip" id="kcTm">${left}<span class="tc-n" id="kcCnt">${n}/${ex.items.length}</span>${done ? "" : `<button type="button" class="kc-btn sm" data-act="tcfin">${esc(L("Sınavı bitir", "Prüfung beenden", "Finish exam"))}</button>`}</div>`;
+    return `<div class="tc-strip" id="kcTm">${left}${done ? "" : `<span class="tc-n" id="kcCnt">${n}/${ex.items.length}</span>`}${done ? "" : `<button type="button" class="kc-btn sm" data-act="tcfin">${esc(L("Sınavı bitir", "Prüfung beenden", "Finish exam"))}</button>`}</div>`;
   }
   function sbStart(r) { sbEnd = Date.now() + SB3_MIN * 60000; if (r) { r.tcEnd = sbEnd; r.tcLeft = 0; } }
   function viewEx() {
@@ -6742,7 +6812,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     if (!live) h += bookExercises();
     else { if (!r.sb) h += `<p class="kc-hint">${esc(L("Bir kelimeye dokun: anlamını gör. Seçeneklerde basılı tut.", "Wort antippen für die Bedeutung. Bei Antworten gedrückt halten.", "Tap a word for its meaning. Press and hold on answers."))}</p>`; h += `<div id="kcScore">${scoreHtml(totals())}</div>`; r.exercises.forEach((ex, i) => { h += exHtml(ex, i); }); }
     h += exMoreHtml(r);
-    h += `<div style="text-align:center;margin-top:10px"><button type="button" class="kc-btn ghost" data-act="newset">${K.confirmNew ? esc(L("Emin misin? Mevcut cevaplar silinir – tekrar dokun", "Sicher? Antworten gehen verloren – nochmal tippen", "Sure? Answers are lost – tap again")) : "🔄 " + esc(tcx ? L("Yeni sınav", "Neue Prüfung", "New exam") : L("Yeni alıştırma seti üret", "Neues Übungsset", "New exercise set"))}</button></div>`;
+    if (!r.exam) h += `<div style="text-align:center;margin-top:10px"><button type="button" class="kc-btn ghost" data-act="newset">${K.confirmNew ? esc(L("Emin misin? Mevcut cevaplar silinir – tekrar dokun", "Sicher? Antworten gehen verloren – nochmal tippen", "Sure? Answers are lost – tap again")) : "🔄 " + esc(tcx ? L("Yeni sınav", "Neue Prüfung", "New exam") : L("Yeni alıştırma seti üret", "Neues Übungsset", "New exercise set"))}</button></div>`;
     return h;
   }
 
@@ -6777,8 +6847,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     }
     h += `<div class="kc-foot">`;
     if (r) {
-      const wr = r.items.map((x, i) => (x.s < 1 ? i : -1)).filter((i) => i >= 0);
-      h += `${resBadge(r)}<button type="button" class="kc-btn ghost sm" data-act="tcagain" data-ex="${ex.id}">↺ ${esc(L("Sınavı yeniden çöz", "Prüfung wiederholen", "Retake exam"))}</button>`;
+      h += `<button type="button" class="kc-btn ghost sm" data-act="tcagain" data-ex="${ex.id}">↺ ${esc(L("Sınavı yeniden çöz", "Prüfung wiederholen", "Retake exam"))}</button>`;
     } else h += `<button type="button" class="kc-btn sm" data-act="tcfin">✓ ${esc(L("Sınavı bitir", "Prüfung beenden", "Finish exam"))}</button>`;
     return h + `</div></div>`;
   }
@@ -6803,7 +6872,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     const ex = r.exercises[0], a = r.ui.ans[ex.id] || {};
     const run = () => { K.dlg = null; tcDrawDlg(); r.ui.res[ex.id] = { items: gradeLocal(ex) }; K.sheet = null; if (auto) G.toast(L("Süre doldu. Sınav değerlendirildi.", "Die Zeit ist abgelaufen. Die Prüfung wurde ausgewertet.", "Time is up. The exam has been scored."), 3200, "warn"); afterCheck(ex); };
     const empty = tcNums(ex, a, true), fg = r.ui.flag || {}, fn = ex.items.map((_, i) => i).filter((i) => fg[i]).map((i) => i + 1 + SB3_N0);
-    if (!auto && (empty || fn.length)) { tcDlg(L("Sınav bitirilsin mi?", "Prüfung beenden?", "Finish the exam?"), (empty ? L("Boş: ", "Nicht beantwortet: ", "Unanswered: ") + empty + (fn.length ? ". " : "") : "") + (fn.length ? fn.length + " " + L("işaretli: ", "markiert: ", "marked: ") + fn.join(", ") : ""), L("Yine de bitir", "Trotzdem beenden", "Finish anyway"), run); return; }
+    if (!auto && (empty || fn.length)) { tcDlg(L("Sınav bitirilsin mi?", "Prüfung beenden?", "Finish the exam?"), (empty ? (empty.includes(",") ? L("Boş maddeler: ", "Unbeantwortete Aufgaben: ", "Unanswered questions: ") : L("Boş madde: ", "Unbeantwortete Aufgabe: ", "Unanswered question: ")) + empty + (fn.length ? ". " : "") : "") + (fn.length ? fn.length + " " + L("işaretli: ", "markiert: ", "marked: ") + fn.join(", ") : ""), L("Yine de bitir", "Trotzdem beenden", "Finish anyway"), run); return; }
     run();
   }
   function exHtml(ex, idx) {
@@ -6816,11 +6885,11 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     if (ex.type === "match") h += `<div class="kc-right">${ex.right.map((x, i) => `<div><b class="kc-hl" style="color:var(--k-acc)">${String.fromCharCode(65 + i)}</b> ${esc(x)}</div>`).join("")}</div>`;
     if (ex.type === "sort") h += `<div class="kc-exi" style="margin-bottom:6px">${ex.categories.map(esc).join(" · ")}</div>`;
     if (ex.type === "cloze" || ex.type === "bank") {
-      h += `<div class="kc-pass${s3 ? "" : " dt-fs-text"}">${esc(ex.passage).replace(/\{0\}/g, () => ex.example ? `<span class="kc-gapn ok"><sup>0</sup>${esc(ex.example.options[ex.example.answer])}</span>` : "").replace(/\[(\d+)\]/g, (_, n) => { const i = Number(n) - 1, v = a[i], it = ex.items[i], x = r && r.items[i]; const t = v != null && it ? (ex.type === "cloze" ? it.options[v] : ex.bank[v]) : ""; return `<span class="kc-gapn ${x ? (x.s >= 1 ? "ok" : "bad") : ""}"><sup>${Number(n) + N0}</sup>${t ? esc(t) : "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"}</span>`; }).replace(/\n/g, "<br>")}</div>`;
+      h += `<div class="kc-pass${s3 ? "" : " dt-fs-text"}">${esc(ex.passage).replace(/\{0\}/g, () => ex.example ? `<span class="kc-gapn ok"><sup>0</sup>${esc(ex.example.options[ex.example.answer])}</span>` : "").replace(/\[(\d+)\]/g, (_, n) => { const i = Number(n) - 1, v = a[i], it = ex.items[i], x = r && r.items[i]; const t = v != null && it ? (ex.type === "cloze" ? it.options[v] : ex.bank[v]) : ""; return `<span class="kc-gapn ${x ? (x.s >= 1 ? "ok" : isBlank(x) ? "" : "bad") : ""}"><sup>${Number(n) + N0}</sup>${t ? esc(t) : "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"}</span>`; }).replace(/\n/g, "<br>")}</div>`;
       if (ex.type === "bank") { const used = Object.values(a); h += `<div class="kc-bankv">${ex.bank.map((w, wi) => `<span class="${used.includes(wi) ? "used" : ""}">${esc(w)}</span>`).join("")}</div>`; }
     }
     ex.items.forEach((it, i) => {
-      const x = r && r.items[i], cls = x ? (x.s >= 1 ? "ok" : x.s > 0 ? "" : "bad") : "";
+      const x = r && r.items[i], cls = x ? (x.s >= 1 ? "ok" : isBlank(x) ? "blank" : x.s > 0 ? "" : "bad") : "";
       const blk = ex.type === "match" || ex.type === "write" || ex.type === "error" || ex.type === "order" || ex.type === "cloze" || ex.type === "bank", nn = `<span class="kc-n">${i + 1 + N0}.</span>`;
       h += `<div class="kc-it ${cls}${s3 ? "" : " dt-fs-text"}">${it.topic ? `<div class="kc-src">${esc(it.topic)}</div>` : ""}${blk ? "" : nn}`;
       if (ex.type === "gap") {
@@ -6871,7 +6940,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     const name = (K.rec.topic || "Konu") + (kind === "ex" ? " - Übungen" : kind === "notes" ? " - Zusammenfassung" : " - Lektion");
     if (G.pdf) await G.pdf(clone, name); else G.toast(L("PDF oluşturulamadı", "PDF konnte nicht erstellt werden", "Could not create PDF"), 3000, "err");
   }
-    function render() { root.innerHTML = K.screen === "pick" ? viewPick() : viewStudy(); ensureTick(); tcDrawDlg(); try { window.__grSyncLabels && window.__grSyncLabels(); } catch (e) {} }
+    function render() { root.innerHTML = K.screen === "pick" ? viewPick() : viewStudy(); ensureTick(); tcDrawDlg(); keepOpen(); try { window.__grSyncLabels && window.__grSyncLabels(); } catch (e) {} }
   function rerenderEx(id) {
     const old = root.querySelector(`[data-excard="${id}"]`);
     if (!old || !K.rec) return;
@@ -6974,7 +7043,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     else if (act === "sbtimer") { sbStart(K.rec); persist(); render(); }
     else if (act === "sbpause") { if (sbEnd > Date.now()) { K.rec.tcLeft = Math.max(1000, sbEnd - Date.now()); sbEnd = 0; K.rec.tcEnd = 0; persist(); render(); } }
     else if (act === "sbresume") { if (K.rec.tcLeft > 0) { sbEnd = Date.now() + K.rec.tcLeft; K.rec.tcEnd = sbEnd; K.rec.tcLeft = 0; persist(); render(); } }
-    else if (act === "tcagain") { tcRestart(); }
+    else if (act === "tcagain") tcDlg(L("Sınav yeniden çözülsün mü?", "Prüfung wiederholen?", "Retake the exam?"), L("Cevapların ve sonucun silinir.", "Deine Antworten und das Ergebnis werden gelöscht.", "Your answers and the result are deleted."), L("Yeniden çöz", "Wiederholen", "Retake"), tcRestart);
     else if (act === "mix") { const r = newMix(); if (!r) { G.toast(L("Karışık tekrar için yeterli yanlış yok.", "Noch nicht genug falsche Antworten.", "Not enough mistakes yet."), 2600, "warn"); return; } K.rec = r; K.screen = "study"; K.tab = "ex"; K.exMode = "live"; K.err = { l: "", e: "", n: "" }; K.confirmNew = false; K.busy = { l: false, e: false, n: false, w: {} }; persist(); render(); window.scrollTo({ top: 0 }); }
     else if (act === "openrec") openRec(b.dataset.id);
     else if (act === "back") { flush(); K.screen = "pick"; K.rec = null; render(); window.scrollTo({ top: 0 }); }
@@ -6996,7 +7065,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     else if (act === "retryPart") genMissing(K.rec);
     else if (act === "retryE") genEx(K.rec, false);
     else if (act === "retryMore") genExMore(K.rec);
-    else if (act === "newset" && K.rec.sb === 3) { const go = () => { K.dlg = null; tcDrawDlg(); K.sheet = null; K.confirmNew = false; genEx(K.rec, true); }; if (tcAnsN(K.rec) && !tcExamDone(K.rec)) tcAskNew(go); else go(); }
+    else if (act === "newset" && K.rec.sb === 3) { const go = () => { K.dlg = null; tcDrawDlg(); K.sheet = null; K.confirmNew = false; if (saved) { flush(); tcNew(); } else genEx(K.rec, true); }, saved = !K.rec.draft, c = saved ? readDraft() : K.rec; if (c && tcValid(c) && tcAnsN(c)) tcAskNew(go); else go(); }
     else if (act === "newset") { if (!K.confirmNew) { K.confirmNew = true; render(); } else if (K.rec.mix) { const r = newMix(); K.confirmNew = false; if (!r) { G.toast(L("Karışık tekrar için yeterli yanlış yok.", "Noch nicht genug falsche Antworten.", "Not enough mistakes yet."), 2600, "warn"); render(); return; } r.id = K.rec.id; K.rec = r; persist(); render(); window.scrollTo({ top: 0 }); } else genEx(K.rec, true); }
     else if (act === "bank") {
       const card = b.closest("[data-excard]"); let t = K.lastInput;
@@ -7019,8 +7088,8 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   });
   root.addEventListener("input", (e) => {
     const t = e.target;
-    if (t.id === "kcTopic") { K.topic = t.value; return; }
-    if (t.id === "kcNote") { K.note = t.value; return; }
+    if (t.id === "kcTopic") { K.topic = t.value; keepOpen(); return; }
+    if (t.id === "kcNote") { K.note = t.value; keepOpen(); return; }
     if (!K.rec) return;
     if (t.dataset.a === "gap") { const u = K.rec.ui, id = t.dataset.ex, i = Number(t.dataset.i); const cur = arr((u.ans[id] || {})[i]).slice(); cur[Number(t.dataset.b)] = t.value; setAns(id, i, cur); }
     else if (t.dataset.a === "write") setAns(t.dataset.ex, Number(t.dataset.i), t.value);
@@ -7048,10 +7117,12 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   root.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "kcTopic") startGen(); });
 
   function openRec(id) {
+    if (ptimer) flush();
     const rec = readLib().find((x) => x.id === id) || (readDraft() && readDraft().id === id ? readDraft() : null);
     if (!rec) { G.toast(L("Kayıt bulunamadı.", "Eintrag nicht gefunden.", "Record not found."), 2500, "err"); return; }
     rec.ui = rec.ui || { read: 1, ans: {}, res: {} }; rec.ui.ans = rec.ui.ans || {}; rec.ui.res = rec.ui.res || {};
-    if (rec.lesson) rec.lesson = sanLesson(rec.lesson) || rec.lesson;
+    if (rec.lesson) { const o = rec.lesson, n = sanLesson(o); if (n) { if (o.pending || o.partial) { n.partial = true; n.nA = o.nA || 0; n.why = o.why || ""; } rec.lesson = n; } }
+    K.sheet = null; K.dlg = null;
     K.rec = rec; K.screen = "study"; K.tab = rec.sb || rec.mix ? "ex" : "lesson"; if (rec.sb || rec.mix) K.exMode = "live"; if (rec.sb === 3) sbEnd = rec.tcEnd || 0; K.err = { l: "", e: "", n: "" }; K.confirmNew = false; K.busy = { l: false, e: false, n: false, w: {} };
     render(); window.scrollTo({ top: 0 });
   }
@@ -7099,20 +7170,31 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     window.scrollTo({ top: 0 });
   }
   /* tam sınavda bölüme yeni sınavla başlanır: çözülmüş eski sınav listeye kaydedilip kapanır */
-  function tcFresh() {
-    const r = K.rec && K.rec.sb === 3 ? K.rec : tcCur(); if (!tcOn() || K.busy.e || !r || !tcExamDone(r)) return;
-    r.draft = false; writeLib(r); try { localStorage.removeItem(DKEY); } catch (e) {}
+  function tcFresh(first) {
+    const r = K.rec && K.rec.sb === 3 ? K.rec : readDraft(); if (!tcOn() || K.busy.e || !r) return;
+    if (!tcExamDone(r)) { if (!first || r.sb !== 3 || !tcAnsN(r) || !dtAskRestart()) return; clearTimeout(ptimer); ptimer = null; try { const d = readDraft(); if (d && d.id === r.id) localStorage.removeItem(DKEY); } catch (e) {} K.rec = null; sbEnd = 0; tcEnter(); return; }
+    clearTimeout(ptimer); ptimer = null; r.draft = false; writeLib(r); try { const d = readDraft(); if (d && d.id === r.id) localStorage.removeItem(DKEY); } catch (e) {}
     K.rec = null; tcEnter();
   }
   function tcLeave() { if (K.rec && K.rec.sb === 3) { flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; } K.sheet = null; K.dlg = null; render(); tcLockSync(); }
-  window.__konu = { fresh: tcFresh, has() { return tcOn() ? !!(K.rec && K.rec.exercises) : !!K.rec; }, saved() { return !!(K.rec && !K.rec.draft); }, tcLeave, reset() { if (tcOn()) { const r = K.rec; if (K.busy.e) return; if (!tcValid(r)) { tcEnter(); return; } const go = () => { clearTimeout(ptimer); if (K.rec && K.rec.draft) { try { localStorage.removeItem(DKEY); } catch (e) {} } K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; K.sheet = null; K.dlg = null; sbEnd = 0; render(); tcLockSync(); window.scrollTo({ top: 0 }); G.toast(L("Sınav sıfırlandı.", "Prüfung zurückgesetzt.", "Exam reset."), 2200, "info"); }; if (tcAnsN(r) || tcExamDone(r)) tcDlg(L("Sınav sıfırlansın mı?", "Prüfung zurücksetzen?", "Reset the exam?"), L("Sınav ve cevapların silinir.", "Die Prüfung und deine Antworten werden gelöscht.", "The exam and your answers are deleted."), L("Sıfırla", "Zurücksetzen", "Reset"), go); else go(); return; } flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.note = ""; K.docs = []; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); G.toast(L("Yeni ders için hazır. Kaydetmediğin son ders, kaydedilmemiş olarak durur.", "Bereit für ein neues Thema. Die nicht gespeicherte Lektion bleibt als Entwurf.", "Ready for a new topic. An unsaved lesson stays as a draft."), 2800, "info"); }, save() { if (K.rec && (K.rec.lesson || K.rec.exercises)) { if (K.rec.draft) { K.rec.draft = false; try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); const tx = tcOn() && K.rec.sb === 3; G.toast(tx ? L("Sınav kaydedildi ✓", "Prüfung gespeichert ✓", "Exam saved ✓") : L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); try { window.__grSyncLabels(); } catch (e) {} } else G.toast(tcOn() ? L("Önce sınav oluşturulmalı.", "Die Prüfung muss zuerst erstellt werden.", "The exam must be created first.") : L("Önce bir ders oluştur.", "Erstelle zuerst eine Lektion.", "Create a lesson first."), 2600, "warn"); }, 
+  window.__konu = { fresh: tcFresh, has() { return tcOn() ? !!(K.rec && K.rec.exercises) : !!K.rec; }, saved() { return !!(K.rec && !K.rec.draft); }, tcLeave, reset() { if (tcOn()) { const r = K.rec; if (K.busy.e) return; if (!tcValid(r)) { tcEnter(); return; } const go = () => { clearTimeout(ptimer); if (K.rec && K.rec.draft) { try { localStorage.removeItem(DKEY); } catch (e) {} } K.rec = null; K.screen = "pick"; K.topic = ""; K.confirmNew = false; K.sheet = null; K.dlg = null; sbEnd = 0; render(); tcLockSync(); window.scrollTo({ top: 0 }); G.toast(L("Sınav sıfırlandı.", "Prüfung zurückgesetzt.", "Exam reset."), 2200, "info"); }; if (tcAnsN(r) || tcExamDone(r)) tcDlg(L("Sınav sıfırlansın mı?", "Prüfung zurücksetzen?", "Reset the exam?"), L("Sınav ve cevapların silinir.", "Die Prüfung und deine Antworten werden gelöscht.", "The exam and your answers are deleted."), L("Sıfırla", "Zurücksetzen", "Reset"), go); else go(); return; } const clr = () => { flush(); K.rec = null; K.screen = "pick"; K.topic = ""; K.note = ""; K.docs = []; K.confirmNew = false; render(); window.scrollTo({ top: 0 }); G.toast(L("Yeni ders için hazır. Kaydetmediğin son ders, kaydedilmemiş olarak durur.", "Bereit für ein neues Thema. Die nicht gespeicherte Lektion bleibt als Entwurf.", "Ready for a new topic. An unsaved lesson stays as a draft."), 2800, "info"); }; if (K.screen === "pick" && (str(K.topic) || str(K.note) || K.docs.length)) tcDlg(L("Form temizlensin mi?", "Formular leeren?", "Clear the form?"), L("Yazdığın konu, ek istek ve belgeler silinir.", "Thema, Zusatzwunsch und Dokumente werden gelöscht.", "The topic, extra request and documents are deleted."), L("Sıfırla", "Zurücksetzen", "Reset"), clr); else clr(); }, save() { if (K.rec && (K.rec.lesson || K.rec.exercises)) { if (K.rec.draft) { K.rec.draft = false; try { const d = readDraft(); if (d && d.id === K.rec.id) localStorage.removeItem(DKEY); } catch (e) {} } flush(); const tx = tcOn() && K.rec.sb === 3; G.toast(tx ? L("Sınav kaydedildi ✓", "Prüfung gespeichert ✓", "Exam saved ✓") : L("Kütüphaneye kaydedildi ✓", "In der Bibliothek gespeichert ✓", "Saved to library ✓"), 2200, "info"); try { window.__grSyncLabels(); } catch (e) {} } else G.toast(tcOn() ? L("Önce sınav oluşturulmalı.", "Die Prüfung muss zuerst erstellt werden.", "The exam must be created first.") : L("Önce bir ders oluştur.", "Erstelle zuerst eine Lektion.", "Create a lesson first."), 2600, "warn"); }, 
     open(id) { if (window.__grShowTab) window.__grShowTab("konu"); openRec(id); },
     study(t) { K.topic = String(t || "").slice(0, 120); { const fx = sbFix(K.topic, sbPart(K.topic) === 3 ? "C1" : K.level); K.topic = fx.topic; K.level = fx.level; } K.screen = "pick"; K.rec = null; render(); window.scrollTo({ top: 0 }); },
+    /* Sınav stüdyosu: yanlış yapılan boşluk ve seçme soruları karışık tekrar biçiminde çözülür */
+    redo(groups, level) {
+      const exercises = []; ["choice", "gap"].forEach((k) => { if (!groups[k] || !groups[k].length) return; const lb = TYPE_LBL[k]; exercises.push({ id: "ex" + (exercises.length + 1), type: k, title: L(lb[0], lb[1], lb[2]), instruction: "", bank: [], items: groups[k] }); });
+      if (!exercises.length) return;
+      if (K.rec) flush();
+      if (window.__grShowTab) window.__grShowTab("konu");
+      const name = L("Sınav yanlışları", "Fehler aus der Prüfung", "Exam mistakes");
+      K.rec = { id: "gredo_" + Date.now(), draft: true, mix: true, exam: true, topic: name, title: name, level: str(level), note: "", savedAt: new Date().toLocaleString("tr-TR"), expl: K.explain, lesson: null, exercises, exSets: 1, lastScore: null, ui: { read: 1, ans: {}, res: {} } };
+      K.screen = "study"; K.tab = "ex"; K.exMode = "live"; K.err = { l: "", e: "", n: "" }; K.confirmNew = false; K.busy = { l: false, e: false, n: false, w: {} }; render(); window.scrollTo({ top: 0 });
+    },
     telcSb: tcEnter,
     sync() { if (K.screen === "pick") render(); },
     render
   };
-  render();
+  restoreOpen();
 })();
 </script>
 

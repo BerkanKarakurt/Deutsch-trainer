@@ -171,16 +171,18 @@ DTP.schreiben_1 = function ({ i, chunks, AL, glossBlock, chunk }) {
 
 VORGEHEN (zwei Durchgänge, beide sind Pflicht):
 Durchgang 1: Satzbau, Wortwahl, Verben, Präpositionen, Rechtschreibung, Zeichensetzung.
-Durchgang 2 (gezielte Kontrolle): (a) Genus jedes Nomens ↔ Artikel UND Adjektivendung (z. B. "eine alte Gebäude" -> "ein altes Gebäude"); (b) Kasus nach Präpositionen und Verben (z. B. "den Hauptkosten" -> "die Hauptkosten"); (c) Singular/Plural ↔ Verbform; (d) Komma vor Nebensätzen, Relativsätzen und Infinitivgruppen.
+Durchgang 2 (gezielte Kontrolle): (a) Genus jedes Nomens ↔ Artikel UND Adjektivendung (z. B. "eine alte Gebäude" -> "ein altes Gebäude"); (b) Kasus nach Präpositionen und Verben (z. B. "Das senkt den Hauptkosten." -> "die Hauptkosten"); (c) Singular/Plural ↔ Verbform; (d) Komma vor Nebensätzen, Relativsätzen und erweiterten Infinitivgruppen (z. B. "Ich habe beschlossen, weniger Fleisch zu essen."); bei nicht erweitertem Infinitiv nur nach um, ohne, statt, anstatt, außer, als, nach einem Nomen oder nach hinweisendem "es", "daran", "darauf" usw.
 
-WAS KEIN FEHLER IST: korrekte, aber umgangssprachliche oder weniger elegante Formulierungen (z. B. "gucken" statt "nachschauen") und reine Natürlichkeits-Präferenzen. Diese gehören NIEMALS in "errors", sondern höchstens (nur wenn wirklich hilfreich, max. 3 pro Abschnitt) in "suggestions".
+WAS KEIN FEHLER IST: korrekte, aber umgangssprachliche oder weniger elegante Formulierungen (z. B. "gucken" statt "nachschauen") und reine Natürlichkeits-Präferenzen. Ebenso kein Fehler: ein fehlendes oder gesetztes Komma bei einem nicht erweiterten Infinitiv außerhalb dieser Fälle ("Er versprach zu kommen.") und bei Infinitivgruppen nach versuchen, erlauben, beabsichtigen oder wagen; zulässige Varianten der Rechtschreibung und Grammatik. Nach sein, haben, brauchen, pflegen und scheinen steht kein Komma ("Er scheint krank zu sein."). All das gehört NIEMALS in "errors", sondern höchstens (nur wenn wirklich hilfreich, max. 3 pro Abschnitt) in "suggestions".
+
+SICHERHEIT VOR MENGE: Melde eine Stelle nur, wenn du die verletzte Regel nennen kannst und sicher bist. Prüfe vor der Ausgabe jeden Eintrag noch einmal: Ist die Originalstelle in diesem Satz wirklich falsch und die Korrektur richtig? Im Zweifel KEIN Eintrag. Ein fehlerfreier Abschnitt ergibt "errors": [].
 
 REGELN:
 - Gib NIEMALS HTML-Tags aus. Alle Felder sind Klartext.
 - "wrong" MUSS eine exakte, zusammenhängende Zeichenfolge aus dem Abschnitt sein, so kurz wie möglich (bei Formfehlern nur das betroffene Wort bzw. die betroffene Wortgruppe, z. B. "eine alte Gebäude"). Bei fehlendem Komma die Wörter um die Stelle angeben (z. B. "Ich glaube dass er kommt" -> "Ich glaube, dass er kommt"). Vor und/oder nur dann ein Komma melden, wenn ein Nebensatz oder eine Infinitivgruppe davor endet; ein fehlendes Komma zwischen zwei Hauptsätzen mit und/oder ist KEIN Fehler.
 - "correct" ist die korrigierte Form genau dieser Stelle.
 - "category" exakt eine von: "Satzbau & Verbstellung", "Kasus & Präpositionen", "Verben & Konjugation", "Artikel, Genus & Adjektivdeklination", "Rechtschreibung & Groß-/Kleinschreibung", "Zeichensetzung", "Wortschatz & Ausdruck"
-- - "rule": exakt eine ID aus dieser Liste: artikel_genus (falsches Genus bzw. falscher Artikel), kasus_artikel (falscher Kasus bei Artikel/Pronomen/Possessivwort), adj_ending (Adjektivendung), dativ_plural_n (fehlendes oder überflüssiges -n im Dativ Plural), plural_form (falsche Pluralform), subj_verb (Subjekt-Verb-Kongruenz, Singular/Plural), modal_conj (Modalverb-Konjugation, z. B. "Ich kannst kommen" -> "Ich kann kommen"), verb_conj (sonstige Konjugation), verb_position (Verbstellung), prep_case (falsche Präposition oder falscher Kasus nach Präposition), verb_prep (feste Verb-Präposition-Verbindung), tense_form (Partizip/Tempus/Hilfsverb), passiv_konj (Passiv/Konjunktiv), negation (kein/nicht), caps (Groß-/Kleinschreibung), compound (Zusammensetzung/Komposita), spelling (Rechtschreibung), comma (Komma), word_choice (falsches oder unpassendes Wort), other. Passt keine ID, schreibe "neu:<kurzer Name auf ${AL}>".
+- "rule": exakt eine ID aus dieser Liste: artikel_genus (falsches Genus bzw. falscher Artikel), kasus_artikel (falscher Kasus bei Artikel/Pronomen/Possessivwort), adj_ending (Adjektivendung), dativ_plural_n (fehlendes oder überflüssiges -n im Dativ Plural), plural_form (falsche Pluralform), subj_verb (Subjekt-Verb-Kongruenz, Singular/Plural), modal_conj (Modalverb-Konjugation, z. B. "Ich kannst kommen" -> "Ich kann kommen"), verb_conj (sonstige Konjugation), verb_position (Verbstellung), prep_case (falsche Präposition oder falscher Kasus nach Präposition), verb_prep (feste Verb-Präposition-Verbindung), tense_form (Partizip/Tempus/Hilfsverb), passiv_konj (Passiv/Konjunktiv), negation (kein/nicht), caps (Groß-/Kleinschreibung), compound (Zusammensetzung/Komposita), spelling (Rechtschreibung), comma (Komma), word_choice (Wort, das in diesem Zusammenhang eindeutig falsch ist; ein nur weniger treffendes Wort ist kein Fehler), other. Passt keine ID, schreibe "neu:<kurzer Name auf ${AL}>".
 - "kind": "small" wenn die Korrektur ein rein lokaler Eingriff ist: nur EIN Wort ändert sich (Form, Endung, Artikel, Kasus, Plural, Konjugation, Schreibung, Groß-/Kleinschreibung ODER Austausch durch ein anderes einzelnes Wort, eine Präposition oder Konjunktion) bzw. ein Satzzeichen, und Satzbau, Wortstellung und Satzlänge bleiben unverändert. "structure" nur wenn die Wortstellung geändert, mehrere Wörter ergänzt/gestrichen/ersetzt, ein Satz oder Nebensatz neu gebildet werden muss oder der Satz unverständlich ist. Im Zweifel "small".
 - Die Erklärung richtet sich an eine Lernerin bzw. einen Lerner auf Niveau B2 mit türkischer Muttersprache. Schreibe auf ${AL} in einfachen, kurzen Sätzen, ohne Fachjargon. Verwende nur die Fachwörter, die der Lernende im Unterricht kennt (z. B. Akkusativ, Nebensatz, Artikel).
 - "problem": EIN kurzer Satz auf ${AL}: was genau in dieser Stelle falsch ist (z. B. "Nach deshalb muss das Verb vor das Subjekt.").
@@ -208,11 +210,13 @@ ${rubricBlock}
 
 WICHTIGE ANWEISUNGEN FÜR DIE AUSGABE:
 1. Gib NIEMALS HTML-Tags (<fix>, <del>, <small>, <s>, <b> usw.) aus! Alle JSON-Felder müssen reiner Klartext sein.
-2. Die Fehleranalyse wurde bereits separat und vollständig durchgeführt. Gib KEIN "errors"-Feld aus. Berücksichtige die folgende Fehlerliste bei der Bewertung von Grammatik, Rechtschreibung und Zeichensetzung (gleiche Fehler führen immer zu gleichen Punktabzügen):
+2. Die Fehleranalyse wurde bereits separat und vollständig durchgeführt. Gib KEIN "errors"-Feld aus. Zielniveau des Textes: ${state.level}. Miss alle Kriterien an diesem Niveau, nicht an einem höheren. Berücksichtige die folgende Fehlerliste bei der Bewertung von Grammatik, Rechtschreibung und Zeichensetzung (gleiche Fehler führen immer zu gleichen Punktabzügen):
 ${knownErrorsBlock}
 3. Detaillierte Punktetabelle ("scoring"):
    - Zerlege die Kriterien in ALLE Hauptkategorien und ALLE im Korrekturschlüssel genannten Unterpunkte ("subCriteria", z. B. Einleitung/Schluss, Argumente wiederholt, Eigene Argumente + Erklärung, Heimatland + Begründung + Beispiel, Groß-/Kleinschreibung, Rechtschreibung, Zeichensetzung).
    - Vergib realistische Punktzahlen (inkl. Dezimalwerte wie 1.5, 3.5, 4.5 falls im Schlüssel vorgesehen) und schreibe bei JEDEM Haupt- und Unterkriterium glasklar auf ${AL}, WARUM Punkte gegeben oder abgezogen wurden und WAS konkret im Schülertext fehlt.
+   - Punktstufen für jedes Kriterium, gemessen am Zielniveau: volle Punktzahl = in jeder Hinsicht erreicht, höchstens vereinzelte Schwächen; etwa zwei Drittel = überwiegend erreicht; etwa ein Drittel = überwiegend nicht erreicht; 0 = nicht erreicht oder nicht vorhanden. Zwischenwerte sind erlaubt, wenn du sie begründest. Enthält der Korrekturschlüssel eigene Punkt- oder Abzugsregeln, gelten ausschließlich diese.
+   - Korrekte, aber stilistisch nicht ideale Formulierungen senken KEINE Punktzahl. Dieselbe Schwäche wird nur in EINEM Kriterium abgezogen: Fehler unter Korrektheit, fehlende Vielfalt unter Wortschatz bzw. Repertoire.
 3b. Inhaltlich-logische Hinweise ("logicNotes"): Melde NUR Sätze, die grammatisch korrekt sind, aber inhaltlich ein Problem haben: Widerspruch zur eigenen Position oder zu einem früheren Satz, Abweichung von der Aufgabenstellung, unlogische Begründung oder unsinnige Aussage. Höchstens 4 Einträge; wenn es keine gibt, gib ein leeres Array aus. Das sind KEINE Grammatikfehler und dürfen die Grammatik-/Rechtschreibbewertung nicht beeinflussen. "naturalnessSuggestions" enthält nur korrekte, aber verbesserungswürdige Formulierungen (max. 4) und ebenfalls keine Fehler.
 4. Gliederung & Strukturprüfung ("gliederungCheck"):
    - Prüfe alle strukturellen Bausteine (Einleitung, These/Fragestellung, Argumente mit Begründung & Beispiel, Gegenargument/Einschränkung, Schlussfolgerung) und erkläre konkret auf ${AL}: "whatIsPresentTr" (was im Text vorhanden ist) und "missingOrFixTr" (was genau fehlt oder wie es konkret verbessert wird).
@@ -300,7 +304,7 @@ ${TX_CRIT.map(c => `- ${c.name}: ${c.desc}`).join("\n")}
 - Wird das Thema der Aufgabe verfehlt (der Text behandelt keines der Themen), setze "topicMissed": true; dann erhalten alle vier Kriterien D.
 - Nur echte Fehler beeinflussen die Korrektheit. Natürlichkeits- und Stilpräferenzen (korrekte, aber nicht ideale Formulierungen) senken KEINE Stufe.
 - Maßstab ist C1, nicht B2: Ein sprachlich solider B2-Text (einfache Satzbauten, Standardkonnektoren, kaum Nominalisierungen oder Partizipialattribute) erreicht bei Repertoire höchstens B, meist C. A bleibt Texten vorbehalten, die C1 in jeder Hinsicht zeigen.
-- Gleiche Fehler führen immer zu gleichen Stufen. Die Wortzahl des Textes ist ${words} (verlangt: mindestens 350); ein deutlich zu kurzer Text wird bei Aufgabengerechtheit abgewertet.
+- Gleiche Fehler führen immer zu gleichen Stufen. Die Wortzahl des Textes ist ${words} (verlangt: mindestens 350); eine geringe Unterschreitung (ab etwa 320 Wörtern) senkt die Stufe nicht; unter 320 Wörtern höchstens B bei Aufgabengerechtheit, unter 250 Wörtern höchstens C, unter 150 Wörtern D.
 
 BEREITS ERMITTELTE FEHLER (Grundlage für Korrektheit):
 ${errList}
@@ -341,7 +345,7 @@ Gib KEINE HTML-Tags aus. ${dtSch.jsonOnly} {"text":"Mustertext mit Absätzen (\\
   window.dtToast = function (msg, ms, tone, act) { /* act: {label, fn} -> bildirimde düğme */
     var el = document.getElementById("dtToast");
     if (!el) { el = document.createElement("div"); el.id = "dtToast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, 4500);
+    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, tone === "err" ? 9000 : 5000);
     var m = msg; try { if (window.__dtToastTr) m = window.__dtToastTr(msg) || msg; } catch (e) {}
     el.textContent = m;
     if (act && act.fn) {
@@ -350,7 +354,7 @@ Gib KEINE HTML-Tags aus. ${dtSch.jsonOnly} {"text":"Mustertext mit Absätzen (\\
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block";
+    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -1236,7 +1240,7 @@ window.dtGramCat = function normalizeGrammarCategory(raw) {
     /* Muendlicher Ausdruck 1A/1B: Praesentationsthemen */
     ma1: {
       Wissenschaft: ["eine Erkenntnis oder Erfindung, die das Denken verändert hat", "Fragen, die mehrere Fächer gemeinsam beantworten müssen", "Grundlagenforschung und praktische Anwendung", "Aufgaben der Wissenschaft in der Gesellschaft"],
-      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "Autorität von Lehrenden"],
+      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "wie Lehrende und Studierende miteinander umgehen"],
       Gesellschaft: ["Grundeinkommen", "Handwerk und Digitalisierung", "Nutzen des Waldes für die Gesellschaft", "Zukunft der Arbeit", "Vorbilder", "Verzicht und Konsum"]
     },
     /* Muendlicher Ausdruck 2: Denkanstoesse */
@@ -1773,6 +1777,8 @@ html.dt-dark .dtbox-pts{background:rgba(99,102,241,.25)!important;color:var(--c-
 html.dt-dark .dtbox-tab{background:rgb(27 31 43)!important;border-color:rgb(54 60 82)!important;color:rgb(203 209 224)!important}
 html.dt-dark .dtbox-tab.act{background:var(--c-indigo600)!important;border-color:var(--c-indigo600)!important;color:var(--c-white)!important}
 html.dt-dark .dtbox-body{border-top-color:rgb(42 48 66)!important}
+/* süre satırı kayarken üstte kalır: Leseverstehen, Hörverstehen */
+:is(#tcBox,#c1Box) .dtbox-head{display:contents;background:inherit}:is(#tcBox,#c1Box) .dtbox-ttl{margin:14px 14px 0}:is(#tcBox,#c1Box) .dtbox-info{margin:6px 14px 0}:is(#tcBox,#c1Box) .dtbox-bar{position:sticky;top:calc(var(--dt-sticky-top,6px) - 6px);z-index:20;margin:0;padding:10px 14px 12px;background:inherit}
 /*DTC:boxcss:end*/
 @keyframes dtSpinA{to{transform:rotate(360deg)}}
 /* Schreiben normal: >=44px dokunma alanı, Lesen .tc-btn ölçüleri */
@@ -2156,6 +2162,7 @@ main#mainContainer.tx-host{max-width:none!important;padding:0!important;margin:0
 .tx-err{padding:8px 0;border-top:1px solid var(--tx-line);font-size:var(--dt-text-4)}.tx-err s{color:var(--tx-err)}.tx-err b{color:var(--tx-ok)}
 .tx-steps{margin:0;padding-left:20px}.tx-steps li{margin-bottom:6px}
 .tx-text{white-space:pre-wrap;line-height:1.8;font-size:var(--dt-text-5)}
+#txBox>.dtbox-head{display:contents}#txBox .dtbox-ttl{padding:14px 14px 0}#txBox .dtbox-info{padding:6px 14px 12px}#txBox .dtbox-info:not(:last-child){padding-bottom:0}#txBox .dtbox-bar{margin:0;padding:10px 14px 12px;position:sticky;top:var(--tx-bar-h,0px);z-index:19;background:var(--tx-card)}
 .tx-clockrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.tx-clockrow .tx-btn{min-height:var(--dt-btn-h);padding:0 14px;font-size:var(--dt-text-2);font-weight:700;border-radius:var(--dt-btn-r);flex:none;white-space:nowrap}.tx-pane .tx-h2{margin:0 0 8px}.tx-write{margin-top:14px;padding-top:14px;border-top:1px solid var(--tx-line)}.tx-clock{white-space:nowrap;flex:none}.tx-bar-in [data-tx="timer"]{white-space:nowrap;flex:none}.tx-bar-in .tx-btn{min-height:var(--dt-btn-h);padding:0 14px;font-size:var(--dt-text-2);font-weight:700;border-radius:var(--dt-btn-r);flex:none}.tx-bar-in .tx-btn.pri{font-size:var(--dt-text-3);font-weight:800}.tx-bar-in{justify-content:flex-start}@media(max-width:480px){.tx-bar-in:not(:has(.tx-clock)):not(:has(.tx-btn)){display:none}.tx-bar-in .tx-ttl{display:none}.tx-bar-in{justify-content:space-between;gap:10px}}
 @media(max-width:420px){.tx-clock{min-width:72px;font-size:var(--dt-text-8)}.tx-foot-in{gap:8px}.tx-total b{font-size:38px}}
 @media(prefers-reduced-motion:reduce){.tx-spin{animation-duration:2s}}
@@ -2701,21 +2708,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     if (isHigher) {
       return {
-        shortLabel: `telc · ${textType}`,
+        shortLabel: `telc tarzı · ${textType}`,
         sourceLabel: `telc tarzı ölçek · ${textType}`,
         totalMax: 48,
         criteria: [
           { name: "I. Aufgabenbewältigung & Inhalt", maxPoints: 12, desc: `Soru metnine tam sadakat, derinlikli argümantasyon: ${typeFocus}.` },
           { name: "II. Kommunikative Gestaltung & Textaufbau", maxPoints: 12, desc: "Akademik giriş–gelişme–sonuç düzeni, paragraf geçişleri ve üst düzey Konnektoren." },
-          { name: "III. Korrektheit (Grammatik & Orthografie)", maxPoints: 12, desc: "Karmaşık yan cümleler, Passiv, Konjunktiv I/II, Nominalisierung ve imla/virgül." },
-          { name: "IV. Repertoire / Wortschatz & Register", maxPoints: 12, desc: `hedef seviyeye uygun geniş, nüanslı kelime hazinesi ve nesnel üslup.` }
+          { name: "III. Korrektheit (Grammatik & Orthografie)", maxPoints: 12, desc: "Cümle yapısı, çekim, Kasus, imla ve virgülün doğruluğu; yalnız gerçek hatalar puan düşürür." },
+          { name: "IV. Repertoire / Wortschatz & Register", maxPoints: 12, desc: `Hedef seviyeye uygun geniş kelime hazinesi, nesnel üslup ve yapı çeşitliliği: yan cümleler, Passiv, Konjunktiv, Nominalisierung.` }
         ]
       };
     }
 
     if (isMid) {
       return {
-        shortLabel: `telc · ${textType}`,
+        shortLabel: `telc tarzı · ${textType}`,
         sourceLabel: `telc tarzı ölçek · ${textType}`,
         totalMax: 20,
         criteria: [
@@ -2728,13 +2735,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
     return {
-      shortLabel: `telc · ${textType}`,
+      shortLabel: `telc tarzı · ${textType}`,
       sourceLabel: `telc tarzı ölçek · ${textType}`,
       totalMax: 16,
       criteria: [
         { name: "I. Aufgabenbewältigung / Inhalt", maxPoints: 4, desc: `Sorulan temel konu noktalarına kısa ve anlaşılır yanıt verilmesi (${typeFocus}).` },
         { name: "II. Kommunikative Gestaltung", maxPoints: 4, desc: "Basit ama düzenli giriş–gelişme–sonuç sırası ve temel bağlaçlar (und, aber, weil, deshalb)." },
-        { name: "III. Korrektheit (Grammatik & Orthografie)", maxPoints: 4, desc: "Temel fiil çekimi (Präsens: geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf." },
+        { name: "III. Korrektheit (Grammatik & Orthografie)", maxPoints: 4, desc: "Temel fiil çekimi (Präsens: şimdiki ve geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf." },
         { name: "IV. Wortschatz", maxPoints: 4, desc: `uygun düzeyde temel görüş bildirme ve günlük kelimelerin doğru kullanımı.` }
       ]
     };
@@ -2769,14 +2776,14 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       { id: "c1_a3", de: "Als Beleg hierfür lässt sich anführen, dass …", tr: "Bunun kanıtı olarak … gösterilebilir." },
       { id: "c1_a4", de: "Hinzu kommt, dass … nicht nur …, sondern auch … fördert.", tr: "Buna ek olarak … yalnızca …'yı değil, aynı zamanda …'yı da destekler." } ] },
     { id: "c1_gegen", title: "3. Gegenposition & Abwägen / Karşı Görüş ve Tartım", items: [
-      { id: "c1_g1", de: "Dem steht entgegen, dass …", tr: "Buna karşı, … olgusu durmaktadır." },
+      { id: "c1_g1", de: "Dem steht entgegen, dass …", tr: "Buna karşı olan nokta şu: …" },
       { id: "c1_g2", de: "Kritiker wenden zu Recht ein, dass …, dennoch überwiegt meines Erachtens …", tr: "Eleştirmenler haklı olarak … diyor, yine de bence … ağır basıyor." },
       { id: "c1_g3", de: "Dieser Einwand ist zwar nachvollziehbar, greift aber zu kurz, da …", tr: "Bu itiraz anlaşılır, ancak … olduğundan yetersiz kalıyor." },
       { id: "c1_g4", de: "Wägt man beide Seiten gegeneinander ab, so zeigt sich, dass …", tr: "İki taraf birbiriyle tartıldığında … olduğu görülür." } ] },
     { id: "c1_kohaesion", title: "4. Kohäsion & Übergänge / Bağlaçlar ve Geçişler", items: [
       { id: "c1_k1", de: "Zunächst …; darüber hinaus …; schließlich …", tr: "Önce …; bunun ötesinde …; son olarak …" },
       { id: "c1_k2", de: "Demgegenüber …, wohingegen …, infolgedessen …", tr: "Buna karşılık …, oysa …, bunun sonucunda …" },
-      { id: "c1_k3", de: "Insofern …, sofern …, vorausgesetzt, dass …", tr: "Bu açıdan …, …'sa, …'nın şart olması koşuluyla …" },
+      { id: "c1_k3", de: "Insofern …, sofern …, vorausgesetzt, dass …", tr: "Bu açıdan …, …'sa, … olması şartıyla …" },
       { id: "c1_k4", de: "Dieser Gedanke führt zu der Frage, ob …", tr: "Bu düşünce … olup olmadığı sorusuna götürür." } ] },
     { id: "c1_fazit", title: "5. Fazit & Ausblick / Sonuç ve Gelecek Bakışı", items: [
       { id: "c1_f1", de: "Zusammenfassend lässt sich festhalten, dass die Vorteile überwiegen, sofern …", tr: "Özetle, … sürece avantajların ağır bastığı söylenebilir." },
@@ -2785,6 +2792,15 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       { id: "c1_f4", de: "Künftig wird es darauf ankommen, Chancen zu nutzen und Risiken zu begrenzen.", tr: "Gelecekte fırsatları değerlendirmek ve riskleri sınırlamak önem kazanacak." } ] }
   ];
 
+  /* v110 öncesi varsayılan metinler (kimlik -> Almanca|Türkçe) */
+  const RM_OLD = {
+    st_t2: "Ich vertrete den Standpunkt, dass … langfristig mehr Schaden als Nutzen verursacht.|…'nın uzun vadede faydadan çok zarar getirdiği görüşünü savunuyorum.",
+    st_z5: "Nicht zuletzt trägt … entscheidend dazu bei, langfristige Probleme zu lösen.|Son olarak … da uzun vadeli sorunların çözülmesine belirleyici katkı sağlar.",
+    er_c2: "Kritiker geben zu bedenken, dass … zu einer Verstärkung sozialer Ungleichheit führen könnte.|Eleştirmenler, …'nın toplumsal eşitsizliğin artmasına yol açabileceğini düşündürmektedir.",
+    er_p1: "Für … spricht zunächst einmal, dass dadurch neue Möglichkeiten geschaffen werden.|… lehine ilk olarak, bu sayede yeni imkânların yaratılması konuşmaktadır.",
+    c1_g1: "Dem steht entgegen, dass …|Buna karşı, … olgusu durmaktadır.",
+    c1_k3: "Insofern …, sofern …, vorausgesetzt, dass …|Bu açıdan …, …'sa, …'nın şart olması koşuluyla …"
+  };
   const DEFAULT_REDEMITTEL = {
     C1Hochschule: C1_HS_REDEMITTEL,
     Stellungnahme: [
@@ -2804,7 +2820,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
         title: "2. These & Standpunkt / Tez Sunma",
         items: [
           { id: "st_t1", de: "Meiner Ansicht nach überwiegen die Vorteile deutlich, weshalb ich diese Entwicklung befürworte.", tr: "Benim görüşüme göre avantajlar açıkça ağır basmaktadır, bu nedenle bu gelişmeyi destekliyorum." },
-          { id: "st_t2", de: "Ich vertrete den Standpunkt, dass … langfristig mehr Schaden als Nutzen verursacht.", tr: "…'nın uzun vadede faydadan çok zarar getirdiği görüşünü savunuyorum." },
+          { id: "st_t2", de: "Ich vertrete den Standpunkt, dass … langfristig mehr schadet als nützt.", tr: "…'nın uzun vadede faydadan çok zarar getirdiği görüşünü savunuyorum." },
           { id: "st_t3", de: "Aus meiner persönlichen Erfahrung heraus bin ich fest davon überzeugt, dass … unverzichtbar ist.", tr: "Kişisel deneyimlerime dayanarak …'nın vazgeçilmez olduğuna kesinlikle inanıyorum." },
           { id: "st_t4", de: "Ich stehe diesem Vorschlag äußerst kritisch gegenüber, weil …", tr: "Bu öneriye son derece eleştirel yaklaşıyorum, çünkü …" },
           { id: "st_t5", de: "Für mich steht außer Frage, dass hier dringender Handlungsbedarf besteht.", tr: "Burada acil eylem ihtiyacı olduğu benim için tartışmasızdır." }
@@ -2818,7 +2834,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
           { id: "st_z2", de: "Darüber hinaus lässt sich nicht leugnen, dass … zu einer spürbaren Verbesserung führt.", tr: "Bunun yanı sıra, …'nın gözle görülür bir iyileşmeye yol açtığı inkâr edilemez." },
           { id: "st_z3", de: "Dies zeigt sich besonders deutlich am Beispiel von …, wo …", tr: "Bu durum özellikle … örneğinde açıkça görülmektedir; burada …" },
           { id: "st_z4", de: "Hinzu kommt, dass sowohl die Gesellschaft als auch der Einzelne davon profitieren.", tr: "Buna ek olarak, hem toplum hem de birey bundan fayda sağlamaktadır." },
-          { id: "st_z5", de: "Nicht zuletzt trägt … entscheidend dazu bei, langfristige Probleme zu lösen.", tr: "Son olarak … da uzun vadeli sorunların çözülmesine belirleyici katkı sağlar." }
+          { id: "st_z5", de: "Nicht zuletzt trägt … entscheidend dazu bei, langfristige Probleme zu lösen.", tr: "Özellikle de … uzun vadeli sorunların çözülmesine belirleyici katkı sağlar." }
         ]
       },
       {
@@ -2893,7 +2909,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
         id: "er_zustimmung",
         title: "3. Zustimmung & Pro-Argumente / Olumlu Argümanlar",
         items: [
-          { id: "er_p1", de: "Für … spricht zunächst einmal, dass dadurch neue Möglichkeiten geschaffen werden.", tr: "… lehine ilk olarak, bu sayede yeni imkânların yaratılması konuşmaktadır." },
+          { id: "er_p1", de: "Für … spricht zunächst einmal, dass dadurch neue Möglichkeiten geschaffen werden.", tr: "… lehine olan ilk nokta şu: Bu sayede yeni imkânlar yaratılır." },
           { id: "er_p2", de: "Befürworter heben besonders hervor, dass … zu einer höheren Effizienz beiträgt.", tr: "Destekleyenler özellikle …'nın daha yüksek bir verimliliğe katkı sağladığını vurgulamaktadır." },
           { id: "er_p3", de: "Ein weiterer Pluspunkt besteht darin, dass … langfristig Kosten und Zeit spart.", tr: "Bir diğer artı nokta ise …'nın uzun vadede maliyet ve zaman tasarrufu sağlamasıdır." },
           { id: "er_p4", de: "Darüber hinaus ermöglicht …, flexibel auf veränderte Anforderungen zu reagieren.", tr: "Bunun ötesinde …, değişen gereksinimlere esnek biçimde tepki vermeyi mümkün kılar." },
@@ -2916,7 +2932,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
         title: "5. Widerspruch & Gegenargumente / Karşı Argümanlar",
         items: [
           { id: "er_c1", de: "Auf der anderen Seite darf man die möglichen Schattenseiten nicht übersehen, nämlich dass …", tr: "Öte yandan olası gölge yönler, yani … olduğu gözden kaçırılmamalıdır." },
-          { id: "er_c2", de: "Kritiker geben zu bedenken, dass … zu einer Verstärkung sozialer Ungleichheit führen könnte.", tr: "Eleştirmenler, …'nın toplumsal eşitsizliğin artmasına yol açabileceğini düşündürmektedir." },
+          { id: "er_c2", de: "Kritiker geben zu bedenken, dass … zu einer Verstärkung sozialer Ungleichheit führen könnte.", tr: "Eleştirmenler şuna dikkat çekiyor: … toplumsal eşitsizliğin artmasına yol açabilir." },
           { id: "er_c3", de: "Ein gravierender Nachteil liegt darin, dass … kaum kontrollierbar ist.", tr: "Ciddi bir dezavantaj, …'nın neredeyse kontrol edilemez olmasında yatmaktadır." },
           { id: "er_c4", de: "Gegen diese Entwicklung spricht außerdem, dass wichtige menschliche Aspekte verloren gehen.", tr: "Bu gelişmenin karşısında duran bir diğer nokta da önemli insani yönlerin kaybolmasıdır." },
           { id: "er_c5", de: "Nicht zu unterschätzen ist ferner das Risiko, dass …", tr: "Ayrıca … riski de küçümsenmemelidir." }
@@ -2968,6 +2984,8 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     ocrRunningTarget: "",
     showCorrections: true,
     isAnalyzing: false,
+    anaNote: null, // { k: "ok" | "err", n, msg }: analiz sonucu görülene kadar kalan satır
+    taskOpen: true,
     analysisResult: null,
     openResultPanels: {
       panel1_text: true,
@@ -2989,6 +3007,11 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   if (!redemittelData || !redemittelData.Stellungnahme || !redemittelData["Erörterung"]) {
     redemittelData = JSON.parse(JSON.stringify(DEFAULT_REDEMITTEL));
   }
+  /* kayıtlı kopyada hiç değiştirilmemiş eski çeviriler yenilenir */
+  Object.keys(DEFAULT_REDEMITTEL).forEach(k => (Array.isArray(redemittelData[k]) ? redemittelData[k] : []).forEach((sec, i) => (sec && Array.isArray(sec.items) ? sec.items : []).forEach(it => {
+    const old = it && RM_OLD[it.id]; if (!old || (it.de + "|" + it.tr) !== old) return;
+    DEFAULT_REDEMITTEL[k].forEach(s => s.items.forEach(x => { if (x.id === it.id) { it.de = x.de; it.tr = x.tr; } }));
+  })));
   if (!Array.isArray(redemittelData.C1Hochschule)) redemittelData.C1Hochschule = JSON.parse(JSON.stringify(C1_HS_REDEMITTEL));
   let savedLibrary = loadJsonStorage(STORAGE_KEYS.LIBRARY, []);
   if (!Array.isArray(savedLibrary)) savedLibrary = [];
@@ -3018,8 +3041,9 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
       customRubric: state.customRubric,
       essayText: state.essayText,
       analysisResult: state.analysisResult || null,
-      currentSavedId: state.currentSavedId || null,
-      saveTitleDraft: state.saveTitleDraft || ""
+      currentSavedId: state.currentSavedId, savedDirty: !!state.savedDirty || null,
+      saveTitleDraft: state.saveTitleDraft || "",
+      anaNote: state.anaNote || null
     });
   }
 
@@ -3031,9 +3055,10 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     if (typeof d.taskPrompt === "string") state.taskPrompt = d.taskPrompt;
     if (typeof d.customRubric === "string") state.customRubric = d.customRubric;
     if (typeof d.essayText === "string") state.essayText = d.essayText;
+    if (d.anaNote && typeof d.anaNote === "object") state.anaNote = d.anaNote;
     if (d.analysisResult && typeof d.analysisResult === "object") {
       state.analysisResult = d.analysisResult;
-      state.currentSavedId = d.currentSavedId || null;
+      state.currentSavedId = d.currentSavedId || null; state.savedDirty = !!d.savedDirty;
       state.saveTitleDraft = d.saveTitleDraft || "";
     }
   }
@@ -3043,7 +3068,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   function friendlyAiError(err) { return dtAiErr(err); }
   function scaleLabelOf(l) { l = String(l || "telc"); const m = l.match(/^Offizielle telc Schriftlicher Ausdruck Skala \((.+)\)$/); return m ? `telc tarzı ölçek · ${m[1]}` : l; }
   function textType_label() { return state.textType; }
-  function glossBlock(AL) { return AL === "Türkisch" ? `TERMINOLOGIE auf Türkisch (immer genau diese Begriffe verwenden, deutschen Begriff dabei nennen, z. B. "Perfekt (konuşma dilinde geçmiş zaman)"): Präsens = geniş zaman, Präteritum = yazı dilinde geçmiş zaman, Perfekt = konuşma dilinde geçmiş zaman, Plusquamperfekt = geçmişten önceki geçmiş zaman, Konjunktiv II = dilek-şart kipi, Konjunktiv I = dolaylı anlatım kipi.\n` : ""; }
+  function glossBlock(AL) { return AL === "Türkisch" ? `TERMINOLOGIE auf Türkisch (immer genau diese Begriffe verwenden, deutschen Begriff dabei nennen, z. B. "Perfekt (konuşma dilinde geçmiş zaman)"): Präsens = şimdiki ve geniş zaman, Präteritum = yazı dilinde geçmiş zaman, Perfekt = konuşma dilinde geçmiş zaman, Plusquamperfekt = geçmişten önceki geçmiş zaman, Konjunktiv II = dilek-şart kipi, Konjunktiv I = dolaylı anlatım kipi. Hinweis (nur erwähnen, wenn es um das Präteritum geht): war, hatte und die Modalverben stehen auch beim Sprechen meist im Präteritum.\n` : ""; }
   function stripTags(v) { return String(v == null ? "" : v).replace(/<[^>]+>/g, "").trim(); }
   function aiLang() { try { const l = localStorage.getItem("deutsch_portal_lang"); return l === "de" ? "Deutsch" : l === "en" ? "Englisch" : "Türkisch"; } catch (e) { return "Türkisch"; } }
 
@@ -3399,6 +3424,79 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     return false;
   }
 
+  /* wrong metinde nerede: önce tam kelime olarak, yoksa parça olarak geçtiği yerler */
+  function wrongSpots(source, wrong) {
+    const L = /[\p{L}\p{N}]/u, all = [], full = [];
+    for (let p = source.indexOf(wrong); p !== -1; p = source.indexOf(wrong, p + 1)) {
+      const en = p + wrong.length;
+      const cut = (L.test(wrong[0]) && p > 0 && L.test(source[p - 1])) || (L.test(wrong[wrong.length - 1]) && en < source.length && L.test(source[en]));
+      all.push(p); if (!cut) full.push(p);
+    }
+    return full.length ? full : all;
+  }
+
+  /* wrong -> correct farkı en küçük parçalar halinde ({s,e,t}); çakışan alıntılar böylece birlikte uygulanabilir */
+  function fixEdits(wrong, correct, at) {
+    const a = wrong.match(/\s+|\S+/g) || [], b = correct.match(/\s+|\S+/g) || [], n = a.length, m = b.length, out = [];
+    const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const add = (x, y, pos) => {
+      let p = 0, q = 0; const lim = Math.min(x.length, y.length);
+      while (p < lim && x[p] === y[p]) p++;
+      while (q < lim - p && x[x.length - 1 - q] === y[y.length - 1 - q]) q++;
+      const s = pos + p, e = pos + x.length - q, t = y.slice(p, y.length - q);
+      const two = s === e && t.match(/^(\p{L}+)([.,;:!?]+)$/u);
+      if (two) out.push({ s, e, t: two[1] }, { s, e, t: two[2] }); else if (s !== e || t) out.push({ s, e, t });
+    };
+    let i = 0, j = 0, pos = at || 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && a[i] === b[j]) { pos += a[i].length; i++; j++; continue; }
+      const ra = [], rb = [];
+      while ((i < n || j < m) && !(i < n && j < m && a[i] === b[j])) {
+        if (i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) ra.push(a[i++]); else rb.push(b[j++]);
+      }
+      if (ra.length === rb.length) { let q = pos; ra.forEach((x, k) => { if (x !== rb[k]) add(x, rb[k], q); q += x.length; }); }
+      else add(ra.join(""), rb.join(""), pos);
+      pos += ra.join("").length;
+    }
+    return out;
+  }
+  const isPunctFix = t => /^[.,;:!?]+$/.test(t);
+  const sameEdit = (x, y) => x.s === y.s && x.e === y.e && x.t === y.t;
+  function editsClash(x, y) {
+    if (sameEdit(x, y)) return false;
+    if (x.s === x.e && y.s === y.e) return x.s === y.s && isPunctFix(x.t) === isPunctFix(y.t);
+    if (x.s === x.e) return y.s < x.s && x.s < y.e;
+    if (y.s === y.e) return x.s < y.s && y.s < x.e;
+    return x.s < y.e && y.s < x.e;
+  }
+  /* base ile çelişmeyen düzeltmeleri ekler, aynı olanı iki kez almaz; çelişirse o düzeltme tümden atlanır */
+  function addEdits(base, more) {
+    if (more.some(x => base.some(y => editsClash(x, y)))) return false;
+    more.forEach(x => { if (!base.some(y => sameEdit(x, y))) base.push(x); });
+    return true;
+  }
+  function applyEdits(source, edits) {
+    const rank = x => x.s !== x.e ? 2 : isPunctFix(x.t) ? 1 : 0;
+    let out = "", cur = 0;
+    [...edits].sort((x, y) => x.s - y.s || rank(x) - rank(y)).forEach(x => { out += source.slice(cur, x.s) + x.t; cur = x.e; });
+    return out + source.slice(cur);
+  }
+  /* Her hatanın metindeki yeri ve düzeltmesi; alıntılar üst üste binebilir */
+  function locateErrors(source, errors) {
+    const base = [], out = [];
+    (errors || []).forEach((err, idx) => {
+      const w = String(err?.wrong || "").trim(), c = String(err?.correct || "").trim();
+      if (!w || !c || w === c) return;
+      const spots = wrongSpots(source, w);
+      if (!spots.length) return;
+      const at = spots.find(p => addEdits(base, fixEdits(w, c, p)));
+      const start = at === undefined ? spots[0] : at;
+      out.push({ idx, start, end: start + w.length, edits: fixEdits(w, c, start) });
+    });
+    return out;
+  }
+
   /* Hata konumlarını metne yerleştirir (aynı hata iki kez eşleşmesin diye çakışma kontrolü) */
   function placeErrors(source, errors) {
     const matches = [];
@@ -3408,17 +3506,13 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       const wrong = String(err?.wrong || "").trim();
       const correct = String(err?.correct || "").trim();
       if (!wrong || !correct || wrong === correct) return;
-      let cursor = 0;
-      while (cursor < source.length) {
-        const pos = source.indexOf(wrong, cursor);
-        if (pos === -1) break;
+      for (const pos of wrongSpots(source, wrong)) {
         const end = pos + wrong.length;
         if (!overlaps(pos, end)) {
           occupied.push([pos, end]);
           matches.push({ start: pos, end, idx, num: idx + 1 });
           break;
         }
-        cursor = pos + 1;
       }
     });
     matches.sort((x, y) => x.start - y.start);
@@ -3450,7 +3544,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     while (q < lim - p && x[x.length - 1 - q] === y[y.length - 1 - q]) q++;
     const mid = y.slice(p, y.length - q);
     const pre = y.slice(0, p), suf = y.slice(y.length - q);
-    if (!mid) return esc(pre) + '<mark class="fx-chg fx-gone"></mark>' + esc(suf);
+    if (!mid) return '<mark class="fx-chg">' + esc(y) + '</mark>'; /* harf silindi: kelime bölünmez, bütünü işaretlenir */
     return esc(pre) + '<mark class="fx-chg">' + esc(mid) + '</mark>' + esc(suf);
   }
   function inlineDiffHtml(wrong, correct) {
@@ -3573,16 +3667,38 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     pop.style.display = "";
     pop.querySelector(".fx-pop-x").addEventListener("click", () => { pop.style.display = "none"; });
   }
-  function tryNorm(x) { return String(x || "").toLowerCase().replace(/[.,;:!?„“"]/g, "").replace(/\s+/g, " ").trim(); }
+  /* "Kendini dene": noktalama hatasında noktalama, büyük-küçük harf hatasında harf birebir; diğerlerinde ikisi de hoş görülür */
+  function tryKind(e) {
+    const rule = e.rule || antNormRule("", e.category), w = String(e.wrong || "").trim(), c = String(e.correct || "").trim();
+    if (rule === "comma" || normalizeGrammarCategory(e.category) === "Zeichensetzung") return "punct";
+    if (rule === "caps" || (w && w !== c && w.toLowerCase() === c.toLowerCase())) return "caps";
+    return "";
+  }
+  function tryNorm(x, kind) {
+    let s = String(x || "").replace(/\s+/g, " ").trim();
+    if (kind !== "caps") s = s.toLowerCase();
+    return kind === "punct" ? s.replace(/[„“”"]/g, '"') : s.replace(/[.,;:!?„“”"]/g, "").replace(/\s+/g, " ").trim();
+  }
+  /* yazılan cevaplar ekran yeniden çizilince de kalır */
+  const tryMem = {};
+  const tryKey = e => e.practiceDe + "|" + e.practiceAnswer;
+  function tryOutText(ok, ans) { return ok ? "Doğru ✓" : "Doğrusu: " + ans; }
+  document.addEventListener("input", (ev) => {
+    const inp = ev.target; if (!inp || !inp.classList || !inp.classList.contains("sc-try-i")) return;
+    const key = inp.closest("[data-try-key]").getAttribute("data-try-key");
+    (tryMem[key] = tryMem[key] || {}).v = inp.value;
+    document.querySelectorAll(".sc-try-i").forEach(o => { if (o !== inp && o.closest("[data-try-key]").getAttribute("data-try-key") === key) o.value = inp.value; });
+  });
   document.addEventListener("click", (ev) => {
     const tb = ev.target && ev.target.closest ? ev.target.closest("[data-try-check]") : null;
     if (tb) {
       const box = tb.closest("[data-try-ans]"); if (!box) return;
       const ans = box.getAttribute("data-try-ans"), inp = box.querySelector(".sc-try-i"), out = box.querySelector(".sc-try-o");
       if (!inp.value.trim()) { inp.focus(); return; }
-      const ok = tryNorm(inp.value) === tryNorm(ans);
+      const kind = box.getAttribute("data-try-kind"), ok = tryNorm(inp.value, kind) === tryNorm(ans, kind);
       out.className = "sc-try-o " + (ok ? "ok" : "no");
-      out.textContent = ok ? "Doğru ✓" : "Doğrusu: " + ans;
+      out.textContent = tryOutText(ok, ans);
+      tryMem[box.getAttribute("data-try-key")] = { v: inp.value, ok };
       return;
     }
     const sr = ev.target && ev.target.closest ? ev.target.closest("[data-study-rule]") : null;
@@ -3706,8 +3822,9 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     }
 
     const myTok = ++anaTok; anaCtl = new AbortController(); const sig = anaCtl.signal;
-    state.isAnalyzing = true;
-    state.currentSavedId = null;
+    state.isAnalyzing = true; state.anaNote = null;
+    if (state.activeTab === "workspace") state.wsStep = "check";
+    state.currentSavedId = null; state.savedDirty = false;
     state.analyzeProgress = { text: tl("Metin taranıyor", "Text wird geprüft", "Text is being checked"), step: 0, total: 0 };
     renderApp();
 
@@ -3729,6 +3846,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     } catch (err) {
       if (myTok !== anaTok || (err && err.name === "AbortError")) return;
       showToast(friendlyAiError(err), 5500, "err");
+      state.anaNote = { k: "err", msg: friendlyAiError(err) }; persistActiveDraft();
       state.isAnalyzing = false;
       dtLoadHide("scana");
       renderApp();
@@ -3867,13 +3985,14 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       try { antAdded = antSaveFromAnalysis(state.analysisResult); } catch (e) {}
 
       /* Kütüphaneye yalnızca "Kaydet" ile yazılır; son analiz geçici taslak (persistActiveDraft) olarak durur */
-      state.currentSavedId = null;
+      state.currentSavedId = null; state.savedDirty = false;
+      state.anaNote = modVisible() ? null : { k: "ok", n: cleanErrors.length };
       persistActiveDraft();
       state.activeTab = "analysis";
       window.scrollTo({ top: 0, behavior: "auto" });
       if (scoreFailed) showToast(`${cleanErrors.length} hata bulundu ama puanlama alınamadı. Puanı almak için tekrar analiz et.`, 6000, "warn"); else showToast(`Analiz tamamlandı: ${cleanErrors.length} hata bulundu${antAdded ? `, ${antAdded} tanesi Alıştırma'ya eklendi` : ""}${collected.failedChunks ? ` (${collected.failedChunks} parça taranamadı, tekrar dene)` : ""}.`, 4500, collected.failedChunks ? "warn" : "info");
     } catch (err) {
-      if (myTok === anaTok && !(err && err.name === "AbortError")) showToast(friendlyAiError(err), 5500, "err");
+      if (myTok === anaTok && !(err && err.name === "AbortError")) { showToast(friendlyAiError(err), 5500, "err"); state.anaNote = { k: "err", msg: friendlyAiError(err) }; persistActiveDraft(); }
     } finally {
       if (myTok === anaTok) { state.isAnalyzing = false; dtLoadHide("scana"); renderApp(); }
     }
@@ -3891,7 +4010,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       <div class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-3 mt-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs text-gray-600">
-            <strong class="text-gray-900">${target === "question" ? "Soruyu fotoğraftan al" : "Yazını fotoğraftan al"}</strong>
+            <strong class="text-gray-900">${target === "question" ? "Soruyu fotoğraftan al" : target === "criteria" ? esc(tl("Kriterleri fotoğraftan al", "Kriterien per Foto hinzufügen", "Add the criteria from a photo")) : "Yazını fotoğraftan al"}</strong>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" data-trigger-ocr-input="${target}" ${isAnyRunning ? "disabled" : ""}
@@ -3943,6 +4062,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     const rule = e.rule || antNormRule("", e.category);
     const problem = e.problem || "";
     const why = e.why || "";
+    const tm = tryMem[tryKey(e)] || {};
     const legacy = !problem && !why ? (e.explanation || "") : "";
     const rows = [];
     if (opts.fix) rows.push(`<div class="sc-row"><span class="sc-lab">Yanlış</span><span class="sc-old">${esc(e.wrong)}</span></div><div class="sc-row"><span class="sc-lab">Doğrusu</span><span class="sc-new">${esc(e.correct)}</span></div>`);
@@ -3951,7 +4071,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     if (legacy) rows.push(`<div class="sc-row"><span class="sc-lab">Neden</span><span>${esc(legacy)}</span></div>`);
     if (!why && !legacy && rule !== "other") rows.push(`<div class="sc-row"><span class="sc-lab">Kural</span><span>${esc(antRuleTip(rule))}</span></div>`);
     if (e.exampleDe) rows.push(`<div class="sc-row"><span class="sc-lab">Benzer örnek</span><div class="sc-ex"><strong>${esc(e.exampleDe)}</strong>${e.exampleTr ? `<i>${esc(e.exampleTr)}</i>` : ""}</div></div>`);
-    if (e.practiceDe && e.practiceAnswer) rows.push(`<div class="sc-row"><span class="sc-lab">Kendini dene</span><div class="sc-try" data-try-ans="${esc(e.practiceAnswer)}"><div class="sc-try-s">${esc(e.practiceDe)}</div><div class="sc-try-r"><input type="text" class="sc-try-i" placeholder="Boşluğu yaz" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="dt-btn sec" data-try-check>Cevabı kontrol et</button></div><div class="sc-try-o" aria-live="polite"></div></div></div>`);
+    if (e.practiceDe && e.practiceAnswer) rows.push(`<div class="sc-row"><span class="sc-lab">Kendini dene</span><div class="sc-try" data-try-ans="${esc(e.practiceAnswer)}" data-try-kind="${tryKind(e)}" data-try-key="${esc(tryKey(e))}"><div class="sc-try-s">${esc(e.practiceDe)}</div><div class="sc-try-r"><input type="text" class="sc-try-i" value="${esc(tm.v)}" placeholder="Boşluğu yaz" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="dt-btn sec" data-try-check>Cevabı kontrol et</button></div><div class="sc-try-o${tm.ok === undefined ? "" : tm.ok ? " ok" : " no"}" aria-live="polite">${tm.ok === undefined ? "" : esc(tryOutText(tm.ok, e.practiceAnswer))}</div></div></div>`);
     if (opts.study && rule) rows.push(`<div class="sc-act"><button type="button" class="dt-btn sec" data-study-rule="${esc(rule)}">Bu kuralı çalış</button></div>`);
     return `<div class="sc-err${opts.fs ? " dt-fs-text" : ""}">${rows.join("")}</div>`;
   }
@@ -3960,10 +4080,10 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
   function correctedEssay(res) {
     const src = String(res.originalText || "");
     const errs = Array.isArray(res.errors) ? res.errors : [];
-    const ms = placeErrors(src, errs).sort((a, b) => b.start - a.start);
-    let out = src;
-    ms.forEach(m => { out = out.slice(0, m.start) + String(errs[m.idx].correct) + out.slice(m.end); });
-    return out;
+    const edits = [];
+    const locs = locateErrors(src, errs);
+    locs.concat(antRepeats(src, errs, locs)).forEach(m => addEdits(edits, m.edits));
+    return applyEdits(src, edits);
   }
 
   /* Sonuç sayfasının üstündeki özet */
@@ -4063,7 +4183,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
   const TX_MAIN_CLASS = "max-w-4xl mx-auto px-4 pt-5 space-y-4";
   const TX_BOILER = "Argumentieren Sie überzeugend, belegen Sie Ihre Aussagen mit Beispielen und gliedern Sie Ihren Text in Einleitung, Hauptteil und Schluss. Schreiben Sie mindestens 350 Wörter.";
   const TX_CRIT = [
-    { key: "aufgabe", name: "Aufgabengerechtheit", desc: "Aufgabe und Thema getroffen, Aussagen aufgegriffen, roter Faden, kritische Auseinandersetzung, Umfang von mindestens 350 Wörtern, Textsorte (Erörterung bzw. Stellungnahme)." },
+    { key: "aufgabe", name: "Aufgabengerechtheit", desc: "Aufgabe und Thema getroffen (die beiden Aussagen dürfen, müssen aber nicht aufgegriffen werden), roter Faden, kritische Auseinandersetzung, Umfang von mindestens 350 Wörtern, Textsorte (Erörterung bzw. Stellungnahme)." },
     { key: "korrekt", name: "Korrektheit", desc: "Morphologie, Syntax und Orthographie einschließlich Zeichensetzung sowie Groß- und Kleinschreibung." },
     { key: "repertoire", name: "Repertoire", desc: "Vielfalt und Komplexität der sprachlichen Mittel: Wortschatz, Satzstrukturen, Nominalisierungen, akademisches Register." },
     { key: "gestaltung", name: "Kommunikative Gestaltung", desc: "Struktur, Kohäsion und Kohärenz: Gliederung in Absätze, Konnektoren, Übergänge." }
@@ -4142,6 +4262,11 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       document.documentElement.style.setProperty("--dt-fs", String(v));
       var o = document.querySelectorAll("[data-dt-fs-val]"); for (var i = 0; i < o.length; i++) o[i].textContent = Math.round(v * 100) + "%";
     }
+    /* tam sınavda yarım kalmış bölüm: baştan mı, kaldığı yerden mi (bütün telc modülleri) */
+    window.dtAskRestart = function () {
+      var l = "tr"; try { l = localStorage.getItem("deutsch_portal_lang") || "tr"; } catch (e) {}
+      return confirm(l === "de" ? "In diesem Teil gibt es eine angefangene Prüfung. Neu beginnen? Deine Antworten werden gelöscht. Mit Abbrechen machst du dort weiter." : l === "en" ? "You have an unfinished exam in this part. Start over? Your answers will be deleted. Cancel continues where you left off." : "Bu bölümde yarım kalmış bir sınavın var. Baştan başlansın mı? Cevapların silinir. Vazgeç dersen kaldığın yerden devam edersin.");
+    };
     window.dtFsInit = function (key) { KEY = key; apply(read()); };
     window.dtFsGet = function () { return read(); };
     window.dtFsHtml = function () {
@@ -4300,6 +4425,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     tx.busy = ""; tx.confirm = ""; tx.loadErr = ""; tx.progress = "";
   }
   let txSavedFlag = false;
+  function txSaved() { const r = tx.result; if (!r || !r.t) return true; const l = loadJsonStorage(STORAGE_KEYS.TELC_LIBRARY, []); return Array.isArray(l) && l.some(x => x && x.id === "rec_tc_" + r.t); }
   function txToLibrary() {
     const r = tx.result; if (!r || r.scoreFailed) return false;
     const pts = { A: 12, B: 8, C: 4, D: 0 };
@@ -4500,11 +4626,19 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     }
     throw lastErr || new Error("JSON");
   }
+  const TX_MIN = 30;
+  /* çok kısa metin onay sorulmadan geri çevrilir */
+  function txShort(text) {
+    if (txWords(text) >= TX_MIN) return false;
+    tx.confirm = ""; renderApp();
+    showToast(tl(`Metin çok kısa. Teslim etmek için en az ${TX_MIN} kelime yaz.`, `Der Text ist zu kurz. Zum Abgeben sind mindestens ${TX_MIN} Wörter nötig.`, `The text is too short. You need at least ${TX_MIN} words to submit.`), 4000, "warn");
+    return true;
+  }
   async function txSubmit(reuse) {
     if (tx.busy) return;
     const essay = (reuse && tx.result ? tx.result.text : tx.text).trim();
     const task = reuse && tx.result ? tx.result.task : tx.tasks[tx.picked];
-    if (!task || txWords(essay) < 30) { tx.confirm = ""; showToast(tl("Metin çok kısa. En az birkaç cümle yaz.", "Der Text ist zu kurz. Schreiben Sie mindestens einige Sätze.", "The text is too short. Write at least a few sentences."), 4000, "warn"); renderApp(); return; }
+    if (!task || txShort(essay)) return;
     const pick = reuse && tx.result ? tx.result.pick : tx.picked;
     const prevErr = reuse && tx.result && !tx.result.errorsFailed ? { errors: tx.result.errors, suggestions: tx.result.suggestions } : null;
     txWasRun = !!tx.running;
@@ -4624,7 +4758,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
         <textarea id="txArea" class="tx-area" rows="14" lang="de" spellcheck="false" autocapitalize="sentences" autocomplete="off" autocorrect="off" ${up ? "readonly" : ""} placeholder="${esc(tl("Metnini buraya yaz.", "Schreiben Sie hier Ihren Text.", "Write your text here."))}">${esc(tx.text)}</textarea>
         ${up ? "" : txPhotoHtml()}
       </div>` : ""}`;
-    return `${up ? `<div class="tx-alert" role="alert">${tl("Süre doldu. Metni teslim et.", "Die Zeit ist abgelaufen. Geben Sie Ihren Text ab.", "Time is up. Submit your text.")}</div>` : ""}
+    return `${up ? `<div class="tx-alert" role="alert">${w < TX_MIN ? tl("Süre doldu. Metin değerlendirme için çok kısa.", "Die Zeit ist abgelaufen. Der Text ist für eine Bewertung zu kurz.", "Time is up. The text is too short to be evaluated.") : tl("Süre doldu. Metni teslim et.", "Die Zeit ist abgelaufen. Geben Sie Ihren Text ab.", "Time is up. Submit your text.")}</div>` : ""}
       ${dtBoxHtml({
         id: "txBox", title: "telc C1 Hochschule · Schriftlicher Ausdruck", pts: "48 P",
         info: esc(tl(`Önerilen süre ${EXAM_SECONDS / 60} dk. En az ${EXAM_WORDS} kelime.`, `Empfohlene Zeit ${EXAM_SECONDS / 60} Min. Mindestens ${EXAM_WORDS} Wörter.`, `Suggested time ${EXAM_SECONDS / 60} min. At least ${EXAM_WORDS} words.`)),
@@ -4659,7 +4793,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     return `<section class="tx-card">
         <h1 class="tx-h1">${tl("Sonuç", "Ergebnis", "Result")}</h1>
         ${r.scoreFailed ? "" : `<div class="tx-total"><b>${r.total}</b><span>/ ${r.max}</span><em>${pct} %</em></div>
-        <div class="tx-chips"><span class="tx-chip ${pass ? "ok" : "warn"}">${pass ? tl("Orientierungswert 29 / 48 aşıldı", "Orientierungswert 29 / 48 erreicht", "Guide value 29 / 48 reached") : tl("Orientierungswert 29 / 48 altında", "Orientierungswert 29 / 48 nicht erreicht", "Below guide value 29 / 48")}</span>${r.topicMissed ? `<span class="tx-chip err">${tl("Konu kaçırıldı: dört kriter D", "Thema verfehlt: viermal D", "Topic missed: D in all four")}</span>` : ""}<span class="tx-chip">${r.words} ${tl("kelime", "Wörter", "words")}</span></div>
+        <div class="tx-chips"><span class="tx-chip ${pass ? "ok" : "warn"}">${pass ? tl("Yol gösterici sınıra ulaşıldı: 29 / 48", "Orientierungswert 29 / 48 erreicht", "Guide value 29 / 48 reached") : tl("Yol gösterici sınırın altında: 29 / 48", "Orientierungswert 29 / 48 nicht erreicht", "Below guide value 29 / 48")}</span>${r.topicMissed ? `<span class="tx-chip err">${tl("Konu kaçırıldı: dört kriter D", "Thema verfehlt: viermal D", "Topic missed: D in all four")}</span>` : ""}<span class="tx-chip">${r.words} ${tl("kelime", "Wörter", "words")}</span></div>
         ${r.verdict ? `<p class="tx-p">${esc(r.verdict)}</p>` : ""}
         <p class="tx-note">${tl("Bu puan resmi telc puanı değil, yapay zekâ tahminidir. 60 % değeri yazılı sınavın tamamı için geçerlidir.", "Diese Punktzahl ist keine offizielle telc-Bewertung, sondern eine KI-Schätzung. Die 60-Prozent-Grenze gilt für den gesamten schriftlichen Teil.", "This score is not an official telc score but an AI estimate. The 60 percent mark applies to the whole written part.")}</p>`}
         ${retry}
@@ -4694,6 +4828,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     root.innerHTML = `<div class="tx-root">${txHead()}<div class="tx-page">${inner}</div>${txFootHtml()}</div>`;
     root.onclick = txClick; root.oninput = txInput; root.onchange = txChange;
     if (window.__dtTranslateNow) window.__dtTranslateNow();
+    const hb = root.querySelector(".tx-bar"); if (hb) root.style.setProperty("--tx-bar-h", hb.offsetHeight + "px");
     if (sy > 0 && tx.phase !== "start") window.scrollTo({ top: sy, behavior: "auto" });
   }
   function txClick(ev) {
@@ -4715,21 +4850,21 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     else if (a === "start") txStart();
     else if (a === "ocradd") { const f = document.querySelector("[data-txocr-file]"); if (f) f.click(); }
     else if (a === "ocrrun") processOcrQueue("txessay");
-    else if (a === "ocrclear") { state.ocrQueues.txessay = []; renderApp(); }
+    else if (a === "ocrclear") { if (!confirm(tl("Eklenen fotoğraflar silinsin mi?", "Hinzugefügte Fotos löschen?", "Delete the added photos?"))) return; state.ocrQueues.txessay = []; renderApp(); }
     else if (a === "retry2") txRetrySecond();
     else if (a === "timer") {
       if (tx.running) { tx.remain = txRemain(); tx.running = false; tx.endsAt = 0; }
       else if (tx.remain > 0) { tx.running = true; tx.endsAt = Date.now() + tx.remain * 1000; }
       txSave(); renderApp();
     }
-    else if (a === "submit") { tx.confirm = "submit"; renderApp(); }
+    else if (a === "submit") { if (txShort(tx.text)) return; tx.confirm = "submit"; renderApp(); }
     else if (a === "submitno") { tx.confirm = ""; renderApp(); }
     else if (a === "submityes") txSubmit(false);
     else if (a === "retry") txSubmit(true);
     else if (a === "quit") { tx.confirm = "quit"; renderApp(); }
     else if (a === "quitno") { tx.confirm = ""; renderApp(); }
     else if (a === "quityes") { txReset(); renderApp(); window.scrollTo({ top: 0, behavior: "auto" }); }
-    else if (a === "again") { txReset(); renderApp(); window.scrollTo({ top: 0, behavior: "auto" }); }
+    else if (a === "again") { if (!txSaved() && !confirm(tl("Yeni sınava geçilsin mi? Kaydetmediğin sonuç ve metin silinir.", "Neue Prüfung beginnen? Das nicht gespeicherte Ergebnis und Ihr Text gehen verloren.", "Start a new exam? Your unsaved result and text will be lost."))) return; txReset(); renderApp(); window.scrollTo({ top: 0, behavior: "auto" }); }
     else if (a === "copy") {
       const txt = tx.result ? tx.result.text : "";
       const done = () => showToast(tl("Metin kopyalandı.", "Text kopiert.", "Text copied."), 2200, "info");
@@ -4831,6 +4966,29 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     `;
   }
 
+  /* modül ekranda mı (kabukta başka bölüm açıkken çerçeve gizlidir) */
+  function modVisible() {
+    try { const f = window.frameElement; if (!f) return true; const s = window.parent.getComputedStyle(f); return f.getClientRects().length > 0 && s.visibility !== "hidden"; } catch (e) { return true; }
+  }
+  let anaNoteHold = false;
+  /* biten ya da başarısız olan analiz: görülene kadar kalan satır */
+  function anaNoteHtml() {
+    const n = state.anaNote;
+    if (!n || state.isAnalyzing) return "";
+    const err = n.k === "err";
+    return `<section class="dt-card" id="anaNote" role="${err ? "alert" : "status"}">
+        <div class="text-sm font-extrabold ${err ? "text-red-600" : "text-emerald-600"}">${esc(err ? tl("Analiz tamamlanamadı.", "Die Analyse ist fehlgeschlagen.", "The analysis failed.") : tl(`Analiz hazır: ${n.n} hata bulundu.`, `Analyse fertig: ${n.n} Fehler gefunden.`, `Analysis ready: ${n.n} ${n.n === 1 ? "error" : "errors"} found.`))}</div>
+        ${err && n.msg ? `<div class="text-sm mt-1">${esc(n.msg)}</div>` : ""}
+        <div class="sc-act" style="margin-top:10px"><button type="button" class="dt-btn pri" id="anaNoteBtn">${esc(err ? tl("Tekrar dene", "Erneut versuchen", "Try again") : tl("Analizi aç", "Analyse öffnen", "Open analysis"))}</button></div>
+      </section>`;
+  }
+  /* Yaz adımında görev metni */
+  function syncWsTask() {
+    const d = document.getElementById("wsTask"); if (!d) return;
+    const t = String(state.taskPrompt || "").trim();
+    d.hidden = !t; d.querySelector("[data-ws-task]").textContent = t;
+  }
+
   function renderWorkspaceView(root) {
     const rubric = getOfficialTelcRubric(state.level, state.textType);
     const hasCustomRubric = Boolean((state.customRubric || "").trim());
@@ -4844,6 +5002,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     root.innerHTML = `
       <div class="dt-head"><h1>${esc(tl("Yazı", "Schreiben", "Writing"))}</h1><p>${esc(tl("Yazı türünü seç, metnini yaz ve analiz ettir.", "Wähle die Textsorte, schreibe deinen Text und lass ihn analysieren.", "Choose the text type, write your text and have it analysed."))}</p></div>
       ${dtStepsHtml([{ id: "prep", label: tl("Hazırla", "Vorbereiten", "Prepare") }, { id: "write", label: tl("Yaz", "Schreiben", "Write") }, { id: "check", label: tl("Kontrol", "Prüfen", "Check") }], state.wsStep, tl("Yazı adımları", "Schritte Schreiben", "Writing steps"))}
+      ${anaNoteHtml()}
 
       <div data-dt-pane="prep" class="space-y-4">
       ${renderSecCard("type", "Yazı Türü", "", `
@@ -4855,7 +5014,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
 
       ${renderSecCard("criteria", "Değerlendirme Kriterleri", `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${hasCustomRubric ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${hasCustomRubric ? "Özel Kriter Aktif" : esc(rubric.shortLabel)}</span>`, `
         <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
-          <strong>Buraya kendi kriterini ekleyebilirsin.</strong> Boş bırakırsan resmi telc ölçeği kullanılır.
+          <strong>Buraya kendi kriterini ekleyebilirsin.</strong> Boş bırakırsan telc tarzı ölçek kullanılır.
         </div>
         ${renderOcrQueueBlock("criteria", "Kriter Sayfası Ekle")}
         <div>
@@ -4899,6 +5058,10 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       </div>
 
       <div data-dt-pane="write" class="space-y-4" hidden>
+      <details class="dt-card" id="wsTask" ${state.taskOpen ? "open" : ""} hidden>
+        <summary class="flex items-center justify-between gap-2"><span class="font-extrabold">${esc(tl("Görev", "Aufgabe", "Task"))}</span><span class="sum-caret text-gray-400">&#9660;</span></summary>
+        <div class="dt-fs-text whitespace-pre-wrap break-words" lang="de" data-ws-task></div>
+      </details>
       <section class="dt-card space-y-3" data-sec="essay">
         <div class="dt-tools" style="margin:0">
           <h2 class="font-extrabold">Metnin</h2>
@@ -4941,14 +5104,20 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     `;
 
     bindWorkspaceEvents(root);
+    syncWsTask();
+    document.getElementById("wsTask").addEventListener("toggle", e => { state.taskOpen = e.target.open; });
     window.dtStepsPane(root, state.wsStep);
   }
 
   function renderAnalysisView(root) {
     const head = `<div class="dt-head"><h1>${esc(tl("Analiz", "Analyse", "Analysis"))}</h1><p>${esc(tl("Puanını, düzeltmelerini ve hata haritanı incele.", "Sieh dir deine Punkte, Korrekturen und Fehlerkarte an.", "Review your score, corrections and error map."))}</p></div>`;
+    if (state.anaNote && state.anaNote.k === "ok" && !anaNoteHold && modVisible()) { state.anaNote = null; persistActiveDraft(); }
+    const openNotes = [...root.querySelectorAll('details[id^="teacherNote_"][open]')].map(x => x.id);
     if (!state.analysisResult) {
       root.innerHTML = `
         ${head}
+        ${anaNoteHtml()}
+        ${state.isAnalyzing ? anaLoadHtml() : ""}
         <div class="dt-empty">
           <span style="margin:0 auto 12px;display:flex;width:52px;height:52px;align-items:center;justify-content:center;border-radius:var(--dt-r-6);background:var(--dt-soft);color:var(--dt-acc)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14 7l3 3"/></svg></span>
           <div class="font-extrabold mb-1" style="color:var(--dt-ink)">Henüz analiz yok</div>
@@ -4959,8 +5128,10 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       root.innerHTML = `
         ${head}
         <div class="dt-tools"><span class="dt-grow"></span>${dtFsHtml()}</div>
+        ${anaNoteHtml()}
         ${state.isAnalyzing ? anaLoadHtml() : ""}
         ${renderEvaluationPanels(state.analysisResult)}`;
+      openNotes.forEach(id => { const x = document.getElementById(id); if (x) x.open = true; });
     }
     root.querySelectorAll("[data-nav-tab-go]").forEach(b => b.addEventListener("click", () => {
       state.activeTab = b.getAttribute("data-nav-tab-go");
@@ -5268,6 +5439,10 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
   }
 
   function bindWorkspaceEvents(root) {
+    document.getElementById("anaNoteBtn")?.addEventListener("click", () => {
+      if (state.anaNote && state.anaNote.k === "err") { runTeacherEvaluation(); return; }
+      state.activeTab = "analysis"; renderApp(); window.scrollTo({ top: 0, behavior: "auto" });
+    });
     root.querySelectorAll("[data-set-type]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.textType = btn.getAttribute("data-set-type");
@@ -5283,11 +5458,13 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
 
     document.getElementById("taskPromptTextarea")?.addEventListener("input", e => {
       state.taskPrompt = e.target.value;
+      syncWsTask();
       persistActiveDraft();
     });
 
     document.getElementById("essayTextarea")?.addEventListener("input", e => {
       state.essayText = e.target.value;
+      if (state.currentSavedId && !state.savedDirty) { state.savedDirty = true; syncTopSchreibenActionBar(); }
       persistActiveDraft();
       updateEssayCount();
     });
@@ -5402,8 +5579,8 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       state.customRubric = "";
       state.essayText = "";
       state.ocrQueues = { criteria: [], question: [], essay: [], txessay: [] };
-      state.analysisResult = null;
-      state.currentSavedId = null;
+      state.analysisResult = null; state.anaNote = null;
+      state.currentSavedId = null; state.savedDirty = false;
       persistActiveDraft();
       showToast("Çalışma alanı temizlendi.", 2500, "info");
       renderApp();
@@ -5415,8 +5592,8 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       state.taskPrompt = SAMPLE_B2_DRAFT.taskPrompt;
       state.customRubric = SAMPLE_B2_DRAFT.customRubric;
       state.essayText = SAMPLE_B2_DRAFT.essayText;
-      state.analysisResult = null;
-      state.currentSavedId = null;
+      state.analysisResult = null; state.anaNote = null;
+      state.currentSavedId = null; state.savedDirty = false;
       persistActiveDraft();
       showToast("Örnek Stellungnahme metni yüklendi.", 3000, "info");
       renderApp();
@@ -5472,7 +5649,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       if (dupIdx >= 0) savedLibrary[dupIdx] = record;
       else savedLibrary.unshift(record);
       saveJsonStorage(STORAGE_KEYS.LIBRARY, savedLibrary);
-      state.currentSavedId = recordId;
+      state.currentSavedId = recordId; state.savedDirty = false;
       persistActiveDraft();
       showToast(`"${customName}" Kayıt Kütüphanesine kaydedildi.`, 3500, "info");
       renderApp();
@@ -5482,13 +5659,13 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       state.essayText = "";
       state.taskPrompt = "";
       state.customRubric = "";
-      state.analysisResult = null;
-      state.currentSavedId = null;
+      state.analysisResult = null; state.anaNote = null;
+      state.currentSavedId = null; state.savedDirty = false;
       state.saveTitleDraft = "";
       persistActiveDraft();
       renderApp();
       window.scrollTo({ top: 0, behavior: "auto" });
-      showToast("Oturum yenilendi; çalışma alanı sıfırlandı.", 2600, "info");
+      showToast("Yazı alanı temizlendi.", 2600, "info");
     });
   }
 
@@ -5824,7 +6001,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
         state.essayText = rec.originalText || "";
         state.analysisResult = JSON.parse(JSON.stringify(rec));
         state.saveTitleDraft = rec.title || "";
-        state.currentSavedId = rec.id;
+        state.currentSavedId = rec.id; state.savedDirty = false; state.anaNote = null;
         state.showCorrections = true;
         state.openResultPanels = {
           panel1_text: true,
@@ -6134,7 +6311,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
   function antLoad() {
     try {
       const d = JSON.parse(localStorage.getItem(ANT_KEY) || "null");
-      if (d && d.v === 1 && Array.isArray(d.items)) { d.essays = d.essays || []; d.rs = d.rs || {}; return d; }
+      if (d && d.v === 1 && Array.isArray(d.items)) { d.essays = d.essays || []; d.rs = d.rs || {}; if (d.items.some(x => x.src === undefined)) antMigrate(d); return d; }
     } catch (e) {}
     return { v: 1, items: [], essays: [], rs: {} };
   }
@@ -6151,10 +6328,54 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     return ANT_CAT_RULE[normalizeGrammarCategory(cat)] || "other";
   }
   function antRs(d, id) { return d.rs[id] || (d.rs[id] = { lvl: 1, ok: 0, streak: 0, done: false }); }
-  function antSentenceOf(essay, wrong) {
-    const parts = String(essay || "").split(/(?<=[.!?])\s+|\n+/);
-    const s = parts.find(x => x.includes(wrong));
-    return s ? s.trim() : "";
+  /* hatanın geçtiği cümlenin yeri; sınırı aşan bir düzeltme varsa komşu cümle de alınır */
+  function antSpan(text, loc, locs) {
+    const cuts = [0]; for (const m of text.matchAll(/(?<=[.!?])\s+|\n+/g)) cuts.push(m.index + m[0].length); cuts.push(text.length);
+    const lo = p => cuts.filter(c => c <= p).pop(), hi = p => cuts.find(c => c >= p);
+    let a = lo(loc.start), b = hi(loc.end);
+    for (let go = true; go;) { go = false; locs.forEach(o => { if (o.start < b && o.end > a && (o.start < a || o.end > b)) { a = Math.min(a, lo(o.start)); b = Math.max(b, hi(o.end)); go = true; } }); }
+    while (a < b && /\s/.test(text[a])) a++;
+    while (b > a && /\s/.test(text[b - 1])) b--;
+    return [a, b];
+  }
+  /* aynı hata metinde tekrar geçiyorsa listede tek kayıttır; bağlama göre değişmeyen türlerde diğer yerler de düzeltilir */
+  function antRepeats(text, errs, locs) {
+    const out = [];
+    locs.forEach(l => {
+      const e = errs[l.idx], w = String(e.wrong).trim(), c = String(e.correct).trim(), rule = e.rule || antNormRule("", e.category);
+      if (!(/\s/.test(w) ? ["comma", "dativ_plural_n", "plural_form", "compound", "spelling"].includes(rule) : rule === "spelling" && w.length >= 6)) return;
+      wrongSpots(text, w).forEach(p => { if (p !== l.start) out.push({ start: p, end: p + w.length, edits: fixEdits(w, c, p) }); });
+    });
+    return out;
+  }
+  /* Alıştırma cümlesi: yalnız çalışılan hata kalır, aynı cümledeki diğer bilinen hatalar düzeltilmiş olur */
+  function antExercise(text, own, others, a, b) {
+    const oth = [];
+    others.forEach(o => {
+      if (o === own || o.start < a || o.end > b) return;
+      const rest = o.edits.filter(x => !own.edits.some(y => sameEdit(x, y)));
+      if (!rest.some(x => own.edits.some(y => editsClash(x, y)))) addEdits(oth, rest);
+    });
+    const src = text.slice(a, b), mv = (l, d) => l.map(x => ({ s: x.s - d, e: x.e - d, t: x.t }));
+    const all = own.edits.concat(oth), inHit = all.filter(x => x.s >= own.start && x.e <= own.end && (own.edits.includes(x) || x.s !== x.e || (x.s > own.start && (x.s < own.end || !isPunctFix(x.t)))));
+    return { src, sentence: applyEdits(src, mv(oth, a)), fixed: applyEdits(src, mv(all, a)), hit: applyEdits(text.slice(own.start, own.end), mv(inHit, own.start)) };
+  }
+  /* v110 öncesi kartlar: aynı cümleden çıkan hatalar birbirinden ayrılır */
+  function antMigrate(d) {
+    const by = new Map();
+    d.items.forEach(it => { if (it.src !== undefined) return; it.src = it.sentence; if (!by.has(it.src)) by.set(it.src, []); by.get(it.src).push(it); });
+    by.forEach((list, src) => {
+      const locs = locateErrors(src, list), oth = locs.concat(antRepeats(src, list, locs));
+      locs.forEach(l => { const x = antExercise(src, l, oth, 0, src.length); Object.assign(list[l.idx], { sentence: x.sentence, fixed: x.fixed, hit: x.hit }); });
+    });
+  }
+  /* cevap karşılaştırma: boşluk, tırnak ve tire biçimi önemsiz; eksik cümle sonu ve baş harfini tamamlamak hata sayılmaz */
+  function antSame(ans, fixed) {
+    const n = s => antNorm(s).normalize("NFC").replace(/[„“”«»]/g, '"').replace(/[’‘`´]/g, "'").replace(/[–—]/g, "-");
+    let a = n(ans); const f = n(fixed);
+    if (!a) return false;
+    if (!/[.!?]["']?$/.test(f)) a = a.replace(/[.!?]$/, "");
+    return a === f || (a.slice(1) === f.slice(1) && a[0] === f[0].toUpperCase());
   }
   function antScores(d, days) {
     const cut = Date.now() - days * 864e5, sc = {};
@@ -6179,15 +6400,23 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     const essay = String(res.originalText || "");
     const errs = Array.isArray(res.errors) ? res.errors : [];
     let added = 0;
-    errs.forEach(e => {
+    /* önceki analizde aynı metinde bulunan hatalar da bilinen hatadır */
+    const known = errs.concat(d.items.filter(x => x.src && x.src !== x.wrong && essay.includes(x.src) && !errs.some(e => String(e.wrong || "").trim() === x.wrong)));
+    const locs = locateErrors(essay, known), others = locs.concat(antRepeats(essay, known, locs));
+    known.forEach((e, i) => {
       const wrong = String(e.wrong || "").trim(), correct = String(e.correct || "").trim();
-      if (!wrong || !correct) return;
-      let sentence = antSentenceOf(essay, wrong);
-      if (!sentence || sentence.length > 320) sentence = wrong;
-      const fixed = sentence.includes(wrong) ? sentence.replace(wrong, correct) : correct;
-      const id = antHash(sentence + "|" + wrong);
-      if (d.items.some(x => x.id === id)) return;
-      d.items.push({ id, rule: e.rule || antNormRule("", e.category), cat: e.category || "", wrong, correct, sentence, fixed, expl: String(e.explanation || ""), ex: e.exampleDe ? { de: String(e.exampleDe), tr: String(e.exampleTr || "") } : null, t: Date.now(), due: 0, reps: 0, lapses: 0 });
+      if (!wrong || !correct || wrong === correct) return;
+      const loc = locs.find(l => l.idx === i);
+      let x = { src: wrong, sentence: wrong, fixed: correct, hit: correct };
+      if (loc) {
+        let [a, b] = antSpan(essay, loc, locs);
+        if (b - a > 320) { a = loc.start; b = loc.end; }
+        x = antExercise(essay, loc, others, a, b);
+      }
+      const id = antHash(x.src + "|" + wrong), had = d.items.find(y => y.id === id);
+      if (had) { if (had.correct === correct) Object.assign(had, x); return; }
+      if (i >= errs.length) return;
+      d.items.push({ id, ...x, rule: e.rule || antNormRule("", e.category), cat: e.category || "", wrong, correct, expl: String(e.explanation || ""), ex: e.exampleDe ? { de: String(e.exampleDe), tr: String(e.exampleTr || "") } : null, t: Date.now(), due: 0, reps: 0, lapses: 0 });
       added++;
     });
     const words = (essay.match(/\S+/g) || []).length;
@@ -6255,7 +6484,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     }
     if (!day.s[2]) {
       antSave(d);
-      ant.view = "write"; ant.result = null; ant.text = ""; ant.topic = ""; ant.focus = act ? act.id : "";
+      ant.view = "write"; ant.result = null; ant.err = ""; ant.text = ""; ant.topic = ""; ant.focus = act ? act.id : "";
       renderApp(); return;
     }
     antSave(d); ant.view = "done"; renderApp();
@@ -6379,7 +6608,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     const right = ant.ok === true;
     return antCardShell(`
       <div class="text-sm font-extrabold ${right ? "text-emerald-600" : "text-red-600"}">${right ? "Doğru" : "Doğrusu şu:"}</div>
-      <div class="dt-fs-text mt-2 rounded-xl bg-gray-50 border border-gray-200 p-3 text-gray-900">${antMark(it.fixed, it.correct)}</div>
+      <div class="dt-fs-text mt-2 rounded-xl bg-gray-50 border border-gray-200 p-3 text-gray-900">${antMark(it.fixed, it.hit || it.correct)}</div>
       ${!right && antNorm(ant.ans) !== antNorm(it.sentence) ? `<div class="text-xs text-gray-500 mt-2">Senin cümlen: ${esc(ant.ans)}</div>` : ""}
       <div class="mt-3 text-sm text-gray-700">${esc(it.expl || "")}</div>
       ${it.ex && it.ex.de ? `<div class="sc-ex mt-3 text-sm"><span class="sc-lab" style="display:block;margin-bottom:2px">Benzer örnek</span><strong>${esc(it.ex.de)}</strong>${it.ex.tr ? `<i>${esc(it.ex.tr)}</i>` : ""}</div>` : ""}
@@ -6463,6 +6692,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
         </div>
         <div class="text-xs font-bold text-gray-500 mt-3">Okunan metin</div>` : ""}
       <textarea id="antText" rows="${ant.input === "pen" ? 4 : 8}" class="dt-fs-text w-full mt-2 px-3 py-2.5 rounded-xl border border-gray-300" placeholder="${ant.input === "pen" ? "Kalemle yazdığın metin burada görünür" : "Almanca yaz…"}" spellcheck="false" ${ant.busy ? "disabled" : ""}>${esc(ant.text)}</textarea>
+      ${ant.err && !ant.busy ? `<div class="mt-3 text-sm font-bold text-red-600" role="alert" id="antErr">${esc(ant.err)}</div>` : ""}
       <div class="mt-3">${ant.busy ? dtLoadShow("scant", { text: tl("Metin kontrol ediliyor", "Text wird geprüft", "Text is being checked"), action: dtStopBtn("scant") }) : antBtn('data-ant="submit"', "Kontrol et", "", "")}</div>`, top);
   }
 
@@ -6471,7 +6701,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     const words = (text.match(/\S+/g) || []).length;
     if (words < 15) { showToast("En az 15 kelime yaz.", 3000, "warn"); return; }
     const myTok = ++antTok; antCtl = new AbortController();
-    ant.busy = true; renderApp();
+    ant.busy = true; ant.err = ""; renderApp();
     try {
       const out = await collectErrorsChunked(text, antCtl.signal);
       if (myTok !== antTok) return;
@@ -6492,7 +6722,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       if (ant.dayMode) { const dd = antLoad(); const lv = ant.focus ? antRs(dd, ant.focus).lvl : 1; antDayMark(2, lv >= 2 ? [1] : []); }
       ant.result = { n: errs.length, rate: errs.length * 100 / Math.max(words, 1), errors: errs, focusLine };
     } catch (err) {
-      if (myTok === antTok && !(err && err.name === "AbortError")) showToast(friendlyAiError(err), 5000, "err");
+      if (myTok === antTok && !(err && err.name === "AbortError")) { ant.err = friendlyAiError(err); showToast(ant.err, 5000, "err"); }
     } finally {
       if (myTok === antTok) { ant.busy = false; dtLoadHide("scant"); renderApp(); }
     }
@@ -6635,22 +6865,22 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       if (a === "home") antGoHome();
       else if (a === "day") antDayStart();
       else if (a === "review") antStartReview("due");
-      else if (a === "write") { ant.view = "write"; ant.result = null; ant.text = ""; ant.topic = ""; ant.focus = ""; renderApp(); }
+      else if (a === "write") { ant.view = "write"; ant.result = null; ant.err = ""; ant.text = ""; ant.topic = ""; ant.focus = ""; renderApp(); }
       else if (a === "dnext") antDayNext();
       else if (a === "undo") { ant.text = (document.getElementById("antText") || {}).value || ant.text; ant.strokes.pop(); renderApp(); }
-      else if (a === "clear") { ant.text = (document.getElementById("antText") || {}).value || ant.text; ant.strokes = []; ant.cvH = 460; renderApp(); }
+      else if (a === "clear") { if (ant.strokes.length && !confirm(tl("Çizdiklerin silinsin mi?", "Deine Zeichnung löschen?", "Delete your drawing?"))) return; ant.text = (document.getElementById("antText") || {}).value || ant.text; ant.strokes = []; ant.cvH = 460; renderApp(); }
       else if (a === "ocr") antOcr();
-      else if (a === "wnew") { ant.result = null; ant.text = ""; ant.topic = ""; renderApp(); }
+      else if (a === "wnew") { ant.result = null; ant.err = ""; ant.text = ""; ant.topic = ""; renderApp(); }
       else if (a === "topic") { ant.topic = ANT_TOPICS[Math.floor(Math.random() * ANT_TOPICS.length)]; ant.text = (document.getElementById("antText") || {}).value || ant.text; renderApp(); }
       else if (a === "submit") { ant.text = (document.getElementById("antText") || {}).value || ""; antSubmitWrite(); }
       else if (a === "check") {
         const dd = antLoad(); const it = antCurItem(dd); if (!it) return;
         ant.ans = (document.getElementById("antAns") || {}).value || "";
-        const same = antNorm(ant.ans) === antNorm(it.fixed);
+        const same = antSame(ant.ans, it.fixed);
         ant.ok = same ? true : false; ant.phase = "back"; renderApp();
       }
       else if (a === "rreview") antStartReview(ant.rule);
-      else if (a === "rwrite") { ant.view = "write"; ant.result = null; ant.text = ""; ant.topic = ""; ant.focus = ant.rule; renderApp(); }
+      else if (a === "rwrite") { ant.view = "write"; ant.result = null; ant.err = ""; ant.text = ""; ant.topic = ""; ant.focus = ant.rule; renderApp(); }
     }));
     root.querySelectorAll("[data-ant-rule]").forEach(b => b.addEventListener("click", () => antStartRule(b.getAttribute("data-ant-rule"))));
     root.querySelectorAll("[data-ant-grade]").forEach(b => b.addEventListener("click", () => {
@@ -6730,7 +6960,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       try { window.speechSynthesis.cancel(); } catch {}
       return;
     }
-    if (d.type === "dt-telc-fresh") { if (window.__telc === "schreiben" && tx.phase === "result") { txToLibrary(); txReset(); renderApp(); } return; }
+    if (d.type === "dt-telc-fresh") { if (window.__telc !== "schreiben") return; if (tx.phase === "result") { txToLibrary(); txReset(); renderApp(); } else if (d.first && tx.phase === "exam" && !tx.busy && dtAskRestart()) { txReset(); renderApp(); } return; }
     if (d.type === "open-telc-schreiben") { if (window.__telc === "schreiben") txOpenSaved(d.id); return; }
     if (d.type === "dt-section") {
       const wasTelc = window.__telc === "schreiben";
@@ -6739,13 +6969,14 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       if (state.redemittelType === "C1Hochschule") state.redemittelType = "Stellungnahme";
       let changed = wasTelc;
       if (["workspace", "analysis", "antrenman", "redemittel"].includes(d.section) && state.activeTab !== d.section) { state.activeTab = d.section; changed = true; }
+      if (d.section === "analysis" && state.anaNote && state.anaNote.k === "ok") { state.anaNote = null; persistActiveDraft(); changed = true; }
       if (changed) renderApp();
       return;
     }
     if (d.type === "portal-sync-storage") {
       savedLibrary = loadJsonStorage(STORAGE_KEYS.LIBRARY, []);
       if (!Array.isArray(savedLibrary)) savedLibrary = [];
-      renderApp();
+      anaNoteHold = true; renderApp(); anaNoteHold = false; /* kabuk bölüm açarken gönderir, sonuç henüz görülmedi */
       return;
     }
     if (d.type === "open-schreiben-record") {
@@ -6761,7 +6992,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       state.essayText = rec.originalText || "";
       state.analysisResult = JSON.parse(JSON.stringify(rec));
       state.saveTitleDraft = rec.title || "";
-      state.currentSavedId = rec.id;
+      state.currentSavedId = rec.id; state.savedDirty = false; state.anaNote = null;
       state.showCorrections = true;
       state.openResultPanels = {
         panel1_text: true,
@@ -6786,7 +7017,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     const noAct = !["workspace", "analysis"].includes(state.activeTab); document.body.classList.toggle("sc-noact", noAct);
     if (wrap) wrap.style.display = noAct ? "none" : "flex";
     if (!btn) return;
-    const isSaved = Boolean(state.currentSavedId);
+    const isSaved = Boolean(state.currentSavedId) && !state.savedDirty;
     const rbtn = document.getElementById("topResetSchreibenBtn");
     if (rbtn) rbtn.textContent = "Yazıyı Sıfırla";
     btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white shadow-xs transition " +
@@ -6800,7 +7031,9 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
 
   /* kaydedilmemiş yazı ya da analiz varsa sormadan silinmez */
   function askReset() {
-    if (state.currentSavedId || !(state.analysisResult || (state.essayText || "").trim())) return true;
+    const t = x => String(x || "").trim(), rec = state.currentSavedId && savedLibrary.find(x => x.id === state.currentSavedId);
+    if (!(state.analysisResult || t(state.essayText) || t(state.taskPrompt) || t(state.customRubric))) return true;
+    if (rec && t(rec.originalText) === t(state.essayText) && t(rec.taskPrompt) === t(state.taskPrompt) && t(rec.customRubric) === t(state.customRubric)) return true;
     return confirm(window.__dtL("Yazı sıfırlansın mı? Kaydedilmemiş metnin ve analizin silinir.", "Text zurücksetzen? Dein nicht gespeicherter Text und die Analyse gehen verloren.", "Reset the text? Your unsaved text and analysis will be lost."));
   }
   function openSchreibenSaveModal() {
@@ -6841,7 +7074,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     if (dupIdx >= 0) savedLibrary[dupIdx] = record;
     else savedLibrary.unshift(record);
     saveJsonStorage(STORAGE_KEYS.LIBRARY, savedLibrary);
-    state.currentSavedId = recordId;
+    state.currentSavedId = recordId; state.savedDirty = false;
     persistActiveDraft();
     closeSchreibenSaveModal();
     showToast(`"${customName}" Kayıt Kütüphanesine kaydedildi.`, 3200, "info");
@@ -6855,13 +7088,13 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     state.essayText = "";
     state.taskPrompt = "";
     state.customRubric = "";
-    state.analysisResult = null;
-    state.currentSavedId = null;
+    state.analysisResult = null; state.anaNote = null;
+    state.currentSavedId = null; state.savedDirty = false;
     state.saveTitleDraft = "";
     persistActiveDraft();
     renderApp();
     window.scrollTo({ top: 0, behavior: "auto" });
-    showToast("Oturum yenilendi; çalışma alanı sıfırlandı.", 2800, "info");
+    showToast("Yazı alanı temizlendi.", 2800, "info");
   });
   window.dtSaveModalSetup({ onConfirm: confirmSchreibenSaveModal, placeholder: "Kayıt adı" });
 
@@ -6895,7 +7128,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "4. Teilweise Zustimmung & Einschränkung / Yarı Katılma": "4. Teilweise Zustimmung & Einschränkung",
       "5. Widerspruch & Gegenargument / Karşı Çıkma": "5. Widerspruch & Gegenargument",
       "5. Widerspruch & Gegenargumente / Karşı Argümanlar": "5. Widerspruch & Gegenargumente",
-      "6. Pro & Contra Argumentation / Karşılaştırma & Tartım": "6. Pro & Contra Argumentation",
+      "6. Pro & Contra Argumentation / Karşılaştırma & Tartım": "6. Pro-und-Contra-Argumentation",
       "7 Bölüm": "7 Abschnitte",
       "7 aşamalı dinleme ve telaffuz döngüsü tamamlandı.": "7-stufiger Hör- und Aussprachezyklus abgeschlossen.",
       "7. Schlussfolgerung / Sonuç": "7. Schlussfolgerung",
@@ -7008,7 +7241,6 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Metnin (Schreibtext)": "Dein deutscher Text (Schreibtext)",
       "Ne Eksik / Nasıl Düzeltilir:": "Was fehlt / Wie verbessern:",
       "Nereden / Neden Puan Kırıldı:": "Wo / Warum Punkte abgezogen wurden:",
-      "Not Alma Süresi:": "Notizzeit:",
       "Okuduğunu Anlama Testi": "Leseverständnistest",
       "Okuma Ekranında Aç": "Im Lesemodus öffnen",
       "Oluşturuluyor…": "Wird erstellt...",
@@ -7034,7 +7266,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Seviye Seçimi": "Niveauauswahl",
       "Seviye, uzunluk, konu": "Niveau, Länge, Thema",
       "Seç": "Auswählen",
-      "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Hören Sie die ausgewählten Sätze und notieren Sie sie auf Papier.",
+      "Seçilen cümleleri dinle ve duyduğunu yaz.": "Hör dir die ausgewählten Sätze an und schreib auf, was du hörst.",
       "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması.": "Natürliche Aussprache und Shadowing mit ausgewählten Schlüsselausdrücken.",
       "Sonraki >": "Weiter >",
       "Soru Sayfası Ekle": "Aufgabenseite hinzufügen",
@@ -7071,6 +7303,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Yapay Zekâ Model Seviyesi": "KI-Modellstufe",
       "Yavaş Dinle (0.75x)": "Langsam anhören (0.75x)",
       "Yazdır / PDF Kaydet": "Drucken / PDF speichern",
+      "Yazma süresi:": "Schreibzeit:",
       "Yazı & Analiz": "Schreiben & Analyse",
       "Yazı Sayfası Ekle": "Textseite hinzufügen",
       "Yazı Türü (Textsorte)": "Textsorte",
@@ -7240,7 +7473,6 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Metnin (Schreibtext)": "Your German Essay (Schreibtext)",
       "Ne Eksik / Nasıl Düzeltilir:": "What Is Missing / How to Improve:",
       "Nereden / Neden Puan Kırıldı:": "Where / Why Points Were Deducted:",
-      "Not Alma Süresi:": "Note-Taking Pause:",
       "Okuduğunu Anlama Testi": "Reading Comprehension Quiz",
       "Okuma Ekranında Aç": "Open in Reading View",
       "Oluşturuluyor…": "Generating...",
@@ -7266,7 +7498,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Seviye Seçimi": "Level Selection",
       "Seviye, uzunluk, konu": "Level, length, topic",
       "Seç": "Select",
-      "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Listen to the selected sentences and write them down on paper.",
+      "Seçilen cümleleri dinle ve duyduğunu yaz.": "Listen to the selected sentences and write what you hear.",
       "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması.": "Natural pronunciation and shadowing practice with selected key phrases.",
       "Sonraki >": "Next >",
       "Soru Sayfası Ekle": "Add Prompt Page",
@@ -7303,6 +7535,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Yapay Zekâ Model Seviyesi": "AI model level",
       "Yavaş Dinle (0.75x)": "Listen Slowly (0.75x)",
       "Yazdır / PDF Kaydet": "Print / Save PDF",
+      "Yazma süresi:": "Writing time:",
       "Yazı & Analiz": "Writing & Analysis",
       "Yazı Sayfası Ekle": "Add Essay Page",
       "Yazı Türü (Textsorte)": "Text Type (Textsorte)",
@@ -7552,7 +7785,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Kalınlık": "Stärke",
       "Kalıp silindi.": "Wendung gelöscht.",
       "Kalıpları incele, düzenle ya da kendi kalıplarını ekle.": "Sie können Redemittel direkt ohne Analyse ansehen, bearbeiten, löschen oder neue hinzufügen.",
-      "Karmaşık yan cümleler, Passiv, Konjunktiv I/II, Nominalisierung ve imla/virgül.": "Komplexe Nebensätze, Passiv, Konjunktiv I/II, Nominalisierung sowie Rechtschreibung und Kommasetzung.",
+      "Cümle yapısı, çekim, Kasus, imla ve virgülün doğruluğu; yalnız gerçek hatalar puan düşürür.": "Richtigkeit von Satzbau, Formen, Kasus, Rechtschreibung und Kommasetzung; nur echte Fehler kosten Punkte.",
       "Kart bulunamadı.": "Karte nicht gefunden.",
       "Kayıt Kütüphanesindeki": "In der Bibliothek",
       "Kayıt Kütüphanesine Kaydet": "In der Bibliothek speichern",
@@ -7608,7 +7841,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Okunan metin": "Erkannter Text",
       "Okunuyor…": "Wird gelesen…",
       "Olumsuzlama (kein / nicht)": "Verneinung (kein / nicht)",
-      "Oturum yenilendi; çalışma alanı sıfırlandı.": "Sitzung erneuert, Arbeitsbereich zurückgesetzt.",
+      "Yazı alanı temizlendi.": "Der Schreibbereich wurde geleert.",
       "Paragraf yaz": "Absatz schreiben",
       "Partizip II: geschrieben (düzensiz), gemacht (düzenli). Yardımcı fiil: çoğu fiil hat ile, hareket ve durum değişimi ist ile.": "Partizip II: geschrieben (unregelmäßig), gemacht (regelmäßig). Hilfsverb: die meisten Verben mit haben, Bewegung und Zustandsänderung mit sein.",
       "Partizip ve zamanlar": "Partizip und Zeiten",
@@ -7665,7 +7898,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Tekrar": "Wiederholung",
       "Tekrar analiz et": "Erneut analysieren",
       "Tekrar bitti": "Wiederholung beendet",
-      "Temel fiil çekimi (Präsens: geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf.": "Einfache Verbkonjugation (Präsens, Perfekt), einfacher Satzbau und Großschreibung der Nomen.",
+      "Temel fiil çekimi (Präsens: şimdiki ve geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf.": "Einfache Verbkonjugation (Präsens, Perfekt), einfacher Satzbau und Großschreibung der Nomen.",
       "Tez, gerekçe, görüş": "Klare These, Begründung & Stellungnahme",
       "Toptancı bir değerlendirme konunun karmaşıklığının hakkını vermez.": "Eine pauschale Bewertung wird der Komplexität des Themas nicht gerecht.",
       "Tüm Kütüphaneyi Yedekle": "Ganze Bibliothek sichern",
@@ -7716,7 +7949,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "er/sie/man/es ile sonda -t yok: er möchte, man kann, sie muss. -t sadece ihr ile gelir: ihr möchtet.": "Bei er/sie/man/es steht kein -t am Ende: er möchte, man kann, sie muss. Das -t steht nur bei ihr: ihr möchtet.",
       "hata kategorilere göre sayılır ve en sık tekrarlayan konular en üstte gösterilir.": "Fehler werden nach Kategorie gezählt, die häufigsten Themen stehen oben.",
       "hata, dilbilgisi ve yazım başlıkları altında sınıflandırılıp sayılmıştır. Bir başlığa dokunup hataları görebilirsin.": "Fehler wurden nach Grammatik- und Rechtschreibkategorien gezählt. Tippe auf eine Kategorie, um die Fehler zu sehen.",
-      "hedef seviyeye uygun geniş, nüanslı kelime hazinesi ve nesnel üslup.": "Ein breiter, nuancierter Wortschatz auf dem Zielniveau und ein sachlicher Stil.",
+      "Hedef seviyeye uygun geniş kelime hazinesi, nesnel üslup ve yapı çeşitliliği: yan cümleler, Passiv, Konjunktiv, Nominalisierung.": "Breiter Wortschatz auf dem Zielniveau, sachlicher Stil und vielfältige Strukturen: Nebensätze, Passiv, Konjunktiv, Nominalisierung.",
       "hedef seviyeye uygun yeterli kelime çeşitliliği ve açık anlatım.": "Ausreichende Wortschatzvielfalt auf dem Zielniveau und klarer Ausdruck.",
       "kutusundan isim vererek kaydedebilirsin.": "mit einem Namen speichern.",
       "mavi": "blau",
@@ -7991,7 +8224,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Kalınlık": "Thickness",
       "Kalıp silindi.": "Phrase deleted.",
       "Kalıpları incele, düzenle ya da kendi kalıplarını ekle.": "You can browse Redemittel directly without running an analysis, edit, delete, or add new ones.",
-      "Karmaşık yan cümleler, Passiv, Konjunktiv I/II, Nominalisierung ve imla/virgül.": "Complex subordinate clauses, passive, subjunctive I/II, nominalization, spelling and commas.",
+      "Cümle yapısı, çekim, Kasus, imla ve virgülün doğruluğu; yalnız gerçek hatalar puan düşürür.": "Accuracy of sentence structure, forms, case, spelling and commas; only real errors cost points.",
       "Kart bulunamadı.": "Card not found.",
       "Kayıt Kütüphanesindeki": "In the library",
       "Kayıt Kütüphanesine Kaydet": "Save to library",
@@ -8047,7 +8280,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Okunan metin": "Recognized text",
       "Okunuyor…": "Reading…",
       "Olumsuzlama (kein / nicht)": "Negation (kein / nicht)",
-      "Oturum yenilendi; çalışma alanı sıfırlandı.": "Session refreshed, workspace reset.",
+      "Yazı alanı temizlendi.": "The writing area was cleared.",
       "Paragraf yaz": "Write a paragraph",
       "Partizip II: geschrieben (düzensiz), gemacht (düzenli). Yardımcı fiil: çoğu fiil hat ile, hareket ve durum değişimi ist ile.": "Past participle: geschrieben (irregular), gemacht (regular). Auxiliary: most verbs take haben, movement and change of state take sein.",
       "Partizip ve zamanlar": "Participle and tenses",
@@ -8104,7 +8337,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Tekrar": "Review",
       "Tekrar analiz et": "Analyze again",
       "Tekrar bitti": "Review finished",
-      "Temel fiil çekimi (Präsens: geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf.": "Basic verb conjugation (Präsens: simple present, Perfekt: spoken past tense), simple word order and capitalized nouns.",
+      "Temel fiil çekimi (Präsens: şimdiki ve geniş zaman, Perfekt: konuşma dilinde geçmiş zaman), basit cümle sırası ve isimlerde büyük harf.": "Basic verb conjugation (Präsens: simple present, Perfekt: spoken past tense), simple word order and capitalized nouns.",
       "Tez, gerekçe, görüş": "Clear thesis, arguments & stance",
       "Toptancı bir değerlendirme konunun karmaşıklığının hakkını vermez.": "A blanket assessment does not do justice to the complexity of the topic.",
       "Tüm Kütüphaneyi Yedekle": "Back up the whole library",
@@ -8155,7 +8388,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "er/sie/man/es ile sonda -t yok: er möchte, man kann, sie muss. -t sadece ihr ile gelir: ihr möchtet.": "With er/sie/man/es there is no -t at the end: er möchte, man kann, sie muss. The -t only comes with ihr: ihr möchtet.",
       "hata kategorilere göre sayılır ve en sık tekrarlayan konular en üstte gösterilir.": "errors are counted by category, and the most frequent topics are shown first.",
       "hata, dilbilgisi ve yazım başlıkları altında sınıflandırılıp sayılmıştır. Bir başlığa dokunup hataları görebilirsin.": "errors were counted by grammar and spelling category. Tap a category to see its errors.",
-      "hedef seviyeye uygun geniş, nüanslı kelime hazinesi ve nesnel üslup.": "A broad, nuanced vocabulary at the target level and an objective style.",
+      "Hedef seviyeye uygun geniş kelime hazinesi, nesnel üslup ve yapı çeşitliliği: yan cümleler, Passiv, Konjunktiv, Nominalisierung.": "A broad vocabulary at the target level, objective style and varied structures: subordinate clauses, passive, subjunctive, nominalization.",
       "hedef seviyeye uygun yeterli kelime çeşitliliği ve açık anlatım.": "Enough vocabulary variety at the target level and clear expression.",
       "kutusundan isim vererek kaydedebilirsin.": "by entering a name in the box.",
       "mavi": "blue",
@@ -8274,6 +8507,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     if ((m = core.match(/^SEÇİLMİŞ\s+(\d+)\s+GÖLGELEME İFADESİ \/ CÜMLESİ$/i))) {
       return lang === "de" ? `AUSGEWÄHLTE ${m[1]} SHADOWING-SÄTZE / AUSDRÜCKE` : `SELECTED ${m[1]} SHADOWING PHRASES / SENTENCES`;
     }
+    if ((m = core.match(/^telc tarzı · (.+)$/))) { return lang === "de" ? `telc-Stil · ${m[1]}` : `telc-style · ${m[1]}`; }
     if ((m = core.match(/^telc tarzı ölçek(?: · |\s\()(.+?)\)?$/))) { return lang === "de" ? `Skala im telc-Stil · ${m[1]}` : `telc-style scale · ${m[1]}`; }
     if (core === "Varsayılan telc ölçeği") { return lang === "de" ? "Standard telc-Skala" : "Default telc rubric"; }
     if ((m = core.match(/^Varsayılan telc ölçeği\s*\((.+)\)$/))) {
@@ -8289,13 +8523,13 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       return lang === "de" ? `5. Struktur- & Argumentationsprüfung (${m[1]})` : `5. Structure & Argument Check (${m[1]})`;
     }
     if ((m = core.match(/^(\d+)\s*Hata$/))) {
-      return lang === "de" ? `${m[1]} Fehler` : `${m[1]} Errors`;
+      return lang === "de" ? `${m[1]} Fehler` : `${m[1]} ${m[1] === "1" ? "Error" : "Errors"}`;
     }
     if ((m = core.match(/^(\d+)\s*Öneri$/))) {
-      return lang === "de" ? `${m[1]} Vorschläge` : `${m[1]} Suggestions`;
+      return lang === "de" ? `${m[1]} ${m[1] === "1" ? "Vorschlag" : "Vorschläge"}` : `${m[1]} ${m[1] === "1" ? "Suggestion" : "Suggestions"}`;
     }
     if ((m = core.match(/^(\d+)\s*Kalıp$/))) {
-      return lang === "de" ? `${m[1]} Redemittel` : `${m[1]} Phrases`;
+      return lang === "de" ? `${m[1]} Redemittel` : `${m[1]} ${m[1] === "1" ? "Phrase" : "Phrases"}`;
     }
     if ((m = core.match(/^Yüklenen Ses Dosyası\s*\((.+)\)$/))) {
       return lang === "de" ? `Hochgeladene Audiodatei (${m[1]})` : `Uploaded Audio File (${m[1]})`;

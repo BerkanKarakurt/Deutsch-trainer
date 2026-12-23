@@ -241,7 +241,7 @@ DTP.kelime_12 = function ({ lv, scp, hist, voice, mins, crit, X, keys }) {
   return `Du bist telc-Prüfer(in) und bewertest eine mündliche Leistung auf Niveau ${lv} nach den offiziellen Kriterien. Aufgabe: ${scp}
 Gespräch (Transkript; Zögern und Wiederholungen wurden bereits entfernt und dürfen nicht bewertet werden; beurteile Flüssigkeit nur nach Zusammenhang, Konnektoren und Länge der Beiträge):
 ${hist}
-Sprachaufnahme genutzt: ${voice ? "ja" : "nein"}. Gesprächsdauer: ca. ${mins} Minute(n).
+Sprachaufnahme genutzt: ${voice ? "ja" : "nein"}. Gesprächsdauer: ca. ${mins} Minute(n).${X.lvl === "c1" ? " Vorgesehen sind in Teil 1A etwa 3 Minuten Präsentation, in Teil 1B etwa 2 Minuten, in Teil 2 etwa 6 Minuten. Beurteile die Länge nach den Beiträgen des Prüflings im Transkript, nicht nach der Gesprächsdauer. Sind sie deutlich zu kurz (weniger als die Hälfte), bewerte die Aufgabengerechtheit höchstens mit 2 und nenne das in \"improve\"." : ""}
 Bewerte jedes Kriterium mit 4 (in jeder Hinsicht auf dem Niveau), 3 (vorwiegend auf dem Niveau), 2 (vorwiegend nicht auf dem Niveau) oder 1 (überhaupt nicht auf dem Niveau): ${crit}. ${voice ? "" : "Setze aus = 0, weil nur geschrieben wurde."} Gib außerdem auf Türkisch: "strong" = 2 kurze Stärken, "improve" = 3 konkrete Verbesserungspunkte mit je einem deutschen Beispielsatz, "tip" = ein kurzer Rat für die nächste Übung.
 ${X.lvl === "c1" ? `\nBewerte nur tatsächliche Fehler und echte Abweichungen vom C1-Niveau. Rein stilistische Natürlichkeitspräferenzen fließen nicht in die Wertung ein; nenne sie in "improve" getrennt und beginne sie mit "Üslup:".${voice ? ` Ergebnis der Sprachanalyse: ${(() => { const w = [].concat(...C.msgs.map((m) => m.weak || [])); return w.length ? "hörbar falsch ausgesprochen: " + w.join(", ") : "keine auffälligen Aussprachefehler erkannt"; })()}. Berücksichtige für "aus" nur diese Analyse.` : ""}` : ""}
 Antworte NUR als JSON: {${keys},"strong":[""],"improve":[""],"tip":""}`;
@@ -353,7 +353,7 @@ Wörter: ${words.join("; ")}`;
   window.dtToast = function (msg, ms, tone, act) { /* act: {label, fn} -> bildirimde düğme */
     var el = document.getElementById("dtToast");
     if (!el) { el = document.createElement("div"); el.id = "dtToast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, 4500);
+    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, tone === "err" ? 9000 : 5000);
     var m = msg; try { if (window.__dtToastTr) m = window.__dtToastTr(msg) || msg; } catch (e) {}
     el.textContent = m;
     if (act && act.fn) {
@@ -362,7 +362,7 @@ Wörter: ${words.join("; ")}`;
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block";
+    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -838,7 +838,7 @@ window.dtDevSpeak = function (text, rate, hooks) {
     /* Muendlicher Ausdruck 1A/1B: Praesentationsthemen */
     ma1: {
       Wissenschaft: ["eine Erkenntnis oder Erfindung, die das Denken verändert hat", "Fragen, die mehrere Fächer gemeinsam beantworten müssen", "Grundlagenforschung und praktische Anwendung", "Aufgaben der Wissenschaft in der Gesellschaft"],
-      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "Autorität von Lehrenden"],
+      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "wie Lehrende und Studierende miteinander umgehen"],
       Gesellschaft: ["Grundeinkommen", "Handwerk und Digitalisierung", "Nutzen des Waldes für die Gesellschaft", "Zukunft der Arbeit", "Vorbilder", "Verzicht und Konsum"]
     },
     /* Muendlicher Ausdruck 2: Denkanstoesse */
@@ -1289,10 +1289,11 @@ details.dtw-box[open]>summary::before{content:"▾ "}
 .dtw-opt:active,.dtw-opt:hover{background:var(--c-indigo50)}
 .dtw-opt.cur{color:var(--c-indigo700)}
 .dtw-opt.cur::after{content:"  \2022";}
+.dtw-opt[hidden]{display:none}
 .dtw-opt-new{color:var(--c-indigo600);border-top:1px solid var(--c-slate200);border-radius:0 0 10px 10px;margin-top:2px}
 .dtw-newrow{padding:6px 4px 4px}
 .dtw-slot{display:inline-flex}
-.dtw-hsave{appearance:none;border:0;border-radius:var(--dt-r-4);background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 10px;min-height:44px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.dtw-hsave{appearance:none;border:0;border-radius:var(--dt-r-4);background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 10px;min-height:44px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .dtw-hsave.done{background:var(--c-059669);cursor:pointer}
 .dtw-savebtn{width:100%;min-height:44px;margin-top:8px;border-radius:var(--dt-r-4);border:0;background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-4);font-weight:800;cursor:pointer}
 .dtw-savebtn[disabled]{background:var(--c-059669);opacity:.92;cursor:default}
@@ -1562,6 +1563,8 @@ html.dt-dark .dtbox-pts{background:rgba(99,102,241,.25)!important;color:var(--c-
 html.dt-dark .dtbox-tab{background:rgb(27 31 43)!important;border-color:rgb(54 60 82)!important;color:rgb(203 209 224)!important}
 html.dt-dark .dtbox-tab.act{background:var(--c-indigo600)!important;border-color:var(--c-indigo600)!important;color:var(--c-white)!important}
 html.dt-dark .dtbox-body{border-top-color:rgb(42 48 66)!important}
+/* süre satırı kayarken üstte kalır: Leseverstehen, Hörverstehen */
+:is(#tcBox,#c1Box) .dtbox-head{display:contents;background:inherit}:is(#tcBox,#c1Box) .dtbox-ttl{margin:14px 14px 0}:is(#tcBox,#c1Box) .dtbox-info{margin:6px 14px 0}:is(#tcBox,#c1Box) .dtbox-bar{position:sticky;top:calc(var(--dt-sticky-top,6px) - 6px);z-index:20;margin:0;padding:10px 14px 12px;background:inherit}
 /*DTC:boxcss:end*/
   .spin{width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc,var(--c-indigo600));animation:gspin .8s linear infinite}@keyframes gspin{to{transform:rotate(360deg)}}
   
@@ -2338,8 +2341,8 @@ const T = {
     title: "Kelime Çalışması", sub: "Kelimelerini aralıklı tekrarla pekiştir",
     today: "Bugünün çalışması", start: "Çalışmaya Başla", nothingToday: "Bugün için kart kalmadı 🎉",
     extra: "+10 yeni kart ekle", groups: "Gruplara göre çalış",
-    gNeed: "En az {n} kelime gerekli", gNew: "Yeni", gLrn: "Öğrenme", gDue: "Tekrar", gOk: "Öğrenildi",
-    dNew: "Hiç çalışılmamış", dLrn: "Kısa aralıklarla tekrar", dDue: "Vakti gelen kartlar", dOk: "Uzun aralıklarla tekrar",
+    gNeed: "En az {n} kelime gerekli", gNew: "Yeni", gLrn: "Öğrenme", gDue: "Tekrar", gDiff: "Öğrenme: yeni başladığın kelimeler. Tekrar: öğrendiğin, bugün yeniden sorulan kelimeler.", gOk: "Öğrenildi",
+    dNew: "Hiç çalışılmamış", dLrn: "Yeni başladığın, sık sorulan kelimeler", dDue: "Öğrendiğin, bugün tekrar edeceğin kelimeler", dOk: "Uzun aralıklarla tekrar",
     topic: "Liste", all: "Tümü", settings: "Ayarlar", total: "{n} kelime kartı", skipTd: "{n} kartın Türkçe anlamı yok, bu modda atlanır.",
     emptyT: "Çalışılacak kelime yok", emptyD: "Lesen veya Hören'de bir kelimeye dokunup kaydet ya da Kelime Ekle ile kendin ekle. Kartların burada görünür.",
     flip: "Çevirmek için dokun", show: "Cevabı Göster", sideDe: "Almanca", sideTr: "Türkçe", full: "Tam kayıt",
@@ -2351,9 +2354,9 @@ const T = {
     reset: "Çalışma verisi", resetB: "Sıfırla", resetD: "Tüm kartlar yeniden \"Yeni\" olur. Kelimeler silinmez.", sure: "Emin misin? Tekrar dokun", resetDone: "Çalışma verisi sıfırlandı.",
     unitMin: "dk", unitDay: "g", ttsErr: "Ses oynatılamadı. ",
     subList: "Alt liste oluştur", rename: "Yeniden adlandır", move: "Taşı", order: "Sırayı ayarla", resetList: "Çalışmayı sıfırla", newName: "Yeni ad", orderHint: "Okla listelerin sırasını değiştir.", moveTo: "Taşınacağı üst liste", rootOpt: "— Ana liste —", delConfirm: "“{l}” ve alt listeleri silinsin mi? İçindeki {n} kelime “Genel” listesine taşınır, kelimeler silinmez.", delGo: "Evet, sil", resetConfirm: "“{l}” içindeki {n} kartın çalışma ilerlemesi sıfırlanır. Kelimeler silinmez.", resetGo: "Evet, sıfırla", renamed: "Ad değiştirildi ✓", moved: "Taşındı ✓", deleted: "Liste silindi", resetOk: "Çalışma sıfırlandı", sameName: "Aynı ad.", moveBad: "Bir liste kendi içine taşınamaz.", more: "Seçenekler",
-    browse: "Kartlara göz at", custom: "Özel çalışma", cNew: "Bugün daha fazla yeni kart", cNewD: "Günlük sınırı aşıp bu listeden yeni kart çalış", cLapse: "Unutulan kartlar", cLapseD: "Daha önce “Tekrar” dediğin kartlar", cAhead: "İleride çalış", cAheadD: "Vadesi henüz gelmemiş kartları önceden tekrar et", cnt: "{n} kart", nothing: "Çalışılacak kart yok", search: "Ara…", cardOf: "Kart", moveCard: "Başka listeye taşı", delCard: "Kartı sil", delCardAsk: "Bu kart ve çalışma ilerlemesi silinsin mi?", cDeleted: "Kart silindi", cMoved: "Kart taşındı ✓", stNew: "Yeni", stLrn: "Öğreniliyor", stDue: "Tekrar", stOk: "Biliyor", noMatch: "Eşleşen kart yok.", back2: "Geri",
+    browse: "Kartlara göz at", custom: "Özel çalışma", cNew: "Bugün daha fazla yeni kart", cNewD: "Günlük sınırı aşıp bu listeden yeni kart çalış", cLapse: "Unutulan kartlar", cLapseD: "Daha önce “Yeniden” dediğin kartlar", cAhead: "İleride çalış", cAheadD: "Vadesi henüz gelmemiş kartları önceden tekrar et", cnt: "{n} kart", nothing: "Çalışılacak kart yok", search: "Ara…", cardOf: "Kart", moveCard: "Başka listeye taşı", delCard: "Kartı sil", delCardAsk: "Bu kart ve çalışma ilerlemesi silinsin mi?", cDeleted: "Kart silindi", cMoved: "Kart taşındı ✓", stNew: "Yeni", stLrn: "Öğreniliyor", stDue: "Tekrar", stOk: "Biliyor", noMatch: "Eşleşen kart yok.", back2: "Geri",
     editCard: "Kartı düzenle", plural: "Çoğul", famLbl: "Aile", fExTr: "Örnek cümlenin Türkçesi", fWord: "Almanca kelime", fTr: "Türkçe anlam", fTags: "Tür / etiket", fForms: "Çekimler", fFam: "Kelime ailesi", fEx: "Örnek cümle", fExpl: "Almanca açıklama", susp: "Askıya al", unsusp: "Askıdan çıkar", bury: "Bugünlük ertele", suspDone: "Kart askıya alındı", unsuspDone: "Askıdan çıkarıldı", buryDone: "Yarına ertelendi", stSusp: "Askıda", edited: "Kart güncellendi ✓", stats: "İstatistik", sToday: "Bugün", sStreak: "Gün serisi", sCards: "Toplam kart", sWeek: "Son 7 gün", sKnown: "Öğrenilen", sLeech: "Zor kartlar", sLeechD: "8 kez ve üzeri unutulanlar", sNone: "Henüz yok", leechNow: "⚠ Zor kart: sık unutuyorsun", leechTag: "⚠ zor kart", limList: "Günlük yeni kart sınırı", limListD: "Bu liste için ayrı sınır; seçmezsen genel ayar geçerli", limGeneral: "Genel ayarı kullan", limVal: "Bu liste: {n}", exportList: "Listeyi dışa aktar", exported: "Dışa aktarıldı ✓", noCards: "Bu listede kart yok", nOrder: "Yeni kart sırası", nOrderD: "Yeni kartların çıkış düzeni", oAdd: "Ekleme sırası", oRand: "Karışık", todayLine: "Bugün {n} kart çalışıldı", sCopy: "Panoya kopyalandı",
-    games: "Oyunlar", gSub: "Kelimelerini oyunla pekiştir. Çalışma ilerlemeni etkilemez.", gPick: "Hangi listeyle oynayacaksın?", gAll: "Tüm kelimeler", gWords: "{n} kelime", gListen: "Dinle ve yaz", gListenD: "Kelimeyi dinle, duyduğunu yaz", gWrite: "Kelime yaz", gWriteD: "Türkçesini gör, Almancasını yaz", gMatch: "Eşleştirme", gMatchD: "Almanca–Türkçe çiftleri eşleştir", cFocus: "Neyi çalışalım?", cNoFocus: "Serbest konuşma", cCustom: "Kendi hedefim", cCustomPh: "Hedefini veya öğrenmek istediğin kelime ve kalıpları yaz. Örn. obwohl, trotzdem, deshalb. Ya da: bir konuya katılmak ve karşı çıkmak istiyorum.", cMyGoals: "Kayıtlı hedeflerim", cGoalBusy: "Hedef hazırlanıyor…", cCustomNeed: "Önce hedefini yaz.", cHint: "İpucu", cAllUsed: "Tüm hedefleri kullandın.", cExam: "telc sınav simülasyonu", cEvBtn: "Değerlendirme al", cEvAgain: "Yeniden değerlendir", cEvBusy: "Değerlendiriliyor…", cEvTitle: "telc tarzı değerlendirme", cEvYes: "Seviyeye ulaştın", cEvYesL: "{l} seviyesine ulaştın", cEvNo: "Biraz daha çalış", cEvTask: "Görev ve yapı", cEvVocab: "Kelime ve kalıplar", cEvGram: "Dilbilgisi", cEvFlu: "Akıcılık ve bağlaçlar", cEvInt: "Sorulara cevap", cEvStrong: "Güçlü yönler", cEvImp: "Geliştir", cDay: "Günlük hayat", cSumHead: "Dinle ve özetle", cSumIntro: "Metni dinle, sonra kendi cümlelerinle özetle.", cSumTitle: "Dinleme metni", cSumPlay: "Dinle", cSumShow: "Metni göster", cSumHide: "Metni gizle", cSumPts: "Ana noktalar", spTitle: "Sprechen", spSub: "Bir konuşma türü seç.", spTalk: "Sohbet", spTalkD: "Konu seç, rol oyunu yap, odak ekle", spRole: "Rol oyunu", spRoleD: "Senaryodaki karakteri oyna", spGoal: "Odaklı konuşma", spGoalD: "Bağlaç, kalıp ve dilbilgisi çalış", spSum: "Dinle ve özetle", spSumD: "Hören metni, ses dosyası veya yeni metin", spExam: "telc sınavı", spExamD: "B2 ve C1 konuşma simülasyonu", spRoleHow: "Bir durum yaz. Boş bırakırsan senaryoyu yapay zekâ seçer.", spRolePh: "Örn. arkadaşım işe geç kaldı, buluşmayı planlıyoruz", spRoleGo: "Senaryo oluştur", spRoleIdeas: "Arkadaşım işe geç kaldı, buluşma planı yapıyoruz|Komşumla merdivende kısa sohbet|Restoranda yanlış sipariş geldi|Yeni iş arkadaşımla öğle yemeği|Telefonla doktor randevusu alıyorum", spYou: "Sen", spPartner: "Karşı taraf", cPhrases: "Kullanacağın kalıplar", cTalk: "Canlı konuşma", tcInfoB2: "Sözlü sınav bir partnerle birlikte yapılır. 20 dk hazırlık, notlar serbest.", tcInfoC1: "Sözlü sınav bir partnerle birlikte yapılır. 20 dk hazırlık, notlar serbest, sözlük yok. Hazırlık sunum içindir, tartışma kâğıdı sınav salonunda verilir. Sunum, özet ve sorular, tartışma.", tcFull: "Sınavı başlat", tcFullD: "Toplam sonucu en sonda gör", tcLoad: "Görev hazırlanıyor...", tcTask: "Görev", tcTarget: "Hedef", tcPhr: "Kullanabileceğin kalıplar", tcNotes: "Notların", tcNotesPh: "Yalnızca anahtar kelimeler yaz", tcPrep: "Hazırlık süresi", tcStart: "Konuşmaya başla", tcShowTask: "Görevi göster", tcHideTask: "Görevi gizle", tcNext: "Sonraki bölüm", tcRedo: "Aynı görevi tekrar konuş", tcResult: "Sınav sonucu", tcPass: "Geçme sınırı %60", tcPassC1: "Geçme sınırı 29 puan", tcPts: "{n} / 48 puan", tcPartPts: "{n} puan", tcPtsC1: "Dil puanı tüm bölümler için: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, her biri 8 puan. Toplam 6 + 4 + 6 + 4×8 = 48 puan.", tcAufg: "Görev puanı", tcLang: "Dil puanı", tcEst: "Tahmini sonuç", tcProv: "Telaffuz ölçülmedi, sonuç geçici", tcLeave: "Sınavı bırakmak istiyor musun? Hazırlığın silinir.", tcLeaveRun: "Sıralı sınav yarım kalacak. Çıkmak istiyor musun?", tcNoTxt: "Sınavda metin verilmez.", cAddCards: "Kalıpları kartlara ekle", cAdded: "Kartlara eklendi", cAddedN: "{n} kart eklendi", cAddedNone: "Bunlar zaten kartlarında", cWeak: "Telaffuz", cSlow: "Yavaş dinle", cHelp: "Ne diyeceğimi bilmiyorum", cUse: "Cevaba ekle", cFixCards: "Düzeltmeleri kartlara ekle", spErr: "Hatalarım", spErrD: "Kendi hatalarını düzelt", errNone: "Henüz kayıtlı hatan yok. Sohbet ettikçe burada birikir.", errIntro: "Son hatalarından {n} cümleyi düzelteceksin.", errGo: "Başla", spLvl: "Seviye", spSlow: "Yavaş konuş", warmT: "Önce kalıpları dene", warmD: "Dinle, sesli tekrar et ve işaretle.", warmSaid: "Söyledim", warmGo: "Hazırım, başla", cNewRole: "Yeni senaryo", cNewEx: "Yeni görev", cMenu: "Diğer", cEvChip: "Değerlendir", cHelpS: "Ne diyeceğim?", cEvOpen: "Sonucu gör", cBetter: "Daha iyi söyle", tcPhrShort: "Kalıplar", tcPickTopic: "Bir konu seç", cRestart: "Yeniden başla", tcTimeUp: "Süre doldu", cShowL: "Kalıpları göster", cHideL: "Kalıpları gizle", cNewSum: "Yeni metin", cTapTr: "Anlamı için dokun", spSumIntro: "Bir kaynak seç, dinle veya oku, sonra kendi cümlelerinle özetle.", spExamIntro: "Sınav bölümünü seç ve konuş.", cEvFail: "Değerlendirme alınamadı. Tekrar dene.", cTalkEnd: "Görüşmeyi bitir", cIdle: "Konuşmak için dokun", cListen: "Dinliyorum · bitirince dokun", cThink: "Düşünüyor", cTalking: "Konuşuyor · geçmek için dokun", cMic: "Konuş", cStop: "Bitir", cRec: "Dinliyorum…", cSpeak: "Cevapları sesli oku", cShort: "Ses çok kısa. Tekrar dene.", cMicDeny: "Mikrofon izni gerekli.", cMicNone: "Mikrofon bulunamadı.", cMicBusy: "Mikrofon başka bir uygulamada açık.", cTitle: "Konuşma pratiği", cD: "Yapay zekâ ile Almanca sohbet et", cPick: "Bir konu seç", cPh: "Almanca yaz", cSend: "Gönder", cNew: "Yeni konu", cFix: "Doğrusu", cOk: "Hatasız", cTyping: "Yazıyor", cRetry: "Tekrar dene", cNoKey: "Yapay zekâ anahtarı yok. Menüden gir.", cFail: "Cevap alınamadı.", gArt: "Der, die, das", gArtD: "Doğru artikeli seç", gPts: "Puan", gBest: "En iyi", gCheck: "Kontrol Et", gHint: "İpucu", gSkip: "Cevabı Göster", gNext: "Devam", gRight: "Doğru! 🎉", gWrong: "Tekrar dene", gAns: "Doğrusu:", gSlow: "Yavaş dinle", gPlay: "Dinle", gTypeHere: "Yaz…", gDone: "Oyun bitti", gScore: "{p} puan · {c}/{n} doğru", gMiss: "{n} yanlış eşleştirme", gAgain: "Tekrar oyna", gBackG: "Oyunlara dön", gLeft: "{n} kelime kaldı", gTotalPts: "Toplam puan",
+    games: "Oyunlar", gSub: "Kelimelerini oyunla pekiştir. Çalışma ilerlemeni etkilemez.", gPick: "Hangi listeyle oynayacaksın?", gAll: "Tüm kelimeler", gWords: "{n} kelime", gListen: "Dinle ve yaz", gListenD: "Kelimeyi dinle, duyduğunu yaz", gWrite: "Kelime yaz", gWriteD: "Türkçesini gör, Almancasını yaz", gMatch: "Eşleştirme", gMatchD: "Almanca–Türkçe çiftleri eşleştir", cFocus: "Neyi çalışalım?", cNoFocus: "Serbest konuşma", cCustom: "Kendi hedefim", cCustomPh: "Hedefini veya öğrenmek istediğin kelime ve kalıpları yaz. Örn. obwohl, trotzdem, deshalb. Ya da: bir konuya katılmak ve karşı çıkmak istiyorum.", cMyGoals: "Kayıtlı hedeflerim", cGoalBusy: "Hedef hazırlanıyor…", cCustomNeed: "Önce hedefini yaz.", cHint: "İpucu", cAllUsed: "Tüm hedefleri kullandın.", cExam: "telc sınav simülasyonu", cEvBtn: "Değerlendirme al", cEvAgain: "Yeniden değerlendir", cEvBusy: "Değerlendiriliyor…", cEvTitle: "telc tarzı değerlendirme", cEvYes: "Seviyeye ulaştın", cEvYesL: "{l} seviyesine ulaştın", cEvNo: "Biraz daha çalış", cEvTask: "Görev ve yapı", cEvVocab: "Kelime ve kalıplar", cEvGram: "Dilbilgisi", cEvFlu: "Akıcılık ve bağlaçlar", cEvInt: "Sorulara cevap", cEvStrong: "Güçlü yönler", cEvImp: "Geliştir", cDay: "Günlük hayat", cSumHead: "Dinle ve özetle", cSumIntro: "Metni dinle, sonra kendi cümlelerinle özetle.", cSumTitle: "Dinleme metni", cSumPlay: "Dinle", cSumShow: "Metni göster", cSumHide: "Metni gizle", cSumPts: "Ana noktalar", spTitle: "Sprechen", spSub: "Bir konuşma türü seç.", spTalk: "Sohbet", spTalkD: "Konu seç, rol oyunu yap, odak ekle", spRole: "Rol oyunu", spRoleD: "Senaryodaki karakteri oyna", spGoal: "Odaklı konuşma", spGoalD: "Bağlaç, kalıp ve dilbilgisi çalış", spSum: "Dinle ve özetle", spSumD: "Hören metni, ses dosyası veya yeni metin", spExam: "telc sınavı", spExamD: "B2 ve C1 konuşma simülasyonu", spRoleHow: "Bir durum yaz. Boş bırakırsan senaryoyu yapay zekâ seçer.", spRolePh: "Örn. arkadaşım işe geç kaldı, buluşmayı planlıyoruz", spRoleGo: "Senaryo oluştur", spRoleIdeas: "Arkadaşım işe geç kaldı, buluşma planı yapıyoruz|Komşumla merdivende kısa sohbet|Restoranda yanlış sipariş geldi|Yeni iş arkadaşımla öğle yemeği|Telefonla doktor randevusu alıyorum", spYou: "Sen", spPartner: "Karşı taraf", cPhrases: "Kullanacağın kalıplar", cTalk: "Canlı konuşma", tcInfoB2: "Sözlü sınav bir partnerle birlikte yapılır. 20 dk hazırlık, notlar serbest.", tcInfoC1: "Sözlü sınav bir partnerle birlikte yapılır. 20 dk hazırlık, notlar serbest, sözlük yok. Hazırlık sunum içindir, tartışma kâğıdı sınav salonunda verilir. Sunum, özet ve sorular, tartışma.", tcFull: "Sınavı başlat", tcFullD: "Toplam sonucu en sonda gör", tcLoad: "Görev hazırlanıyor...", tcTask: "Görev", tcTarget: "Hedef", tcPhr: "Kullanabileceğin kalıplar", tcNotes: "Notların", tcNotesPh: "Yalnızca anahtar kelimeler yaz", tcPrep: "Hazırlık süresi", tcStart: "Konuşmaya başla", tcShowTask: "Görevi göster", tcHideTask: "Görevi gizle", tcNext: "Sonraki bölüm", tcRedo: "Aynı görevi tekrar konuş", tcResult: "Sınav sonucu", tcPass: "Geçme sınırı %60", tcPassC1: "Geçme sınırı 29 puan", tcPts: "{n} / 48 puan", tcPartPts: "{n} puan", tcPtsC1: "Dil puanı tüm bölümler için: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, her biri 8 puan. Toplam 6 + 4 + 6 + 4×8 = 48 puan.", tcAufg: "Görev puanı", tcLang: "Dil puanı", tcEst: "Tahmini sonuç", tcOnly: "“Ne diyeceğim?”, çeviri ve hazır kalıplar gerçek sınavda yoktur.", tcProv: "Telaffuz ölçülmedi, sonuç geçici", tcLeave: "Sınavı bırakmak istiyor musun? Hazırlığın silinir.", tcLeaveRun: "Sıralı sınav yarım kalacak. Çıkmak istiyor musun?", tcNoTxt: "Sınavda metin verilmez.", cAddCards: "Kalıpları kartlara ekle", cAdded: "Kartlara eklendi", cAddedN: "{n} kart eklendi", cAddedNone: "Bunlar zaten kartlarında", cWeak: "Telaffuz", cSlow: "Yavaş dinle", cHelp: "Ne diyeceğimi bilmiyorum", cUse: "Cevaba ekle", cFixCards: "Düzeltmeleri kartlara ekle", spErr: "Hatalarım", spErrD: "Kendi hatalarını düzelt", errNone: "Henüz kayıtlı hatan yok. Sohbet ettikçe burada birikir.", errIntro: "Son hatalarından {n} cümleyi düzelteceksin.", errGo: "Başla", spLvl: "Seviye", spSlow: "Yavaş konuş", warmT: "Önce kalıpları dene", warmD: "Dinle, sesli tekrar et ve işaretle.", warmSaid: "Söyledim", warmGo: "Hazırım, başla", cNewRole: "Yeni senaryo", cNewEx: "Yeni görev", cMenu: "Diğer", cEvChip: "Değerlendir", cHelpS: "Ne diyeceğim?", cEvOpen: "Sonucu gör", cBetter: "Daha iyi söyle", tcPhrShort: "Kalıplar", tcPickTopic: "Bir konu seç", cRestart: "Yeniden başla", tcTimeUp: "Süre doldu", cShowL: "Kalıpları göster", cHideL: "Kalıpları gizle", cNewSum: "Yeni metin", cTapTr: "Anlamı için dokun", spSumIntro: "Bir kaynak seç, dinle veya oku, sonra kendi cümlelerinle özetle.", spExamIntro: "Sınav bölümünü seç ve konuş.", cEvFail: "Değerlendirme alınamadı. Tekrar dene.", cTalkEnd: "Görüşmeyi bitir", cIdle: "Konuşmak için dokun", cListen: "Dinliyorum · bitirince dokun", cThink: "Düşünüyor", cTalking: "Konuşuyor · geçmek için dokun", cMic: "Konuş", cStop: "Bitir", cRec: "Dinliyorum…", cSpeak: "Cevapları sesli oku", cShort: "Ses çok kısa. Tekrar dene.", cMicDeny: "Mikrofon izni gerekli.", cMicNone: "Mikrofon bulunamadı.", cMicBusy: "Mikrofon başka bir uygulamada açık.", cTitle: "Konuşma pratiği", cD: "Yapay zekâ ile Almanca sohbet et", cPick: "Bir konu seç", cPh: "Almanca yaz", cSend: "Gönder", cNew: "Yeni konu", cFix: "Doğrusu", fixQ: "Cümleyi düzelt", cOk: "Hatasız", cTyping: "Yazıyor", cRetry: "Tekrar dene", cNoKey: "Yapay zekâ anahtarı yok. Menüden gir.", cFail: "Cevap alınamadı.", gArt: "Der, die, das", gArtD: "Doğru artikeli seç", gPts: "Puan", gBest: "En iyi", gCheck: "Kontrol Et", gHint: "İpucu", gSkip: "Cevabı Göster", gNext: "Devam", gRight: "Doğru! 🎉", gWrong: "Tekrar dene", gAns: "Doğrusu:", gSlow: "Yavaş dinle", gPlay: "Dinle", gTypeHere: "Yaz…", gDone: "Oyun bitti", gScore: "{p} puan · {c}/{n} doğru", gMiss: "{n} yanlış eşleştirme", gAgain: "Tekrar oyna", gBackG: "Oyunlara dön", gLeft: "{n} kelime kaldı", gTotalPts: "Toplam puan",
  typeAns: "Cevabı yazarak ver", typeAnsD: "TR → DE çalışırken Almancasını yazarsın", typePh: "Almancasını yaz", corrected: "Yazımı düzelttim: {w} yerine {l}", aiNote: "Yapay zekâ metni, bilgiler kurgusal olabilir", quota: "Depolama dolu, yedek al", gCloze: "Cümlede boşluk", gClozeD: "Örnek cümledeki eksik kelimeyi yaz",
     flag: "Bayrak", flagNone: "Kaldır", fl1: "Kırmızı", fl2: "Turuncu", fl3: "Yeşil", fl4: "Mavi", cFlag: "Bayraklı kartlar", cFlagD: "Bayrak koyduğun kartları çalış", fAll: "Hepsi", flagSet: "Bayrak eklendi", flagOff: "Bayrak kaldırıldı", 
     decks: "Listeler", allWords: "Tüm kelimeler", addWord: "Kelime Ekle", newList: "Liste Oluştur", wordPh: "Almanca kelime", meanPh: "Türkçe anlam", make: "Kart oluştur", making: "Oluşturuluyor…", listName: "Liste adı", parent: "Üst liste", noParent: "— yok —", create: "Oluştur", listExists: "Bu liste zaten var.", dup: "Bu kelime zaten kayıtlı.", added: "Kelime eklendi ✓ · {l}", listMade: "Liste oluşturuldu ✓", chooseList: "Hangi listeye?", newListOpt: "+ Yeni liste…", newListPh: "Yeni liste adı", wordNeed: "Önce bir kelime yaz.", cardFail: "Kart oluşturulamadı: ", lgNew: "Yeni", lgLrn: "Öğrenme", lgDue: "Tekrar", noWordsInList: "Bu listede kelime yok.", 
@@ -2384,8 +2387,8 @@ const T = {
     title: "Vokabeltraining", sub: "Wiederhole deine gespeicherten Wörter nach dem Anki-Prinzip",
     today: "Heutiges Training", start: "Training starten", nothingToday: "Heute ist nichts mehr fällig 🎉",
     extra: "+10 neue Karten", groups: "Nach Gruppen lernen",
-    gNeed: "Mindestens {n} Wörter nötig", gNew: "Neu", gLrn: "Lernphase", gDue: "Fällig", gOk: "Gelernt",
-    dNew: "Noch nie geübt", dLrn: "Kurze Abstände", dDue: "Karten, die dran sind", dOk: "Lange Abstände",
+    gNeed: "Mindestens {n} Wörter nötig", gNew: "Neu", gLrn: "Lernphase", gDue: "Fällig", gDiff: "Lernphase: neu begonnene Wörter. Fällig: gelernte Wörter, die heute wieder dran sind.", gOk: "Gelernt",
+    dNew: "Noch nie geübt", dLrn: "Neu begonnen, kommen oft dran", dDue: "Schon gelernt, heute zu wiederholen", dOk: "Lange Abstände",
     topic: "Liste", all: "Alle", settings: "Einstellungen", total: "{n} Wortkarten", skipTd: "{n} Karten haben keine türkische Bedeutung und werden in diesem Modus übersprungen.",
     emptyT: "Keine Wörter zum Üben", emptyD: "Tippe in Lesen oder Hören auf ein Wort und speichere es, oder füge mit „Wort hinzufügen“ selbst eins hinzu. Gespeicherte Wörter erscheinen hier als Karten.",
     flip: "Zum Umdrehen tippen", show: "Antwort zeigen", sideDe: "Deutsch", sideTr: "Türkisch", full: "Vollständiger Eintrag",
@@ -2399,7 +2402,7 @@ const T = {
     subList: "Unterliste erstellen", rename: "Umbenennen", move: "Verschieben", order: "Reihenfolge ändern", resetList: "Lernfortschritt zurücksetzen", newName: "Neuer Name", orderHint: "Mit den Pfeilen die Reihenfolge ändern.", moveTo: "Neue Oberliste", rootOpt: "— Oberste Ebene —", delConfirm: "„{l}“ und Unterlisten löschen? Die {n} Wörter darin wandern in „Genel“, es wird kein Wort gelöscht.", delGo: "Ja, löschen", resetConfirm: "Lernfortschritt von {n} Karten in „{l}“ wird zurückgesetzt. Wörter bleiben erhalten.", resetGo: "Ja, zurücksetzen", renamed: "Umbenannt ✓", moved: "Verschoben ✓", deleted: "Liste gelöscht", resetOk: "Fortschritt zurückgesetzt", sameName: "Gleicher Name.", moveBad: "Eine Liste kann nicht in sich selbst verschoben werden.", more: "Optionen",
     browse: "Karten durchsuchen", custom: "Gezieltes Lernen", cNew: "Heute mehr neue Karten", cNewD: "Tageslimit überschreiten und neue Karten aus dieser Liste lernen", cLapse: "Vergessene Karten", cLapseD: "Karten, bei denen du schon „Nochmal“ gedrückt hast", cAhead: "Im Voraus lernen", cAheadD: "Noch nicht fällige Karten vorab wiederholen", cnt: "{n} Karten", nothing: "Keine Karten zu lernen", search: "Suchen…", cardOf: "Karte", moveCard: "In andere Liste verschieben", delCard: "Karte löschen", delCardAsk: "Diese Karte samt Lernfortschritt löschen?", cDeleted: "Karte gelöscht", cMoved: "Karte verschoben ✓", stNew: "Neu", stLrn: "Lernphase", stDue: "Fällig", stOk: "Gewusst", noMatch: "Keine passende Karte.", back2: "Zurück",
     editCard: "Karte bearbeiten", plural: "Plural", famLbl: "Familie", fExTr: "Beispielsatz auf Türkisch", fWord: "Deutsches Wort", fTr: "Türkische Bedeutung", fTags: "Art / Tags", fForms: "Formen", fFam: "Wortfamilie", fEx: "Beispielsatz", fExpl: "Deutsche Erklärung", susp: "Zurückstellen", unsusp: "Wieder aktivieren", bury: "Auf morgen verschieben", suspDone: "Karte zurückgestellt", unsuspDone: "Wieder aktiv", buryDone: "Auf morgen verschoben", stSusp: "Pausiert", edited: "Karte aktualisiert ✓", stats: "Statistik", sToday: "Heute", sStreak: "Tage in Folge", sCards: "Karten gesamt", sWeek: "Letzte 7 Tage", sKnown: "Gelernt", sLeech: "Schwierige Karten", sLeechD: "8-mal oder öfter vergessen", sNone: "Noch keine", leechNow: "⚠ Schwierige Karte: du vergisst sie oft", leechTag: "⚠ schwierig", limList: "Tageslimit neue Karten", limListD: "Eigenes Limit für diese Liste; sonst gilt die Allgemeine Einstellung", limGeneral: "Allgemeine Einstellung nutzen", limVal: "Diese Liste: {n}", exportList: "Liste exportieren", exported: "Exportiert ✓", noCards: "Keine Karten in dieser Liste", nOrder: "Reihenfolge neuer Karten", nOrderD: "In welcher Reihenfolge neue Karten kommen", oAdd: "Hinzugefügt", oRand: "Gemischt", todayLine: "Heute {n} Karten gelernt", sCopy: "In Zwischenablage kopiert",
-    games: "Spiele", gSub: "Festige deine Wörter spielerisch. Dein Lernfortschritt bleibt unberührt.", gPick: "Mit welcher Liste spielen?", gAll: "Alle Wörter", gWords: "{n} Wörter", gListen: "Hören & Schreiben", gListenD: "Wort hören und aufschreiben", gWrite: "Wort schreiben", gWriteD: "Türkisch sehen, Deutsch schreiben", gMatch: "Zuordnen", gMatchD: "Deutsch-Türkisch zuordnen, bis alle Wörter durch sind", cFocus: "Was möchtest du üben?", cNoFocus: "Freies Gespräch", cCustom: "Mein eigenes Ziel", cCustomPh: "Schreibe dein Ziel oder die Wörter und Redemittel, die du lernen willst. Z. B. obwohl, trotzdem, deshalb. Oder: Ich möchte zustimmen und widersprechen können.", cMyGoals: "Meine Ziele", cGoalBusy: "Ziel wird vorbereitet…", cCustomNeed: "Schreibe zuerst dein Ziel.", cHint: "Tipp", cAllUsed: "Du hast alle Ziele verwendet.", cExam: "telc-Prüfungssimulation", cEvBtn: "Bewertung erhalten", cEvAgain: "Neu bewerten", cEvBusy: "Wird bewertet…", cEvTitle: "Bewertung im telc-Stil", cEvYes: "Niveau erreicht", cEvYesL: "{l} erreicht", cEvNo: "Noch üben", cEvTask: "Aufgabe und Struktur", cEvVocab: "Wortschatz und Redemittel", cEvGram: "Grammatik", cEvFlu: "Flüssigkeit und Konnektoren", cEvInt: "Eingehen auf Fragen", cEvStrong: "Stärken", cEvImp: "Verbessern", cDay: "Alltag", cSumHead: "Hören und zusammenfassen", cSumIntro: "Höre den Text und fasse ihn mit eigenen Worten zusammen.", cSumTitle: "Hörtext", cSumPlay: "Anhören", cSumShow: "Text zeigen", cSumHide: "Text verbergen", cSumPts: "Kernpunkte", spTitle: "Sprechen", spSub: "Wähle eine Sprechübung.", spTalk: "Gespräch", spTalkD: "Thema wählen, Rollenspiel, Fokus", spRole: "Rollenspiel", spRoleD: "Spiele eine Rolle im Szenario", spGoal: "Gezieltes Sprechen", spGoalD: "Konnektoren, Redemittel und Grammatik üben", spSum: "Hören und zusammenfassen", spSumD: "Hören-Text, Audiodatei oder neuer Text", spExam: "telc-Prüfung", spExamD: "Sprechsimulation B2 und C1", spRoleHow: "Beschreibe eine Situation. Leer lassen, die KI wählt ein Szenario.", spRolePh: "z. B. Meine Freundin kommt zu spät zur Arbeit, wir planen ein Treffen", spRoleGo: "Szenario erstellen", spRoleIdeas: "Eine Freundin kommt zu spät, wir planen ein Treffen|Smalltalk mit dem Nachbarn im Treppenhaus|Im Restaurant kommt die falsche Bestellung|Mittagessen mit einem neuen Kollegen|Arzttermin am Telefon ausmachen", spYou: "Du", spPartner: "Gegenüber", cPhrases: "Redemittel für dich", cTalk: "Live-Gespräch", tcInfoB2: "Die mündliche Prüfung findet mit einem Partner statt. 20 Min. Vorbereitung, Notizen erlaubt.", tcInfoC1: "Die mündliche Prüfung findet mit einem Partner statt. 20 Min. Vorbereitung, Notizen erlaubt, kein Wörterbuch. Die Vorbereitung gilt der Präsentation, das Blatt für die Diskussion gibt es im Prüfungsraum. Präsentation, Zusammenfassung mit Fragen, Diskussion.", tcFull: "Prüfung starten", tcFullD: "Gesamtergebnis am Ende", tcLoad: "Aufgabe wird vorbereitet ...", tcTask: "Aufgabe", tcTarget: "Ziel", tcPhr: "Redemittel für dich", tcNotes: "Deine Notizen", tcNotesPh: "Nur Stichwörter notieren", tcPrep: "Vorbereitungszeit", tcStart: "Sprechen beginnen", tcShowTask: "Aufgabe zeigen", tcHideTask: "Aufgabe ausblenden", tcNext: "Nächster Teil", tcRedo: "Aufgabe noch einmal sprechen", tcResult: "Prüfungsergebnis", tcPass: "Bestehensgrenze 60 %", tcPassC1: "Bestehensgrenze 29 Punkte", tcPts: "{n} / 48 Punkte", tcPartPts: "{n} Punkte", tcPtsC1: "Sprachliche Bewertung über alle Teile: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, je 8 Punkte. Gesamt 6 + 4 + 6 + 4×8 = 48 Punkte.", tcAufg: "Aufgabengerechtheit", tcLang: "Sprachliche Angemessenheit", tcEst: "Geschätztes Ergebnis", tcProv: "Aussprache nicht bewertet, Ergebnis vorläufig", tcLeave: "Prüfung abbrechen? Deine Vorbereitung geht verloren.", tcLeaveRun: "Die ganze Prüfung bleibt unvollständig. Verlassen?", tcNoTxt: "In der Prüfung wird der Text nicht gezeigt.", cAddCards: "Redemittel als Karten speichern", cAdded: "Zu Karten hinzugefügt", cAddedN: "{n} Karten hinzugefügt", cAddedNone: "Diese sind schon in deinen Karten", cWeak: "Aussprache", cSlow: "Langsam anhören", cHelp: "Ich weiß nicht, was ich sagen soll", cUse: "Übernehmen", cFixCards: "Korrekturen als Karten speichern", spErr: "Meine Fehler", spErrD: "Eigene Fehler korrigieren", errNone: "Noch keine gespeicherten Fehler. Sie sammeln sich beim Üben.", errIntro: "Du korrigierst {n} Sätze aus deinen letzten Fehlern.", errGo: "Starten", spLvl: "Niveau", spSlow: "Langsam sprechen", warmT: "Erst die Redemittel üben", warmD: "Anhören, laut nachsprechen und abhaken.", warmSaid: "Gesagt", warmGo: "Bereit, los geht es", cNewRole: "Neues Szenario", cNewEx: "Neue Aufgabe", cMenu: "Mehr", cEvChip: "Bewerten", cHelpS: "Was sage ich?", cEvOpen: "Ergebnis", cBetter: "Besser gesagt", tcPhrShort: "Redemittel", tcPickTopic: "Wähle ein Thema", cRestart: "Neu starten", tcTimeUp: "Zeit abgelaufen", cShowL: "Redemittel zeigen", cHideL: "Redemittel ausblenden", cNewSum: "Neuer Text", cTapTr: "Tippen für Bedeutung", spSumIntro: "Wähle eine Quelle, höre oder lies und fasse sie mit eigenen Worten zusammen.", spExamIntro: "Wähle den Prüfungsteil und sprich.", cEvFail: "Bewertung nicht möglich. Versuche es erneut.", cTalkEnd: "Gespräch beenden", cIdle: "Zum Sprechen tippen", cListen: "Hört zu · zum Beenden tippen", cThink: "Denkt nach", cTalking: "Spricht · zum Überspringen tippen", cMic: "Sprechen", cStop: "Beenden", cRec: "Ich höre zu…", cSpeak: "Antworten vorlesen", cShort: "Aufnahme zu kurz. Noch einmal.", cMicDeny: "Mikrofon-Zugriff nötig.", cMicNone: "Kein Mikrofon gefunden.", cMicBusy: "Das Mikrofon wird von einer anderen App genutzt.", cTitle: "Gesprächsübung", cD: "Chatte auf Deutsch mit der KI", cPick: "Wähle ein Thema", cPh: "Schreibe auf Deutsch", cSend: "Senden", cNew: "Neues Thema", cFix: "Richtig", cOk: "Fehlerfrei", cTyping: "Schreibt", cRetry: "Erneut versuchen", cNoKey: "Kein KI-Schlüssel. Im Menü eintragen.", cFail: "Keine Antwort erhalten.", gArt: "Der, die, das", gArtD: "Den richtigen Artikel wählen", gPts: "Punkte", gBest: "Bestwert", gCheck: "Prüfen", gHint: "Tipp", gSkip: "Zeigen", gNext: "Weiter", gRight: "Richtig! 🎉", gWrong: "Nochmal versuchen", gAns: "Richtig:", gSlow: "Langsam hören", gPlay: "Hören", gTypeHere: "Schreiben…", gDone: "Spiel beendet", gScore: "{p} Punkte · {c}/{n} richtig", gMiss: "{n} falsche Zuordnungen", gAgain: "Nochmal spielen", gBackG: "Zurück zu den Spielen", gLeft: "Noch {n} Wörter", gTotalPts: "Gesamtpunkte",
+    games: "Spiele", gSub: "Festige deine Wörter spielerisch. Dein Lernfortschritt bleibt unberührt.", gPick: "Mit welcher Liste spielen?", gAll: "Alle Wörter", gWords: "{n} Wörter", gListen: "Hören & Schreiben", gListenD: "Wort hören und aufschreiben", gWrite: "Wort schreiben", gWriteD: "Türkisch sehen, Deutsch schreiben", gMatch: "Zuordnen", gMatchD: "Deutsch-Türkisch zuordnen, bis alle Wörter durch sind", cFocus: "Was möchtest du üben?", cNoFocus: "Freies Gespräch", cCustom: "Mein eigenes Ziel", cCustomPh: "Schreibe dein Ziel oder die Wörter und Redemittel, die du lernen willst. Z. B. obwohl, trotzdem, deshalb. Oder: Ich möchte zustimmen und widersprechen können.", cMyGoals: "Meine Ziele", cGoalBusy: "Ziel wird vorbereitet…", cCustomNeed: "Schreibe zuerst dein Ziel.", cHint: "Tipp", cAllUsed: "Du hast alle Ziele verwendet.", cExam: "telc-Prüfungssimulation", cEvBtn: "Bewertung erhalten", cEvAgain: "Neu bewerten", cEvBusy: "Wird bewertet…", cEvTitle: "Bewertung im telc-Stil", cEvYes: "Niveau erreicht", cEvYesL: "{l} erreicht", cEvNo: "Noch üben", cEvTask: "Aufgabe und Struktur", cEvVocab: "Wortschatz und Redemittel", cEvGram: "Grammatik", cEvFlu: "Flüssigkeit und Konnektoren", cEvInt: "Eingehen auf Fragen", cEvStrong: "Stärken", cEvImp: "Verbessern", cDay: "Alltag", cSumHead: "Hören und zusammenfassen", cSumIntro: "Höre den Text und fasse ihn mit eigenen Worten zusammen.", cSumTitle: "Hörtext", cSumPlay: "Anhören", cSumShow: "Text zeigen", cSumHide: "Text verbergen", cSumPts: "Kernpunkte", spTitle: "Sprechen", spSub: "Wähle eine Sprechübung.", spTalk: "Gespräch", spTalkD: "Thema wählen, Rollenspiel, Fokus", spRole: "Rollenspiel", spRoleD: "Spiele eine Rolle im Szenario", spGoal: "Gezieltes Sprechen", spGoalD: "Konnektoren, Redemittel und Grammatik üben", spSum: "Hören und zusammenfassen", spSumD: "Hören-Text, Audiodatei oder neuer Text", spExam: "telc-Prüfung", spExamD: "Sprechsimulation B2 und C1", spRoleHow: "Beschreibe eine Situation. Leer lassen, die KI wählt ein Szenario.", spRolePh: "z. B. Meine Freundin kommt zu spät zur Arbeit, wir planen ein Treffen", spRoleGo: "Szenario erstellen", spRoleIdeas: "Eine Freundin kommt zu spät, wir planen ein Treffen|Smalltalk mit dem Nachbarn im Treppenhaus|Im Restaurant kommt die falsche Bestellung|Mittagessen mit einem neuen Kollegen|Arzttermin am Telefon ausmachen", spYou: "Du", spPartner: "Gegenüber", cPhrases: "Redemittel für dich", cTalk: "Live-Gespräch", tcInfoB2: "Die mündliche Prüfung findet mit einem Partner statt. 20 Min. Vorbereitung, Notizen erlaubt.", tcInfoC1: "Die mündliche Prüfung findet mit einem Partner statt. 20 Min. Vorbereitung, Notizen erlaubt, kein Wörterbuch. Die Vorbereitung gilt der Präsentation, das Blatt für die Diskussion gibt es im Prüfungsraum. Präsentation, Zusammenfassung mit Fragen, Diskussion.", tcFull: "Prüfung starten", tcFullD: "Gesamtergebnis am Ende", tcLoad: "Aufgabe wird vorbereitet ...", tcTask: "Aufgabe", tcTarget: "Ziel", tcPhr: "Redemittel für dich", tcNotes: "Deine Notizen", tcNotesPh: "Nur Stichwörter notieren", tcPrep: "Vorbereitungszeit", tcStart: "Sprechen beginnen", tcShowTask: "Aufgabe zeigen", tcHideTask: "Aufgabe ausblenden", tcNext: "Nächster Teil", tcRedo: "Aufgabe noch einmal sprechen", tcResult: "Prüfungsergebnis", tcPass: "Bestehensgrenze 60 %", tcPassC1: "Bestehensgrenze 29 Punkte", tcPts: "{n} / 48 Punkte", tcPartPts: "{n} Punkte", tcPtsC1: "Sprachliche Bewertung über alle Teile: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, je 8 Punkte. Gesamt 6 + 4 + 6 + 4×8 = 48 Punkte.", tcAufg: "Aufgabengerechtheit", tcLang: "Sprachliche Angemessenheit", tcEst: "Geschätztes Ergebnis", tcOnly: "„Was sage ich?“, Übersetzungen und Redemittel gibt es in der echten Prüfung nicht.", tcProv: "Aussprache nicht bewertet, Ergebnis vorläufig", tcLeave: "Prüfung abbrechen? Deine Vorbereitung geht verloren.", tcLeaveRun: "Die ganze Prüfung bleibt unvollständig. Verlassen?", tcNoTxt: "In der Prüfung wird der Text nicht gezeigt.", cAddCards: "Redemittel als Karten speichern", cAdded: "Zu Karten hinzugefügt", cAddedN: "{n} Karten hinzugefügt", cAddedNone: "Diese sind schon in deinen Karten", cWeak: "Aussprache", cSlow: "Langsam anhören", cHelp: "Ich weiß nicht, was ich sagen soll", cUse: "Übernehmen", cFixCards: "Korrekturen als Karten speichern", spErr: "Meine Fehler", spErrD: "Eigene Fehler korrigieren", errNone: "Noch keine gespeicherten Fehler. Sie sammeln sich beim Üben.", errIntro: "Du korrigierst {n} Sätze aus deinen letzten Fehlern.", errGo: "Starten", spLvl: "Niveau", spSlow: "Langsam sprechen", warmT: "Erst die Redemittel üben", warmD: "Anhören, laut nachsprechen und abhaken.", warmSaid: "Gesagt", warmGo: "Bereit, los geht es", cNewRole: "Neues Szenario", cNewEx: "Neue Aufgabe", cMenu: "Mehr", cEvChip: "Bewerten", cHelpS: "Was sage ich?", cEvOpen: "Ergebnis", cBetter: "Besser gesagt", tcPhrShort: "Redemittel", tcPickTopic: "Wähle ein Thema", cRestart: "Neu starten", tcTimeUp: "Zeit abgelaufen", cShowL: "Redemittel zeigen", cHideL: "Redemittel ausblenden", cNewSum: "Neuer Text", cTapTr: "Tippen für Bedeutung", spSumIntro: "Wähle eine Quelle, höre oder lies und fasse sie mit eigenen Worten zusammen.", spExamIntro: "Wähle den Prüfungsteil und sprich.", cEvFail: "Bewertung nicht möglich. Versuche es erneut.", cTalkEnd: "Gespräch beenden", cIdle: "Zum Sprechen tippen", cListen: "Hört zu · zum Beenden tippen", cThink: "Denkt nach", cTalking: "Spricht · zum Überspringen tippen", cMic: "Sprechen", cStop: "Beenden", cRec: "Ich höre zu…", cSpeak: "Antworten vorlesen", cShort: "Aufnahme zu kurz. Noch einmal.", cMicDeny: "Mikrofon-Zugriff nötig.", cMicNone: "Kein Mikrofon gefunden.", cMicBusy: "Das Mikrofon wird von einer anderen App genutzt.", cTitle: "Gesprächsübung", cD: "Chatte auf Deutsch mit der KI", cPick: "Wähle ein Thema", cPh: "Schreibe auf Deutsch", cSend: "Senden", cNew: "Neues Thema", cFix: "Richtig", fixQ: "Korrigiere den Satz", cOk: "Fehlerfrei", cTyping: "Schreibt", cRetry: "Erneut versuchen", cNoKey: "Kein KI-Schlüssel. Im Menü eintragen.", cFail: "Keine Antwort erhalten.", gArt: "Der, die, das", gArtD: "Den richtigen Artikel wählen", gPts: "Punkte", gBest: "Bestwert", gCheck: "Prüfen", gHint: "Tipp", gSkip: "Zeigen", gNext: "Weiter", gRight: "Richtig! 🎉", gWrong: "Nochmal versuchen", gAns: "Richtig:", gSlow: "Langsam hören", gPlay: "Hören", gTypeHere: "Schreiben…", gDone: "Spiel beendet", gScore: "{p} Punkte · {c}/{n} richtig", gMiss: "{n} falsche Zuordnungen", gAgain: "Nochmal spielen", gBackG: "Zurück zu den Spielen", gLeft: "Noch {n} Wörter", gTotalPts: "Gesamtpunkte",
  typeAns: "Antwort tippen", typeAnsD: "Bei TR → DE tippst du das deutsche Wort", typePh: "Deutsch eingeben", corrected: "Schreibweise korrigiert: {l} statt {w}", aiNote: "KI-Text, Angaben können frei erfunden sein", quota: "Speicher voll, Backup erstellen", gCloze: "Lückensatz", gClozeD: "Das fehlende Wort im Beispielsatz schreiben",
     flag: "Markierung", flagNone: "Entfernen", fl1: "Rot", fl2: "Orange", fl3: "Grün", fl4: "Blau", cFlag: "Markierte Karten", cFlagD: "Karten lernen, die du markiert hast", fAll: "Alle", flagSet: "Markiert", flagOff: "Markierung entfernt", 
     decks: "Listen", allWords: "Alle Wörter", addWord: "Wort hinzufügen", newList: "Liste erstellen", wordPh: "Deutsches Wort", meanPh: "Türkische Bedeutung", make: "Karte erstellen", making: "Wird erstellt…", listName: "Listenname", parent: "Oberliste", noParent: "— keine —", create: "Erstellen", listExists: "Diese Liste gibt es schon.", dup: "Dieses Wort ist schon gespeichert.", added: "Wort hinzugefügt ✓ · {l}", listMade: "Liste erstellt ✓", chooseList: "In welche Liste?", newListOpt: "+ Neue Liste…", newListPh: "Name der neuen Liste", wordNeed: "Bitte zuerst ein Wort eingeben.", cardFail: "Karte konnte nicht erstellt werden: ", lgNew: "Neu", lgLrn: "Lernphase", lgDue: "Fällig", noWordsInList: "In dieser Liste sind keine Wörter.", 
@@ -2430,10 +2433,10 @@ const T = {
     title: "Vocabulary Practice", sub: "Review your saved words the Anki way",
     today: "Today's session", start: "Start", nothingToday: "Nothing left for today 🎉",
     extra: "+10 new cards", groups: "Study by group",
-    gNeed: "At least {n} words needed", gNew: "New", gLrn: "Learning", gDue: "Due", gOk: "Learned",
-    dNew: "Never studied", dLrn: "Short intervals", dDue: "Cards that are due", dOk: "Long intervals",
+    gNeed: "At least {n} words needed", gNew: "New", gLrn: "Learning", gDue: "Due", gDiff: "Learning: words you just started. Due: words you learned that come up again today.", gOk: "Learned",
+    dNew: "Never studied", dLrn: "Just started, asked often", dDue: "Already learned, to review today", dOk: "Long intervals",
     topic: "List", all: "All", settings: "Settings", total: "{n} word cards", skipTd: "{n} cards have no Turkish meaning and are skipped in this mode.",
-    emptyT: "No words to practice", emptyD: "Tap a word in Lesen or Hören and save it, or add one yourself with “Add a word”. Saved words show up here as cards.",
+    emptyT: "No words to practise", emptyD: "Tap a word in Lesen or Hören and save it, or add one yourself with “Add a word”. Saved words show up here as cards.",
     flip: "Tap to flip", show: "Show answer", sideDe: "German", sideTr: "Turkish", full: "Full entry",
     again: "Again", hard: "Hard", good: "Good", easy: "Easy", undo: "Undo", back: "Back", listen: "Listen",
     cNew: "New", cLrn: "Learning", cDue: "Due",
@@ -2445,7 +2448,7 @@ const T = {
     subList: "Create sub-list", rename: "Rename", move: "Move", order: "Reorder", resetList: "Reset progress", newName: "New name", orderHint: "Use the arrows to change the order.", moveTo: "New parent list", rootOpt: "— Top level —", delConfirm: "Delete “{l}” and its sub-lists? The {n} words inside move to “Genel”; no word is deleted.", delGo: "Yes, delete", resetConfirm: "Study progress of {n} cards in “{l}” will be reset. Words are kept.", resetGo: "Yes, reset", renamed: "Renamed ✓", moved: "Moved ✓", deleted: "List deleted", resetOk: "Progress reset", sameName: "Same name.", moveBad: "A list cannot be moved into itself.", more: "Options",
     browse: "Browse cards", custom: "Custom study", cNew: "More new cards today", cNewD: "Go past the daily limit and study new cards from this list", cLapse: "Forgotten cards", cLapseD: "Cards you have pressed “Again” on before", cAhead: "Study ahead", cAheadD: "Review cards that are not due yet", cnt: "{n} cards", nothing: "No cards to study", search: "Search…", cardOf: "Card", moveCard: "Move to another list", delCard: "Delete card", delCardAsk: "Delete this card and its study progress?", cDeleted: "Card deleted", cMoved: "Card moved ✓", stNew: "New", stLrn: "Learning", stDue: "Due", stOk: "Known", noMatch: "No matching card.", back2: "Back",
     editCard: "Edit card", plural: "Plural", famLbl: "Family", fExTr: "Example in Turkish", fWord: "German word", fTr: "Turkish meaning", fTags: "Type / tags", fForms: "Forms", fFam: "Word family", fEx: "Example sentence", fExpl: "German explanation", susp: "Suspend", unsusp: "Unsuspend", bury: "Bury until tomorrow", suspDone: "Card suspended", unsuspDone: "Unsuspended", buryDone: "Buried until tomorrow", stSusp: "Suspended", edited: "Card updated ✓", stats: "Statistics", sToday: "Today", sStreak: "Day streak", sCards: "Total cards", sWeek: "Last 7 days", sKnown: "Learned", sLeech: "Leeches", sLeechD: "Forgotten 8 times or more", sNone: "None yet", leechNow: "⚠ Leech: you keep forgetting this one", leechTag: "⚠ leech", limList: "Daily new-card limit", limListD: "Separate limit for this list; otherwise the general setting applies", limGeneral: "Use general setting", limVal: "This list: {n}", exportList: "Export list", exported: "Exported ✓", noCards: "No cards in this list", nOrder: "New card order", nOrderD: "Order in which new cards appear", oAdd: "Added order", oRand: "Shuffled", todayLine: "{n} cards studied today", sCopy: "Copied to clipboard",
-    games: "Games", gSub: "Reinforce your words with games. Your study progress is not touched.", gPick: "Which list do you want to play with?", gAll: "All words", gWords: "{n} words", gListen: "Listen & type", gListenD: "Listen to the word and type what you hear", gWrite: "Write the word", gWriteD: "See the Turkish, type the German", gMatch: "Matching", gMatchD: "Match German and Turkish until all words are done", cFocus: "What do you want to practise?", cNoFocus: "Free conversation", cCustom: "My own goal", cCustomPh: "Write your goal or the words and phrases you want to learn. E.g. obwohl, trotzdem, deshalb. Or: I want to agree and disagree.", cMyGoals: "My goals", cGoalBusy: "Preparing goal…", cCustomNeed: "Write your goal first.", cHint: "Hint", cAllUsed: "You used all targets.", cExam: "telc exam simulation", cEvBtn: "Get feedback", cEvAgain: "Evaluate again", cEvBusy: "Evaluating…", cEvTitle: "telc-style feedback", cEvYes: "Level reached", cEvYesL: "{l} reached", cEvNo: "Keep practising", cEvTask: "Task and structure", cEvVocab: "Vocabulary and phrases", cEvGram: "Grammar", cEvFlu: "Fluency and connectors", cEvInt: "Answering questions", cEvStrong: "Strengths", cEvImp: "Improve", cDay: "Everyday life", cSumHead: "Listen and summarise", cSumIntro: "Listen to the text, then summarise it in your own words.", cSumTitle: "Listening text", cSumPlay: "Listen", cSumShow: "Show text", cSumHide: "Hide text", cSumPts: "Key points", spTitle: "Sprechen", spSub: "Pick a speaking exercise.", spTalk: "Conversation", spTalkD: "Pick a topic, role play, add a focus", spRole: "Role play", spRoleD: "Play a character in a scenario", spGoal: "Focused speaking", spGoalD: "Practise connectors, phrases and grammar", spSum: "Listen and summarise", spSumD: "Hören text, audio file or new text", spExam: "telc exam", spExamD: "B2 and C1 speaking simulation", spRoleHow: "Describe a situation. Leave it empty and the AI picks one.", spRolePh: "e.g. My friend is late for work and we plan to meet", spRoleGo: "Create scenario", spRoleIdeas: "A friend is late for work, we plan to meet|Small talk with a neighbour on the stairs|The wrong order arrives at a restaurant|Lunch with a new colleague|Booking a doctor appointment by phone", spYou: "You", spPartner: "Other person", cPhrases: "Phrases for you", cTalk: "Live conversation", tcInfoB2: "The speaking exam is taken with a partner. 20 min preparation, notes allowed.", tcInfoC1: "The speaking exam is taken with a partner. 20 min preparation, notes allowed, no dictionary. Preparation is for the presentation, the discussion sheet is handed out in the exam room. Presentation, summary with questions, discussion.", tcFull: "Start exam", tcFullD: "Total result at the end", tcLoad: "Preparing the task...", tcTask: "Task", tcTarget: "Target", tcPhr: "Phrases you can use", tcNotes: "Your notes", tcNotesPh: "Write keywords only", tcPrep: "Preparation time", tcStart: "Start speaking", tcShowTask: "Show task", tcHideTask: "Hide task", tcNext: "Next part", tcRedo: "Speak this task again", tcResult: "Exam result", tcPass: "Pass mark 60%", tcPassC1: "Pass mark 29 points", tcPts: "{n} / 48 points", tcPartPts: "{n} points", tcPtsC1: "Language is marked across all parts: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, 8 points each. Total 6 + 4 + 6 + 4×8 = 48 points.", tcAufg: "Task fulfilment", tcLang: "Language", tcEst: "Estimated result", tcProv: "Pronunciation not assessed, result provisional", tcLeave: "Leave the exam? Your preparation will be lost.", tcLeaveRun: "The full exam will stay unfinished. Leave?", tcNoTxt: "The text is not shown in the exam.", cAddCards: "Save phrases as cards", cAdded: "Added to cards", cAddedN: "{n} cards added", cAddedNone: "These are already in your cards", cWeak: "Pronunciation", cSlow: "Listen slowly", cHelp: "I do not know what to say", cUse: "Use it", cFixCards: "Save corrections as cards", spErr: "My mistakes", spErrD: "Correct your own mistakes", errNone: "No saved mistakes yet. They collect as you practise.", errIntro: "You will correct {n} sentences from your recent mistakes.", errGo: "Start", spLvl: "Level", spSlow: "Speak slowly", warmT: "Try the phrases first", warmD: "Listen, repeat aloud and tick them off.", warmSaid: "Said", warmGo: "Ready, start", cNewRole: "New scenario", cNewEx: "New task", cMenu: "More", cEvChip: "Evaluate", cHelpS: "What to say?", cEvOpen: "Result", cBetter: "Say it better", tcPhrShort: "Phrases", tcPickTopic: "Pick a topic", cRestart: "Restart", tcTimeUp: "Time is up", cShowL: "Show phrases", cHideL: "Hide phrases", cNewSum: "New text", cTapTr: "Tap for meaning", spSumIntro: "Pick a source, listen or read, then summarise it in your own words.", spExamIntro: "Pick an exam part and speak.", cEvFail: "Feedback failed. Try again.", cTalkEnd: "End conversation", cIdle: "Tap to speak", cListen: "Listening · tap when done", cThink: "Thinking", cTalking: "Speaking · tap to skip", cMic: "Speak", cStop: "Stop", cRec: "Listening…", cSpeak: "Read replies aloud", cShort: "Recording too short. Try again.", cMicDeny: "Microphone access needed.", cMicNone: "No microphone found.", cMicBusy: "The microphone is in use by another app.", cTitle: "Conversation practice", cD: "Chat in German with AI", cPick: "Pick a topic", cPh: "Write in German", cSend: "Send", cNew: "New topic", cFix: "Correct", cOk: "No mistakes", cTyping: "Typing", cRetry: "Try again", cNoKey: "No AI key. Enter it in the menu.", cFail: "No reply received.", gArt: "Der, die, das", gArtD: "Pick the right article", gPts: "Points", gBest: "Best", gCheck: "Check", gHint: "Hint", gSkip: "Reveal", gNext: "Next", gRight: "Correct! 🎉", gWrong: "Try again", gAns: "Answer:", gSlow: "Listen slowly", gPlay: "Listen", gTypeHere: "Type…", gDone: "Game over", gScore: "{p} points · {c}/{n} correct", gMiss: "{n} wrong matches", gAgain: "Play again", gBackG: "Back to games", gLeft: "{n} words left", gTotalPts: "Total points",
+    games: "Games", gSub: "Reinforce your words with games. Your study progress is not touched.", gPick: "Which list do you want to play with?", gAll: "All words", gWords: "{n} words", gListen: "Listen & type", gListenD: "Listen to the word and type what you hear", gWrite: "Write the word", gWriteD: "See the Turkish, type the German", gMatch: "Matching", gMatchD: "Match German and Turkish until all words are done", cFocus: "What do you want to practise?", cNoFocus: "Free conversation", cCustom: "My own goal", cCustomPh: "Write your goal or the words and phrases you want to learn. E.g. obwohl, trotzdem, deshalb. Or: I want to agree and disagree.", cMyGoals: "My goals", cGoalBusy: "Preparing goal…", cCustomNeed: "Write your goal first.", cHint: "Hint", cAllUsed: "You used all targets.", cExam: "telc exam simulation", cEvBtn: "Get feedback", cEvAgain: "Evaluate again", cEvBusy: "Evaluating…", cEvTitle: "telc-style feedback", cEvYes: "Level reached", cEvYesL: "{l} reached", cEvNo: "Keep practising", cEvTask: "Task and structure", cEvVocab: "Vocabulary and phrases", cEvGram: "Grammar", cEvFlu: "Fluency and connectors", cEvInt: "Answering questions", cEvStrong: "Strengths", cEvImp: "Improve", cDay: "Everyday life", cSumHead: "Listen and summarise", cSumIntro: "Listen to the text, then summarise it in your own words.", cSumTitle: "Listening text", cSumPlay: "Listen", cSumShow: "Show text", cSumHide: "Hide text", cSumPts: "Key points", spTitle: "Sprechen", spSub: "Pick a speaking exercise.", spTalk: "Conversation", spTalkD: "Pick a topic, role play, add a focus", spRole: "Role play", spRoleD: "Play a character in a scenario", spGoal: "Focused speaking", spGoalD: "Practise connectors, phrases and grammar", spSum: "Listen and summarise", spSumD: "Hören text, audio file or new text", spExam: "telc exam", spExamD: "B2 and C1 speaking simulation", spRoleHow: "Describe a situation. Leave it empty and the AI picks one.", spRolePh: "e.g. My friend is late for work and we plan to meet", spRoleGo: "Create scenario", spRoleIdeas: "A friend is late for work, we plan to meet|Small talk with a neighbour on the stairs|The wrong order arrives at a restaurant|Lunch with a new colleague|Booking a doctor appointment by phone", spYou: "You", spPartner: "Other person", cPhrases: "Phrases for you", cTalk: "Live conversation", tcInfoB2: "The speaking exam is taken with a partner. 20 min preparation, notes allowed.", tcInfoC1: "The speaking exam is taken with a partner. 20 min preparation, notes allowed, no dictionary. Preparation is for the presentation, the discussion sheet is handed out in the exam room. Presentation, summary with questions, discussion.", tcFull: "Start exam", tcFullD: "Total result at the end", tcLoad: "Preparing the task...", tcTask: "Task", tcTarget: "Target", tcPhr: "Phrases you can use", tcNotes: "Your notes", tcNotesPh: "Write keywords only", tcPrep: "Preparation time", tcStart: "Start speaking", tcShowTask: "Show task", tcHideTask: "Hide task", tcNext: "Next part", tcRedo: "Speak this task again", tcResult: "Exam result", tcPass: "Pass mark 60%", tcPassC1: "Pass mark 29 points", tcPts: "{n} / 48 points", tcPartPts: "{n} points", tcPtsC1: "Language is marked across all parts: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, 8 points each. Total 6 + 4 + 6 + 4×8 = 48 points.", tcAufg: "Task fulfilment", tcLang: "Language", tcEst: "Estimated result", tcOnly: "“What to say?”, translations and ready phrases do not exist in the real exam.", tcProv: "Pronunciation not assessed, result provisional", tcLeave: "Leave the exam? Your preparation will be lost.", tcLeaveRun: "The full exam will stay unfinished. Leave?", tcNoTxt: "The text is not shown in the exam.", cAddCards: "Save phrases as cards", cAdded: "Added to cards", cAddedN: "{n} cards added", cAddedNone: "These are already in your cards", cWeak: "Pronunciation", cSlow: "Listen slowly", cHelp: "I do not know what to say", cUse: "Use it", cFixCards: "Save corrections as cards", spErr: "My mistakes", spErrD: "Correct your own mistakes", errNone: "No saved mistakes yet. They collect as you practise.", errIntro: "You will correct {n} sentences from your recent mistakes.", errGo: "Start", spLvl: "Level", spSlow: "Speak slowly", warmT: "Try the phrases first", warmD: "Listen, repeat aloud and tick them off.", warmSaid: "Said", warmGo: "Ready, start", cNewRole: "New scenario", cNewEx: "New task", cMenu: "More", cEvChip: "Evaluate", cHelpS: "What to say?", cEvOpen: "Result", cBetter: "Say it better", tcPhrShort: "Phrases", tcPickTopic: "Pick a topic", cRestart: "Restart", tcTimeUp: "Time is up", cShowL: "Show phrases", cHideL: "Hide phrases", cNewSum: "New text", cTapTr: "Tap for meaning", spSumIntro: "Pick a source, listen or read, then summarise it in your own words.", spExamIntro: "Pick an exam part and speak.", cEvFail: "Feedback failed. Try again.", cTalkEnd: "End conversation", cIdle: "Tap to speak", cListen: "Listening · tap when done", cThink: "Thinking", cTalking: "Speaking · tap to skip", cMic: "Speak", cStop: "Stop", cRec: "Listening…", cSpeak: "Read replies aloud", cShort: "Recording too short. Try again.", cMicDeny: "Microphone access needed.", cMicNone: "No microphone found.", cMicBusy: "The microphone is in use by another app.", cTitle: "Conversation practice", cD: "Chat in German with AI", cPick: "Pick a topic", cPh: "Write in German", cSend: "Send", cNew: "New topic", cFix: "Correct", fixQ: "Correct the sentence", cOk: "No mistakes", cTyping: "Typing", cRetry: "Try again", cNoKey: "No AI key. Enter it in the menu.", cFail: "No reply received.", gArt: "Der, die, das", gArtD: "Pick the right article", gPts: "Points", gBest: "Best", gCheck: "Check", gHint: "Hint", gSkip: "Reveal", gNext: "Next", gRight: "Correct! 🎉", gWrong: "Try again", gAns: "Answer:", gSlow: "Listen slowly", gPlay: "Listen", gTypeHere: "Type…", gDone: "Game over", gScore: "{p} points · {c}/{n} correct", gMiss: "{n} wrong matches", gAgain: "Play again", gBackG: "Back to games", gLeft: "{n} words left", gTotalPts: "Total points",
  typeAns: "Type the answer", typeAnsD: "In TR → DE you type the German word", typePh: "Type the German word", corrected: "Spelling corrected: {l} instead of {w}", aiNote: "AI-written text, details may be fictional", quota: "Storage full, make a backup", gCloze: "Fill the blank", gClozeD: "Type the missing word in the example sentence",
     flag: "Flag", flagNone: "Remove", fl1: "Red", fl2: "Orange", fl3: "Green", fl4: "Blue", cFlag: "Flagged cards", cFlagD: "Study the cards you flagged", fAll: "All", flagSet: "Flagged", flagOff: "Flag removed", 
     decks: "Lists", allWords: "All words", addWord: "Add word", newList: "Create list", wordPh: "German word", meanPh: "Turkish meaning", make: "Create card", making: "Creating…", listName: "List name", parent: "Parent list", noParent: "— none —", create: "Create", listExists: "This list already exists.", dup: "This word is already saved.", added: "Word added ✓ · {l}", listMade: "List created ✓", chooseList: "Which list?", newListOpt: "+ New list…", newListPh: "New list name", wordNeed: "Type a word first.", cardFail: "Could not create card: ", lgNew: "New", lgLrn: "Learning", lgDue: "Due", noWordsInList: "No words in this list.", 
@@ -2455,7 +2458,12 @@ const T = {
 let LANG = "tr";
 try { const l = localStorage.getItem("deutsch_portal_lang"); if (T[l]) LANG = l; } catch (e) {}
 const DTM = { close: "close", del: "del", ok: "ok", saveCard: "save", cancel: "cancel", noKey: "noKey", enrichNoKey: "noKey", };
-const tx = (k, o) => { let s = (DTM[k] && window.dtT) ? window.dtT(DTM[k], LANG) : (T[LANG] && T[LANG][k]) || T.tr[k] || k; if (o) for (const p in o) s = s.replace("{" + p + "}", o[p]); return s; };
+/* {n} = 1 iken tekil (Türkçede sayıdan sonra ek değişmez) */
+const T1 = {
+  de: { total: "{n} Wortkarte", skipTd: "{n} Karte hat keine türkische Bedeutung und wird in diesem Modus übersprungen.", doneS: "{n} Karte geübt · {p}% gewusst", waitS: "{n} Karte kommt gleich wieder", delConfirm: "„{l}“ und Unterlisten löschen? Das Wort darin wandert in „Genel“, es wird kein Wort gelöscht.", resetConfirm: "Lernfortschritt von {n} Karte in „{l}“ wird zurückgesetzt. Wörter bleiben erhalten.", cnt: "{n} Karte", todayLine: "Heute {n} Karte gelernt", gWords: "{n} Wort", enrich: "Fehlende Infos ergänzen · {n} Wort", enrichOk: "{n} Wort ergänzt ✓", cAddedN: "{n} Karte hinzugefügt", errIntro: "Du korrigierst {n} Satz aus deinen letzten Fehlern.", pg_count: "{n} Übung", pg_streak: "{n} Tag in Folge", pg_left: "{n} Frage ist offen. Trotzdem beenden?" },
+  en: { total: "{n} word card", skipTd: "{n} card has no Turkish meaning and is skipped in this mode.", doneS: "{n} card studied · {p}% known", waitS: "{n} card will come back shortly", delConfirm: "Delete “{l}” and its sub-lists? The word inside moves to “Genel”; no word is deleted.", resetConfirm: "Study progress of {n} card in “{l}” will be reset. Words are kept.", cnt: "{n} card", todayLine: "{n} card studied today", gWords: "{n} word", enrich: "Fill in missing info · {n} word", enrichOk: "{n} word completed ✓", cAddedN: "{n} card added", errIntro: "You will correct {n} sentence from your recent mistakes.", pg_count: "{n} exercise", pg_streak: "{n} day in a row", pg_left: "{n} question is unanswered. Finish anyway?" }
+};
+const tx = (k, o) => { let s = (DTM[k] && window.dtT) ? window.dtT(DTM[k], LANG) : (o && o.n === 1 && T1[LANG] && T1[LANG][k]) || (T[LANG] && T[LANG][k]) || T.tr[k] || k; if (o) for (const p in o) s = s.replace("{" + p + "}", o[p]); return s; };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ---- Depolama ---- */
@@ -2521,11 +2529,22 @@ function shortWord(w) {
   s = s.split(/\s\/\s|;/)[0].replace(/\s+/g, " ").replace(/[,\s]+$/, "").trim();
   return s || String(w || "").trim();
 }
+/* Düzeltme kartı: v.fixWrong öğrencinin yanlış cümlesi, v.word doğrusu, v.turkishMeaning kısa açıklama. Eski kayıtta yanlış cümle konuşma hatalarından bulunur; bulunamazsa kart eskisi gibi kalır. */
+let fixMemo = { raw: undefined, m: null };
+function fixOf(v) {
+  if (v.fixWrong) return String(v.fixWrong);
+  if (!/^v_\d+_\d+$/.test(v.id) || v.example || v.grammarInfo) return "";
+  const raw = localStorage.getItem("dt_chat_errors_v1");
+  if (fixMemo.raw !== raw) { fixMemo = { raw, m: new Map() }; errList().forEach((e) => fixMemo.m.set(String(e.correct).toLowerCase().trim(), String(e.wrong))); }
+  return fixMemo.m.get(String(v.word).toLowerCase().trim()) || "";
+}
+const hasTr = (c) => !!(c.wrong || c.tr.trim());
 function getPool() {
   const out = [];
   SRC.forEach(([src, key]) => readArr(key).forEach((v) => {
     if (!v || !v.id || !v.word) return;
-    out.push({ id: src + ":" + v.id, src, rawId: v.id, tags: String(v.typeTags || ""), forms: String(v.forms || ""), fam: String(v.wordFamily || ""), ex: String(v.example || ""), exTr: String(v.exampleTr || ""), lvl: String(v.level || "").toUpperCase(), enriched: !!v.enriched && !(String(v.example || "").trim() && !String(v.exampleTr || "").trim()), word: String(v.word), tr: String(v.turkishMeaning || ""), gram: String(v.grammarInfo || ""), expl: String(v.germanExplanation || ""), ctx: String(v.contextSentence || ""), topic: (v.topic && v.topic !== "Genel") ? String(v.topic) : "Genel" });
+    const wrong = fixOf(v);
+    out.push({ wrong, id: src + ":" + v.id, src, rawId: v.id, tags: String(v.typeTags || ""), forms: String(v.forms || ""), fam: String(v.wordFamily || ""), ex: String(v.example || ""), exTr: String(v.exampleTr || ""), lvl: String(v.level || "").toUpperCase(), enriched: !!wrong || !!v.enriched && !(String(v.example || "").trim() && !String(v.exampleTr || "").trim()), word: String(v.word), tr: String(v.turkishMeaning || ""), gram: String(v.grammarInfo || ""), expl: String(v.germanExplanation || ""), ctx: String(v.contextSentence || ""), topic: (v.topic && v.topic !== "Genel") ? String(v.topic) : "Genel" });
   }));
   return out;
 }
@@ -2533,14 +2552,14 @@ const ck = (c) => S.set.dir + ":" + c.id;
 function cardsFor() {
   let p = getPool();
   if (S.set.topic !== "all") p = p.filter((c) => inList(c.topic, S.set.topic));
-  if (S.set.dir === "td") p = p.filter((c) => c.tr.trim());
+  if (S.set.dir === "td") p = p.filter(hasTr);
   return p.filter(isActive);
 }
 const SEP = "::";
 function inList(topic, path) { return topic === path || topic.startsWith(path + SEP); }
 function isMenuView() { return !session && (view === "decks" || view === "list"); }
 function storedTopics() { return readArr("lesen_trainer_v5_vocab_topics").map(String).filter(Boolean); }
-function poolDir() { let p = getPool(); if (S.set.dir === "td") p = p.filter((c) => c.tr.trim()); return p.filter(isActive); }
+function poolDir() { let p = getPool(); if (S.set.dir === "td") p = p.filter(hasTr); return p.filter(isActive); }
 function buildTree() {
   const nodes = {}, roots = [];
   const ensure = (path) => {
@@ -2787,6 +2806,7 @@ function advance() {
   flipped = false; revealed = false; typedAns = "";
   if (session.cur) view = "study";
   else if (session.pending.length) view = "wait";
+  else if (!session.answered || !getPool().length) { leave(); return; } /* hiç kart çalışılmadan bitti (silme, erteleme) ya da liste boş: sonuç ekranı yok */
   else view = "done";
   render();
 }
@@ -2827,14 +2847,14 @@ function leave() { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; 
 
 /* ---- Eksik bilgileri Gemini ile tamamla ---- */
 const ENRICH_MODELS = dtAi.models("lite");
-async function enrichBatch(items, key) {
+async function enrichBatch(items, key, sg) {
   const list = items.map((c, i) => `${i + 1}. ${shortWord(c.word)} | Türkisch: ${trMain(c.tr) || "-"} | Info: ${c.gram || "-"}${c.ex ? ` | Beispiel: ${c.ex}` : ""}`).join("\n");
   const prompt = DTP.kelime_1({ list });
   const errs = [];
   for (const model of ENRICH_MODELS) {
-    if (enrichCtl && enrichCtl.signal.aborted) throw new Error("abort");
+    if (sg.aborted) throw new Error("abort");
     try {
-      const j = await dtGem(model, [{ text: prompt }], { temperature: 0.2, responseMimeType: "application/json" }, 45000, enrichCtl && enrichCtl.signal, key);
+      const j = await dtGem(model, [{ text: prompt }], { temperature: 0.2, responseMimeType: "application/json" }, 45000, sg, key);
       const raw = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const arr = JSON.parse(raw);
       if (!Array.isArray(arr)) throw new Error("Yanıt anlaşılamadı");
@@ -2864,7 +2884,7 @@ async function runEnrich() {
   try {
     for (let i = 0; i < todo.length; i += 10) {
       const batch = todo.slice(i, i + 10);
-      const arr = await enrichBatch(batch, key);
+      const arr = await enrichBatch(batch, key, myEn.signal);
       if (myEn.signal.aborted) break;
       const done = [];
       batch.forEach((c, k) => {
@@ -2897,13 +2917,13 @@ function createList() {
   if (nl.parent) { S.set.open = S.set.open || {}; const parts = nl.parent.split(SEP); for (let i = 1; i <= parts.length; i++) S.set.open[parts.slice(0, i).join(SEP)] = true; saveState(); }
   postSync(); sheet = null; render(); toast(tx("listMade"));
 }
-async function geminiCard(word, mean, key) {
+async function geminiCard(word, mean, key, sg) {
   const prompt = DTP.kelime_2({ word, mean });
   const errs = [];
   for (const model of ENRICH_MODELS) {
-    if (awCtl && awCtl.signal.aborted) throw new Error("abort");
+    if (sg.aborted) throw new Error("abort");
     try {
-      const j = await dtGem(model, [{ text: prompt }], { temperature: 0.2, responseMimeType: "application/json" }, 30000, awCtl && awCtl.signal, key);
+      const j = await dtGem(model, [{ text: prompt }], { temperature: 0.2, responseMimeType: "application/json" }, 30000, sg, key);
       const raw = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       const o = JSON.parse(raw);
       if (!o || typeof o !== "object" || !o.lemma) throw new Error("Yanıt anlaşılamadı");
@@ -2918,7 +2938,7 @@ async function makeCard() {
   const key = getKey(); if (!key) { toast(tx("noKey")); return; }
   aw.busy = true; const myAw = awCtl = new AbortController(); render();
   try {
-    const c = await geminiCard(w, m, key);
+    const c = await geminiCard(w, m, key, myAw.signal);
     if (myAw.signal.aborted) return;
     awCtl = null; dtLoadHide("awgen");
     const card = { lemma: String(c.lemma || w), grammarInfo: String(c.grammarInfo || ""), turkishMeaning: String(m || c.turkishMeaning || ""), germanExplanation: String(c.germanExplanation || ""), level: (String(c.level || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "", typeTags: String(c.typeTags || ""), forms: String(c.forms || ""), wordFamily: String(c.wordFamily || ""), example: String(c.example || ""), exampleTr: String(c.exampleTr || ""), corrected: c.corrected === true && String(c.lemma || "").trim().toLowerCase() !== w.toLowerCase() ? w : "" };
@@ -2962,16 +2982,22 @@ function startCustom(q) {
 }
 function browseRows(q) {
   q = String(q || "").trim().toLowerCase();
-  const rows = getPool().filter((c) => (S.set.dir !== "td" || c.tr.trim()) && inList(c.topic, ctx.path)).filter((c) => !brFlag || S.flags[c.id] === brFlag).filter((c) => !q || (c.word + " " + c.tr).toLowerCase().includes(q));
+  const rows = getPool().filter((c) => (S.set.dir !== "td" || hasTr(c)) && inList(c.topic, ctx.path)).filter((c) => !brFlag || S.flags[c.id] === brFlag).filter((c) => !q || (c.word + " " + c.tr).toLowerCase().includes(q));
   if (!rows.length) return `<p class="warn">${esc(tx("noMatch"))}</p>`;
   return rows.slice(0, 300).map((c) => `<button type="button" class="brrow" data-card="${esc(c.id)}"><span class="bw">${flagDot(c.id)}${esc(c.word)}</span><span class="bt">${esc(c.tr)}</span><span class="bs">${(S.cards[ck(c)] && S.cards[ck(c)].l >= 8) ? "⚠ " : ""}${esc(stateLabel(c))}</span></button>`).join("");
 }
+/* Kart silme: kelime kaydı ve çalışma ilerlemesi birlikte silinir, "Geri al" ikisini de yerine koyar */
+function cardDel(c, gone, back) {
+  const old = {}; let first = true;
+  return dtDelRec(wordKey(c), (v) => v && v.id === c.rawId, () => {
+    ["dt:" + c.id, "td:" + c.id].forEach((k) => { if (first) { if (S.cards[k]) old[k] = S.cards[k]; delete S.cards[k]; } else if (old[k]) S.cards[k] = old[k]; });
+    saveState(); postSync();
+    if (first) { first = false; gone(); } else back();
+  });
+}
 function doCardDelete() {
   const c = getPool().find((x) => x.id === ctx.cardId); if (!c) return;
-  const key = c.src === "h" ? "hoeren_library_words_v1" : "lesen_trainer_v5_vocab";
-  try { localStorage.setItem(key, JSON.stringify(readArr(key).filter((v) => v && v.id !== c.rawId))); } catch (e) {}
-  delete S.cards["dt:" + c.id]; delete S.cards["td:" + c.id];
-  saveState(); postSync(); sheet = "browse"; render(); toast(tx("cDeleted"));
+  cardDel(c, () => { sheet = "browse"; render(); }, () => { if (isMenuView()) render(); });
 }
 function doCardMove(path) {
   const c = getPool().find((x) => x.id === ctx.cardId); if (!c) return;
@@ -2985,7 +3011,7 @@ let G = { path: "all", game: "", queue: [], cur: null, total: 0, done: 0, ok: 0,
 const GMIN = { listen: 3, write: 3, match: 4, art: 4, cloze: 3, chat: 0 };
 const shuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function gPool(game) {
-  let p = getPool().filter((c) => !S.susp[c.id]);
+  let p = getPool().filter((c) => !S.susp[c.id] && !c.wrong);
   if (G.path !== "all") p = p.filter((c) => inList(c.topic, G.path));
   if (game === "write" || game === "match" || game === "art") p = p.filter((c) => c.tr.trim());
   if (game === "art") p = p.filter((c) => splitArt(c).art);
@@ -3122,12 +3148,12 @@ function gMatchTap(side, i) {
 function kBar(backId, title, right, cls) { return `<div class="kbar${cls ? " " + cls : ""}"><button type="button" class="iconbtn" id="${backId}" aria-label="${esc(tx("back"))}">←</button><div class="kt" role="heading" aria-level="1">${esc(title)}</div>${right || ""}</div>`; }
 function renderGames() {
   const paths = allListPaths(); if (!paths.includes("Genel")) paths.unshift("Genel");
-  const n = (g) => gPool(g).length;
+  const n = (g) => gPool(g).length, words = getPool().filter((c) => !c.wrong);
   const tile = (id, ico, nm, d, g) => `<button type="button" class="gtile" id="${id}" ${n(g) >= GMIN[g] ? "" : "disabled"}><span class="gi">${ico}</span><span class="gt"><b>${esc(nm)}</b><small>${esc(n(g) >= GMIN[g] ? d : tx("gNeed", { n: GMIN[g] }))}</small>${(S.games.best || {})[g] ? `<em>${esc(tx("gBest"))}: ${S.games.best[g]}</em>` : ""}</span><span class="gar">›</span></button>`;
   root.innerHTML = `<div class="wrap ph-w">
     <div class="dt-head dt-hub"><h1>${esc(tx("games"))}</h1><p>${esc(tx("gSub"))}</p></div>
     <label class="flbl" style="margin-top:0">${esc(tx("gPick"))}</label>
-    <select id="gPath" class="fsel"><option value="all" ${G.path === "all" ? "selected" : ""}>${esc(tx("gAll"))} · ${getPool().length}</option>${paths.map((p) => `<option value="${esc(p)}" ${p === G.path ? "selected" : ""}>${esc(pathLabel(p))} · ${getPool().filter((c) => inList(c.topic, p)).length}</option>`).join("")}</select>
+    <select id="gPath" class="fsel"><option value="all" ${G.path === "all" ? "selected" : ""}>${esc(tx("gAll"))} · ${words.length}</option>${paths.map((p) => `<option value="${esc(p)}" ${p === G.path ? "selected" : ""}>${esc(pathLabel(p))} · ${words.filter((c) => inList(c.topic, p)).length}</option>`).join("")}</select>
     <div class="note" style="margin:6px 0 12px">${esc(gPool("listen").length ? tx("gWords", { n: gPool("listen").length }) : (LANG === "de" ? "Für Hören & Schreiben, Wort schreiben und Zuordnen speichere zuerst Wörter in Lesen oder Hören." : LANG === "en" ? "For Listen & type, Type the word and Matching, save some words in Lesen or Hören first." : "Dinle ve yaz, Kelime yaz ve Eşleştirme için önce Lesen veya Hören'de kelime kaydet."))}</div>
     <div class="gtiles">${tile("gListenBtn", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>`, tx("gListen"), tx("gListenD"), "listen")}
     ${tile("gWriteBtn", `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/></svg>`, tx("gWrite"), tx("gWriteD"), "write")}
@@ -3213,8 +3239,8 @@ function chFocusFromDom() {
   const sel = document.getElementById("chFocus"), cu = document.getElementById("chCustom");
   const v = sel ? sel.value : "";
   C.pickFocus = v; C.pickCustom = cu ? cu.value : "";
-  if (v.indexOf("my:") === 0) { const g = chGoals()[Number(v.slice(3))]; return g ? { label: g.label, items: g.items.slice(), tr: (g.tr || []).slice(), custom: true, raw: g.raw, saved: true } : null; }
-  if (v === "custom") { const t = (cu && cu.value || "").trim(); return t ? { label: t, items: [], custom: true, raw: t, pending: true } : null; }
+  if (v.indexOf("my:") === 0) { const g = chGoals().find((x) => x.raw === v.slice(3)); return g ? { label: g.label, items: g.items.slice(), tr: (g.tr || []).slice(), custom: true, raw: g.raw, saved: true } : null; }
+  if (v === "custom") { const t = (cu && cu.value || "").trim(), g = chGoals().find((x) => x.raw === t); if (g) return { label: g.label, items: g.items.slice(), tr: (g.tr || []).slice(), custom: true, raw: g.raw, saved: true }; return t ? { label: t, items: [], custom: true, raw: t, pending: true } : null; }
   const f = CH_FOCUS.find((x) => x.id === v);
   return f ? { label: chName(f), items: f.items.slice(), custom: false } : null;
 }
@@ -3440,13 +3466,13 @@ const EX_P = {
   b2t3: { lvl: "b2", gen: "plan", prep: 120, tgt: 300, t: { tr: ["Teil 3 · Birlikte plan yapma", "Öner, tepki ver, anlaş · ≈5 dk"], de: ["Teil 3 · Gemeinsam etwas planen", "Vorschlagen, reagieren, einigen · ca. 5 Min."], en: ["Part 3 · Planning together", "Suggest, react, agree · about 5 min"] },
     pts: { tr: ["Ne yapılacak?", "Kimler katılacak?", "Ne zaman ve nerede?", "Yeme içme", "Maliyet", "Sonunda kararları özetle"], de: ["Was?", "Wer?", "Wann und wo?", "Essen und Trinken", "Kosten", "Entscheidungen zusammenfassen"], en: ["What?", "Who?", "When and where?", "Food and drink", "Costs", "Summarise the decisions"] },
     rm: [["Ich würde vorschlagen, dass …", "Şunu önerirdim …"], ["Wie wäre es mit …?", "… nasıl olur?"], ["Was halten Sie davon, wenn …?", "… olursa ne dersiniz?"], ["Das ist eine gute Idee, aber …", "İyi fikir ama …"], ["Wir könnten uns darauf einigen, dass …", "… konusunda anlaşabiliriz."], ["Also, wir haben beschlossen …", "Yani şuna karar verdik …"]] },
-  c1a: { lvl: "c1", gen: "c1a", prep: 1200, tgt: 180, t: { tr: ["Teil 1A · Sunum", "İki konudan birini seç, ≈3 dk anlat"], de: ["Teil 1A · Präsentation", "Eines von zwei Themen wählen, ca. 3 Min."], en: ["Part 1A · Presentation", "Pick one of two topics, about 3 min"] },
+  c1a: { lvl: "c1", gen: "c1a", prep: 1200, tgt: 180, t: { tr: ["Teil 1A · Sunum", "İki konudan birini seç, ≈3 dk anlat"], de: ["Teil 1A · Präsentation", "Eines von zwei Themen wählen, ca. 3 Min."], en: ["Teil 1A · Presentation", "Pick one of two topics, about 3 min"] },
     pts: { tr: ["Giriş: konuyu ve planını söyle", "Ana noktalar, her biri için gerekçe", "Somut örnekler", "Sonuç ve kendi görüşün"], de: ["Einleitung: Thema und Gliederung", "Hauptpunkte mit Begründung", "Konkrete Beispiele", "Fazit und eigene Meinung"], en: ["Intro: topic and outline", "Main points with reasons", "Concrete examples", "Conclusion and your opinion"] },
     rm: [["Ich möchte Ihnen heute … vorstellen.", "Bugün size … sunmak istiyorum."], ["Zunächst möchte ich auf … eingehen.", "Önce … üzerinde durmak istiyorum."], ["Ein weiterer wichtiger Aspekt ist …", "Bir diğer önemli unsur …"], ["Dies lässt sich damit begründen, dass …", "Bu şununla açıklanabilir …"], ["Abschließend lässt sich sagen, dass …", "Sonuç olarak şunu söyleyebiliriz …"], ["Aus meiner Sicht …", "Benim açımdan …"]] },
-  c1b: { lvl: "c1", gen: "c1b", prep: 0, tgt: 120, t: { tr: ["Teil 1B · Özet ve sorular", "Dinle, öne çıkanı özetle, soru sor · ≈2 dk"], de: ["Teil 1B · Zusammenfassung und Anschlussfragen", "Zuhören, Auffälliges zusammenfassen, fragen · ca. 2 Min."], en: ["Part 1B · Summary and follow-up questions", "Listen, summarise what stood out, ask · about 2 min"] },
+  c1b: { lvl: "c1", gen: "c1b", prep: 0, tgt: 120, t: { tr: ["Teil 1B · Özet ve sorular", "Dinle, öne çıkanı özetle, soru sor · ≈2 dk"], de: ["Teil 1B · Zusammenfassung und Anschlussfragen", "Zuhören, Auffälliges zusammenfassen, fragen · ca. 2 Min."], en: ["Teil 1B · Summary and follow-up questions", "Listen, summarise what stood out, ask · about 2 min"] },
     pts: { tr: ["Dinlediğini tekrar etmeden özetle", "En dikkat çekici noktayı belirt", "En az bir soru sor"], de: ["Zusammenfassen, ohne alles zu wiederholen", "Das Bemerkenswerteste hervorheben", "Mindestens eine Frage stellen"], en: ["Summarise without repeating everything", "Highlight what was most remarkable", "Ask at least one question"] },
     rm: [["Besonders bemerkenswert fand ich, dass …", "Özellikle dikkat çekici bulduğum şey …"], ["Sie haben erwähnt, dass …", "… dediniz."], ["Wenn ich es richtig verstanden habe, …", "Doğru anladıysam …"], ["Mich würde interessieren, ob …", "Merak ediyorum, … mı?"], ["Könnten Sie das näher erläutern?", "Bunu biraz açar mısınız?"], ["Wie stehen Sie zu der Frage, ob …?", "… konusunda ne düşünüyorsunuz?"]] },
-  c1d: { lvl: "c1", gen: "c1d", prep: 0, tgt: 360, t: { tr: ["Teil 2 · Alıntı üzerine tartışma", "Yorumla, gerekçelendir, tartış · ≈6 dk"], de: ["Teil 2 · Diskussion über ein Zitat", "Deuten, begründen, diskutieren · ca. 6 Min."], en: ["Part 2 · Discussion of a quote", "Interpret, justify, discuss · about 6 min"] },
+  c1d: { lvl: "c1", gen: "c1d", prep: 0, tgt: 360, t: { tr: ["Teil 2 · Alıntı üzerine tartışma", "Yorumla, gerekçelendir, tartış · ≈6 dk"], de: ["Teil 2 · Diskussion über ein Zitat", "Deuten, begründen, diskutieren · ca. 6 Min."], en: ["Teil 2 · Discussion of a quote", "Interpret, justify, discuss · about 6 min"] },
     pts: { de: ["Wie verstehen Sie die Aussage?", "Stimmen Sie ihr zu oder nicht?", "Begründen Sie Ihre Meinung und nennen Sie Beispiele.", "Gehen Sie auf die Argumente Ihrer Partnerin oder Ihres Partners ein."] },
     rm: [["Diese Aussage lässt sich so verstehen, dass …", "Bu söz şöyle anlaşılabilir …"], ["Dem kann ich nur bedingt zustimmen, denn …", "Buna ancak kısmen katılabilirim çünkü …"], ["Ein Beispiel dafür wäre …", "Buna bir örnek …"], ["Man darf allerdings nicht vergessen, dass …", "Yine de şu unutulmamalı …"], ["Ich teile Ihre Auffassung insofern, als …", "Görüşünüze şu ölçüde katılıyorum …"], ["Zusammenfassend würde ich sagen, dass …", "Özetle şunu söylerdim …"]] }
 };
@@ -3455,6 +3481,9 @@ const EX_TOPICS = { tr: ["Bir kitap", "Bir film", "Bir gezi", "Bir müzik etkinl
 const EXC = { b2: [["ausdr", { tr: "Anlatım gücü", de: "Ausdrucksfähigkeit", en: "Expressiveness" }], ["aufg", { tr: "Görevi yerine getirme", de: "Aufgabenbewältigung", en: "Task completion" }], ["form", { tr: "Dilbilgisi ve kelime doğruluğu", de: "Formale Richtigkeit", en: "Formal accuracy" }], ["aus", { tr: "Telaffuz ve tonlama", de: "Aussprache und Intonation", en: "Pronunciation and intonation" }]],
   c1: [["aufg", { tr: "Görevi yerine getirme", de: "Aufgabengerechtheit", en: "Task fulfilment" }], ["fluss", { tr: "Akıcılık", de: "Flüssigkeit", en: "Fluency" }], ["rep", { tr: "Kelime ve yapı çeşitliliği", de: "Repertoire", en: "Range" }], ["gram", { tr: "Dilbilgisi doğruluğu", de: "Grammatische Richtigkeit", en: "Grammatical accuracy" }], ["aus", { tr: "Telaffuz ve tonlama", de: "Aussprache und Intonation", en: "Pronunciation and intonation" }]] };
 let exLv = "b2"; let TCM = false;
+/* sınavda olmayan yardımlar: yalnız ilk açılışta söylenir */
+let exHint = null;
+function exHintOn() { if (exHint === null) { const o = spSet(); exHint = !o.tcSeen; if (exHint) { o.tcSeen = 1; spSetSave(o); } } return exHint; }
 const EX_FACTS = { b2: { tr: [["3", "bölüm"], ["≈16 dk", "iki kişilik sınav"], ["75", "puan"]], de: [["3", "Teile"], ["ca. 16 Min.", "Prüfung zu zweit"], ["75", "Punkte"]], en: [["3", "parts"], ["about 16 min", "pair exam"], ["75", "points"]] }, c1: { tr: [["3", "bölüm"], ["≈16 dk", "iki kişilik sınav"], ["48", "puan, 29 geçer"]], de: [["3", "Teile"], ["ca. 16 Min.", "Prüfung zu zweit"], ["48", "Punkte, 29 zum Bestehen"]], en: [["3", "parts"], ["about 16 min", "pair exam"], ["48", "points, 29 to pass"]] } };
 const tcL = (tr, de, en) => (LANG === "de" ? de : LANG === "en" ? en : tr);
 const dtlCfg = { t: (a, b, c) => tcL(a, b, c), e: (s) => esc(s), zero: true, clamp: false };
@@ -3521,6 +3550,11 @@ function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} d
     document.documentElement.style.setProperty("--dt-fs", String(v));
     var o = document.querySelectorAll("[data-dt-fs-val]"); for (var i = 0; i < o.length; i++) o[i].textContent = Math.round(v * 100) + "%";
   }
+  /* tam sınavda yarım kalmış bölüm: baştan mı, kaldığı yerden mi (bütün telc modülleri) */
+  window.dtAskRestart = function () {
+    var l = "tr"; try { l = localStorage.getItem("deutsch_portal_lang") || "tr"; } catch (e) {}
+    return confirm(l === "de" ? "In diesem Teil gibt es eine angefangene Prüfung. Neu beginnen? Deine Antworten werden gelöscht. Mit Abbrechen machst du dort weiter." : l === "en" ? "You have an unfinished exam in this part. Start over? Your answers will be deleted. Cancel continues where you left off." : "Bu bölümde yarım kalmış bir sınavın var. Baştan başlansın mı? Cevapların silinir. Vazgeç dersen kaldığın yerden devam edersin.");
+  };
   window.dtFsInit = function (key) { KEY = key; apply(read()); };
   window.dtFsGet = function () { return read(); };
   window.dtFsHtml = function () {
@@ -3653,21 +3687,25 @@ async function dtGem(model, parts, gen, ms, sg, key) {
 }
 function dtLink(ctl, sg) { if (!sg) return; if (sg.aborted) ctl.abort(); else sg.addEventListener("abort", () => ctl.abort(), { once: true }); }
 function dtStopBtn(id) { return dtlStopHtml("btn ghost sm", `data-dtl-stop="${esc(id)}"`); }
-let lkCtl = null, awCtl = null, enrichCtl = null;
+let awCtl = null, enrichCtl = null;
+function awStop() { if (awCtl) awCtl.abort(); awCtl = null; aw.busy = false; dtLoadHide("awgen"); }
+/* sıradaki bölümlerin arka plan üretimini durdurur; bölüm açılınca yeniden üretilir */
+function exPreStop(R) { if (R.gc) R.gc.abort(); R.gc = null; R.pre = {}; R.busy = {}; R.cur = ""; }
 function dtStop(id) {
   dtLoadHide(id);
   if (/^pg/.test(id)) { pgStop(id); return; }
-  if (id === "awgen") { if (awCtl) awCtl.abort(); awCtl = null; aw.busy = false; render(); return; }
+  if (id === "awgen") { awStop(); render(); return; }
   if (id === "enrich") { if (enrichCtl) enrichCtl.abort(); enrichCtl = null; enrich = { on: false, done: 0, total: 0 }; dtLoadHide("enrich"); render(); return; }
   if (id === "chgen") { if (C.gc) C.gc.abort(); chReset(); render(); return; }
-  if (id === "exgen") { if (C.gc) C.gc.abort(); if (C.run) C.run.dead = true; chReset(); render(); return; }
+  if (id === "exgen") { const pv = C.exPrev; if (C.gc) C.gc.abort(); if (C.run) exPreStop(C.run); if (pv) { exBack(pv); return; } if (C.run) C.run.dead = true; chReset(); render(); return; }
+  if (id === "expre") { if (C.run) exPreStop(C.run); exPreUpd(); return; }
   if (id === "chsugg") { if (C.sgc) C.sgc.abort(); C.sgc = null; C.suggBusy = false; renderChat(); return; }
   if (id === "exev") { if (C.evGc) C.evGc.abort(); C.evBusy = false; renderChat(); return; }
 }
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-dtl-stop]"); if (b) { e.preventDefault(); e.stopPropagation(); dtStop(b.getAttribute("data-dtl-stop")); } }, true);
 const EX_EV = (l) => EX_LV[l] || [];
 const EX_PN = { b2t1: "Teil 1", b2t2: "Teil 2", b2t3: "Teil 3", c1a: "Teil 1A", c1b: "Teil 1B", c1d: "Teil 2" };
-const exGenTxt = (id) => { const n = EX_PN[id] || "Teil"; return tcL(`${n} hazırlanıyor`, `${n} wird erstellt`, `Part ${n.replace("Teil ", "")} is being created`); };
+const exGenTxt = (id) => { const n = EX_PN[id] || "Teil"; return tcL(`${n} hazırlanıyor`, `${n} wird erstellt`, `${n} is being created`); };
 let exTimer = 0, exPaused = false;
 document.addEventListener("pointerdown", () => { exPaused = false; }, true);
 function exClear() { if (exTimer) { clearInterval(exTimer); exTimer = 0; } }
@@ -3689,7 +3727,7 @@ function exTopSave() {
   const nt = document.getElementById("exNotes"); if (nt) X.notes = nt.value;
   const R = C.run;
   if (!isTelcFrame()) return;
-  const now = Date.now(), dr = { id: X.id, task: X.task, notes: X.notes || "", pick: X.pick || 0, topicLabel: X.topicLabel || "", prepLeft: X.phase === "prep" ? X.prepLeft || 0 : 0, run: R ? { lvl: R.lvl, res: R.res, det: R.det || null } : null, t: now };
+  const now = Date.now(), dr = { id: X.id, task: X.task, notes: X.notes || "", pick: X.pick || 0, topicLabel: X.topicLabel || "", prepLeft: X.phase === "prep" ? X.prepLeft || 0 : 0, run: R ? { lvl: R.lvl, res: R.res, det: R.det || null, tasks: R.tasks || {}, part: R.part || {} } : null, t: now };
   if (!dtStore.set(EX_DRAFT, dr)) return;
   /* telc ana ekranındaki "Kayıtlı sınavlar" listesi: aynı sınav tekrar kaydedilince güncellenir */
   const own = R || X, rid = own.recId || (own.recId = "tcs_" + now), L = dtStore.get(EX_LIB, [], { objects: true }), i = L.findIndex((x) => x.id === rid);
@@ -3703,13 +3741,13 @@ function exTopReset() {
   const X = C.ex, R = C.run;
   const dirty = X && (X.phase === "talk" || (X.notes || "").trim() || (document.getElementById("exNotes") || {}).value || (R && R.res.some((x) => typeof x === "number")));
   if (dirty && !confirm(tcx("rsq"))) return;
-  if (R) R.dead = true;
+  if (R) { R.dead = true; exPreStop(R); }
   try { talkStop(); } catch (e) {} chStopRec(); stopSay(); exClear(); exDraftClear(); exSaved = false;
   C.run = null; chReset(); C.run = null; spSec = "exam"; view = "chat"; render();
 }
 function exResume(rec) {
   const d = rec ? rec.data : exDraftGet(); if (!d || !EX_P[d.id] || !d.task) return;
-  const P = EX_P[d.id], run = d.run ? { lvl: d.run.lvl, res: d.run.res, det: d.run.det || undefined } : null;
+  const P = EX_P[d.id], run = d.run ? { lvl: d.run.lvl, res: d.run.res, det: d.run.det || undefined, tasks: d.run.tasks || {}, part: d.run.part || {} } : null;
   chReset(); C.sc = d.id; C.run = run;
   C.ex = { id: d.id, lvl: P.lvl, phase: "prep", task: d.task, notes: d.notes || "", prepLeft: d.prepLeft || 0, pick: d.pick || 0, rmOpen: -1, show: false, topicLabel: d.topicLabel || "" };
   if (rec) (run || C.ex).recId = rec.id;
@@ -3750,36 +3788,48 @@ async function exGenTask(P, key, stale, sg) {
   if (P.gen === "erf") task = { topics: EX_TOPICS[LANG] || EX_TOPICS.tr };
   else if (P.gen === "disc") task = await ask(`Schreibe für die telc-B2-Sprechprüfung (Teil 2) einen kurzen zeitungsartigen Text (110 bis 140 Wörter, Deutsch, B2) zu einem aktuellen, kontroversen Alltagsthema (z. B. Arbeit, Technik, Umwelt, Bildung, Gesellschaft; Zufallszahl ${Math.floor(Math.random() * 9999)}), der zwei Seiten beleuchtet. Gib "title" (kurze Überschrift) und "text". Antworte NUR als JSON: {"title":"","text":""}`, (o) => o.text);
   else if (P.gen === "plan") task = await ask(`Erfinde für die telc-B2-Sprechprüfung (Teil 3, Gemeinsam etwas planen) eine einfache Planungsaufgabe in 2 Sätzen auf Deutsch (Ausflug, Fest, Reise, Betriebsfeier o. Ä.; Zufallszahl ${Math.floor(Math.random() * 9999)}). Antworte NUR als JSON: {"situation":""}`, (o) => o.situation);
-  else if (P.gen === "c1a") { task = await ask(`Nenne für die telc-C1-Sprechprüfung (Teil 1A, Präsentation) zwei verschiedene Vortragsthemen für telc Deutsch C1 Hochschule als kurze deutsche Fragen (jeweils 1 Satz, Stil: "Sollten Lehrende für Studierende eine Autorität sein?", "Würde es Ihnen gefallen, auf einem Campus zu wohnen?"; Bereich von Thema 1: ${dtTelcTopic("ma1")}; Bereich von Thema 2: ${dtTelcTopic("ma1")}; formuliere eine eigene, konkrete Frage). Antworte NUR als JSON: {"topics":["",""]}`, (o) => Array.isArray(o.topics) && o.topics.length >= 2); }
+  else if (P.gen === "c1a") { task = await ask(`Nenne für die telc-C1-Sprechprüfung (Teil 1A, Präsentation) zwei verschiedene Vortragsthemen für telc Deutsch C1 Hochschule als kurze deutsche Fragen (jeweils 1 Satz, Stil: "Sollten Lehrende für Studierende eine Autorität sein?", "Würde es Ihnen gefallen, auf einem Campus zu wohnen?"; Bereich von Thema 1: ${dtTelcTopic("ma1")}; Bereich von Thema 2: ${dtTelcTopic("ma1")}; formuliere eine eigene, konkrete Frage und übernimm die beiden Beispiele nicht). Antworte NUR als JSON: {"topics":["",""]}`, (o) => Array.isArray(o.topics) && o.topics.length >= 2); }
   else if (P.gen === "c1b") task = await ask(`Schreibe einen Kurzvortrag (300 bis 380 Wörter, C1, gesprochene Sprache) zum Bereich "${dtTelcTopic("ma1")}", wie ihn ein Prüfungspartner in telc C1 Teil 1A halten würde. Gib "topic" (Titel) und "text". Antworte NUR als JSON: {"topic":"","text":""}`, (o) => o.text);
   else task = await ask(`Nenne für die telc-C1-Sprechprüfung (Teil 2) eine kontroverse deutsche Aussage zum Diskutieren (1 Satz im Stil von "Unser Wissen wird immer breiter, aber leider nicht tiefer." oder "Unpünktlichkeit ist ein Zeichen fehlender Wertschätzung."; Bereich: ${dtTelcTopic("ma2")}). Nur das Zitat, keine Hilfsfragen, keine Namen oder Quellenangaben. Antworte NUR als JSON: {"quote":""}`, (o) => o.quote);
   return task;
 }
-function exPreHtml() { const R = C.run, X = C.ex; if (!R || !R.busy || !X) return ""; const ids = EX_EV(R.lvl), left = ids.filter((id) => R.busy[id]); if (!left.length) return ""; const id = R.cur && R.busy[R.cur] ? R.cur : left[0]; return dtLoadShow("expre", { text: exGenTxt(id), step: ids.length - left.length, total: ids.length }); }
-function exPreUpd() { const h = document.getElementById("exPre"); const X = C.ex; if (!h) { if (!C.run || !C.run.busy || !Object.keys(C.run.busy).length) dtLoadHide("expre"); return; } if (!X || (X.phase !== "prep" && X.phase !== "talk")) { dtLoadHide("expre"); h.innerHTML = ""; return; } const t = exPreHtml(); if (!t) { dtLoadHide("expre"); h.innerHTML = ""; } else if (!h.querySelector(".dt-load")) h.innerHTML = t; else { const R = C.run, ids = EX_EV(R.lvl), left = ids.filter((id) => R.busy[id]), id = R.cur && R.busy[R.cur] ? R.cur : left[0], d = h.querySelector(".dt-load"); d.querySelector(".dtl-txt").textContent = exGenTxt(id); d.querySelector(".dtl-fill").style.width = Math.round((ids.length - left.length) / ids.length * 100) + "%"; d.querySelector(".dtl-cnt").textContent = (ids.length - left.length) + " / " + ids.length; } }
+function exPreHtml() { const R = C.run, X = C.ex; if (!R || !R.busy || !X) return ""; const ids = EX_EV(R.lvl), left = ids.filter((id) => R.busy[id]); if (!left.length) return ""; const id = R.cur && R.busy[R.cur] ? R.cur : left[0]; return dtLoadShow("expre", { text: exGenTxt(id), step: ids.length - left.length, total: ids.length, action: dtStopBtn("expre") }); }
+function exPreUpd() { const R0 = C.run; if (R0 && R0.busy) document.querySelectorAll("#exBox [data-extab]").forEach((b) => { if (b.getAttribute("aria-selected") !== "true") b.disabled = exTabDis(R0, b.dataset.extab); }); const h = document.getElementById("exPre"); const X = C.ex; if (!h) { if (!C.run || !C.run.busy || !Object.keys(C.run.busy).length) dtLoadHide("expre"); return; } if (!X || (X.phase !== "prep" && X.phase !== "talk")) { dtLoadHide("expre"); h.innerHTML = ""; return; } const t = exPreHtml(); if (!t) { dtLoadHide("expre"); h.innerHTML = ""; } else if (!h.querySelector(".dt-load")) h.innerHTML = t; else { const R = C.run, ids = EX_EV(R.lvl), left = ids.filter((id) => R.busy[id]), id = R.cur && R.busy[R.cur] ? R.cur : left[0], d = h.querySelector(".dt-load"); d.querySelector(".dtl-txt").textContent = exGenTxt(id); d.querySelector(".dtl-fill").style.width = Math.round((ids.length - left.length) / ids.length * 100) + "%"; d.querySelector(".dtl-cnt").textContent = (ids.length - left.length) + " / " + ids.length; } }
 async function exStart(id, run) {
-  const key = getKey(); if (!key) { toast(tx("cNoKey")); return; }
-  const P = EX_P[id];
-  chReset(); C.sc = id; C.run = run || null;
+  const ready = run && run.tasks && run.tasks[id], kp = run && run.part && run.part[id];
+  const key = getKey(); if (!key && !ready) { toast(tx("cNoKey")); return; }
+  const P = EX_P[id], prev = run && C.run === run && C.ex && C.ex.task ? C : null;
+  chReset(); C.sc = id; C.run = run || null; C.exPrev = prev;
+  if (run) run.tasks = run.tasks || {};
   const myC = C;
-  C.ex = { id, lvl: P.lvl, phase: "load", task: null, notes: "", prepLeft: P.prep, pick: 0, rmOpen: -1, show: false, topicLabel: "" };
+  C.ex = { id, lvl: P.lvl, phase: "load", task: null, notes: kp ? kp.notes : "", prepLeft: kp ? kp.prepLeft : P.prep, pick: kp ? kp.pick : 0, rmOpen: -1, show: false, topicLabel: "" };
   const gcX = C.gc = new AbortController();
-  renderChat();
-  let task = null;
+  let task = ready || null;
+  if (!task) renderChat();
   const pre = run && run.pre && run.pre[id];
-  if (pre) { delete run.pre[id]; try { task = await pre; } catch (e) {} if (C !== myC) return; }
+  if (pre) { delete run.pre[id]; if (!task) { try { task = await pre; } catch (e) {} if (C !== myC) return; } }
   if (!task) task = await exGenTask(P, key, () => C !== myC, gcX.signal);
   if (C !== myC) return;
-  if (task && run && !run.pre) { run.pre = {}; const ids = EX_LV[run.lvl], i0 = ids.indexOf(id); let chain = Promise.resolve(); run.busy = {}; ids.slice(i0 + 1).forEach((nid) => { run.busy[nid] = 1; chain = chain.then(() => (run.dead ? null : (run.cur = nid, exPreUpd(), exGenTask(EX_P[nid], key, () => !!run.dead)))).catch(() => null).then((r) => { delete run.busy[nid]; if (run.cur === nid) run.cur = ""; exPreUpd(); return r; }); run.pre[nid] = chain; }); exPreUpd(); }
+  if (task && run) run.tasks[id] = task;
+  if (task && run && !run.pre) {
+    run.pre = {}; run.busy = {}; const ids = EX_LV[run.lvl], i0 = ids.indexOf(id), sg = (run.gc = new AbortController()).signal, off = () => !!run.dead || sg.aborted; let chain = Promise.resolve();
+    ids.slice(i0 + 1).filter((nid) => !run.tasks[nid]).forEach((nid) => {
+      run.busy[nid] = 1;
+      chain = chain.then(() => (off() ? null : (run.cur = nid, exPreUpd(), exGenTask(EX_P[nid], key, off, sg)))).catch(() => null).then((r) => { if (off()) return null; if (r) run.tasks[nid] = r; delete run.busy[nid]; if (run.cur === nid) run.cur = ""; exPreUpd(); return r; });
+      run.pre[nid] = chain;
+    });
+    exPreUpd();
+  }
   if (C !== myC) return;
   dtLoadHide("exgen");
-  if (!task) { chReset(); renderChat(); toast(chFail()); return; }
+  if (!task) { if (prev) exBack(prev); else { chReset(); renderChat(); } toast(chFail()); return; }
+  C.exPrev = null;
   ["title", "text", "situation", "quote", "topic"].forEach((k) => { if (k in task || P.gen === "disc") task[k] = String(task[k] || ""); });
   if (P.gen === "c1a") task.topics = task.topics.slice(0, 2).map(String);
   if (P.gen === "c1d") delete task.qs;
   C.ex.task = task; C.ex.phase = "prep";
-  if (P.gen === "c1b") { try { dtSpeak(task.text, 1, getKey, {}); } catch (e) {} }
-  if (P.prep > 0) exPrepIdle(P.prep);
+  if (P.gen === "c1b" && !kp) { try { dtSpeak(task.text, 1, getKey, {}); } catch (e) {} }
+  if (P.prep > 0 && C.ex.prepLeft > 0) exPrepIdle(C.ex.prepLeft);
   renderChat();
 }
 function exRedo() {
@@ -3810,15 +3860,28 @@ function exTaskBody(X, open) {
   if (id === "c1b") return `<div class="cfc"><button type="button" class="btn ghost" id="exPlay" style="min-height:44px;width:auto;padding:0 14px">${esc(tx("cSumPlay"))}</button><button type="button" class="btn ghost" id="exShow" style="min-height:44px;width:auto;padding:0 14px">${esc(tx(X.show ? "cSumHide" : "cSumShow"))}</button></div>${X.show ? `<p class="cfhint" style="margin-top:8px">${esc(tx("tcNoTxt"))}</p><p class="chsumt" style="margin-top:8px"><b>${esc(t.topic || "")}</b><br>${esc(t.text || "")}</p>` : ""}`;
   return `<p class="chsumt" style="font-size:var(--dt-text-5);font-weight:700">„${esc(t.quote || "")}“</p>`;
 }
+/* bölüm sekmesi: hazırlanırken ve bitmişken kapalı */
+const exTabDis = (R, id) => !!(R.busy && R.busy[id]) || typeof R.res[EX_LV[R.lvl].indexOf(id)] === "number";
+function exTab(id) {
+  const X = C.ex, R = C.run; if (!X || !R || id === X.id || exTabDis(R, id)) return;
+  /* bölüm hazırlanırken hazır bir bölüme dönülebilir */
+  if (X.phase === "load") { if (R.tasks && R.tasks[id]) { const pv = C.exPrev; if (pv && pv.ex && pv.ex.phase === "prep") (R.part = R.part || {})[pv.ex.id] = { notes: pv.ex.notes || "", pick: pv.ex.pick || 0, prepLeft: pv.ex.prepLeft || 0 }; stopSay(); exStart(id, R); } return; }
+  if (X.phase !== "prep") return;
+  const nt = document.getElementById("exNotes"); if (nt) X.notes = nt.value;
+  (R.part = R.part || {})[X.id] = { notes: X.notes || "", pick: X.pick || 0, prepLeft: X.prepLeft || 0 };
+  stopSay(); exStart(id, R);
+}
+/* yarım kalan bölüm üretiminden önceki ekrana dön */
+function exBack(pv) { C = pv; C.evBusy = false; if (C.ex.phase === "prep" && C.ex.prepLeft > 0) exPrepIdle(C.ex.prepLeft); renderChat(); }
 function exBox(X, bar, body) {
   const R = C.run, ids = R ? EX_LV[R.lvl] : [];
   return dtBoxHtml({ id: "exBox", title: "telc C1 Hochschule · Mündlicher Ausdruck", bar, body,
-    tabs: ids.map((id, i) => ({ label: EX_PN[id], on: id === X.id, dis: id !== X.id, done: id !== X.id && typeof R.res[i] === "number", attrs: `data-extab="${id}"` })) });
+    tabs: ids.map((id, i) => ({ label: EX_PN[id], on: id === X.id, dis: id !== X.id && (X.phase === "load" && !(R.tasks && R.tasks[id]) || exTabDis(R, id)), done: id !== X.id && typeof R.res[i] === "number", attrs: `data-extab="${id}"` })) });
 }
 function renderExPhase() {
   const X = C.ex, P = EX_P[X.id], tt = EXL(P.t);
   const head = `<div class="row" style="padding:12px 14px 0"><button type="button" class="iconbtn" id="gBack" aria-label="${esc(tx("back"))}">←</button><div class="grow"><b style="font-size:var(--dt-text-6)">${esc(tt[0])}</b></div></div>`;
-  if (X.phase === "load") { const ids = EX_EV(X.lvl), ix = ids.indexOf(X.id), ld = dtLoadShow("exgen", { text: exGenTxt(X.id), step: ix, total: ids.length, action: TCM ? "" : dtStopBtn("exgen") }); root.innerHTML = TCM ? `<div class="gwrap exwrap tcm">${head}<div style="padding:12px 14px 0">${exBox(X, "", ld)}</div></div>` : `<div class="gwrap exwrap">${head}<div class="center" style="padding:18px 14px">${ld}</div></div>`; return; }
+  if (X.phase === "load") { const ids = EX_EV(X.lvl), ix = ids.indexOf(X.id), ld = dtLoadShow("exgen", { text: exGenTxt(X.id), step: ix, total: ids.length, action: dtStopBtn("exgen") }); root.innerHTML = TCM ? `<div class="gwrap exwrap tcm">${head}<div style="padding:12px 14px 0">${exBox(X, "", ld)}</div></div>` : `<div class="gwrap exwrap">${head}<div class="center" style="padding:18px 14px">${ld}</div></div>`; return; }
   dtLoadHide("exgen");
   const pts = P.pts.tr ? EXL(P.pts) : P.pts.de, rmOpen = X.rmOpen;
   const tmHtml = P.prep > 0 ? `<div class="tmrow in"><span class="tmlbl">${esc(tx("tcPrep"))}</span><b class="tmclk" id="exCd" role="timer">${exFmt(X.prepLeft)}</b><button type="button" id="exTmrBtn">${esc(tcx(X.prepPaused ? "ps" : "pz"))}</button></div>` : "";
@@ -3830,6 +3893,7 @@ function renderExPhase() {
   root.innerHTML = TCM ? `<div class="gwrap exwrap tcm" style="padding-bottom:110px">${head}${exBarHtml()}<div style="padding:12px 14px 0">${exBox(X, tmHtml, preHtml + mainHtml)}</div></div>`
     : `<div class="gwrap exwrap" style="padding-bottom:110px">${head}<div style="padding:12px 14px 0">${preHtml}${tmHtml}${mainHtml}</div></div>`;
   
+  root.querySelectorAll("[data-extab]").forEach((b) => { b.onclick = () => exTab(b.dataset.extab); });
   root.querySelectorAll("[data-expick]").forEach((b) => { b.onclick = () => { X.pick = Number(b.dataset.expick); renderExPhase(); }; });
   root.querySelectorAll("[data-exrm]").forEach((b) => { b.onclick = () => { const i = Number(b.dataset.exrm); X.rmOpen = X.rmOpen === i ? -1 : i; X.notes = (document.getElementById("exNotes") || {}).value || X.notes; renderExPhase(); }; });
   const nt = document.getElementById("exNotes"); if (nt) nt.oninput = () => { X.notes = nt.value; };
@@ -3849,7 +3913,7 @@ function exRunSummary() {
   if (all && R.lvl === "c1" && R.det && ids.every((id, i) => R.det[i])) { const D = R.det, aSum = D.reduce((x, d) => x + d.a, 0), ks = ["fluss", "rep", "gram", "aus"], fr = ks.map((k) => { const v = D.filter((d) => k in d.lf).map((d) => d.lf[k]); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }).filter((x) => x !== null); prov = fr.length < 4; tot = Math.round(aSum + (fr.length ? (fr.reduce((x, y) => x + y, 0) / fr.length) * 32 : 0)); }
   const avg = all ? Math.round(done.reduce((a, b, i) => a + b * wt[i], 0) / wt.reduce((a, b) => a + b, 0)) : null;
   if (all) exDraftClear();
-  if (all && R.lvl === "c1" && isTelcFrame()) { try{const d=JSON.parse(localStorage.getItem("dt_telc_c1h")||"{}")||{};d.sprechen={p:tot !== null ? tot : Math.round(avg*0.48),max:48,t:Date.now()};localStorage.setItem("dt_telc_c1h",JSON.stringify(d));window.parent.postMessage({type:"dt-telc-score"},"*")}catch(e){} }
+  if (all && R.lvl === "c1" && isTelcFrame()) { try{const d=JSON.parse(localStorage.getItem("dt_telc_c1h")||"{}")||{};d.sprechen={p:tot !== null ? tot : Math.round(avg*0.48),max:48,t:Date.now()};if(prov)d.sprechen.prov=true;localStorage.setItem("dt_telc_c1h",JSON.stringify(d));window.parent.postMessage(prov?{type:"dt-telc-score",prov:true}:{type:"dt-telc-score"},"*")}catch(e){} }
   return `<div class="cevcard"><div class="cevh"><b>${esc(tx("tcResult"))}</b>${all ? (tot !== null ? `<span class="${tot >= 29 ? "ok" : ""}">≈ ${esc(tx("tcPts", { n: tot }))}</span>` : `<span class="${avg >= 60 ? "ok" : ""}">≈ ${LANG === "tr" ? "%" + avg : LANG === "de" ? avg + " %" : avg + "%"}</span>`) : ""}</div>${prov ? `<div class="cevtip" style="margin:0 0 6px">${esc(tx("tcProv"))}</div>` : ""}${ids.map((id, i) => `<div class="cevr"><span>${esc(EXL(EX_P[id].t)[0].split(" · ")[0])}</span><i><u style="width:${typeof done[i] === "number" ? done[i] : 0}%"></u></i><b>${typeof done[i] === "number" ? (LANG === "tr" ? "%" + done[i] : LANG === "de" ? done[i] + " %" : done[i] + "%") : "—"}</b></div>`).join("")}<div class="cevtip">${esc(tx(R.lvl === "c1" ? "tcPassC1" : "tcPass"))}</div></div>`;
 }
 function exNext() {
@@ -3905,7 +3969,8 @@ function exFinish(o) {
     const AM = { c1a: 6, c1b: 4, c1d: 6 }[C.ex.id] || 6, AP = AM === 4 ? { 4: 4, 3: 2, 2: 1, 1: 0 } : { 4: 6, 3: 4, 2: 2, 1: 0 }, a = Number(o.aufg) > 0 ? AP[Math.min(4, Math.round(Number(o.aufg)))] || 0 : 0;
     const lk = ["fluss", "rep", "gram", "aus"].filter((k) => Number(o[k]) > 0), lf = {}; lk.forEach((k) => { lf[k] = WL[Math.min(4, Math.round(Number(o[k])))] || 0; });
     o.det = { a, am: AM, lf };
-    o.pct = Math.round(((a / AM) * 0.5 + (lk.length ? lk.reduce((x, k) => x + lf[k], 0) / lk.length : 0) * 0.5) * 100);
+    /* resmî ağırlık: görev 16, dil 32 puan */
+    o.pct = Math.round(((a / AM) * 16 + (lk.length ? lk.reduce((x, k) => x + lf[k], 0) / lk.length : 0) * 32) / 48 * 100);
     if (!lk.length) o.pct = Math.round((a / AM) * 100);
   }
   o.reached = o.pct >= 60;
@@ -3922,7 +3987,10 @@ function exEvalPrompt(scp, hist) {
 }
 function chFixCards() {
   const fx = C.msgs.filter((m) => m.fix); if (!fx.length) return 0;
-  return phrasesToCards(fx.map((m) => m.fix), fx.map((m) => m.note || ""), "");
+  const VK = "lesen_trainer_v5_vocab", had = new Set(readArr(VK).map((v) => v && v.id)), nk = (x) => String(x || "").replace(/\s*…\s*$/, " …").trim().toLowerCase();
+  const n = phrasesToCards(fx.map((m) => m.fix), fx.map((m) => m.note || ""), "");
+  if (n) { const arr = readArr(VK); arr.forEach((v) => { if (!v || had.has(v.id)) return; const m = fx.find((x) => nk(x.fix) === nk(v.word)); if (m) v.fixWrong = m.t; }); dtStore.set(VK, arr); postSync(); }
+  return n;
 }
 function renderWarm() {
   const f = C.focus, R = C.role;
@@ -3944,16 +4012,27 @@ function chAddCardsRun() {
   C.cardsAdded = true; toast(n ? tx("cAddedN", { n }) : tx("cAddedNone")); if (C.warm) renderWarm(); else renderChat();
 }
 
+/* Odak seçimi dt_sp_set içinde kalır */
+function chPickLoad() { const o = spSet(); C.pickFocus = String(o.focus || ""); C.pickCustom = String(o.custom || ""); if (C.pickFocus.indexOf("my:") === 0 && !chGoals().some((g) => "my:" + g.raw === C.pickFocus)) C.pickFocus = ""; }
+function chPickSave() { const o = spSet(); o.focus = C.pickFocus || ""; o.custom = C.pickCustom || ""; spSetSave(o); }
 let spSec = "";
 let brQ = ""; /* kart arama metni: karttan dönünce kalır */
 /* son sohbet: uygulama kapanınca kaybolmaz, konuşma seçim ekranından sürdürülür (sınav ve özet hariç) */
 const CH_DRAFT = "dt_draft_chat_v1";
-function chDraftSave() { if (!C.sc || C.ex || C.sum || C.busy || C.warm || C.errq || C.msgs.filter((m) => m.r === "u").length < 1) return; dtStore.set(CH_DRAFT, { t: Date.now(), sc: C.sc, own: C.own || "", msgs: C.msgs.slice(-80), focus: C.focus || null, used: C.used || [], role: C.role || null, ev: C.ev || null }); }
-function chDraft() { const d = dtStore.get(CH_DRAFT, {}); return Array.isArray(d.msgs) && d.msgs.length > 1 && d.sc ? d : null; }
-function chDraftOpen() { const d = chDraft(); if (!d) return; chReset(); Object.assign(C, { sc: d.sc, own: d.own, msgs: d.msgs, focus: d.focus, used: d.used || [], role: d.role, ev: d.ev || null }); renderChat(); }
-function chDraftHtml() { const d = chDraft(); if (!d) return ""; const l = d.msgs[d.msgs.length - 1], n = d.role ? d.role.title : d.own || ((CH_SC.find((x) => x.id === d.sc) || {}).de || ""); return `<button type="button" class="gtile scrow" id="chCont" style="margin-bottom:14px"><span class="gt"><b>${esc(tcL("Son sohbete devam et", "Letztes Gespräch fortsetzen", "Continue last chat"))}</b><small>${esc([n, String(l.t || "").slice(0, 70)].filter(Boolean).join(" · "))}</small></span><span class="gar">›</span></button>`; }
-function chReset() { const keepRun = C.run; try { if (C.sum && C.sum.el) { C.sum.el.pause(); } if (C.sum && C.sum.url) URL.revokeObjectURL(C.sum.url); } catch (e) {} try { if (C.gc) C.gc.abort(); if (C.evGc) C.evGc.abort(); } catch (e) {} dtLoadHide("exgen"); dtLoadHide("exev"); dtLoadHide("chgen"); try { talkStop(); } catch (e) {} chStopRec(); exClear(); C = { sc: null, msgs: [], busy: false, err: "", rec: false, speak: C.speak, talk: false, tstate: "", focus: null, used: [], hint: "", pickFocus: C.pickFocus, pickCustom: C.pickCustom, pickOwn: C.pickOwn, ev: null, evBusy: false, sum: null, role: null, cfOpen: -1, ex: null, run: null, warm: false, warmDone: [], sugg: null, suggBusy: false, trm: {}, cardsAdded: false, errq: null, fpOpen: undefined };
-  if (keepRun) C.run = keepRun; }
+function chDraftSave() {
+  if (!C.sc || C.ex || C.sum || C.errq) return;
+  const said = (a) => a.some((m) => m.r === "u"), ms = C.msgs.filter((m) => !(m.voice && m.t === "…")), warm = !!(C.warm && C.role);
+  if (!ms.length && !warm) return;
+  if (!said(ms)) { const d = chDraft(); if (d && said(d.msgs)) return; } /* henüz bir şey söylenmemiş sohbet, önceki sohbeti silmez */
+  dtStore.set(CH_DRAFT, { t: Date.now(), live: view === "chat", sc: C.sc, own: C.own || "", msgs: ms.slice(-80), focus: C.focus || null, used: C.used || [], role: C.role || null, warm, warmDone: C.warmDone || [], ev: C.ev || null });
+}
+function chDraft() { const d = dtStore.get(CH_DRAFT, {}); return Array.isArray(d.msgs) && d.sc && (d.msgs.length || (d.warm && d.role)) ? d : null; }
+/* sohbetten çıkıldı: kayıt durur, ama uygulama açılınca kendiliğinden dönülmez */
+function chDraftIdle() { const d = chDraft(); if (d && d.live) { d.live = false; dtStore.set(CH_DRAFT, d); } }
+function chDraftOpen() { const d = chDraft(); if (!d) return; chReset(); Object.assign(C, { sc: d.sc, own: d.own, msgs: d.msgs, focus: d.focus, used: d.used || [], role: d.role, warm: !!d.warm, warmDone: d.warmDone || [], ev: d.ev || null }); const l = C.msgs[C.msgs.length - 1]; if (l && l.r === "u") C.err = tcL("Uygulama cevap gelmeden kapandı.", "Die App wurde vor der Antwort geschlossen.", "The app was closed before the reply arrived."); renderChat(); }
+function chDraftHtml() { const d = chDraft(); if (!d) return ""; const l = d.msgs[d.msgs.length - 1] || {}, n = d.role ? d.role.title : d.own || ((CH_SC.find((x) => x.id === d.sc) || {}).de || ""); return `<button type="button" class="gtile scrow" id="chCont" style="margin-bottom:14px"><span class="gt"><b>${esc(tcL("Son sohbete devam et", "Letztes Gespräch fortsetzen", "Continue last chat"))}</b><small>${esc([n, String(l.t || "").slice(0, 70)].filter(Boolean).join(" · "))}</small></span><span class="gar">›</span></button>`; }
+function chReset() { const keepRun = C.run, left = !!C.sc && !C.ex; try { if (C.sum && C.sum.el) { C.sum.el.pause(); } if (C.sum && C.sum.url) URL.revokeObjectURL(C.sum.url); } catch (e) {} try { if (C.gc) C.gc.abort(); if (C.evGc) C.evGc.abort(); } catch (e) {} dtLoadHide("exgen"); dtLoadHide("exev"); dtLoadHide("chgen"); try { talkStop(); } catch (e) {} chStopRec(); exClear(); C = { sc: null, msgs: [], busy: false, err: "", rec: false, speak: C.speak, talk: false, tstate: "", focus: null, used: [], hint: "", pickFocus: C.pickFocus, pickCustom: C.pickCustom, pickOwn: C.pickOwn, ev: null, evBusy: false, sum: null, role: null, cfOpen: -1, ex: null, run: null, warm: false, warmDone: [], sugg: null, suggBusy: false, trm: {}, cardsAdded: false, errq: null, fpOpen: undefined };
+  if (keepRun) C.run = keepRun; if (left) chDraftIdle(); }
 const SP_SECS = [
   { id: "talk", k: "spTalk", d: "spTalkD", ic: '<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1.2-4.3A8 8 0 1 1 21 12z"/>' },
   { id: "err", k: "spErr", d: "spErrD", ic: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>' },
@@ -3988,10 +4067,10 @@ const ROLE_IDEAS_X = {
 function chRoleIdeas() { return tx("spRoleIdeas").split("|").concat(ROLE_IDEAS_X[LANG] || ROLE_IDEAS_X.tr); }
 function chTalkPicker() {
   const sub = (k) => `<p class="sub" style="margin:18px 0 10px;font-weight:800">${esc(tx(k))}</p>`;
-  const fsel = `<label class="flbl" for="chFocus">${esc(tx("scFocus"))}</label><select id="chFocus" class="fsel" style="margin-bottom:8px"><option value="">${esc(tx("scNoFocus"))}</option>${["red", "bag", "gr"].map((g) => `<optgroup label="${esc(CH_GRP[g][LANG] || CH_GRP[g].tr)}">${CH_FOCUS.filter((f) => f.g === g).map((f) => `<option value="${f.id}" ${C.pickFocus === f.id ? "selected" : ""}>${esc(chName(f))}</option>`).join("")}</optgroup>`).join("")}${chGoals().length ? `<optgroup label="${esc(tx("cMyGoals"))}">${chGoals().map((g, i) => `<option value="my:${i}" ${C.pickFocus === "my:" + i ? "selected" : ""}>${esc(g.label)}</option>`).join("")}</optgroup>` : ""}<option value="custom" ${C.pickFocus === "custom" ? "selected" : ""}>${esc(tx("cCustom"))}</option></select><textarea id="chCustom" class="gin" rows="3" style="display:${C.pickFocus === "custom" ? "block" : "none"};width:100%;min-height:84px;margin:0 0 10px;text-align:left;resize:none;padding:10px 12px" placeholder="${esc(tx("cCustomPh"))}" maxlength="300">${esc(C.pickCustom || "")}</textarea>`;
+  const fsel = `<label class="flbl" for="chFocus">${esc(tx("scFocus"))}</label><select id="chFocus" class="fsel" style="margin-bottom:8px"><option value="">${esc(tx("scNoFocus"))}</option>${["red", "bag", "gr"].map((g) => `<optgroup label="${esc(CH_GRP[g][LANG] || CH_GRP[g].tr)}">${CH_FOCUS.filter((f) => f.g === g).map((f) => `<option value="${f.id}" ${C.pickFocus === f.id ? "selected" : ""}>${esc(chName(f))}</option>`).join("")}</optgroup>`).join("")}${chGoals().length ? `<optgroup label="${esc(tx("cMyGoals"))}">${chGoals().map((g) => `<option value="my:${esc(g.raw)}" ${C.pickFocus === "my:" + g.raw ? "selected" : ""}>${esc(g.label)}</option>`).join("")}</optgroup>` : ""}<option value="custom" ${C.pickFocus === "custom" ? "selected" : ""}>${esc(tx("cCustom"))}</option></select><textarea id="chCustom" class="gin" rows="3" style="display:${C.pickFocus === "custom" ? "block" : "none"};width:100%;min-height:84px;margin:0 0 10px;text-align:left;resize:none;padding:10px 12px" placeholder="${esc(tx("cCustomPh"))}" maxlength="300">${esc(C.pickCustom || "")}</textarea>`;
   return `${chDraftHtml()}${spSetHtml()}<label class="flbl" for="chOwn" style="margin-top:6px">${esc(tx("scTopic"))}</label><textarea id="chOwn" class="gin" rows="2" style="width:100%;min-height:64px;margin:0 0 10px;text-align:left;resize:none;padding:10px 12px" placeholder="${esc(tx("scPh"))}" maxlength="200">${esc(C.pickOwn || "")}</textarea>
+  <div style="margin-bottom:6px">${fsel}</div>
   <div class="scbtns"><button type="button" class="btn" id="chOwnGo">${esc(tx("scChat"))}</button><button type="button" class="btn ghost" id="chRoleGo">${esc(tx("scRole"))}</button></div>
-  <div style="margin-top:14px">${fsel}</div>
   ${sub("scSugg")}${chRow(CH_SC.filter((x) => !x.day && !x.top))}${sub("cDay")}${chRow(CH_SC.filter((x) => x.day))}${sub("scTopics")}${chRow(CH_SC.filter((x) => x.top))}${sub("scRoles")}${chRoleIdeas().map((t, i) => `<button type="button" class="gtile scrow" data-chidea="${i}"><span class="gt"><b>${esc(t)}</b></span><span class="gar">›</span></button>`).join("")}`;
 }
 async function chFocusGet(el) {
@@ -4057,8 +4136,8 @@ function chPickerHtml() {
     const lv = exLv, ids = EX_LV[lv], facts = EXL(EX_FACTS[lv]);
     return `${TCM ? "" : `<div class="seg exseg"><button type="button" data-exlv="b2" class="on">telc B2</button></div>`}
     <div class="exfacts">${facts.map((f) => `<span><b>${esc(f[0])}</b>${esc(f[1])}</span>`).join("")}</div>
-    <p class="sub" style="margin:4px 0 10px">${esc(tx(lv === "b2" ? "tcInfoB2" : "tcInfoC1"))}</p>
-    ${ids.map((id, i) => `<button type="button" class="gtile exp" data-exid="${id}"><span class="exn">${i + 1}</span><span class="gt"><b>${esc(EXL(EX_P[id].t)[0].split(" · ")[1] || EXL(EX_P[id].t)[0])}</b><small>${esc(EXL(EX_P[id].t)[1])}${lv === "c1" ? esc(" · " + tx("tcPartPts", { n: { c1a: 6, c1b: 4, c1d: 6 }[id] })) : ""}</small></span><span class="gar">›</span></button>`).join("")}
+    <p class="sub" style="margin:4px 0 10px">${esc(tx(lv === "b2" ? "tcInfoB2" : "tcInfoC1"))}</p>${lv === "c1" && exHintOn() ? `<p class="sub" style="margin:0 0 10px;font-weight:700">${esc(tx("tcOnly"))}</p>` : ""}
+    ${ids.map((id, i) => `<button type="button" class="gtile exp" data-exid="${id}"><span class="exn">${lv === "c1" ? EX_PN[id].replace("Teil ", "") : i + 1}</span><span class="gt"><b>${esc(EXL(EX_P[id].t)[0].split(" · ")[1] || EXL(EX_P[id].t)[0])}</b><small>${esc(EXL(EX_P[id].t)[1])}${lv === "c1" ? esc(" · " + tx("tcPartPts", { n: { c1a: 6, c1b: 4, c1d: 6 }[id] })) : ""}</small></span><span class="gar">›</span></button>`).join("")}
     ${lv === "c1" ? `<p class="sub" style="margin:10px 0 0">${esc(tx("tcPtsC1"))}</p>` : ""}
     ${TCM && exDraftGet() ? `<button type="button" class="btn ghost" id="exResume" style="margin-top:14px;width:100%;min-height:48px;border-radius:var(--dt-r-5);font-size:var(--dt-text-4);font-weight:800">${esc(tcx("cont"))}</button>` : ""}<button type="button" class="btn" data-exrun="${lv}" style="margin-top:10px;width:100%;min-height:48px;border-radius:var(--dt-r-5);font-size:var(--dt-text-5);font-weight:800">${esc(tx("tcFull"))}</button>`;
   }
@@ -4089,19 +4168,19 @@ function renderChat() {
   const eg = document.getElementById("chErrGo"); if (eg) eg.onclick = errStart;
   root.querySelectorAll("[data-splvl]").forEach((b) => { b.onclick = () => { const o = spSet(); o.lvl = b.dataset.splvl; spSetSave(o); renderChat(); }; });
   root.querySelectorAll("[data-spslow]").forEach((b) => { b.onclick = () => { const o = spSet(); o.slow = !o.slow; spSetSave(o); renderChat(); }; });
-  { const cu0 = document.getElementById("chCustom"); if (cu0) cu0.oninput = () => { C.pickCustom = cu0.value; }; }
-  const fsel = document.getElementById("chFocus"); if (fsel) fsel.onchange = () => { C.pickFocus = fsel.value; const cu = document.getElementById("chCustom"); if (cu) { cu.style.display = fsel.value === "custom" ? "block" : "none"; if (fsel.value === "custom") cu.focus(); } };
+  { const cu0 = document.getElementById("chCustom"); if (cu0) cu0.oninput = () => { C.pickCustom = cu0.value; chPickSave(); }; }
+  const fsel = document.getElementById("chFocus"); if (fsel) fsel.onchange = () => { C.pickFocus = fsel.value; chPickSave(); const cu = document.getElementById("chCustom"); if (cu) { cu.style.display = fsel.value === "custom" ? "block" : "none"; if (fsel.value === "custom") cu.focus(); } };
   root.querySelectorAll("[data-chsc]").forEach((b) => { b.onclick = () => { const id = b.dataset.chsc; if (id.indexOf("sum_") === 0) { sumStart(id); return; } chBegin(id, "", b); }; });
     return;
   }
   const bub = C.msgs.map((m, mi) => {
     if (m.r === "a") return `<div class="chb a">${klTk(m.t)}</div><div class="chacts"><button type="button" class="chsay" data-chsay="${esc(m.t)}" aria-label="${esc(tx("listen"))}">${SVG_SPK}${esc(tx("listen"))}</button><button type="button" class="chsay chtrb" data-chtr="${mi}" aria-label="TR">TR</button></div>${C.trm && C.trm[mi] ? `<div class="chtrl">${esc(C.trm[mi])}</div>` : ""}`;
-    return `<div class="chb u">${klTk(m.t)}</div>${m.weak && m.weak.length ? `<div class="chweak"><b>${esc(tx("cWeak"))}:</b> ${m.weak.map((w) => `<span>${esc(w)}</span>`).join("")}<button type="button" class="cfadd" data-chslow="${mi}">${esc(tx("cSlow"))}</button></div>` : ""}${m.fix ? `<div class="chfix"><b>${esc(tx("cFix"))}:</b> ${klTk(m.fix)}${m.note ? `<small>${esc(m.note)}</small>` : ""}</div>` : m.ok ? `<div class="chok">${esc(tx("cOk"))}${m.better ? ` <span class="chbet">${esc(tx("cBetter"))}: ${klTk(m.better)}</span>` : ""}</div>` : ""}`;
+    return `<div class="chb u">${klTk(m.t)}</div>${m.weak && m.weak.length ? `<div class="chweak"><b>${esc(tx("cWeak"))}:</b> ${m.weak.map((w) => `<span>${esc(w)}</span>`).join("")}<button type="button" class="cfadd" data-chslow="${mi}">${esc(tx("cSlow"))}</button></div>` : ""}${m.fix ? `<div class="chfix"><b>${esc(tx("cFix"))}:</b> ${pgDiff(m.fix, m.t, klTk)}${m.note ? `<small>${esc(m.note)}</small>` : ""}</div>` : m.ok ? `<div class="chok">${esc(tx("cOk"))}${m.better ? ` <span class="chbet">${esc(tx("cBetter"))}: ${klTk(m.better)}</span>` : ""}</div>` : ""}`;
   }).join("");
   const fp = (() => { const f = C.focus; if (!f) return ""; const fi = f.items.length ? f.items : [f.label]; const done = fi.filter((i) => C.used.includes(i)).length; const all = done === fi.length; const col = false; const tgl = ""; if (col && C.ex) return ""; if (col) return `<div class="chfocus"><div class="cft"><b>${esc(f.label)}</b><span>${done}/${fi.length}</span></div>${all ? `<div class="cfh ok">${esc(tx("cAllUsed"))}</div>` : C.hint ? `<div class="cfh">${esc(tx("cHint"))}: ${esc(C.hint)}</div>` : ""}${tgl}</div>`; return `<div class="chfocus"><div class="cft"><b>${esc(f.label)}</b><span>${done}/${fi.length}</span></div>${f.tr && f.tr.some(Boolean) ? `<p class="cfhint">${esc(tx("cTapTr"))} <button type="button" class="cfadd" id="chAddCards" ${C.cardsAdded ? "disabled" : ""}>${esc(tx(C.cardsAdded ? "cAdded" : "cAddCards"))}</button></p>` : ""}<div class="cfc">${fi.map((i, ix) => { const t = (f.tr || [])[ix]; return `<${t ? "button" : "span"} ${t ? `type="button" data-cftr="${ix}"` : ""} class="cfi ${C.used.includes(i) ? "on" : ""}">${C.used.includes(i) ? "✓ " : ""}${esc(i)}${t && C.cfOpen === ix ? ` <em>· ${esc(t)}</em>` : ""}</${t ? "button" : "span"}>`; }).join("")}</div>${tgl}${all ? `<div class="cfh ok">${esc(tx("cAllUsed"))}</div>` : C.hint ? `<div class="cfh">${esc(tx("cHint"))}: ${esc(C.hint)}</div>` : ""}</div>`; })();
   const isEx = true, hasUser = C.msgs.some((m) => m.r === "u" && m.t && m.t !== "…");
   const pctF = (n) => (LANG === "tr" ? "%" + n : LANG === "de" ? n + " %" : n + "%");
-  const evCard = C.ev ? (() => { const e = C.ev, cr = C.ex ? EXC[C.ex.lvl].map(([k, l]) => [k, EXL(l)]) : [["task", "cEvTask"], ["vocab", "cEvVocab"], ["grammar", "cEvGram"], ["fluency", "cEvFlu"], ["interact", "cEvInt"]]; const li = (a) => (Array.isArray(a) ? a : []).map((x) => `<li>${esc(String(x))}</li>`).join(""); return `<div class="cevcard"><div class="cevh"><b>${esc(tx("cEvTitle"))}</b><span class="${e.reached ? "ok" : ""}">${esc(e.reached && C.ex ? (EXC[C.ex.lvl].every(([k]) => Number(e[k]) > 0) ? tx("cEvYesL", { l: C.ex.lvl.toUpperCase() }) : tx("tcProv")) : tx(e.reached ? "cEvYes" : "cEvNo"))}</span></div>${C.ex ? cr.map(([k, t]) => { const v = Math.max(0, Math.min(4, Number(e[k]) || 0)); return `<div class="cevr ${v ? "" : "na"}"><span>${esc(t)}</span><i><u style="width:${v * 25}%"></u></i><b>${v ? ["D", "C", "B", "A"][v - 1] : "—"}</b></div>`; }).join("") + `<div class="cevtip" style="margin:6px 0">${e.det ? esc(tx("tcAufg")) + ": " + e.det.a + " / " + e.det.am + " · " : ""}${esc(tx("tcEst"))}: ≈ ${pctF(e.pct)}</div>` : cr.map(([k, t]) => `<div class="cevr"><span>${esc(tx(t))}</span><i><u style="width:${Math.max(0, Math.min(5, Number(e[k]) || 0)) * 20}%"></u></i><b>${Math.max(0, Math.min(5, Number(e[k]) || 0))}/5</b></div>`).join("")}<div class="cevt">${esc(tx("cEvStrong"))}</div><ul>${li(e.strong)}</ul><div class="cevt">${esc(tx("cEvImp"))}</div><ul>${li(e.improve)}</ul>${e.tip ? `<div class="cevtip">${esc(e.tip)}</div>` : ""}</div>`; })() : "";
+  const evCard = C.ev ? (() => { const e = C.ev, cr = C.ex ? EXC[C.ex.lvl].map(([k, l]) => [k, EXL(l)]) : [["task", "cEvTask"], ["vocab", "cEvVocab"], ["grammar", "cEvGram"], ["fluency", "cEvFlu"], ["interact", "cEvInt"]]; const li = (a) => (Array.isArray(a) ? a : []).map((x) => `<li>${esc(String(x))}</li>`).join(""); return `<div class="cevcard"><div class="cevh"><b>${esc(tx("cEvTitle"))}</b><span class="${e.reached ? "ok" : ""}">${esc(C.ex && !EXC[C.ex.lvl].every(([k]) => Number(e[k]) > 0) ? tx("tcProv") : e.reached && C.ex ? tx("cEvYesL", { l: C.ex.lvl.toUpperCase() }) : tx(e.reached ? "cEvYes" : "cEvNo"))}</span></div>${C.ex ? cr.map(([k, t]) => { const v = Math.max(0, Math.min(4, Number(e[k]) || 0)); return `<div class="cevr ${v ? "" : "na"}"><span>${esc(t)}</span><i><u style="width:${v * 25}%"></u></i><b>${v ? ["D", "C", "B", "A"][v - 1] : "—"}</b></div>`; }).join("") + `<div class="cevtip" style="margin:6px 0">${e.det ? esc(tx("tcAufg")) + ": " + e.det.a + " / " + e.det.am + " · " : ""}${esc(tx("tcEst"))}: ≈ ${pctF(e.pct)}</div>` : cr.map(([k, t]) => `<div class="cevr"><span>${esc(tx(t))}</span><i><u style="width:${Math.max(0, Math.min(5, Number(e[k]) || 0)) * 20}%"></u></i><b>${Math.max(0, Math.min(5, Number(e[k]) || 0))}/5</b></div>`).join("")}<div class="cevt">${esc(tx("cEvStrong"))}</div><ul>${li(e.strong)}</ul><div class="cevt">${esc(tx("cEvImp"))}</div><ul>${li(e.improve)}</ul>${e.tip ? `<div class="cevtip">${esc(e.tip)}</div>` : ""}</div>`; })() : "";
   const sumCard = C.sum ? `<div class="chsum"><div class="cft"><b>${esc(tx("cSumTitle"))}</b></div><div class="cfc">${C.sum.url ? "" : `<button type="button" class="btn ghost" id="chSumPlay" style="min-height:44px;width:auto;padding:0 14px">${esc(tx("cSumPlay"))}</button>`}<button type="button" class="btn ghost" id="chSumShow" style="min-height:44px;width:auto;padding:0 14px">${esc(tx(C.sum.shown ? "cSumHide" : "cSumShow"))}</button></div>${C.sum.shown ? `<p class="chsumt">${klTk(C.sum.text)}</p>` : ""}${C.sum.points ? `<div class="cft" style="margin-top:10px"><b>${esc(tx("cSumPts"))}</b><span>${C.used.length}/${C.sum.points.length}</span></div><div class="cfc">${C.sum.points.map((x) => `<span class="cfi ${C.used.includes(x) ? "on" : ""}">${C.used.includes(x) ? "✓ " + esc(x) : "…"}</span>`).join("")}</div>${C.hint && C.used.length < C.sum.points.length ? `<div class="cfh">${esc(tx("cHint"))}: ${esc(C.hint)}</div>` : ""}` : ""}</div>` : "";
   const roleCard = C.role ? `<div class="chsum"><div class="cft"><b>${esc(C.role.title)}</b></div>${hasUser ? "" : `<p class="chsumt">${esc(C.role.situation)}</p>`}<p class="rolemeta"><b>${esc(tx("spYou"))}:</b> ${esc(C.role.you)}<br><b>${esc(tx("spPartner"))}:</b> ${esc(C.role.partner)}</p></div>` : "";
   const lastA = C.msgs.length && C.msgs[C.msgs.length - 1].r === "a";
@@ -4119,7 +4198,7 @@ function renderChat() {
   const sheetFoot = C.sheet !== "eval" ? "" : `<div class="shf">${C.run && C.run.res.some((x) => typeof x !== "number") ? `<button type="button" class="btn" id="exNext">${esc(tx("tcNext"))}</button>` : ""}${C.ex && C.ev ? `<button type="button" class="btn ghost" id="exRedo">${esc(tx("tcRedo"))}</button>` : ""}${C.msgs.some((m) => m.fix) ? `<button type="button" class="btn ghost" id="chAddFix">${esc(tx("cFixCards"))}</button>` : ""}<button type="button" class="btn ghost" id="chEval" ${C.evBusy ? "disabled" : ""}>${esc(tx(C.evBusy ? "cEvBusy" : "cEvAgain"))}</button></div>`;
   const sheetHtml = C.sheet ? `<div class="shbk" data-chsh="x"></div><div class="sh ${C.sheet === "eval" ? "full" : ""} ${C.shNew ? "" : "still"}" role="dialog" aria-modal="true"><div class="shh"><b>${esc(shT[C.sheet])}</b><button type="button" class="iconbtn" data-chsh="x" aria-label="${esc(tx("back"))}">✕</button></div><div class="shb">${sheetBody}</div>${sheetFoot}</div>` : "";
   const chHead = `<div class="chhd${TCM ? "" : " kb"}"><button type="button" class="iconbtn" id="gBack" aria-label="${esc(tx("back"))}">←</button><b class="ttl">${esc(C.ex ? EXL(EX_P[C.ex.id].t)[0] : C.role ? tx("spRole") : tx(spSec ? SP_SECS.find((x) => x.id === spSec).k : "cTitle"))}</b>${C.ex ? exTimerHtml() : ""}<button type="button" class="chtog ${C.speak ? "on" : ""}" id="chSpk" aria-label="${esc(tx("cSpeak"))}" aria-pressed="${C.speak}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/>${C.speak ? '<path d="M15.5 8.5a5 5 0 010 7M18.5 6a9 9 0 010 12"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'}</svg></button>${C.talk ? "" : `<button type="button" class="chtog" id="chMenu" aria-label="${esc(tx("cMenu"))}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`}</div>`;
-  root.innerHTML = `<div class="gwrap chv">${chHead}${exBarHtml()}${exTalkRow()}${pills ? `<div class="chbar">${pills}</div>` : ""}<div class="chat">${C.sum && C.sum.url ? '<div id="sdAud" class="sdaud"></div>' : ""}${bub}${helpHtml}${hintNote}${C.rec ? `<div class="chb a"><span class="chdots">${esc(tx("cRec"))}</span></div>` : ""}${C.busy ? ((C.sc === "role" || C.sc === "sum") && !C.msgs.length ? `<div style="margin:6px 0 18px">${dtLoadShow("chgen", { text: C.genTxt || (C.sc === "role" ? tcL("Senaryo hazırlanıyor", "Szenario wird erstellt", "Scenario is being created") : tcL("Metin hazırlanıyor", "Text wird erstellt", "Text is being created")), action: dtStopBtn("chgen") })}</div>` : `<div class="chb a"><span class="chdots">${esc(tx("cTyping"))}</span></div>`) : (dtLoadHide("chgen"), "")}${C.evBusy ? `<div style="margin:6px 0 18px">${dtLoadShow("exev", { text: tcL("Değerlendirme hazırlanıyor", "Bewertung wird erstellt", "Evaluation is being created"), action: TCM ? "" : dtStopBtn("exev") })}</div>` : (dtLoadHide("exev"), "")}${C.err ? `<div class="chfix">${esc(C.err)} <button type="button" class="btn ghost" id="chRetry" style="min-height:36px;width:auto;padding:0 12px;margin-top:6px">${esc(tx("cRetry"))}</button></div>` : ""}</div>
+  root.innerHTML = `<div class="gwrap chv">${chHead}${exBarHtml()}${exTalkRow()}${pills ? `<div class="chbar">${pills}</div>` : ""}<div class="chat">${C.sum && C.sum.url ? '<div id="sdAud" class="sdaud"></div>' : ""}${bub}${helpHtml}${hintNote}${C.rec ? `<div class="chb a"><span class="chdots">${esc(tx("cRec"))}</span></div>` : ""}${C.busy ? ((C.sc === "role" || C.sc === "sum") && !C.msgs.length ? `<div style="margin:6px 0 18px">${dtLoadShow("chgen", { text: C.genTxt || (C.sc === "role" ? tcL("Senaryo hazırlanıyor", "Szenario wird erstellt", "Scenario is being created") : tcL("Metin hazırlanıyor", "Text wird erstellt", "Text is being created")), action: dtStopBtn("chgen") })}</div>` : `<div class="chb a"><span class="chdots">${esc(tx("cTyping"))}</span></div>`) : (dtLoadHide("chgen"), "")}${C.evBusy ? `<div style="margin:6px 0 18px">${dtLoadShow("exev", { text: tcL("Değerlendirme hazırlanıyor", "Bewertung wird erstellt", "Evaluation is being created"), action: dtStopBtn("exev") })}</div>` : (dtLoadHide("exev"), "")}${C.err ? `<div class="chfix">${esc(C.err)} <button type="button" class="btn ghost" id="chRetry" style="min-height:36px;width:auto;padding:0 12px;margin-top:6px">${esc(tx("cRetry"))}</button></div>` : ""}</div>
     ${C.talk ? `<div class="chtalk"><button type="button" class="orb ${C.tstate || "idle"}" id="chOrb" aria-label="${esc(tx("cMic"))}"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><div class="chst" id="chSt">${esc(tx(C.tstate === "listen" ? "cListen" : C.tstate === "speak" ? "cTalking" : C.tstate === "think" ? "cThink" : "cIdle"))}</div><button type="button" class="btn ghost" id="chEnd" style="width:auto;min-height:44px;padding:0 20px">${esc(tx("cTalkEnd"))}</button></div>` : `${chips}<div class="chin"><button type="button" class="chmic ${C.rec ? "rec" : ""}" id="chMic" aria-label="${esc(tx(C.rec ? "cStop" : "cMic"))}" ${C.busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${C.rec ? '<rect x="6" y="6" width="12" height="12" rx="2"/>' : '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>'}</svg></button><input type="text" id="chIn" class="gin" placeholder="${esc(tx("cPh"))}" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send" ${C.busy ? "disabled" : ""}/><button type="button" class="chsend" id="chGo" aria-label="${esc(tx("cSend"))}" ${C.busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`}${sheetHtml}</div>`;
   { const sb0 = root.querySelector(".shb"); if (sb0 && keepSB && !C.shNew) sb0.scrollTop = keepSB; C.shNew = false; const i0 = document.getElementById("chIn"); if (i0 && keepV) i0.value = keepV; const c0 = root.querySelector(".chat"); if (c0 && C.noScroll && typeof keepS === "number") c0.scrollTop = keepS; }
   const inp = document.getElementById("chIn"), go = () => { const v = (inp.value || "").trim(); if (v) { inp.value = ""; chatSend(v); } };
@@ -4211,16 +4290,16 @@ function renderGame() {
 const FAST_MODELS = dtAi.models("lite");
 const GEN_MODELS = dtAi.models("write");
 let brFlag = 0;
-async function lkCall(model, key, prompt, temp) {
+async function lkCall(model, key, prompt, temp, sg) {
   try {
-    const j = await dtGem(model, [{ text: prompt }], { temperature: temp, responseMimeType: "application/json" }, 60000, lkCtl && lkCtl.signal, key);
+    const j = await dtGem(model, [{ text: prompt }], { temperature: temp, responseMimeType: "application/json" }, 60000, sg, key);
     const raw = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
     return JSON.parse(raw);
   } catch (e) { throw aiErrs([e], e && e.name === "AbortError" ? "zaman aşımı" : (e.message || String(e))); }
 }
 const dtwCfg = {
   t: (a, b, c) => tcL(a, b, c),
-  ai: (prompt, kind) => kind === "word" ? dtAi.card(prompt, { validate: dtwCardCheck, key: getKey() }) : lkAi(prompt),
+  ai: (prompt, kind, sg) => kind === "word" ? dtAi.card(prompt, { validate: dtwCardCheck, key: getKey() }) : lkAi(prompt, sg),
   getKey,
   toast: (m) => toast(m),
   err: (e) => aiMsg(e),
@@ -4230,9 +4309,9 @@ const dtwCfg = {
     const me = getPool().find((c) => c.id === id);
     const next = session ? session.queue.concat(session.pending.map((p) => p.card)) : [];
     const same = me ? getPool().filter((c) => c.topic === me.topic) : [];
-    return next.concat(same).filter((c) => c.topic !== "Kalıplar").map((c) => shortWord(c.word));
+    return next.concat(same).filter((c) => c.topic !== "Kalıplar" && !c.wrong).map((c) => shortWord(c.word));
   },
-  kolkList: (path) => getPool().filter((c) => inList(c.topic, path) && c.topic !== "Kalıplar").map((c) => shortWord(c.word)),
+  kolkList: (path) => getPool().filter((c) => inList(c.topic, path) && c.topic !== "Kalıplar" && !c.wrong).map((c) => shortWord(c.word)),
   tokens: () => document.querySelectorAll(".wtok"),
   tokenWord: (el) => el.getAttribute("data-wd"),
   entries: () => SRC.flatMap(([src, key]) => readArr(key)),
@@ -4246,6 +4325,11 @@ const dtwCfg = {
     const arr = readArr("lesen_trainer_v5_vocab");
     arr.unshift(Object.assign({ id: `v_${Date.now()}` }, entry));
     try { localStorage.setItem("lesen_trainer_v5_vocab", JSON.stringify(arr)); localStorage.setItem("dt_lk_last_topic", topic); } catch (e) {}
+    postSync();
+  },
+  move: (lemma, topic) => {
+    SRC.forEach(([src, key]) => { const a = readArr(key), m = a.filter((w) => w && String(w.word || "").toLowerCase() === String(lemma).toLowerCase()); if (m.length) { m.forEach((w) => { w.topic = topic; }); dtStore.set(key, a); } });
+    try { localStorage.setItem("dt_lk_last_topic", topic); } catch (e) {}
     postSync();
   },
   remove: (lemma) => {
@@ -4335,7 +4419,7 @@ function dtConjHtml(c) {
 }
 const DT_ROLE_TR = [[/pr(ä|ae)dikat/i,"yüklem",2],[/subjekt/i,"özne",1],[/akkusativ/i,"-i hâli nesnesi",3],[/dativ/i,"-e hâli nesnesi",3],[/genitiv/i,"tamlayan, -in hâli",3],[/pr(ä|ae)positional/i,"edatlı nesne",3],[/objekt/i,"nesne",3],[/temporal/i,"zaman belirteci",4],[/kausal/i,"neden belirteci",4],[/modal/i,"tarz belirteci",4],[/lokal/i,"yer belirteci",4],[/final/i,"amaç belirteci",4],[/konditional/i,"koşul belirteci",4],[/konzessiv/i,"karşıtlık belirteci",4],[/angabe|adverbial/i,"belirteç",4],[/konnektor|konjunktion/i,"bağlaç",5],[/attribut/i,"tamlayan",5],[/negation/i,"olumsuzluk",5],[/artikel/i,"tanımlık",5]];
 const DT_KIND_TR = [[/satzgef/i,"ana cümle + yan cümle"],[/satzreihe/i,"bağlı ana cümleler"],[/relativ/i,"ilgi cümlesi"],[/neben/i,"yan cümle"],[/haupt/i,"ana cümle"],[/infinit/i,"mastar grubu"],[/frage/i,"soru cümlesi"],[/passiv/i,"edilgen çatı"]];
-const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
+const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"şimdiki ve geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
 function dtGloss(str, map) {
   const t = String(str || ""); let g = "";
   for (const m of map) { if (m[0].test(t)) { g = m[1]; break; } }
@@ -4425,6 +4509,8 @@ function dtwCardCheck(i) {
   if (i.exampleTr && String(i.exampleTr).trim() === String(i.example || "").trim()) i.exampleTr = "";
   return i;
 }
+/* "der Einfluss, die Einflüsse", "der Einfluss, -e" ve "der Einfluss" aynı kelimedir */
+function dtwBase(x) { return String(x || "").split(/[,(]/)[0].replace(/\s+/g, " ").trim().toLowerCase(); }
 function dtwWordPrompt(word, sentence) {
   return `Du bist ein zweisprachiges Deutsch-Türkisch-Lernerwörterbuch.
 Erkläre das deutsche Wort "${word}" exakt im Kontext dieses Satzes:
@@ -4432,7 +4518,7 @@ Erkläre das deutsche Wort "${word}" exakt im Kontext dieses Satzes:
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON:
 {
-  "lemma": "Grundform mit Artikel bei Nomen (z. B. der Einfluss, -e) oder Infinitiv bei Verben",
+  "lemma": "Grundform mit Artikel und ausgeschriebenem Plural bei Nomen (z. B. der Einfluss, die Einflüsse); Nomen ohne gebräuchlichen Plural nur im Singular (die Hilfe), reine Pluralwörter nur im Plural (die Leute); oder Infinitiv bei Verben; bei trennbaren Verben immer mit dem Präfix aus dem Satz (nimmt … mit -> mitnehmen), bei reflexivem Gebrauch mit sich",
   "grammarInfo": "Wortart auf Türkisch mit deutschem Fachbegriff, sehr kurz, getrennt mit ' · ', z. B. 'Fiil (Verb) · dönüşlü · düzensiz' oder 'İsim (Nomen) · der · Çoğul: die Einflüsse' oder 'Sıfat (Adjektiv)'",
   "turkishMeaning": "Bedeutung in genau diesem Satzkontext auf Türkisch: 1 bis 3 kurze, natürliche Entsprechungen, die passendste zuerst, keine langen Sätze. Format: nur Türkisch, getrennt mit Komma und Leerzeichen (z. B. 'seçilen, tercih edilen'), ohne Nummerierung, ohne Punkt, ohne Aufzählungszeichen, ohne englische Wörter",
   "germanExplanation": "Einfache Erklärung auf Deutsch in einem kurzen Satz mit leichteren Wörtern als das Zielwort (höchstens Niveau B1) + 1 Synonym, z. B. 'Etwas hat mit einer Sache zu tun. Synonym: betreffen'",
@@ -4460,6 +4546,7 @@ function dtWordCardHtml(d) {
       ${(d.topics || []).map(t => `<button type="button" class="dtw-opt ${t === d.pickTopic ? "cur" : ""}" data-dtw-list="${e(t)}">${e(t)}</button>`).join("")}
       <button type="button" class="dtw-opt dtw-opt-new" data-dtw-newbtn>${e(T("+ Yeni liste…", "+ Neue Liste…", "+ New list…"))}</button>
       <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="${e(T("Yeni liste adı", "Name der neuen Liste", "New list name"))}" /><button type="button" class="dtw-savebtn" data-dwa="save">${e(T("Oluştur ve kaydet", "Erstellen und speichern", "Create and save"))}</button></div>
+      <button type="button" class="dtw-opt dtw-opt-new" data-dtw-rm ${d.savedTopic ? "" : "hidden"}>${e(T("Listeden çıkar", "Aus der Liste entfernen", "Remove from the list"))}</button>
     </div>
     <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
     <div class="dtw-snd">
@@ -4481,7 +4568,7 @@ function dtWordCardHtml(d) {
     <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
   </div>`;
 }
-/* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, onRemove()->bool, toast(msg,tone)} */
+/* o: {word, sentence, spoken, getKey, callAi(prompt,kind,signal)->obj, conjWord, lastTopic()->liste, onSave(topicValue,newName)->topic|null (kayıtlıysa listeyi değiştirir), onRemove()->bool, toast(msg,tone)} */
 function dtWordCardBind(root, o) {
   const T = dtwT;
   const q = (s) => root.querySelector(s);
@@ -4500,9 +4587,9 @@ function dtWordCardBind(root, o) {
   snd("w", o.spoken, 1); snd("ws", o.spoken, 0.75); snd("s", o.sentence, 1);
   const toggle = (key, btn, loader) => {
     const panel = q(`[data-dtw-panel="${key}"]`); if (!btn || !panel) return;
-    let loaded = false, tok = 0;
+    let loaded = false, tok = 0, ctl = null;
     const lid = "dtwp-" + key;
-    const stop = () => { tok++; dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
+    const stop = () => { tok++; if (ctl) ctl.abort(); dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
     btn.addEventListener("click", async () => {
       if (!panel.hidden) { if (!loaded) { stop(); return; } panel.hidden = true; btn.classList.remove("on"); return; }
       root.querySelectorAll("[data-dtw-panel]").forEach((x) => { x.hidden = true; });
@@ -4512,10 +4599,10 @@ function dtWordCardBind(root, o) {
       show();
       if (loaded) return;
       const run = async () => {
-        const my = ++tok;
+        const my = ++tok, sg = (ctl = new AbortController()).signal;
         panel.innerHTML = dtLoadShow(lid, { text: key === "gr" ? T("Cümle çözümleniyor", "Satz wird analysiert", "Sentence is being analyzed") : T("Çekimler hazırlanıyor", "Formen werden erstellt", "Forms are being prepared"), action: dtlStopHtml("dtw-btn", "data-dtw-stop") });
         const sb = panel.querySelector("[data-dtw-stop]"); if (sb) sb.addEventListener("click", (ev) => { ev.stopPropagation(); stop(); });
-        try { await loader(panel, () => my === tok); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
+        try { await loader(panel, () => my === tok, sg); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
         catch (err) {
           if (my !== tok) return;
           dtLoadHide(lid);
@@ -4526,21 +4613,21 @@ function dtWordCardBind(root, o) {
       await run();
     });
   };
-  toggle("gr", q('[data-dwa="gr"]'), async (panel, live) => {
+  toggle("gr", q('[data-dwa="gr"]'), async (panel, live, sg) => {
     const sk = String(o.word || "").toLowerCase() + "|" + String(o.sentence || "").slice(0, 300);
     let a = dtSentCache.get(sk);
     if (!a) {
-      a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence");
+      a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence", sg);
       if (!a || typeof a !== "object" || (!a.translation && !a.structure)) throw new Error("bad");
       dtSentCache.set(sk, a);
     }
     if (live()) panel.innerHTML = dtGrammarHtml(a, o.sentence, o.word);
   });
-  toggle("cj", q('[data-dwa="cj"]'), async (panel, live) => {
+  toggle("cj", q('[data-dwa="cj"]'), async (panel, live, sg) => {
     const key = String(o.conjWord || o.word).toLowerCase().trim();
     let c = dtConjCache.get(key);
     if (!c) {
-      c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj");
+      c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj", sg);
       if (!c || typeof c !== "object" || !c.pos) throw new Error("bad");
       dtConjCache.set(key, c);
     }
@@ -4550,32 +4637,35 @@ function dtWordCardBind(root, o) {
   const slot = (root.parentElement || document).querySelector(".dtw-slot");
   let hb = null;
   const savedName = pick ? pick.getAttribute("data-saved") : "";
-  const markSaved = (name) => { if (!hb) return; hb.textContent = "\u2713 " + name; hb.title = T("Listeden çıkarmak için dokun", "Zum Entfernen aus der Liste tippen", "Tap to remove from the list"); hb.disabled = false; hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
-  const markUnsaved = () => { if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.disabled = false; hb.classList.remove("done"); hb.removeAttribute("data-on"); if (pick) pick.removeAttribute("data-saved"); };
+  const opts = () => Array.from(root.querySelectorAll("[data-dtw-list]")), rm = q("[data-dtw-rm]");
+  const markSaved = (name) => { if (rm) rm.hidden = false; opts().forEach((x) => x.classList.toggle("cur", x.getAttribute("data-dtw-list") === name)); if (!hb) return; hb.textContent = T("Kaydedildi", "Gespeichert", "Saved") + " · " + name; hb.title = T("Listeyi değiştir", "Liste ändern", "Change list"); hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
+  const markUnsaved = () => { if (rm) rm.hidden = true; if (pick) pick.removeAttribute("data-saved"); if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.classList.remove("done"); hb.removeAttribute("data-on"); };
   if (slot && pick) {
     slot.innerHTML = "";
     hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
     if (savedName) markSaved(savedName); else markUnsaved();
+    /* ilk dokunuş hemen son kullanılan listeye kaydeder; kayıtlıyken dokunuş liste seçimini açar */
     hb.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      if (hb.getAttribute("data-on")) {
-        if (o.onRemove && o.onRemove()) { markUnsaved(); if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); }
-        return;
-      }
+      if (!hb.getAttribute("data-on")) { doSave((o.lastTopic && o.lastTopic()) || "", ""); return; }
       pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none";
     });
+    if (rm) rm.addEventListener("click", () => { if (!(o.onRemove && o.onRemove())) return; markUnsaved(); pick.hidden = true; if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); });
     const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
     document.addEventListener("pointerdown", outside, true);
   }
   const doSave = (val, newName) => {
     const topic = o.onSave(val, newName);
+    if (topic === false) { if (o.toast) o.toast(T("Kelime kaydedilemedi.", "Das Wort konnte nicht gespeichert werden.", "The word could not be saved."), "warn"); return; }
     if (!topic) { if (o.toast) o.toast(T("Yeni liste için bir ad yaz.", "Gib einen Namen für die neue Liste ein.", "Enter a name for the new list."), "warn"); if (inp) inp.focus(); return; }
     if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
+    if (nb && !opts().some((x) => x.getAttribute("data-dtw-list") === topic)) { const x = document.createElement("button"); x.type = "button"; x.className = "dtw-opt"; x.setAttribute("data-dtw-list", topic); x.textContent = topic; bindOpt(x); nb.before(x); }
+    if (inp) inp.value = "";
     markSaved(topic);
     if (o.toast) o.toast(T("Kaydedildi", "Gespeichert", "Saved") + " ✓ · " + topic, "info");
   };
-  root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
-  const nb = q("[data-dtw-newbtn]");
+  const nb = q("[data-dtw-newbtn]"), bindOpt = (bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), ""));
+  opts().forEach(bindOpt);
   if (nb) nb.addEventListener("click", () => { if (newRow) { newRow.style.display = ""; if (inp) inp.focus(); } });
   if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
 }
@@ -4659,7 +4749,7 @@ const dtWc = (() => {
   function render(body, word, sentence, info) {
     const lemma = String(info.lemma || word);
     const lvl = (String(info.level || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "";
-    const saved = (dtwCfg.own() || []).find(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase());
+    const saved = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
     const sTr = (info._ctx && info._ctx === sentence && info.sentenceTr) ? String(info.sentenceTr) : "";
     body.innerHTML = dtWordCardHtml({
       lemma, pos: String(info.grammarInfo || ""), level: lvl,
@@ -4670,14 +4760,22 @@ const dtWc = (() => {
     dtWordCardBind(body, {
       word, sentence, spoken: clean(lemma) || word, conjWord: lemma || word,
       getKey: dtwCfg.getKey,
-      callAi: (pr, kind) => dtwCfg.ai(pr, kind),
+      callAi: (pr, kind, sg) => dtwCfg.ai(pr, kind, sg),
       toast: (m, tone) => dtwCfg.toast(m, tone || "info"),
-      onRemove: () => { dtwCfg.remove(lemma); refresh(); return true; },
+      lastTopic: () => dtwCfg.lastTopic(),
+      onRemove: () => { const w0 = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma)); dtwCfg.remove(w0 ? w0.word : lemma); refresh(); return true; },
       onSave: (topicValue, newName) => {
-        if ((dtwCfg.own() || []).some(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase())) return topicValue === "__new__" ? dtwCfg.general : topicValue;
+        const find = () => (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
         let topic = dtwCfg.general;
         if (topicValue === "__new__") { topic = dtwCfg.addTopic(newName); if (!topic) return null; }
         else topic = topicValue || dtwCfg.general;
+        /* zaten kayıtlı: aynı kayıt (kimliği ve çalışma ilerlemesiyle) seçilen listeye geçer */
+        const old = find();
+        if (old) {
+          if (dtwCfg.topicOf(old) !== topic) { if (dtwCfg.move) dtwCfg.move(lemma, topic); else { const rec = Object.assign({}, old, { topic }); dtwCfg.remove(lemma); dtwCfg.add(rec, topic); } }
+          refresh();
+          return topic;
+        }
         dtwCfg.add({
           word: lemma, surface: String(word || ""),
           grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
@@ -4687,7 +4785,7 @@ const dtWc = (() => {
           level: lvl, topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
         }, topic);
         refresh();
-        return topic;
+        return find() ? topic : false;
       }
     });
   }
@@ -4884,10 +4982,10 @@ const dtKolk = (() => {
 })();
 /*DTC:kolkjs:end*/
 function savedWordMatcher() { return dtWc.matcher(); }
-async function lkAi(prompt) {
+async function lkAi(prompt, sg) {
   const key = getKey(); if (!key) throw new Error("Yapay zekâ anahtarı yok. Menüden gir.");
   const errs = [];
-  for (const m of ENRICH_MODELS) { try { return await lkCall(m, key, prompt, 0.2); } catch (e) { errs.push(e); } }
+  for (const m of ENRICH_MODELS) { if (sg && sg.aborted) break; try { return await lkCall(m, key, prompt, 0.2, sg); } catch (e) { errs.push(e); } }
   throw aiErrs(errs);
 }
 /* ---- Kart düzenle / askıya al / ertele / istatistik / dışa aktar ---- */
@@ -4915,9 +5013,13 @@ function dropCurrent() {
   session.total = Math.max(1, session.total - 1); session.cur = null; sheet = null; resetArm = false; advance();
 }
 function doStudyDelete() {
-  const c = session.cur; if (!c) return;
-  try { localStorage.setItem(wordKey(c), JSON.stringify(readArr(wordKey(c)).filter((v) => v && v.id !== c.rawId))); } catch (e) {}
-  delete S.cards["dt:" + c.id]; delete S.cards["td:" + c.id]; saveState(); postSync(); toast(tx("cDeleted")); dropCurrent();
+  const c = session.cur, mine = session, total = session.total; if (!c) return;
+  cardDel(c, dropCurrent, () => {
+    if (!session && isMenuView()) { render(); return; }
+    if (session !== mine) return;
+    if (session.cur) session.queue.unshift(session.cur);
+    session.cur = c; session.total = total; flipped = false; revealed = false; typedAns = ""; spokenTok = ""; sheet = null; view = "study"; render();
+  });
 }
 function statsHtml() {
   const pool = getPool(), now = Date.now();
@@ -5074,7 +5176,7 @@ function renderDecks() {
       const go = de ? "Lernen starten" : en ? "Start studying" : "Çalışmaya Başla";
       const det = de ? "Details" : en ? "Details" : "Detaylar";
       const none = de ? "Heute nichts fällig 🎉" : en ? "Nothing due 🎉" : "Bugün kart kalmadı 🎉";
-      const sh = de ? ["Neu", "Lernen", "Fällig"] : en ? ["New", "Learning", "Due"] : ["Yeni", "Öğrenme", "Tekrar"];
+      const sh = [tx("gNew"), tx("gLrn"), tx("gDue")];
       if (!pool.length) return `<div class="fcbar"><button type="button" class="btn" id="fabBtn" style="width:100%;min-height:44px">${esc(de ? "＋ Wort hinzufügen" : en ? "＋ Add a word" : "＋ Kelime Ekle")}</button></div>`;
       return `<div class="fcbar"><button type="button" class="fcplus" id="fabBtn" aria-label="+">＋</button>
         ${deckSel == null ? `<button type="button" class="fcgo" id="fcStart" disabled><b>${esc(de ? "Liste wählen" : en ? "Pick a list" : "Önce bir liste seç")}</b><small>${esc(de ? "Tippe unten auf eine Liste" : en ? "Tap a list below" : "Aşağıdan bir listeye dokun")}</small></button>` : `<button type="button" class="fcgo" id="fcStart" ${tot ? "" : "disabled"}><b>${esc(tot ? go + " · " + tot : none)}</b><small>${esc(sh[0])} ${p.nw.length} · ${esc(sh[1])} ${p.lrn.length} · ${esc(sh[2])} ${p.due.length}</small></button>`}</div>`;
@@ -5086,7 +5188,8 @@ function renderDecks() {
       <div class="deck all${deckSel === "all" ? " sel" : ""}"><button type="button" class="dname" data-sel="all" style="padding-left:14px">${esc(tx("allWords"))}</button><span class="dcnt">${num(all.nw, "a")}${num(all.lrn, "b")}${num(all.due, "c")}</span><span class="dmore sp"></span></div>
       ${rows.join("")}
     </div>
-    <div class="note" style="margin-top:12px">${esc(tx("todayLine", { n: (S.stats.days[dayLabel(0)] || { n: 0 }).n }))}</div>` : ""}
+    <div class="note" style="margin-top:12px">${esc(tx("gDiff"))}</div>
+    <div class="note" style="margin-top:6px">${esc(tx("todayLine", { n: (S.stats.days[dayLabel(0)] || { n: 0 }).n }))}</div>` : ""}
     ${pool.length ? "" : `<div class="dt-empty"><b>${esc(tx("emptyT"))}</b>${esc(tx("emptyD"))}</div>`}
     ${sheet ? renderSheet() : ""}
   </div>`;
@@ -5096,7 +5199,7 @@ function renderHome() {
   const g = { new: 0, lrn: 0, due: 0, ok: 0 };
   cards.forEach((c) => { g[groupOf(S.cards[ck(c)], now)]++; });
   const total = planTotal(p);
-  const skipped = S.set.dir === "td" ? getPool().filter((c) => (S.set.topic === "all" || inList(c.topic, S.set.topic)) && !c.tr.trim()).length : 0;
+  const skipped = S.set.dir === "td" ? getPool().filter((c) => (S.set.topic === "all" || inList(c.topic, S.set.topic)) && !hasTr(c)).length : 0;
   const tile = (cls, key, name, desc, n) => `<button type="button" class="tile c-${cls}" data-grp="${key}" ${n ? "" : "disabled"}><div class="t"><span class="dot"></span>${esc(name)}</div><div class="n">${n}</div><div class="d">${esc(desc)}</div></button>`;
   const title = S.set.topic === "all" ? tx("allWords") : pathLabel(S.set.topic);
   root.innerHTML = `<div class="wrap ph-w">
@@ -5206,7 +5309,7 @@ function renderSheet() {
   } else if (sheet === "bcard") {
     const c = getPool().find((x) => x.id === ctx.cardId);
     if (!c) { sheet = "browse"; return renderSheet(); }
-    body = `<h3>${esc(shortWord(c.word) || c.word)}</h3><div class="bc-tr">${esc(c.tr)}</div><div class="bc-d">${detailHtml(c)}</div>
+    body = `<h3>${esc(shortWord(c.word) || c.word)}</h3>${c.wrong ? `<div class="bc-tr">${esc(tx("fixQ"))}: ${esc(c.wrong)}</div>` : ""}<div class="bc-tr">${esc(c.tr)}</div><div class="bc-d">${detailHtml(c)}</div>
       <div class="flaglbl">🚩 ${esc(tx("flag"))}</div>${flagPicker(c.id)}
       <button type="button" class="btn ghost" id="bcEdit" style="margin-bottom:8px">✏️ ${esc(tx("editCard"))}</button>
       <button type="button" class="btn ghost" id="bcSusp" style="margin-bottom:12px">${S.susp[c.id] ? "▶️ " + esc(tx("unsusp")) : "⏸️ " + esc(tx("susp"))}</button>
@@ -5304,7 +5407,7 @@ function trHtml(t, big) {
   return `<div class="kword" style="font-size:${big || sizeFor(m)}px">${esc(m)}</div>${p.expl ? `<div class="kexpl2">${esc(p.expl)}</div>` : ""}`;
 }
 function detailHtml(c) {
-  const kolk = c.id && c.topic !== "Kalıplar" ? dtKolk.html(shortWord(c.word), { batch: true, id: c.id }) : "";
+  const kolk = c.id && !c.wrong && c.topic !== "Kalıplar" ? dtKolk.html(shortWord(c.word), { batch: true, id: c.id }) : "";
   const exs = [c.ex, c.ctx].map(shortEx).filter(Boolean).sort((x, y) => x.length - y.length); const ex = exs[0] || "";
   const exTr = ex && ex === shortEx(c.ex) ? shortEx(c.exTr) : "";
   const pl = pluralOf(c.word), lv = /^(A1|A2|B1|B2|C1|C2)$/.test(c.lvl || "") ? `<span class="klvl">${c.lvl}</span>` : "";
@@ -5322,9 +5425,13 @@ function renderStudy() {
   const remaining = session.queue.length + session.pending.length + 1;
   const pct = Math.max(0, Math.min(100, Math.round(((session.total - remaining) / session.total) * 100)));
   const short = shortWord(c.word);
-  const deVisible = dt ? !flipped : flipped;
+  const deVisible = c.wrong ? flipped : dt ? !flipped : flipped;
   let top, body;
-  if (!flipped) {
+  if (c.wrong) { /* düzeltme kartı: iki yönde de aynı */
+    top = `<span class="side">${esc(tx(flipped ? "cFix" : "fixQ"))}</span>${flipped ? `<button type="button" class="say" id="sayBtn" aria-label="${esc(tx("listen"))}">🔊</button>` : "<span></span>"}`;
+    body = flipped ? `<div class="kq">${esc(c.wrong)}</div><div class="kword" style="font-size:${sizeFor(c.word)}px">${pgDiff(c.word, c.wrong)}</div>${c.tr ? `<div class="kexpl2">${esc(c.tr)}</div>` : ""}`
+      : `<div class="kword" style="font-size:${sizeFor(c.wrong)}px">${esc(c.wrong)}</div>`;
+  } else if (!flipped) {
     const txt = dt ? short : c.tr;
     top = `<span class="side">${esc(dt ? tx("sideDe") : tx("sideTr"))}</span>${dt ? `<button type="button" class="say" id="sayBtn" aria-label="${esc(tx("listen"))}">🔊</button>` : `<span></span>`}`;
     body = dt ? `<div class="kword" style="font-size:${sizeFor(txt)}px">${artHtml(txt)}</div>` : trHtml(c.tr) + (S.set.typeAns ? `<input type="text" id="typeIn" class="gin typein" placeholder="${esc(tx("typePh"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" />` : "");
@@ -5358,7 +5465,7 @@ function renderStudy() {
     ${sheet ? renderSheet() : ""}
   </div>`;
   session._anim = false;
-  if (!flipped && !dt && S.set.typeAns) setTimeout(() => { const i = document.getElementById("typeIn"); if (i && !sheet) i.focus(); }, 80);
+  if (!flipped && !dt && !c.wrong && S.set.typeAns) setTimeout(() => { const i = document.getElementById("typeIn"); if (i && !sheet) i.focus(); }, 80);
   const tok = ck(c) + (deVisible ? ":de" : ":x") + (flipped ? "b" : "f");
   if (S.set.auto && deVisible && spokenTok !== tok) { spokenTok = tok; say(c); }
 }
@@ -5413,7 +5520,7 @@ root.addEventListener("click", (e) => {
   if (e.target.closest && e.target.closest("#typeIn")) return;
   const t = e.target.closest("button, #kcard, .sheet-bg");
   if (!t) return;
-  if (t.id === "sheetBg") { if (e.target === t) { sheet = null; resetArm = false; render(); } return; }
+  if (t.id === "sheetBg") { if (e.target === t) { if (sheet === "addword") awStop(); sheet = null; resetArm = false; render(); } return; }
   if (t.dataset.menu) { if (Date.now() < suppressClick) return; openMenu(t.dataset.menu); return; }
   if (t.dataset.ord) { const [i, d] = t.dataset.ord.split(":").map(Number); doOrder(i, d); return; }
   if (t.dataset.open) { if (Date.now() < suppressClick) return; S.set.topic = t.dataset.open; saveState(); screen = "list"; view = "list"; render(); return; }
@@ -5426,7 +5533,7 @@ root.addEventListener("click", (e) => {
     return;
   }
   if (t.dataset.lo) { lkPick(Number(t.dataset.lo)); return; }
-  if (t.dataset.spsec) { spSec = t.dataset.spsec; C.run = null; chReset(); C.pickFocus = ""; C.pickCustom = ""; C.pickOwn = ""; view = "chat"; render(); return; }
+  if (t.dataset.spsec) { spSec = t.dataset.spsec; C.run = null; chReset(); chPickLoad(); C.pickOwn = ""; view = "chat"; render(); return; }
   if (t.dataset.sayex) { e.stopPropagation(); dtSpeak(t.dataset.sayex, 1, getKey, { onError: (m) => toast(tx("ttsErr") + m) }); return; }
   if (t.dataset.art) { gArt(t.dataset.art); return; }
   if (t.dataset.mt) { const [sd, ix] = t.dataset.mt.split(":"); gMatchTap(sd, Number(ix)); return; }
@@ -5449,7 +5556,7 @@ root.addEventListener("click", (e) => {
     case "enrichBtn": runEnrich(); break;
     case "goExtra": case "doneExtra": extraNew(); break;
     case "openSet": sheet = "set"; render(); break;
-    case "closeSet": sheet = null; resetArm = false; render(); break;
+    case "closeSet": if (sheet === "addword") awStop(); sheet = null; resetArm = false; render(); break;
     case "backDecks": screen = "decks"; view = "decks"; render(); break;
     case "fabBtn": sheet = "fab"; render(); break;
     case "fabNewList": nl = { name: "", parent: screen === "list" && S.set.topic !== "all" ? S.set.topic : "" }; sheet = "newlist"; render(); break;
@@ -5575,7 +5682,7 @@ window.addEventListener("message", (ev) => {
     if (C.ex && !C.ev && (C.msgs.length > 1 || (C.ex.notes || "").trim()) && !confirm(tcL("Devam eden bir sınav var. Yerine kayıtlı sınav açılsın mı?", "Es läuft eine Prüfung. Durch die gespeicherte ersetzen?", "An exam is in progress. Replace it with the saved one?"))) return;
     stopSay(); view = "chat"; spSec = "exam"; exResume(rec);
   }
-  else if (d.type === "dt-telc-fresh") { if (isTelcFrame() && C.ex && C.ev && (!C.run || C.run.res.every((x) => typeof x === "number"))) { exClear(); exDraftClear(); C.run = null; chReset(); C.run = null; spSec = "exam"; view = "chat"; render(); } }
+  else if (d.type === "dt-telc-fresh") { if (isTelcFrame() && C.ex && C.ev && (!C.run || C.run.res.every((x) => typeof x === "number"))) { exClear(); exDraftClear(); C.run = null; chReset(); C.run = null; spSec = "exam"; view = "chat"; render(); }  else if (isTelcFrame() && d.first && (C.ex && C.ex.phase !== "load" || !C.ex && exDraftGet()) && dtAskRestart()) { if (C.run) { C.run.dead = true; exPreStop(C.run); } try { talkStop(); } catch (e) {} chStopRec(); stopSay(); exClear(); exDraftClear(); C.run = null; chReset(); C.run = null; spSec = "exam"; view = "chat"; render(); } }
   else if (d.type === "dt-telc-open") {
     if ((new URLSearchParams(location.search).get("telc") || "") !== String(d.part || "")) return; /* telc: ayri iframe; normal iframe sadece bos part kabul eder */
     const on = d.part === "sprechen";
@@ -5588,7 +5695,7 @@ window.addEventListener("message", (ev) => {
     sheet = null; session = null; chReset(); C.run = null; spSec = on ? "exam" : ""; view = on ? "chat" : "sprechen"; render();
   }
   else if (d.type === "kelime-view") {
-    if (d.view === "sprechen") { const live = view === "chat" && C && (C.ex || C.role || C.sum || (C.msgs && C.msgs.length)); try { talkStop(); } catch (e) {} stopSay(); sheet = null; session = null; if (live) exPaused = false; else view = "sprechen"; render(); }
+    if (d.view === "sprechen") { const live = view === "chat" && C && (C.ex || C.role || C.sum || (C.msgs && C.msgs.length)); try { talkStop(); } catch (e) {} stopSay(); sheet = null; session = null; if (live) exPaused = false; else if (!isTelcFrame() && (chDraft() || {}).live) { spSec = "talk"; view = "chat"; chDraftOpen(); } else view = "sprechen"; render(); }
     else if (d.view === "games") { stopSay(); sheet = null; session = null; view = "games"; render(); }
     else if (PG_VIEWS.includes(d.view)) { try { talkStop(); } catch (e) {} stopSay(); sheet = null; session = null; pgOpen(d.view); }
     else if (PG_VIEWS.includes(view) || view === "games" || view === "game" || view === "chat" || view === "sprechen") { try { talkStop(); } catch (e) {} stopSay(); try { dtWc.close(); } catch (e) {} view = "decks"; screen = "decks"; render(); }
@@ -5613,7 +5720,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) stopS
 /* ===== Gelişimim, Hatalarım, Seviye testi ===== */
 const PGT = {
   tr: { pg_title: "Gelişimim", pg_errs: "Hatalarım", pg_level: "Seviye testi", pg_skills: "Beceriler", pg_none: "Henüz sonuç yok", pg_count: "{n} alıştırma", pg_up: "{n} puan arttı", pg_down: "{n} puan düştü", pg_same: "aynı",
-    pg_week: "Son 7 gün", pg_weekSub: "Sonuçlar ve kelime tekrarları", pg_streak: "{n} gün üst üste", pg_hard: "En çok zorlandığın konular", pg_noErr: "Henüz hata yok", pg_work: "Hatalarımı çalış", pg_due: "Tekrar bekleyen: {n}",
+    pg_week: "Son 7 gün", pg_weekSub: "Sonuçlar ve kelime tekrarları", pg_streak: "{n} gün üst üste", pg_hard: "En çok zorlandığın konular", pg_noErr: "Henüz hata yok", pg_e_schreiben: "Yazma hataları", pg_e_grammatik: "Gramer hataları", pg_e_sprechen: "Konuşma hataları", pg_work: "Hatalarımı çalış", pg_due: "Tekrar bekleyen: {n}",
     pg_mylv: "Seviyem", pg_noLv: "Henüz test yapmadın", pg_startLv: "Seviye testini başlat", pg_contLv: "Teste devam et",
     pg_all: "Tümü", pg_schreiben: "Yazma", pg_sprechen: "Konuşma", pg_grammatik: "Gramer", pg_lesen: "Okuma", pg_hoeren: "Dinleme", pg_qlesen: "Okuma soruları", pg_qhoeren: "Dinleme soruları", pg_times: "{n} kez", pg_rep: "Hatalarımı tekrar et", pg_gen: "Yeni alıştırma üret", pg_last: "Son alıştırmayı aç",
     pg_noDue: "Şu an tekrar bekleyen hata yok.", pg_write: "Doğrusunu yaz", pg_check: "Kontrol et", pg_right: "Doğru", pg_wrong: "Yanlış", pg_yours: "Senin cevabın", pg_sol: "Doğrusu", pg_knew: "Bildim", pg_missed: "Bilemedim", pg_next: "Devam", pg_listen: "Dinle",
@@ -5622,7 +5729,7 @@ const PGT = {
     pg_finish: "Testi bitir", pg_left: "{n} soru cevapsız. Yine de bitirilsin mi?", pg_restart: "Baştan başla", pg_restartQ: "Test silinsin mi?", pg_note: "Bu bir tahmindir, resmi sınav sonucu değildir.", pg_overall: "Genel seviye", pg_area_g: "Gramer", pg_area_w: "Kelime", pg_area_l: "Okuma", pg_mist: "Yanlış cevaplar", pg_toPg: "Gelişimime dön",
     pg_k_srs: "Kelime tekrarı", pg_k_fehler: "Hata alıştırması", pg_k_x: "Alıştırma" },
   de: { pg_title: "Mein Fortschritt", pg_errs: "Meine Fehler", pg_level: "Einstufungstest", pg_skills: "Fertigkeiten", pg_none: "Noch keine Ergebnisse", pg_count: "{n} Übungen", pg_up: "{n} Punkte besser", pg_down: "{n} Punkte schlechter", pg_same: "unverändert",
-    pg_week: "Letzte 7 Tage", pg_weekSub: "Ergebnisse und Wortwiederholungen", pg_streak: "{n} Tage in Folge", pg_hard: "Deine schwierigsten Themen", pg_noErr: "Noch keine Fehler", pg_work: "Fehler üben", pg_due: "Zur Wiederholung: {n}",
+    pg_week: "Letzte 7 Tage", pg_weekSub: "Ergebnisse und Wortwiederholungen", pg_streak: "{n} Tage in Folge", pg_hard: "Deine schwierigsten Themen", pg_noErr: "Noch keine Fehler", pg_e_schreiben: "Fehler beim Schreiben", pg_e_grammatik: "Grammatikfehler", pg_e_sprechen: "Fehler beim Sprechen", pg_work: "Fehler üben", pg_due: "Zur Wiederholung: {n}",
     pg_mylv: "Mein Niveau", pg_noLv: "Noch kein Test gemacht", pg_startLv: "Einstufungstest starten", pg_contLv: "Test fortsetzen",
     pg_all: "Alle", pg_schreiben: "Schreiben", pg_sprechen: "Sprechen", pg_grammatik: "Grammatik", pg_lesen: "Lesen", pg_hoeren: "Hören", pg_qlesen: "Fragen zum Lesen", pg_qhoeren: "Fragen zum Hören", pg_times: "{n} mal", pg_rep: "Fehler wiederholen", pg_gen: "Neue Übung erstellen", pg_last: "Letzte Übung öffnen",
     pg_noDue: "Zurzeit ist kein Fehler zur Wiederholung fällig.", pg_write: "Schreib den richtigen Satz", pg_check: "Prüfen", pg_right: "Richtig", pg_wrong: "Falsch", pg_yours: "Deine Antwort", pg_sol: "Richtig ist", pg_knew: "Gewusst", pg_missed: "Nicht gewusst", pg_next: "Weiter", pg_listen: "Anhören",
@@ -5631,7 +5738,7 @@ const PGT = {
     pg_finish: "Test beenden", pg_left: "{n} Fragen sind offen. Trotzdem beenden?", pg_restart: "Neu beginnen", pg_restartQ: "Test löschen?", pg_note: "Das ist eine Schätzung, kein offizielles Prüfungsergebnis.", pg_overall: "Gesamtniveau", pg_area_g: "Grammatik", pg_area_w: "Wortschatz", pg_area_l: "Lesen", pg_mist: "Falsche Antworten", pg_toPg: "Zurück zum Fortschritt",
     pg_k_srs: "Wortwiederholung", pg_k_fehler: "Fehlerübung", pg_k_x: "Übung" },
   en: { pg_title: "My progress", pg_errs: "My mistakes", pg_level: "Level test", pg_skills: "Skills", pg_none: "No results yet", pg_count: "{n} exercises", pg_up: "up {n} points", pg_down: "down {n} points", pg_same: "unchanged",
-    pg_week: "Last 7 days", pg_weekSub: "Results and word reviews", pg_streak: "{n} days in a row", pg_hard: "Your hardest topics", pg_noErr: "No mistakes yet", pg_work: "Practise my mistakes", pg_due: "Waiting for review: {n}",
+    pg_week: "Last 7 days", pg_weekSub: "Results and word reviews", pg_streak: "{n} days in a row", pg_hard: "Your hardest topics", pg_noErr: "No mistakes yet", pg_e_schreiben: "Writing mistakes", pg_e_grammatik: "Grammar mistakes", pg_e_sprechen: "Speaking mistakes", pg_work: "Practise my mistakes", pg_due: "Waiting for review: {n}",
     pg_mylv: "My level", pg_noLv: "You have not taken a test yet", pg_startLv: "Start the level test", pg_contLv: "Continue the test",
     pg_all: "All", pg_schreiben: "Writing", pg_sprechen: "Speaking", pg_grammatik: "Grammar", pg_lesen: "Reading", pg_hoeren: "Listening", pg_qlesen: "Reading questions", pg_qhoeren: "Listening questions", pg_times: "{n} times", pg_rep: "Review my mistakes", pg_gen: "Create new exercise", pg_last: "Open last exercise",
     pg_noDue: "No mistake is due for review right now.", pg_write: "Write the correct sentence", pg_check: "Check", pg_right: "Correct", pg_wrong: "Wrong", pg_yours: "Your answer", pg_sol: "Correct version", pg_knew: "I knew it", pg_missed: "I missed it", pg_next: "Continue", pg_listen: "Listen",
@@ -5686,11 +5793,11 @@ function pgHomeHtml() {
   const week = `<p class="pg-sub">${esc(tx("pg_weekSub"))} · ${esc(tx("pg_streak", { n: run }))}</p><div class="pg-days">${days.map((d) => `<div><b>${d.n}</b><span><i style="height:${Math.round((100 * d.n) / max)}%"></i></span><small>${d.l}</small></div>`).join("")}</div>`;
   const cats = dtErr.cats(); ["lesen", "hoeren"].forEach((k) => { const n = dtQErr.all(k).reduce((a, x) => a + (x.c || 1), 0); if (n) cats.push({ cat: tx("pg_q" + k), n, own: true }); });
   cats.sort((a, b) => b.n - a.n).splice(5);
-  const hard = cats.length ? `<ul class="pg-list">${cats.map((c) => `<li><span class="pg-t">${esc(c.own ? c.cat : pgCat(c.cat))}</span><b>${esc(tx("pg_times", { n: c.n }))}</b></li>`).join("")}</ul><p class="pg-sub">${esc(tx("pg_due", { n: pgDueAll("").length }))}</p>${pgBtn("toErr", tx("pg_work"), "pri")}` : `<p class="pg-sub">${esc(tx("pg_noErr"))}</p>`;
+  const hard = cats.length ? `<ul class="pg-list">${cats.map((c) => `<li><span class="pg-t">${esc(c.own ? c.cat : pgCat(c.cat))}</span><b>${esc(tx("pg_times", { n: c.n }))}</b></li>`).join("")}</ul><p class="pg-sub">${esc(tx("pg_due", { n: pgDueAll("").length }))}</p>${pgBtn("toErr", tx("pg_work"), "pri")}<div class="pg-acts">${["schreiben", "grammatik", "sprechen"].map((k) => { const n = pgErrs(k).length; return `<button type="button" class="dt-btn" data-pg="toErr" data-v="${k}"${n ? "" : " disabled"}>${esc(tx("pg_e_" + k))}${n ? " · " + n : ""}</button>`; }).join("")}</div>` : `<p class="pg-sub">${esc(tx("pg_noErr"))}</p>`;
   const lv = pgLevels().slice().sort((a, b) => b.t - a.t);
   const level = (lv.length ? `<div class="pg-big">${esc(lv[0].overall)}</div><p class="pg-sub">${esc(pgDate(lv[0].t))} · ${esc(pgAreas(lv[0]))}</p>${lv.length > 1 ? `<ul class="pg-list">${lv.slice(1, 6).map((x) => `<li><span class="pg-d">${esc(pgDate(x.t))}</span><span class="pg-t">${esc(pgAreas(x))}</span><b>${esc(x.overall)}</b></li>`).join("")}</ul>` : ""}` : `<p class="pg-sub">${esc(tx("pg_noLv"))}</p>`)
     + pgBtn("toLv", tx(pgRun().p1 ? "pg_contLv" : "pg_startLv"), lv.length ? "" : "pri");
-  return pgHead(tx("pg_title")) + pgCard(tx("pg_skills"), skills) + pgCard(tx("pg_week"), week) + pgCard(tx("pg_hard"), hard) + pgCard(tx("pg_mylv"), level);
+  return pgHead(tx("pg_title")) + pgCard(tx("pg_mylv"), level) + pgCard(tx("pg_skills"), skills) + pgCard(tx("pg_week"), week) + pgCard(tx("pg_hard"), hard);
 }
 const pgAreas = (x) => `${tx("pg_area_g")} ${x.g} · ${tx("pg_area_w")} ${x.w} · ${tx("pg_area_l")} ${x.l}`;
 
@@ -5707,11 +5814,13 @@ function pgErrHtml() {
   const body = cats.length ? `<section class="dt-card pg-card"><ul class="pg-list">${cats.map((k) => `<li><span class="pg-t">${esc(k in nq ? k : pgCat(k))}</span><b>${esc(tx("pg_times", { n: c[k] }))}</b></li>`).join("")}</ul><p class="pg-sub">${esc(tx("pg_due", { n: pgDueAll(PG.flt).length }))}</p></section>` : `<div class="dt-empty">${esc(tx("pg_noErr"))}</div>`;
   return pgHead(tx("pg_errs")) + seg + body + pgBtn("rep", tx("pg_rep"), "pri", null, !pgDueAll(PG.flt).length) + pgBtn("gen", tx("pg_gen"), "", null, !all.length) + ((pgSet().items || []).length ? pgBtn("last", tx("pg_last")) : "");
 }
-function pgDiff(sol, mine) {
-  const a = String(sol).split(/\s+/), b = String(mine).split(/\s+/), L = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+/* mine içinde olmayan kelimeleri işaretler; cümle sonu noktası fark sayılmaz (dtErr.same gibi) */
+function pgDiff(sol, mine, fmt) {
+  const f = fmt || esc, w = String(sol).trim().split(/\s+/), end = (x) => { x[x.length - 1] = x[x.length - 1].replace(/[.!?]+$/, ""); return x; };
+  const a = end(w.slice()), b = end(String(mine).trim().split(/\s+/)), L = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   const out = []; let i = 0, j = 0;
-  while (i < a.length) { if (j < b.length && a[i] === b[j]) { out.push(esc(a[i])); i++; j++; } else if (j >= b.length || L[i + 1][j] >= L[i][j + 1]) { out.push(`<mark class="pg-diff">${esc(a[i])}</mark>`); i++; } else j++; }
+  while (i < a.length) { if (j < b.length && a[i] === b[j]) { out.push(f(w[i])); i++; j++; } else if (j >= b.length || L[i + 1][j] >= L[i][j + 1]) { out.push(`<mark class="pg-diff">${f(w[i])}</mark>`); i++; } else j++; }
   return out.join(" ");
 }
 function pgRepHtml() {
@@ -5935,7 +6044,7 @@ root.addEventListener("click", (e) => {
   if (b.id === "pgBack") { pgBack(); return; }
   const a = b.dataset.pg, v = b.dataset.v; if (!a) return;
   if (a === "skill") { PG.open = PG.open === v ? "" : v; render(); }
-  else if (a === "toErr") pgOpen("errpool");
+  else if (a === "toErr") { PG.flt = v || ""; pgOpen("errpool"); }
   else if (a === "toLv") pgOpen("leveltest");
   else if (a === "toPg") pgOpen("progress");
   else if (a === "flt") { PG.flt = v; render(); }
@@ -5962,6 +6071,7 @@ root.addEventListener("input", (e) => {
   else if (e.target.id === "pgIn" && PG.rep) PG.rep.val = e.target.value;
 });
 
+chPickLoad();
 render();
 
 </script>

@@ -192,7 +192,7 @@ VORGABEN:
 - Erfinde keine echten Personen, Studien oder Statistiken. Nenne Zahlen nur, wenn sie allgemein bekannt sind oder als Beispiel gekennzeichnet werden. Kein Verweis auf reale Institutionen als Quelle.
 - ${themeInstruction}
 
-REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 3 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig.
+REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 3 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
 
 ${dtSch.jsonOnly}
 {
@@ -209,7 +209,7 @@ ${dtSch.jsonOnly}
       "question": "Verständnisfrage (mc) oder Textaussage (rf) auf Deutsch",
       "options": ["Antwort A", "Antwort B", "Antwort C"],
       "correctIndex": 0,
-      "textEvidence": "Exakter Satz aus dem Text, der die Antwort belegt",
+      "textEvidence": "Exakter Satz aus dem Text, der die Antwort belegt; leer bei Nicht im Text",
       "explanationTr": "Kurze Begründung auf Türkisch"
     }
   ]
@@ -228,6 +228,7 @@ ${old}
 
 ${dtSch.jsonOnly}
 Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] ${n === 1 ? "" : "(mindestens 2 von jedem Typ)."}
+Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
 { "questions": [ { "type": "mc | rf", "question": "...", "options": ["...", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:301 - Du bist ein DaF-Lehrer. Ein türkischsprachiger Lerner (Niveau ${p.textLevel}) h */
@@ -505,7 +506,7 @@ Wörter: ${words.join("; ")}`;
   window.dtToast = function (msg, ms, tone, act) { /* act: {label, fn} -> bildirimde düğme */
     var el = document.getElementById("dtToast");
     if (!el) { el = document.createElement("div"); el.id = "dtToast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, 4500);
+    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, tone === "err" ? 9000 : 5000);
     var m = msg; try { if (window.__dtToastTr) m = window.__dtToastTr(msg) || msg; } catch (e) {}
     el.textContent = m;
     if (act && act.fn) {
@@ -514,7 +515,7 @@ Wörter: ${words.join("; ")}`;
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block";
+    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -1136,7 +1137,7 @@ window.dtDevSpeak = function (text, rate, hooks) {
     /* Muendlicher Ausdruck 1A/1B: Praesentationsthemen */
     ma1: {
       Wissenschaft: ["eine Erkenntnis oder Erfindung, die das Denken verändert hat", "Fragen, die mehrere Fächer gemeinsam beantworten müssen", "Grundlagenforschung und praktische Anwendung", "Aufgaben der Wissenschaft in der Gesellschaft"],
-      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "Autorität von Lehrenden"],
+      Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "wie Lehrende und Studierende miteinander umgehen"],
       Gesellschaft: ["Grundeinkommen", "Handwerk und Digitalisierung", "Nutzen des Waldes für die Gesellschaft", "Zukunft der Arbeit", "Vorbilder", "Verzicht und Konsum"]
     },
     /* Muendlicher Ausdruck 2: Denkanstoesse */
@@ -1676,6 +1677,8 @@ html.dt-dark .dtbox-pts{background:rgba(99,102,241,.25)!important;color:var(--c-
 html.dt-dark .dtbox-tab{background:rgb(27 31 43)!important;border-color:rgb(54 60 82)!important;color:rgb(203 209 224)!important}
 html.dt-dark .dtbox-tab.act{background:var(--c-indigo600)!important;border-color:var(--c-indigo600)!important;color:var(--c-white)!important}
 html.dt-dark .dtbox-body{border-top-color:rgb(42 48 66)!important}
+/* süre satırı kayarken üstte kalır: Leseverstehen, Hörverstehen */
+:is(#tcBox,#c1Box) .dtbox-head{display:contents;background:inherit}:is(#tcBox,#c1Box) .dtbox-ttl{margin:14px 14px 0}:is(#tcBox,#c1Box) .dtbox-info{margin:6px 14px 0}:is(#tcBox,#c1Box) .dtbox-bar{position:sticky;top:calc(var(--dt-sticky-top,6px) - 6px);z-index:20;margin:0;padding:10px 14px 12px;background:inherit}
 /*DTC:boxcss:end*/
 </style>
 <style id="dict-acc-style">
@@ -1736,10 +1739,11 @@ details.dtw-box[open]>summary::before{content:"▾ "}
 .dtw-opt:active,.dtw-opt:hover{background:var(--c-indigo50)}
 .dtw-opt.cur{color:var(--c-indigo700)}
 .dtw-opt.cur::after{content:"  \2022";}
+.dtw-opt[hidden]{display:none}
 .dtw-opt-new{color:var(--c-indigo600);border-top:1px solid var(--c-slate200);border-radius:0 0 10px 10px;margin-top:2px}
 .dtw-newrow{padding:6px 4px 4px}
 .dtw-slot{display:inline-flex}
-.dtw-hsave{appearance:none;border:0;border-radius:var(--dt-r-4);background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 10px;min-height:44px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.dtw-hsave{appearance:none;border:0;border-radius:var(--dt-r-4);background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 10px;min-height:44px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .dtw-hsave.done{background:var(--c-059669);cursor:pointer}
 .dtw-savebtn{width:100%;min-height:44px;margin-top:8px;border-radius:var(--dt-r-4);border:0;background:var(--c-indigo600);color:var(--c-white);font:inherit;font-size:var(--dt-text-4);font-weight:800;cursor:pointer}
 .dtw-savebtn[disabled]{background:var(--c-059669);opacity:.92;cursor:default}
@@ -2005,7 +2009,7 @@ html.dt-dark [style^="border-bottom:1px dashed var(--c-slate200)"],html.dt-dark 
 html.dt-dark [style^="border:1px solid var(--c-fde68a)"],html.dt-dark [style*=";border:1px solid var(--c-fde68a)"],html.dt-dark [style*=" border:1px solid var(--c-fde68a)"]{border-color:rgb(224 196 82 / 0.300)!important}
 html.dt-dark [style^="color:var(--c-78350f)"],html.dt-dark [style*=";color:var(--c-78350f)"],html.dt-dark [style*=" color:var(--c-78350f)"]{color:rgb(240 174 137)!important}
 </style><!--DT-DARK-END-->
-<style id="dt-chipgrid">.dt-chipgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.dt-chipgrid{grid-auto-rows:1fr}.dt-chipgrid>button{width:100%;min-height:44px;text-align:center;padding:8px 8px!important;border-radius:var(--dt-r-5)!important;display:flex!important;align-items:center;justify-content:center}.dt-chipgrid>button svg{margin-right:4px!important;flex:none}</style>
+<style id="dt-chipgrid">.dt-chipgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.dt-chipgrid{grid-auto-rows:1fr}.dt-chipgrid>button{width:100%;min-height:44px;text-align:center;padding:8px 8px!important;border-radius:var(--dt-r-5)!important;display:flex!important;align-items:center;justify-content:center}.dt-chipgrid>button svg{margin-right:4px!important;flex:none}.dt-chipgrid>button>.dt-chip-t{min-width:0;margin-right:-4px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.25}</style>
 <style id="dt-polish">
 html.dt-dark button:not([class*="bg-indigo"]):not(.btn-primary):not(.on):not(.active):not(.kc-btn):not(.dt-btn):not([class*="text-red"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not(.danger):not(.module-tab){color:var(--t-button-not-class-bg-indigo-not-btn-p-79c3dd) !important}
 html.dt-dark button:disabled{opacity:.5}
@@ -2018,7 +2022,7 @@ button:focus:not(:focus-visible){outline:none}
 #dailyOpts>summary{font-size:var(--dt-text-4)!important;font-weight:800!important;letter-spacing:-.01em}
 #dailyOpts>summary #dailyOptsLab{font-size:var(--dt-text-1)!important}
 #dailyOpts label,#dailyOpts .uppercase{font-size:.65rem!important;font-weight:600!important;opacity:.8}
-html.dt-dark #dailyOpts{background:var(--t-dailyopts-background) !important;border-color:var(--t-dailyopts-border-color) !important}html.dt-dark #dailyOpts summary,html.dt-dark #dailyOpts summary span{color:var(--t-dailyopts-summary-dailyopts-summary-span-color) !important}html.dt-dark .dt-chipgrid>button{background:var(--t-dt-chipgrid-button-background) !important;border-color:var(--t-dt-chipgrid-button-border-color) !important;color:var(--t-dt-chipgrid-button-color) !important}
+html.dt-dark #dailyOpts{background:var(--t-dailyopts-background) !important;border-color:var(--t-dailyopts-border-color) !important}html.dt-dark #dailyOpts summary,html.dt-dark #dailyOpts summary span{color:var(--t-dailyopts-summary-dailyopts-summary-span-color) !important}html.dt-dark .dt-chipgrid>button:not(.bg-indigo-600){background:var(--t-dt-chipgrid-button-background) !important;border-color:var(--t-dt-chipgrid-button-border-color) !important;color:var(--t-dt-chipgrid-button-color) !important}
 @keyframes dtToastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 /*DTC:toastcss:begin*/
 #toastBanner,#toastBox,#toastBar,#toast,#dtToast{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:auto!important;min-width:220px;max-width:min(440px,calc(100% - 28px))!important;box-sizing:border-box;background:var(--c-white)!important;color:var(--c-1f2328)!important;border:1px solid var(--c-e6e6ee)!important;border-radius:var(--dt-r-6)!important;padding:13px 18px 13px 48px!important;box-shadow:0 16px 36px -14px rgba(67,56,202,.38),0 2px 6px rgba(15,23,42,.06)!important;font-size:var(--dt-text-4)!important;font-weight:600!important;line-height:1.4!important;text-align:left!important;z-index:9999!important;animation:dtToastIn .22s ease-out}
@@ -3773,8 +3777,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           <!-- Title & Level Tags -->
           <div class="mb-2.5">
             <div class="flex flex-wrap items-center gap-1.5 mb-1">
-              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 dt-tag font-extrabold">Metin: ${esc(passage.textLevel)}</span>
-              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 dt-tag font-extrabold">Kelime: ${esc(passage.vocabLevel)}</span>
+              ${passage.own ? "" : `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 dt-tag font-extrabold">Metin: ${esc(passage.textLevel)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 dt-tag font-extrabold">Kelime: ${esc(passage.vocabLevel)}</span>`}
             </div>
             <div class="dt-hint mb-1">Kelimeye dokun: anlam, örnek cümle, ses</div>
             ${passage.own ? "" : `<div class="dt-hint mb-1">Yapay zekâ metni, bilgiler kurgusal olabilir</div>`}
@@ -3845,9 +3849,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   /* ---- Cümle analizi (kelime penceresi içinde, çentikli) ---- */
   const dtwCfg = {
     t: (a, b, c) => tcL(a, b, c),
-    ai: async (prompt, kind) => kind === "word"
+    ai: async (prompt, kind, sg) => kind === "word"
       ? await dtAi.card(prompt, { validate: dtwCardCheck })
-      : extractJsonFromResponse(await callGeminiWithFallback([{ text: prompt }], { temperature: 0.1 }, "flash")),
+      : extractJsonFromResponse(await dtAi.call([{ text: prompt }], { temperature: 0.1 }, { task: "flash", signal: sg })),
     getKey: getEffectiveApiKey,
     toast: (m, tone) => showToast(m, 4500, tone || "info"),
     err: (e) => friendlyAiError(e) || tcL("Sonuç alınamadı, tekrar dene", "Kein Ergebnis, versuche es erneut", "No result, try again"),
@@ -3940,7 +3944,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
   const DT_ROLE_TR = [[/pr(ä|ae)dikat/i,"yüklem",2],[/subjekt/i,"özne",1],[/akkusativ/i,"-i hâli nesnesi",3],[/dativ/i,"-e hâli nesnesi",3],[/genitiv/i,"tamlayan, -in hâli",3],[/pr(ä|ae)positional/i,"edatlı nesne",3],[/objekt/i,"nesne",3],[/temporal/i,"zaman belirteci",4],[/kausal/i,"neden belirteci",4],[/modal/i,"tarz belirteci",4],[/lokal/i,"yer belirteci",4],[/final/i,"amaç belirteci",4],[/konditional/i,"koşul belirteci",4],[/konzessiv/i,"karşıtlık belirteci",4],[/angabe|adverbial/i,"belirteç",4],[/konnektor|konjunktion/i,"bağlaç",5],[/attribut/i,"tamlayan",5],[/negation/i,"olumsuzluk",5],[/artikel/i,"tanımlık",5]];
   const DT_KIND_TR = [[/satzgef/i,"ana cümle + yan cümle"],[/satzreihe/i,"bağlı ana cümleler"],[/relativ/i,"ilgi cümlesi"],[/neben/i,"yan cümle"],[/haupt/i,"ana cümle"],[/infinit/i,"mastar grubu"],[/frage/i,"soru cümlesi"],[/passiv/i,"edilgen çatı"]];
-  const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
+  const DT_TENSE_TR = [[/plusquam/i,"geçmişten önceki geçmiş zaman"],[/futur\s*(ii|2)\b/i,"bitmiş gelecek zaman"],[/futur/i,"gelecek zaman"],[/konjunktiv\s*(ii|2)\b/i,"dilek-şart kipi"],[/konjunktiv\s*(i|1)\b/i,"dolaylı anlatım kipi"],[/pr(ä|ae)teritum/i,"yazı dilinde geçmiş zaman"],[/perfekt/i,"konuşma dilinde geçmiş zaman"],[/pr(ä|ae)sens/i,"şimdiki ve geniş zaman"],[/imperativ/i,"emir kipi"],[/passiv/i,"edilgen çatı"]];
   function dtGloss(str, map) {
     const t = String(str || ""); let g = "";
     for (const m of map) { if (m[0].test(t)) { g = m[1]; break; } }
@@ -4030,6 +4034,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (i.exampleTr && String(i.exampleTr).trim() === String(i.example || "").trim()) i.exampleTr = "";
     return i;
   }
+  /* "der Einfluss, die Einflüsse", "der Einfluss, -e" ve "der Einfluss" aynı kelimedir */
+  function dtwBase(x) { return String(x || "").split(/[,(]/)[0].replace(/\s+/g, " ").trim().toLowerCase(); }
   function dtwWordPrompt(word, sentence) {
     return `Du bist ein zweisprachiges Deutsch-Türkisch-Lernerwörterbuch.
   Erkläre das deutsche Wort "${word}" exakt im Kontext dieses Satzes:
@@ -4037,7 +4043,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
   Antworte AUSSCHLIESSLICH mit gültigem JSON:
   {
-    "lemma": "Grundform mit Artikel bei Nomen (z. B. der Einfluss, -e) oder Infinitiv bei Verben",
+    "lemma": "Grundform mit Artikel und ausgeschriebenem Plural bei Nomen (z. B. der Einfluss, die Einflüsse); Nomen ohne gebräuchlichen Plural nur im Singular (die Hilfe), reine Pluralwörter nur im Plural (die Leute); oder Infinitiv bei Verben; bei trennbaren Verben immer mit dem Präfix aus dem Satz (nimmt … mit -> mitnehmen), bei reflexivem Gebrauch mit sich",
     "grammarInfo": "Wortart auf Türkisch mit deutschem Fachbegriff, sehr kurz, getrennt mit ' · ', z. B. 'Fiil (Verb) · dönüşlü · düzensiz' oder 'İsim (Nomen) · der · Çoğul: die Einflüsse' oder 'Sıfat (Adjektiv)'",
     "turkishMeaning": "Bedeutung in genau diesem Satzkontext auf Türkisch: 1 bis 3 kurze, natürliche Entsprechungen, die passendste zuerst, keine langen Sätze. Format: nur Türkisch, getrennt mit Komma und Leerzeichen (z. B. 'seçilen, tercih edilen'), ohne Nummerierung, ohne Punkt, ohne Aufzählungszeichen, ohne englische Wörter",
     "germanExplanation": "Einfache Erklärung auf Deutsch in einem kurzen Satz mit leichteren Wörtern als das Zielwort (höchstens Niveau B1) + 1 Synonym, z. B. 'Etwas hat mit einer Sache zu tun. Synonym: betreffen'",
@@ -4065,6 +4071,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         ${(d.topics || []).map(t => `<button type="button" class="dtw-opt ${t === d.pickTopic ? "cur" : ""}" data-dtw-list="${e(t)}">${e(t)}</button>`).join("")}
         <button type="button" class="dtw-opt dtw-opt-new" data-dtw-newbtn>${e(T("+ Yeni liste…", "+ Neue Liste…", "+ New list…"))}</button>
         <div class="dtw-newrow" data-dtw-newrow style="display:none"><input type="text" data-dtw-newtopic maxlength="40" placeholder="${e(T("Yeni liste adı", "Name der neuen Liste", "New list name"))}" /><button type="button" class="dtw-savebtn" data-dwa="save">${e(T("Oluştur ve kaydet", "Erstellen und speichern", "Create and save"))}</button></div>
+        <button type="button" class="dtw-opt dtw-opt-new" data-dtw-rm ${d.savedTopic ? "" : "hidden"}>${e(T("Listeden çıkar", "Aus der Liste entfernen", "Remove from the list"))}</button>
       </div>
       <div><div class="dtw-lemma">${e(d.lemma)}</div><div class="dtw-pos">${e(d.pos || "")}${d.level ? `<span class="dtw-lvl">${e(d.level)}</span>` : ""}</div></div>
       <div class="dtw-snd">
@@ -4086,7 +4093,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       <div class="dtw-panel" data-dtw-panel="cj" hidden></div>
     </div>`;
   }
-  /* o: {word, sentence, spoken, getKey, callAi(prompt)->obj, conjWord, onSave(topicValue,newName)->topic|null, onRemove()->bool, toast(msg,tone)} */
+  /* o: {word, sentence, spoken, getKey, callAi(prompt,kind,signal)->obj, conjWord, lastTopic()->liste, onSave(topicValue,newName)->topic|null (kayıtlıysa listeyi değiştirir), onRemove()->bool, toast(msg,tone)} */
   function dtWordCardBind(root, o) {
     const T = dtwT;
     const q = (s) => root.querySelector(s);
@@ -4105,9 +4112,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     snd("w", o.spoken, 1); snd("ws", o.spoken, 0.75); snd("s", o.sentence, 1);
     const toggle = (key, btn, loader) => {
       const panel = q(`[data-dtw-panel="${key}"]`); if (!btn || !panel) return;
-      let loaded = false, tok = 0;
+      let loaded = false, tok = 0, ctl = null;
       const lid = "dtwp-" + key;
-      const stop = () => { tok++; dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
+      const stop = () => { tok++; if (ctl) ctl.abort(); dtLoadHide(lid); panel.innerHTML = ""; panel.hidden = true; btn.classList.remove("on"); };
       btn.addEventListener("click", async () => {
         if (!panel.hidden) { if (!loaded) { stop(); return; } panel.hidden = true; btn.classList.remove("on"); return; }
         root.querySelectorAll("[data-dtw-panel]").forEach((x) => { x.hidden = true; });
@@ -4117,10 +4124,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         show();
         if (loaded) return;
         const run = async () => {
-          const my = ++tok;
+          const my = ++tok, sg = (ctl = new AbortController()).signal;
           panel.innerHTML = dtLoadShow(lid, { text: key === "gr" ? T("Cümle çözümleniyor", "Satz wird analysiert", "Sentence is being analyzed") : T("Çekimler hazırlanıyor", "Formen werden erstellt", "Forms are being prepared"), action: dtlStopHtml("dtw-btn", "data-dtw-stop") });
           const sb = panel.querySelector("[data-dtw-stop]"); if (sb) sb.addEventListener("click", (ev) => { ev.stopPropagation(); stop(); });
-          try { await loader(panel, () => my === tok); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
+          try { await loader(panel, () => my === tok, sg); if (my !== tok) return; dtLoadHide(lid); loaded = true; show(); }
           catch (err) {
             if (my !== tok) return;
             dtLoadHide(lid);
@@ -4131,21 +4138,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         await run();
       });
     };
-    toggle("gr", q('[data-dwa="gr"]'), async (panel, live) => {
+    toggle("gr", q('[data-dwa="gr"]'), async (panel, live, sg) => {
       const sk = String(o.word || "").toLowerCase() + "|" + String(o.sentence || "").slice(0, 300);
       let a = dtSentCache.get(sk);
       if (!a) {
-        a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence");
+        a = await o.callAi(dtSentencePrompt(o.sentence, o.word), "sentence", sg);
         if (!a || typeof a !== "object" || (!a.translation && !a.structure)) throw new Error("bad");
         dtSentCache.set(sk, a);
       }
       if (live()) panel.innerHTML = dtGrammarHtml(a, o.sentence, o.word);
     });
-    toggle("cj", q('[data-dwa="cj"]'), async (panel, live) => {
+    toggle("cj", q('[data-dwa="cj"]'), async (panel, live, sg) => {
       const key = String(o.conjWord || o.word).toLowerCase().trim();
       let c = dtConjCache.get(key);
       if (!c) {
-        c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj");
+        c = await o.callAi(dtConjPrompt(o.conjWord || o.word), "conj", sg);
         if (!c || typeof c !== "object" || !c.pos) throw new Error("bad");
         dtConjCache.set(key, c);
       }
@@ -4155,32 +4162,35 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const slot = (root.parentElement || document).querySelector(".dtw-slot");
     let hb = null;
     const savedName = pick ? pick.getAttribute("data-saved") : "";
-    const markSaved = (name) => { if (!hb) return; hb.textContent = "\u2713 " + name; hb.title = T("Listeden çıkarmak için dokun", "Zum Entfernen aus der Liste tippen", "Tap to remove from the list"); hb.disabled = false; hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
-    const markUnsaved = () => { if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.disabled = false; hb.classList.remove("done"); hb.removeAttribute("data-on"); if (pick) pick.removeAttribute("data-saved"); };
+    const opts = () => Array.from(root.querySelectorAll("[data-dtw-list]")), rm = q("[data-dtw-rm]");
+    const markSaved = (name) => { if (rm) rm.hidden = false; opts().forEach((x) => x.classList.toggle("cur", x.getAttribute("data-dtw-list") === name)); if (!hb) return; hb.textContent = T("Kaydedildi", "Gespeichert", "Saved") + " · " + name; hb.title = T("Listeyi değiştir", "Liste ändern", "Change list"); hb.classList.add("done"); hb.setAttribute("data-on", "1"); };
+    const markUnsaved = () => { if (rm) rm.hidden = true; if (pick) pick.removeAttribute("data-saved"); if (!hb) return; hb.textContent = T("+ Kaydet", "+ Speichern", "+ Save"); hb.title = ""; hb.classList.remove("done"); hb.removeAttribute("data-on"); };
     if (slot && pick) {
       slot.innerHTML = "";
       hb = document.createElement("button"); hb.type = "button"; hb.className = "dtw-hsave"; slot.appendChild(hb);
       if (savedName) markSaved(savedName); else markUnsaved();
+      /* ilk dokunuş hemen son kullanılan listeye kaydeder; kayıtlıyken dokunuş liste seçimini açar */
       hb.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (hb.getAttribute("data-on")) {
-          if (o.onRemove && o.onRemove()) { markUnsaved(); if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); }
-          return;
-        }
+        if (!hb.getAttribute("data-on")) { doSave((o.lastTopic && o.lastTopic()) || "", ""); return; }
         pick.hidden = !pick.hidden; if (newRow) newRow.style.display = "none";
       });
+      if (rm) rm.addEventListener("click", () => { if (!(o.onRemove && o.onRemove())) return; markUnsaved(); pick.hidden = true; if (o.toast) o.toast(T("Listeden çıkarıldı.", "Aus der Liste entfernt.", "Removed from the list."), "info"); });
       const outside = (ev) => { if (!document.body.contains(pick)) { document.removeEventListener("pointerdown", outside, true); return; } if (!pick.hidden && !pick.contains(ev.target) && ev.target !== hb) pick.hidden = true; };
       document.addEventListener("pointerdown", outside, true);
     }
     const doSave = (val, newName) => {
       const topic = o.onSave(val, newName);
+      if (topic === false) { if (o.toast) o.toast(T("Kelime kaydedilemedi.", "Das Wort konnte nicht gespeichert werden.", "The word could not be saved."), "warn"); return; }
       if (!topic) { if (o.toast) o.toast(T("Yeni liste için bir ad yaz.", "Gib einen Namen für die neue Liste ein.", "Enter a name for the new list."), "warn"); if (inp) inp.focus(); return; }
       if (pick) { pick.setAttribute("data-saved", topic); pick.hidden = true; }
+      if (nb && !opts().some((x) => x.getAttribute("data-dtw-list") === topic)) { const x = document.createElement("button"); x.type = "button"; x.className = "dtw-opt"; x.setAttribute("data-dtw-list", topic); x.textContent = topic; bindOpt(x); nb.before(x); }
+      if (inp) inp.value = "";
       markSaved(topic);
       if (o.toast) o.toast(T("Kaydedildi", "Gespeichert", "Saved") + " ✓ · " + topic, "info");
     };
-    root.querySelectorAll("[data-dtw-list]").forEach((bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), "")));
-    const nb = q("[data-dtw-newbtn]");
+    const nb = q("[data-dtw-newbtn]"), bindOpt = (bt) => bt.addEventListener("click", () => doSave(bt.getAttribute("data-dtw-list"), ""));
+    opts().forEach(bindOpt);
     if (nb) nb.addEventListener("click", () => { if (newRow) { newRow.style.display = ""; if (inp) inp.focus(); } });
     if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
   }
@@ -4264,7 +4274,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function render(body, word, sentence, info) {
       const lemma = String(info.lemma || word);
       const lvl = (String(info.level || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "";
-      const saved = (dtwCfg.own() || []).find(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase());
+      const saved = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
       const sTr = (info._ctx && info._ctx === sentence && info.sentenceTr) ? String(info.sentenceTr) : "";
       body.innerHTML = dtWordCardHtml({
         lemma, pos: String(info.grammarInfo || ""), level: lvl,
@@ -4275,14 +4285,22 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       dtWordCardBind(body, {
         word, sentence, spoken: clean(lemma) || word, conjWord: lemma || word,
         getKey: dtwCfg.getKey,
-        callAi: (pr, kind) => dtwCfg.ai(pr, kind),
+        callAi: (pr, kind, sg) => dtwCfg.ai(pr, kind, sg),
         toast: (m, tone) => dtwCfg.toast(m, tone || "info"),
-        onRemove: () => { dtwCfg.remove(lemma); refresh(); return true; },
+        lastTopic: () => dtwCfg.lastTopic(),
+        onRemove: () => { const w0 = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma)); dtwCfg.remove(w0 ? w0.word : lemma); refresh(); return true; },
         onSave: (topicValue, newName) => {
-          if ((dtwCfg.own() || []).some(w => String((w && w.word) || "").toLowerCase() === lemma.toLowerCase())) return topicValue === "__new__" ? dtwCfg.general : topicValue;
+          const find = () => (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
           let topic = dtwCfg.general;
           if (topicValue === "__new__") { topic = dtwCfg.addTopic(newName); if (!topic) return null; }
           else topic = topicValue || dtwCfg.general;
+          /* zaten kayıtlı: aynı kayıt (kimliği ve çalışma ilerlemesiyle) seçilen listeye geçer */
+          const old = find();
+          if (old) {
+            if (dtwCfg.topicOf(old) !== topic) { if (dtwCfg.move) dtwCfg.move(lemma, topic); else { const rec = Object.assign({}, old, { topic }); dtwCfg.remove(lemma); dtwCfg.add(rec, topic); } }
+            refresh();
+            return topic;
+          }
           dtwCfg.add({
             word: lemma, surface: String(word || ""),
             grammarInfo: String(info.grammarInfo || ""), turkishMeaning: String(info.turkishMeaning || ""),
@@ -4292,7 +4310,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             level: lvl, topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
           }, topic);
           refresh();
-          return topic;
+          return find() ? topic : false;
         }
       });
     }
@@ -4574,7 +4592,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const isOn = () => { try { return localStorage.getItem(KEY) === "1"; } catch (x) { return false; } };
     function toggleHtml() {
       const n = words(12).length, ok = n >= 3, on = ok && isOn();
-      return `<div class="dtdw"><button type="button" class="dt-btn sec dtdw-sw"${on ? ' style="background:var(--dt-soft)!important;border-color:var(--dt-acc)!important;color:var(--dt-acc)!important"' : ""} role="switch" aria-checked="${on}" data-dtdw-sw ${ok ? "" : "disabled"}>${on ? "&#10003; " : ""}${e(T("Tekrar kelimelerimi metne kat", "Wiederholungswörter einbauen", "Use my review words"))}${ok ? ` · ${n}` : ""}</button>${ok ? "" : `<div class="dt-hint">${e(T("Tekrar için en az 3 kelime çalış", "Lerne zuerst mindestens 3 Wörter", "Study at least 3 words first"))}</div>`}</div>`;
+      return `<div class="dtdw"><button type="button" class="dt-btn sec dtdw-sw"${on ? ' style="background:var(--dt-soft)!important;border-color:var(--dt-acc)!important;color:var(--dt-acc)!important"' : ""} role="switch" aria-checked="${on}" data-dtdw-sw ${ok ? "" : "disabled"}>${on ? "&#10003; " : ""}${e(T("Tekrar kelimelerimi metne kat", "Wiederholungswörter einbauen", "Use my review words"))}${ok ? ` · ${n}` : ""}</button>${ok ? "" : `<div class="dt-hint">${e(T("Önce Wortschatz'ta 3 kelime çalış", "Lerne zuerst 3 Wörter im Wortschatz", "Study 3 words in Wortschatz first"))}</div>`}</div>`;
     }
     /* üretimde kullanılacak kelimeler (kapalı ya da 3'ten az -> boş) */
     function pick() { const w = isOn() ? words(12) : []; return w.length >= 3 ? w : []; }
@@ -4743,6 +4761,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   html.dt-dark .dt-timer{background:rgb(21 24 34)!important;border-bottom-color:rgb(42 48 66)!important}
   html.dt-dark .dt-timer-clock{color:rgb(231 233 240)!important}
   html.dt-dark .dt-timer-lbl{color:rgb(154 163 181)!important}
+  /* süre satırı üstte sabit: başlık kutusu çözülür, satır kutunun tamamında yapışır */
+  
+  #tcBox .dtbox-tabs,#tcResult{scroll-margin-top:calc(var(--dt-sticky-top,6px) + 65px)}
   .tc-timer.dt-timer{padding:0;border:0;background:transparent;margin:0}.tc-timer .dt-timer-lbl,.tc-timer .dt-timer-track,.tc-timer #examTimerReset{display:none}.tc-timer .dt-timer-btn,.tc-timer .dt-timer-btn.pri{min-height:44px!important;font-size:var(--dt-text-2);font-weight:700;border-radius:var(--dt-r-4);background:#fff;border:1px solid #cbd5e1;color:#334155}html.dt-dark .tc-timer .dt-timer-btn{background:#1b2232!important;border-color:#2d3750!important;color:#f1f5f9!important}.tc-timer .dt-timer-clock{font:800 22px/1 ui-monospace,Menlo,monospace;padding:10px 14px;border-radius:var(--dt-r-4);background:#fff;border:1px solid #e2e8f0;color:#1e293b;white-space:nowrap}.tc-timer.warn .dt-timer-clock{color:#dc2626;border-color:#fca5a5}html.dt-dark .tc-timer .dt-timer-clock{background:#1b2232!important;border-color:#2d3750!important;color:#f1f5f9!important}
   html.dt-dark .dt-timer-btn,html.dt-dark .dt-timer-chip{background:rgb(27 31 43)!important;border-color:rgb(54 60 82)!important;color:rgb(203 209 224)!important}
   html.dt-dark .dt-timer-btn.pri{background:#4f46e5!important;border-color:#4f46e5!important;color:#fff!important}
@@ -4895,22 +4916,20 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      ========================================================================= */
   async function generateDailyReading({ isRandom = false, deepen = false, regenerate = false, category = "" } = {}) {
     stopGermanSpeech(true);
+    state.dailyErr = "";
     state.isGeneratingDaily = true;
     const gtok = dtGenTok;
-    state.dailyResult = null;
-    state.dailyAnswers = {};
-    state.dailySaved = false;
-    state.recall = null;
+    const prev = state.dailyPassage; /* eski metin, yenisi hazır olana kadar yerinde kalır */
     renderApp();
 
     const lenCfg = DAILY_LENGTHS.find(l => l.id === state.dailyLength) || DAILY_LENGTHS[1];
     let themeInstruction = "";
     let usedCategory = false;
 
-    if (deepen && state.dailyPassage) {
-      themeInstruction = `Vertiefe das Thema "${state.dailyPassage.title}" (${state.dailyPassage.topic}) aus einer neuen, differenzierteren Perspektive mit konkreten Beispielen, ohne den alten Text zu wiederholen.`;
-    } else if (regenerate && state.dailyPassage) {
-      themeInstruction = `Schreibe einen völlig NEUEN, eigenständigen Sachtext zum selben Themenbereich "${state.dailyPassage.topic}", aber mit anderem Blickwinkel, neuen Beispielen und neuen Fragen (nicht den vorigen Text "${state.dailyPassage.title}" wiederholen).`;
+    if (deepen && prev) {
+      themeInstruction = `Vertiefe das Thema "${prev.title}" (${prev.topic}) aus einer neuen, differenzierteren Perspektive mit konkreten Beispielen, ohne den alten Text zu wiederholen.`;
+    } else if (regenerate && prev) {
+      themeInstruction = `Schreibe einen völlig NEUEN, eigenständigen Sachtext zum selben Themenbereich "${prev.own ? prev.title : prev.topic}", aber mit anderem Blickwinkel, neuen Beispielen und neuen Fragen (nicht den vorigen Text "${prev.title}" wiederholen).`;
     } else if (category || isRandom || !state.dailyTopic.trim()) {
       const useCat = category
         ? TOPIC_CATEGORIES.find(c => c.id === category)
@@ -4931,7 +4950,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const dueW = window.__telc ? [] : dtDue.pick();
     try {
       const wantDiverse = (isRandom || regenerate) && !deepen;
-      const divTxt = wantDiverse ? diversityBlock("lesen", { random: (isRandom || !state.dailyTopic.trim()) && !usedCategory, extraBan: (regenerate && state.dailyPassage) ? [state.dailyPassage.title, state.dailyPassage.topic] : [] }) : "";
+      const divTxt = wantDiverse ? diversityBlock("lesen", { random: (isRandom || !state.dailyTopic.trim()) && !usedCategory, extraBan: (regenerate && prev) ? [prev.title, prev.topic] : [] }) : "";
       const res = await callGeminiWithFallback([{ text: prompt + divTxt + dtDue.promptPart(dueW) }], wantDiverse ? DIVERSE_CFG : {});
       dtStopChk(gtok);
       const data = extractJsonFromResponse(res);
@@ -4969,17 +4988,107 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       };
       if (!deepen) recentTopicsAdd("lesen", state.dailyPassage.title, state.dailyPassage.topic);
       state.dailyTextCollapsed = false;
-      state.dailySaveName = `${state.textLevel}/${state.vocabLevel} – ${state.dailyPassage.title}`;
+      Object.assign(state, { dailyAnswers: {}, dailyResult: null, dailySaved: false, recall: null, dailySaveName: state.dailyPassage.title });
       state.dailyKwOpen = true;
       state.dailyStep = "read";
       autosaveLesen("daily");
       showToast(`Okuma metni hazırlandı.`, 2800, "info");
     } catch (err) {
-      dtAiFail("Metin Üretim Hatası", err, 4800);
+      dtAiFail("Metin Üretim Hatası", err, 4800); state.dailyErr = friendlyAiError(err);
     } finally {
       state.isGeneratingDaily = false;
       renderApp();
     }
+  }
+
+  /* Kaydedilmemiş metin varken yeni üretimden önce sorar */
+  function dailyGenAsk(opts) {
+    if (state.isGeneratingDaily) return;
+    const go = () => generateDailyReading(opts);
+    if (!state.dailyPassage || state.dailySaved) { go(); return; }
+    const has = Object.keys(state.dailyAnswers || {}).length > 0;
+    dailyAskShow(has
+      ? tcL("Yeni metin, bu metnin ve cevaplarının yerine geçer.", "Der neue Text ersetzt diesen Text und deine Antworten.", "The new text replaces this text and your answers.")
+      : tcL("Yeni metin bunun yerine geçer.", "Der neue Text ersetzt ihn.", "The new text replaces it."), go);
+  }
+  function dailyAskShow(desc, go) {
+    document.getElementById("dtAskModal")?.remove();
+    const m = document.createElement("div");
+    m.id = "dtAskModal"; m.className = "dt-modal-bg open"; m.setAttribute("data-dt-noi18n", "");
+    m.innerHTML = `<div class="dt-modal" role="dialog" aria-modal="true" aria-labelledby="dtAskTitle">
+      <div class="dt-modal-title" id="dtAskTitle">${esc(tcL("Kaydetmediğin bir metin var", "Du hast einen nicht gespeicherten Text", "You have an unsaved text"))}</div>
+      <div class="dt-modal-desc">${esc(desc)}</div>
+      <div class="dt-modal-row">
+        <button type="button" class="dt-btn pri" data-ask="save">${esc(tcL("Kaydet ve yenisini oluştur", "Speichern und neuen erstellen", "Save and create new"))}</button>
+        <button type="button" class="dt-btn sec" data-ask="drop">${esc(tcL("Kaydetmeden oluştur", "Ohne Speichern erstellen", "Create without saving"))}</button>
+        <button type="button" class="dt-btn sec" data-ask="no" style="grid-column:1/-1">${esc(dtT("cancel"))}</button>
+      </div></div>`;
+    const close = () => { m.remove(); document.removeEventListener("keydown", key); };
+    const key = (e) => { if (e.key === "Escape") close(); };
+    m.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ask]");
+      if (!b) { if (e.target === m) close(); return; }
+      close();
+      const a = b.getAttribute("data-ask");
+      if (a === "no" || (a === "save" && !saveDailyRec((state.dailySaveName || "").trim() || state.dailyPassage.title))) return;
+      go();
+    });
+    document.addEventListener("keydown", key);
+    document.body.appendChild(m);
+    m.querySelector("[data-ask=save]").focus({ preventScroll: true });
+  }
+  /* Günlük metni kütüphaneye yazar; yazılamazsa false döner (uyarıyı dtStore verir) */
+  function saveDailyRec(title) {
+    const p = state.dailyPassage, recId = p.savedRecordId || `txt_${Date.now()}`;
+    p.savedRecordId = recId;
+    const entry = {
+      ...JSON.parse(JSON.stringify(p)), id: recId, title,
+      savedAnswers: JSON.parse(JSON.stringify(state.dailyAnswers || {})),
+      savedResult: state.dailyResult ? JSON.parse(JSON.stringify(state.dailyResult)) : null,
+      savedAt: new Date().toLocaleString("tr-TR")
+    };
+    const list = loadJson(STORAGE_KEYS.TEXTS, []), i = list.findIndex(x => x.id === recId);
+    if (i >= 0) list[i] = entry; else list.unshift(entry);
+    if (!saveJson(STORAGE_KEYS.TEXTS, list)) return false;
+    textLibrary = list;
+    state.dailySaveName = title;
+    state.dailySaved = true;
+    dailyDraftDrop();
+    try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
+    return true;
+  }
+  /* Yalnız ekrandaki metnin taslağını siler */
+  function dailyDraftDrop() {
+    try {
+      const d = JSON.parse(localStorage.getItem("dt_draft_lesen_daily_v1") || "null");
+      if (d && state.dailyPassage && (d.id === state.dailyPassage.savedRecordId || d.id === state.dailyPassage.id)) localStorage.removeItem("dt_draft_lesen_daily_v1");
+    } catch (e) {}
+  }
+  /* Kütüphanedeki metni Günlük Okuma'da açar; konu alanına dokunmaz */
+  function openDailyRec(rec) {
+    const copy = JSON.parse(JSON.stringify(rec));
+    copy.savedRecordId = rec.id;
+    Object.assign(state, {
+      dailyPassage: copy, dailyTextCollapsed: false, textLevel: rec.textLevel || state.textLevel, vocabLevel: rec.vocabLevel || state.vocabLevel,
+      dailySaveName: rec.title || "", dailySaved: true, recall: null,
+      dailyAnswers: rec.savedAnswers ? JSON.parse(JSON.stringify(rec.savedAnswers)) : {},
+      dailyResult: rec.savedResult ? JSON.parse(JSON.stringify(rec.savedResult)) : null,
+      dailyStep: "read", activeTab: "daily"
+    });
+  }
+  /* Yeniden açılışta: kütüphaneden açık olan metin ve kullanıcının yazdığı konu */
+  const DAILY_UI = "dt_lesen_daily_ui_v1";
+  function dailyUiSave() {
+    if (isTelcFrame()) return;
+    const id = state.dailyPassage && state.dailyPassage.savedRecordId;
+    const v = JSON.stringify({ open: id && textLibrary.some(t => t.id === id) ? id : "", topic: state.dailyTopic, cat: state.dailyCategory, catText: state.dailyCatText || "" });
+    try { if (localStorage.getItem(DAILY_UI) !== v) localStorage.setItem(DAILY_UI, v); } catch (e) { window.__dtQuota(e); }
+  }
+  function dailyUiLoad() {
+    const u = dtStore.get(DAILY_UI, {});
+    state.dailyTopic = String(u.topic || ""); state.dailyCategory = String(u.cat || ""); state.dailyCatText = String(u.catText || "");
+    const rec = u.open && textLibrary.find(t => t.id === u.open);
+    if (rec) openDailyRec(rec);
   }
 
   /* Aynı metin için yeni 5 soru üretir (metin değişmez); Soru ekle: 1 soru ekler */
@@ -4987,7 +5096,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   function addDailyQuestion() { return dailyQGen(1, true); }
   async function dailyQGen(n, append) {
     const p = state.dailyPassage;
-    if (!p || state.isRegenQuestions) return;
+    if (!p || state.isRegenQuestions || state.isGeneratingDaily) return;
     state.isRegenQuestions = true;
     const gtok = dtGenTok;
     renderApp();
@@ -5003,12 +5112,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         if (!q || typeof q.question !== "string" || !Array.isArray(q.options) || q.options.length < 2 || !Number.isInteger(Number(q.correctIndex)) || Number(q.correctIndex) < 0 || Number(q.correctIndex) >= q.options.length) throw new Error(`${i + 1}. soru geçersiz.`);
       });
       if (append) {
+        if (p.retry) p.retry.push(p.questions.length);
         p.questions = (p.questions || []).concat(dtNormQuestions(qs));
         state.dailyResult = null;
         state.dailySaved = false;
         showToast("Soru eklendi.", 2500, "info");
       } else {
         p.questions = dtNormQuestions(qs);
+        delete p.retry;
         state.dailyAnswers = {};
         state.dailyResult = null;
         state.dailySaved = false;
@@ -5042,6 +5153,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     });
     return qs;
   }
+  /* sunucu yoğunken düğme sebebi söyler */
+  document.addEventListener("dt-ai-stage", (ev) => {
+    const b = document.getElementById("dailyGenerateBtn"); if (!b || !state.isGeneratingDaily) return;
+    b.textContent = ev.detail && ev.detail.s === "retry" ? tcL("Yapay zekâ yoğun, tekrar deneniyor…", "KI ausgelastet, neuer Versuch…", "AI is busy, trying again…") : tcL("Oluşturuluyor…", "Wird erstellt…", "Creating…");
+  });
   function gradeDailyQuiz() {
     const p = state.dailyPassage;
     if (!p || !p.questions.length) return;
@@ -5074,9 +5190,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     };
     dtProg.add({ skill: "lesen", pct, kind: "quiz", title: p.title, level: p.textLevel, id: p.id });
     dtQErr.add(p.questions.filter((q, i) => !details[i].ok && state.dailyAnswers[i] != null).map(q => ({ q: q.question, opts: q.options, a: q.correctIndex, ev: q.textEvidence, note: q.explanationTr, text: dtSrcText(p), src: "lesen", title: p.title })));
+    delete p.retry;
     state.dailyStep = "result";
     autosaveLesen("daily");
     renderApp();
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   /* metnin düz hali: yanlış soruların metin parçası buradan alınır */
@@ -5176,7 +5294,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (state.dailyPassage && !state.dailySaved && !confirm(tcL("Kaydetmediğin bir metin var. Yerine bu metin açılsın mı?", "Du hast einen nicht gespeicherten Text. Soll er durch diesen ersetzt werden?", "You have an unsaved text. Replace it with this one?"))) return false;
     if (state.isGeneratingDaily || state.isRegenQuestions) { dtCancelAi(); state.isGeneratingDaily = false; state.isRegenQuestions = false; }
     stopGermanSpeech(true);
-    state.dailyPassage = { id: `daily_${Date.now()}`, title: r.title, topic: tcL("Kendi metnim", "Eigener Text", "My own text"), textLevel: state.textLevel, vocabLevel: state.vocabLevel, paragraphs: r.paragraphs, keyWords: [], questions: [], own: true, createdAt: new Date().toLocaleString("tr-TR") };
+    state.dailyPassage = { id: `daily_${Date.now()}`, title: r.title, own: true, topic: tcL("Kendi metnim", "Eigener Text", "My own text"), textLevel: state.textLevel, vocabLevel: state.vocabLevel, paragraphs: r.paragraphs, keyWords: [], questions: [], own: true, createdAt: new Date().toLocaleString("tr-TR") };
     Object.assign(state, { dailyAnswers: {}, dailyResult: null, dailySaved: false, recall: null, dailyTextCollapsed: false, dailySaveName: r.title, dailyStep: "read", ownOpen: false, ownDraft: "" });
     autosaveLesen("daily");
     renderApp(); window.scrollTo(0, 0);
@@ -5184,6 +5302,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     return true;
   };
 
+  function dailyOptsText() {
+    const w = (DAILY_LENGTHS.find(l => l.id === state.dailyLength) || DAILY_LENGTHS[1]).words;
+    return (state.textLevel === state.vocabLevel ? state.textLevel : state.textLevel + "/" + state.vocabLevel) + " · " + tcL(`${w} kelime`, `${w} Wörter`, `${w} words`);
+  }
   function renderDailyView(root) {
     const p = state.dailyPassage;
 
@@ -5205,11 +5327,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
                 class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-white shadow-xs transition">
           ${state.isGeneratingDaily ? "Oluşturuluyor…" : "Metin Oluştur"}
         </button>
+        ${state.dailyErr ? `<p class="text-xs font-bold text-rose-700" role="alert" data-dt-noi18n>${esc(state.dailyErr)}</p>` : ""}
 
         <details id="dailyOpts" ${state.dailyOptsOpen ? "open" : ""} class="rounded-xl border border-slate-200 bg-slate-50/60">
           <summary class="px-3 py-2.5 cursor-pointer text-xs font-extrabold text-slate-700 flex items-center justify-between gap-2 select-none">
             <span>Seviye, uzunluk, konu</span>
-            <span id="dailyOptsLab" class="dt-tag font-bold text-indigo-600">${state.dailyOptsOpen ? "Gizle ▲" : "Aç ▼"}</span>
+            <span class="flex items-center gap-2 shrink-0"><span id="dailyOptsSel" class="dt-tag font-bold" data-dt-noi18n>${esc(dailyOptsText())}</span>
+            <span id="dailyOptsLab" class="dt-tag font-bold text-indigo-600">${state.dailyOptsOpen ? "Gizle ▲" : "Aç ▼"}</span></span>
           </summary>
           <div class="p-3 pt-1 space-y-3">
         ${renderLevelSelectors()}
@@ -5217,7 +5341,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           ${TOPIC_CATEGORIES.map(c => `
             <button type="button" data-cat-chip="${c.id}"
                     class="px-2.5 py-1.5 rounded-lg border text-[11.5px] font-semibold transition ${state.dailyCategory === c.id ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 hover:text-indigo-700"}">
-              ${catIco(c.id)}${esc(c.tr)}
+              ${catIco(c.id)}<span class="dt-chip-t">${esc(c.tr)}</span>
             </button>
           `).join("")}
         </div>
@@ -5239,7 +5363,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         ${p ? `
           <button type="button" id="dailyBottomRegenBtn" ${state.isGeneratingDaily ? "disabled" : ""}
                   class="w-full px-4 py-2.5 rounded-xl ${BTN_SEC} disabled:opacity-50 text-xs sm:text-sm font-extrabold transition">
-            &#8635; Tekrar Oluştur
+            &#8635; ${esc(tcL("Aynı konuda yeni metin", "Neuer Text zum selben Thema", "New text on the same topic"))}
           </button>
         ` : ""}
 
@@ -5261,13 +5385,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       <div data-dt-pane="quiz" hidden>
       ${p && !p.questions.length ? `
         ${state.isRegenQuestions ? dtLoadShow("lsrq", { text: tcL("Yeni sorular hazırlanıyor", "Neue Fragen werden erstellt", "New questions are being created"), action: dtStopBtn() }) : (dtLoadHide("lsrq"), "")}
-        <div class="dt-empty">${esc(tcL("Bu metin için henüz soru yok.", "Zu diesem Text gibt es noch keine Fragen.", "There are no questions for this text yet."))}<br><button type="button" class="dt-para-btn" data-dtb="1" id="ownQGenBtn" ${state.isRegenQuestions ? "disabled" : ""}>${esc(tcL("Soru üret", "Fragen erstellen", "Create questions"))}</button></div>
+        <div class="dt-empty">${esc(tcL("Bu metin için henüz soru yok.", "Zu diesem Text gibt es noch keine Fragen.", "There are no questions for this text yet."))}<br><button type="button" class="dt-para-btn" data-dtb="1" id="ownQGenBtn" ${state.isGeneratingDaily || state.isRegenQuestions ? "disabled" : ""}>${esc(tcL("Soru üret", "Fragen erstellen", "Create questions"))}</button></div>
       ` : p ? `
         ${state.isRegenQuestions ? dtLoadShow("lsrq", { text: tcL("Yeni sorular hazırlanıyor", "Neue Fragen werden erstellt", "New questions are being created"), action: dtStopBtn() }) : (dtLoadHide("lsrq"), "")}
         <!-- Comprehension Quiz -->
         <section class="${cardCls()}" style="margin-bottom:12px">
           <div class="dt-tools pb-2.5 border-b border-slate-100">
-            <span class="text-xs font-extrabold text-slate-600">${p.questions.length} Çoktan Seçmeli Soru</span>
+            <span class="text-xs font-extrabold text-slate-600">${esc(((n) => tcL(`${n} soru`, n === 1 ? "1 Frage" : `${n} Fragen`, n === 1 ? "1 question" : `${n} questions`))((p.retry || p.questions).length))}</span>
             <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 dt-tag font-extrabold text-indigo-700">
               %${PASS_THRESHOLD} Başarı Sınırı
             </span>
@@ -5275,7 +5399,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
           <div class="dt-hint mb-0">${esc(tcL("Soruda kelimeye dokun, şıkta basılı tut", "Wort in der Frage antippen, in der Antwort gedrückt halten", "Tap a word in the question, press and hold in an answer"))}</div>
         </section>
-        ${p.questions.map((q, qIdx) => `
+        ${p.questions.map((q, qIdx) => p.retry && !p.retry.includes(qIdx) ? "" : `
           <div class="dt-q">
             <div class="dt-q-top"><h3 class="dt-q-text dt-qtext">${qIdx + 1}. <span data-dtt="tap">${esc(q.question)}</span></h3></div>
             <div class="dt-q-opts" style="margin-bottom:0">
@@ -5362,11 +5486,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     document.getElementById("dailyOpts")?.addEventListener("toggle", e => { state.dailyOptsOpen = e.target.open; const l = document.getElementById("dailyOptsLab"); if (l) l.textContent = e.target.open ? "Gizle ▲" : "Aç ▼"; });
     document.getElementById("dailyTopicInput")?.addEventListener("input", e => {
       state.dailyTopic = e.target.value;
+      if (state.dailyCategory && state.dailyTopic.trim() !== state.dailyCatText) { state.dailyCategory = ""; state.dailyCatText = ""; renderKeepingFocus("dailyTopicInput"); }
+      else dailyUiSave();
     });
     root.querySelectorAll("[data-cat-chip]").forEach(btn => {
       btn.addEventListener("click", () => {
-        if (state.isGeneratingDaily) return;
-        generateDailyReading({ category: btn.getAttribute("data-cat-chip") });
+        state.dailyCategory = btn.getAttribute("data-cat-chip");
+        state.dailyCatText = state.dailyTopic = btn.textContent.replace(/\s+/g, " ").trim();
+        renderApp();
       });
     });
     root.querySelectorAll("[data-daily-len]").forEach(btn => {
@@ -5376,9 +5503,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       });
     });
     document.getElementById("dailyGenerateBtn")?.addEventListener("click", () => {
-      generateDailyReading({ isRandom: !state.dailyTopic.trim() });
+      dailyGenAsk({ isRandom: !state.dailyTopic.trim(), category: state.dailyTopic.trim() ? state.dailyCategory : "" });
     });
-    document.getElementById("dailyBottomRegenBtn")?.addEventListener("click", () => generateDailyReading({ regenerate: true }));
+    document.getElementById("dailyBottomRegenBtn")?.addEventListener("click", () => dailyGenAsk({ regenerate: true }));
     document.getElementById("deepenDailyBtn")?.addEventListener("click", () => regenerateDailyQuestions());
     document.getElementById("addDailyQBtn")?.addEventListener("click", () => addDailyQuestion());
 
@@ -5409,13 +5536,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     });
     document.getElementById("retryWrongBtn")?.addEventListener("click", () => {
       const r = state.dailyResult; if (!r) return;
-      r.details.forEach((d, i) => { if (!d.ok) delete state.dailyAnswers[i]; });
+      /* yalnız yanlışlar açılır; doğru bilinenler gizli kalır ve puana sayılır */
+      state.dailyPassage.retry = r.details.map((d, i) => d.ok ? -1 : i).filter(i => i >= 0);
+      state.dailyPassage.retry.forEach(i => { delete state.dailyAnswers[i]; });
       state.dailyResult = null;
       state.dailyStep = "quiz";
+      autosaveLesen("daily");
       renderApp();
-      const first = r.details.findIndex(d => !d.ok);
-      const el = document.querySelector(`[name="daily_q_${first}"]`);
-      if (el) el.closest(".p-3")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "auto" });
       showToast("Yanlış yaptığın sorular yeniden açıldı.", 2600, "info");
     });
     root.querySelectorAll("[data-show-ev]").forEach(btn => {
@@ -5435,23 +5563,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     document.getElementById("saveDailyToLibBtn")?.addEventListener("click", () => {
       if (!state.dailyPassage) return;
       const title = (state.dailySaveName || "").trim() || state.dailyPassage.title;
-      const recId = state.dailyPassage.savedRecordId || `txt_${Date.now()}`;
-      state.dailyPassage.savedRecordId = recId;
-      const entry = {
-        ...JSON.parse(JSON.stringify(state.dailyPassage)),
-        id: recId,
-        title,
-        savedAnswers: JSON.parse(JSON.stringify(state.dailyAnswers || {})),
-        savedResult: state.dailyResult ? JSON.parse(JSON.stringify(state.dailyResult)) : null,
-        savedAt: new Date().toLocaleString("tr-TR")
-      };
-      const existingIdx = textLibrary.findIndex(x => x.id === recId);
-      if (existingIdx >= 0) textLibrary[existingIdx] = entry;
-      else textLibrary.unshift(entry);
-      saveJson(STORAGE_KEYS.TEXTS, textLibrary);
-      try { localStorage.removeItem("dt_draft_lesen_daily_v1"); } catch (e2) {}
-      state.dailySaved = true;
-      showToast(`"${title}" oturum durumuyla birlikte kaydedildi.`, 2800, "info");
+      if (saveDailyRec(title)) showToast(tcL(`"${title}" kaydedildi.`, `"${title}" gespeichert.`, `"${title}" saved.`), 2800, "info");
       renderApp();
     });
     document.getElementById("resetDailySessionBtn")?.addEventListener("click", () => {
@@ -5460,7 +5572,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       state.dailyResult = null;
       state.recall = null;
       state.dailyTextCollapsed = false;
-      showToast("Oturum sıfırlandı. Cevaplar ve işaretlemeler temizlendi.", 2500, "info");
+      showToast(tcL("Cevaplar silindi.", "Antworten gelöscht.", "Answers cleared."), 2500, "info");
       renderApp();
     });
   }
@@ -5667,7 +5779,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       : true;
     const totalPointsLabel = modelObj?.totalPointsLabel || "30 Punkte";
 
-    state.isGeneratingExam = true;
+    state.isGeneratingExam = true; state.examErr = "";
     const gtok = dtGenTok;
     state.examSaved = false;
     renderApp();
@@ -5703,7 +5815,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       autosaveLesen("exam");
       showToast(`Sınav kâğıdı hazırlandı: ${state.activeExam.tasks.length} soru.`, 3200, "info");
     } catch (err) {
-      dtAiFail("Sınav Üretim Hatası", err, 5000);
+      dtAiFail("Sınav Üretim Hatası", err, 5000); state.examErr = friendlyAiError(err);
     } finally {
       state.isGeneratingExam = false;
       renderApp();
@@ -5909,7 +6021,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const div = regenerate ? diversityBlock("telcc1", { extraBan: state.activeExam ? [state.activeExam.title, state.activeExam.topic] : [] }) : "";
     const cfg = { ...DIVERSE_CFG, maxOutputTokens: 8192 };
 
-    state.isGeneratingExam = true;
+    state.isGeneratingExam = true; state.examErr = "";
     state.examSaved = false;
     renderApp();
     try {
@@ -6063,6 +6175,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.documentElement.style.setProperty("--dt-fs", String(v));
       var o = document.querySelectorAll("[data-dt-fs-val]"); for (var i = 0; i < o.length; i++) o[i].textContent = Math.round(v * 100) + "%";
     }
+    /* tam sınavda yarım kalmış bölüm: baştan mı, kaldığı yerden mi (bütün telc modülleri) */
+    window.dtAskRestart = function () {
+      var l = "tr"; try { l = localStorage.getItem("deutsch_portal_lang") || "tr"; } catch (e) {}
+      return confirm(l === "de" ? "In diesem Teil gibt es eine angefangene Prüfung. Neu beginnen? Deine Antworten werden gelöscht. Mit Abbrechen machst du dort weiter." : l === "en" ? "You have an unfinished exam in this part. Start over? Your answers will be deleted. Cancel continues where you left off." : "Bu bölümde yarım kalmış bir sınavın var. Baştan başlansın mı? Cevapların silinir. Vazgeç dersen kaldığın yerden devam edersin.");
+    };
     window.dtFsInit = function (key) { KEY = key; apply(read()); };
     window.dtFsGet = function () { return read(); };
     window.dtFsHtml = function () {
@@ -6190,6 +6307,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     return `<div class="p-3"><div class="tc-instr">${esc(tcL(`Teil ${n === 2 ? 2 : 3} hazırlanamadı.`, `Teil ${n === 2 ? 2 : 3} konnte nicht erstellt werden.`, `Part ${n === 2 ? 2 : 3} could not be created.`))}</div><button type="button" data-dtb="1" class="tc-btn pri" data-tcretry="${n}">${esc(tcL("Tekrar dene", "Erneut versuchen", "Try again"))}</button></div>`;
   }
 
+  const tcNextLab = () => tcL(tcTab === 1 ? "Teil 2'ye geç" : "Teil 3'e geç", `Weiter zu Teil ${tcTab + 1}`, `Continue to Teil ${tcTab + 1}`);
   function renderTelcExam(ex) {
     if (tcTabEx !== String(ex.id || "")) { tcTabEx = String(ex.id || ""); tcTab = 1; }
     const T = ex.telc, A = ex.telcAns || { t1: [], t2: [], t3: [], t4: "" }, R = ex.telcResult, locked = !!R, K = tcKey(ex);
@@ -6268,7 +6386,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
          <div class="tc-q"><div class="tc-qt"><b>24</b><span class="passage-prose"${locked ? ' data-dtt="tap"' : ""}>${esc(T.t4.question)}</span></div>${tcOpts("t4", 0, o4, A.t4, K.t4, locked, true)}${tcFb(locked, A.t4 === K.t4, K.t4, T.t4.reason || "")}</div>`),
         ].join("") })}
       <div class="tc-actions">
-        <button type="button" data-dtb="1" class="tc-btn pri" id="tcCheckBtn" ${locked || !T.t2 || !T.t3 ? "disabled" : ""}>${esc(tcL("Cevapları Kontrol Et", "Antworten prüfen", "Check answers"))}</button>
+        <button type="button" data-dtb="1" class="tc-btn pri" id="tcNextBtn" data-tcjump="${tcTab + 1}"${tcTab < 3 ? "" : ' style="display:none"'}>${esc(tcNextLab())}</button>
+        <button type="button" data-dtb="1" class="tc-btn pri" id="tcCheckBtn"${tcTab === 3 ? "" : ' style="display:none"'} ${locked || !T.t2 || !T.t3 ? "disabled" : ""}>${esc(tcL("Cevapları Kontrol Et", "Antworten prüfen", "Check answers"))}</button>
         <button type="button" data-dtb="1" class="tc-btn" id="tcResetBtn">${esc(tcL("Cevapları Temizle", "Antworten löschen", "Clear answers"))}</button>
       </div>
       ${result}
@@ -6306,9 +6425,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }));
     root.querySelectorAll("[data-tcjump]").forEach(b => b.addEventListener("click", () => {
       tcTab = Number(b.getAttribute("data-tcjump")) || 1;
-      root.querySelectorAll("[data-tcteil]").forEach(c => { c.style.display = Number(c.getAttribute("data-tcteil")) === tcTab ? "" : "none"; });
-      root.querySelectorAll("[data-tcjump]").forEach(x => { const on = Number(x.getAttribute("data-tcjump")) === tcTab; x.classList.toggle("act", on); x.setAttribute("aria-selected", String(on)); });
-      const tb = root.querySelector(".dtbox-tabs"); if (tb) tb.scrollIntoView({ block: "start" });
+      tcRerender(); /* sekme, içerik ve alt düğme aynı çizimden gelir */
+      document.querySelector("#tcBox .dtbox-tabs")?.scrollIntoView({ block: "start" });
     }));
     root.querySelectorAll("[data-tcretry]").forEach(b => b.addEventListener("click", () => {
       const n = Number(b.getAttribute("data-tcretry")), m = ex.telcMeta;
@@ -6323,6 +6441,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const blank = 24 - tcAnswered(ex);
       if (blank > 0 && !confirm(tcL(`${blank} cevap boş. Yine de kontrol edilsin mi?`, `${blank} Antworten fehlen. Trotzdem prüfen?`, `${blank} answers are empty. Check anyway?`))) return;
       ex.telcResult = tcScore(ex);
+      dtTimerTick(); dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0; delete ex.tcTime; /* sınav bitti, süre durur */
       autosaveLesen("exam");
       if (tcAnswered(ex)) dtProg.add({ skill: "lesen", pct: 100 * ex.telcResult.total / TELC_MAX, kind: "telc", title: ex.title || "telc Leseverstehen", level: "C1", id: ex.id });
       try {
@@ -6337,6 +6456,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (r) r.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     document.getElementById("tcResetBtn")?.addEventListener("click", () => {
+      if (tcAnswered(ex) && !confirm(tcL("Tüm cevapların silinsin mi?", "Alle Antworten löschen?", "Clear all your answers?"))) return;
+      if (ex.telcResult) { delete ex.tcTime; dtTimer.ex = ""; } /* yeni deneme tam süreyle */
       ex.telcAns = { t1: [], t2: [], t3: [], t4: "" };
       ex.telcResult = null;
       try { dtWc.close(); } catch (e) {}
@@ -6346,8 +6467,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
 
   /* tam sınavda bölüme yeni sınavla başlanır: çözülmüş eski sınav listeye kaydedilip kapanır */
-  function tcFresh() {
-    const ex = state.activeExam; if (window.__telc !== "lesen" || !ex || ex.kind !== TELC_ID || !ex.telcResult) return;
+  function tcFresh(first) {
+    const ex = state.activeExam; if (window.__telc !== "lesen" || !ex || ex.kind !== TELC_ID) return;
+    if (!ex.telcResult) { if (!first || !dtAskRestart()) return; state.activeExam = null; state.examSaved = false; state.examSaveName = ""; try { localStorage.removeItem("dt_draft_lesen_telc_v1"); } catch (e) {} renderApp(); return; }
     const id = ex.savedRecordId || "ex_" + Date.now(), L = loadJson(STORAGE_KEYS.EXAMS, []), i = L.findIndex(x => x.id === id);
     const rec = { ...JSON.parse(JSON.stringify(ex)), id, savedRecordId: id, title: state.examSaveName || ex.title, savedAt: new Date().toLocaleString("tr-TR") };
     if (i >= 0) L[i] = rec; else L.unshift(rec);
@@ -6732,11 +6854,29 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   /* Sınav süresi: sayaç, ekran yeniden çizilse de kaldığı yerden devam eder */
   const dtTimer = { total: 30 * 60, left: 30 * 60, endAt: 0, iv: 0 };
   function dtTimerFmt(sec) { sec = Math.max(0, Math.round(sec)); return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
+  /* telc: süre sınavın içinde saklanır (Sprachbausteine gibi): duraklatılan süre aynen kalır, çalışan süre uygulama kapalıyken de işler */
+  function tcTimeSave() {
+    const ex = state.activeExam;
+    if (!ex || ex.kind !== TELC_ID || dtTimer.ex !== ex.id) return;
+    if (!dtTimer.endAt && dtTimer.left === dtTimer.total) delete ex.tcTime;
+    else ex.tcTime = { end: dtTimer.endAt || 0, left: dtTimer.left };
+    autosaveLesen("exam");
+  }
+  function tcTimeLoad(ex) {
+    const t = ex.telcResult ? null : ex.tcTime;
+    clearInterval(dtTimer.iv);
+    Object.assign(dtTimer, { ex: ex.id, total: TELC_MINUTES * 60, left: TELC_MINUTES * 60, endAt: 0, iv: 0 });
+    if (!t) return;
+    if (t.end > Date.now()) { dtTimer.endAt = t.end; dtTimer.left = Math.round((t.end - Date.now()) / 1000); }
+    else if (t.end) { dtTimer.left = 0; tcTimeSave(); showToast(tcL("Süre doldu.", "Die Zeit ist abgelaufen.", "Time is up."), 5000, "warn"); }
+    else dtTimer.left = Math.min(dtTimer.total, Math.max(0, Number(t.left) || 0));
+  }
   function dtTimerTick() {
     if (dtTimer.endAt) dtTimer.left = Math.max(0, Math.round((dtTimer.endAt - Date.now()) / 1000));
     const box = document.getElementById("examTimerBox");
     if (dtTimer.endAt && dtTimer.left <= 0) {
       dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0;
+      tcTimeSave();
       showToast("Süre doldu.", 5000, "warn");
       try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
       if (box) dtExamTimerMount();
@@ -6753,6 +6893,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     /* kaydedilmiş / taslaktan açılan telc sınavı da resmi süreyle başlar; normal sınav telc süresini devralmaz */
     const tcSec = TELC_MINUTES * 60, isTc = !!(state.activeExam && state.activeExam.kind === TELC_ID);
     if (!dtTimer.endAt && isTc !== (dtTimer.total === tcSec)) { dtTimer.total = isTc ? tcSec : 30 * 60; dtTimer.left = dtTimer.total; }
+    if (isTc && dtTimer.ex !== state.activeExam.id) tcTimeLoad(state.activeExam);
+    if (!isTc) dtTimer.ex = "";
     const running = !!dtTimer.endAt, over = dtTimer.left <= 0;
     const tcDtb = box.classList.contains("tc-timer") ? ' data-dtb="1"' : "";
     box.innerHTML = `<div class="dt-timer-row">
@@ -6767,10 +6909,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     box.querySelector("#examTimerGo").addEventListener("click", () => {
       if (dtTimer.endAt) { dtTimerTick(); dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0; }
       else { if (dtTimer.left <= 0) dtTimer.left = dtTimer.total; dtTimer.endAt = Date.now() + dtTimer.left * 1000; clearInterval(dtTimer.iv); dtTimer.iv = setInterval(dtTimerTick, 500); }
+      tcTimeSave();
       dtExamTimerMount();
     });
     box.querySelector("#examTimerReset").addEventListener("click", () => {
-      dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0; dtTimer.left = dtTimer.total; dtExamTimerMount();
+      dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0; dtTimer.left = dtTimer.total; tcTimeSave(); dtExamTimerMount();
     });
     box.querySelectorAll("[data-tmin]").forEach(b => b.addEventListener("click", () => {
       dtTimer.total = Number(b.getAttribute("data-tmin")) * 60; dtTimer.left = dtTimer.total; dtTimer.endAt = 0; clearInterval(dtTimer.iv); dtTimer.iv = 0; dtExamTimerMount();
@@ -6786,7 +6929,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const GO = (id, lab) => `<br><button type="button" class="dt-para-btn" data-dtb="1" data-dt-step="${id}">${esc(lab)}</button>`;
 
     root.innerHTML = `
-      ${isTelcEx ? "" : `<div class="dt-head"><h1>${esc(tcL("Sınav Modu", "Prüfungsmodus", "Exam Mode"))}</h1><p>${esc(tcL("Örnek sınava uygun bir okuma sınavı hazırla.", "Erstelle eine Leseprüfung nach deinem Muster.", "Create a reading exam that matches your sample."))}</p></div>`}
+      ${isTelcEx ? "" : `<div class="dt-head"><h1>${esc(tcL("Sınav Modu", "Prüfungsmodus", "Exam Mode"))}</h1><p>${esc(isTelcSel ? tcL("Gerçek sınavdaki gibi üç Teil: metinleri oku ve soruları çöz.", "Drei Teile wie in der echten Prüfung: Lies die Texte und löse die Aufgaben.", "Three parts as in the real exam: read the texts and answer the questions.") : tcL("Örnek sınava uygun bir okuma sınavı hazırla.", "Erstelle eine Leseprüfung nach deinem Muster.", "Create a reading exam that matches your sample."))}</p></div>`}
       ${S ? dtStepsHtml([{ id: "model", label: tcL("Model", "Modell", "Model") }, { id: "topic", label: tcL("Konu", "Thema", "Topic") }, { id: "text", label: tcL("Metin", "Text", "Text") }, { id: "exam", label: tcL("Sınav", "Prüfung", "Exam") }, { id: "analysis", label: tcL("Analiz", "Analyse", "Analysis") }], state.examStep, tcL("Sınav Modu adımları", "Schritte Prüfungsmodus", "Exam Mode steps")) : ""}
       ${isTelcSel && !isTelcEx ? `<div class="dtfacts"><span><b>3</b>${esc(tcL("bölüm", "Teile", "parts"))}</span><span><b>${TELC_MINUTES} ${esc(tcL("dk", "Min.", "min"))}</b>${esc(tcL("süre", "Zeit", "time"))}</span><span><b>48</b>${esc(tcL("puan", "Punkte", "points"))}</span></div><div class="dtparts"><div><i>1</i><span><b>Textrekonstruktion</b><small>${esc(tcL("6 boşluk, 8 cümle · 12 puan", "6 Lücken, 8 Sätze · 12 Punkte", "6 gaps, 8 sentences · 12 points"))}</small></span></div><div><i>2</i><span><b>Selektives Verstehen</b><small>${esc(tcL("6 soru, 5 paragraf · 12 puan", "6 Aufgaben, 5 Abschnitte · 12 Punkte", "6 questions, 5 sections · 12 points"))}</small></span></div><div><i>3</i><span><b>Detailverstehen und Globalverstehen</b><small>${esc(tcL("11 ifade, 1 başlık · 24 puan", "11 Aussagen, 1 Überschrift · 24 Punkte", "11 statements, 1 headline · 24 points"))}</small></span></div></div>` : (isTelcSel || S ? "" : renderLevelSelectors())}
 
@@ -6972,6 +7115,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             ${state.isGeneratingExam ? "Oluşturuluyor…" : (isTelcSel ? esc(tcL("Sınavı başlat", "Prüfung starten", "Start exam")) : "Sınavı Oluştur")}
           </button>
         </div>
+        ${!isTelcSel && state.examErr && !state.isGeneratingExam ? `<p class="text-xs font-bold text-rose-700 mt-2" role="alert" data-dt-noi18n>${esc(state.examErr)}</p>` : ""}
 
         ${state.isGeneratingExam ? (isTelcSel ? dtLoadShow("tcgen", { text: tcL("Teil 1 hazırlanıyor", "Teil 1 wird erstellt", "Part 1 is being created"), step: 0, total: 3, action: dtStopBtn() }) : dtLoadShow("lsexam", { text: tcL("Sınav hazırlanıyor", "Prüfung wird erstellt", "Exam is being created"), action: dtStopBtn() })) : (dtLoadHide("tcgen"), dtLoadHide("lsexam"), "")}
       </section>
@@ -7201,7 +7345,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       stopGermanSpeech(true);
       state.examTextCollapsed = false;
       state.examKwOpen = true;
-      showToast("Sınav oturumu başlangıç durumuna yenilendi.", 2500, "info");
+      showToast(tcL("Sınav görünümü sıfırlandı.", "Prüfungsansicht zurückgesetzt.", "Exam view reset."), 2500, "info");
       renderApp();
     });
   }
@@ -7527,17 +7671,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       btn.addEventListener("click", () => {
         const rec = textLibrary.find(t => t.id === btn.getAttribute("data-open-txt"));
         if (!rec) return;
-        state.dailyPassage = JSON.parse(JSON.stringify(rec));
-        state.dailyTextCollapsed = false;
-        state.textLevel = rec.textLevel || state.textLevel;
-        state.vocabLevel = rec.vocabLevel || state.vocabLevel;
-        state.dailyTopic = rec.topic || "";
-        state.dailySaveName = rec.title || "";
-        state.dailySaved = true;
-        state.dailyAnswers = {};
-        state.dailyResult = null;
-        state.dailyStep = "read";
-        state.activeTab = "daily";
+        openDailyRec(rec);
         renderApp();
         window.scrollTo({ top: 0, behavior: "auto" });
       });
@@ -7964,6 +8098,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     enhanceCustomSelects(root);
     root.querySelectorAll("[data-dtt]").forEach(el => dtTapWords(el, el.getAttribute("data-dtt")));
     updateHeaderStatus();
+    dailyUiSave();
+    if (window.__telc && window.dtStickyTop) window.dtStickyTop();
   }
 
   /* Arama kutusunda yazarken ekran yeniden çizilse de imleç ve odak korunur */
@@ -8013,22 +8149,12 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       textLibrary = loadJson(STORAGE_KEYS.TEXTS, []);
       const rec = textLibrary.find(t => t.id === d.id);
       if (!rec) return;
-      state.dailyPassage = JSON.parse(JSON.stringify(rec));
-      state.dailyPassage.savedRecordId = rec.id;
-      state.dailyTextCollapsed = false;
-      state.textLevel = rec.textLevel || state.textLevel;
-      state.vocabLevel = rec.vocabLevel || state.vocabLevel;
-      state.dailyTopic = rec.topic || "";
-      state.dailySaveName = rec.title || "";
-      state.dailySaved = true;
-      state.dailyAnswers = rec.savedAnswers ? JSON.parse(JSON.stringify(rec.savedAnswers)) : {};
-      state.dailyResult = rec.savedResult ? JSON.parse(JSON.stringify(rec.savedResult)) : null;
-      state.dailyStep = "read";
-      state.activeTab = "daily";
+      if (state.dailyPassage && !state.dailySaved && state.dailyPassage.id !== rec.id && !confirm(tcL("Kaydetmediğin bir metin var. Yerine bu metin açılsın mı?", "Du hast einen nicht gespeicherten Text. Soll er durch diesen ersetzt werden?", "You have an unsaved text. Replace it with this one?"))) return;
+      openDailyRec(rec);
       renderApp();
       window.scrollTo({ top: 0, behavior: "auto" });
     } else if (d.type === "dt-telc-fresh") {
-      tcFresh();
+      tcFresh(d.first);
     } else if (d.type === "open-lesen-exam") {
       examLibrary = loadJson(STORAGE_KEYS.EXAMS, []);
       const rec = examLibrary.find(x => x.id === d.id);
@@ -8160,25 +8286,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     } else {
       if (!state.dailyPassage) return;
       const title = rawName || state.dailyPassage.title || "Lesetext";
-      state.dailySaveName = title;
-      const recId = state.dailyPassage.savedRecordId || `txt_${Date.now()}`;
-      state.dailyPassage.savedRecordId = recId;
-      const entry = {
-        ...JSON.parse(JSON.stringify(state.dailyPassage)),
-        id: recId,
-        title,
-        savedAnswers: JSON.parse(JSON.stringify(state.dailyAnswers || {})),
-        savedResult: state.dailyResult ? JSON.parse(JSON.stringify(state.dailyResult)) : null,
-        savedAt: new Date().toLocaleString("tr-TR")
-      };
-      const existingIdx = textLibrary.findIndex(x => x.id === recId);
-      if (existingIdx >= 0) textLibrary[existingIdx] = entry;
-      else textLibrary.unshift(entry);
-      saveJson(STORAGE_KEYS.TEXTS, textLibrary);
-      try { localStorage.removeItem("dt_draft_lesen_daily_v1"); } catch (e2) {}
-      state.dailySaved = true;
       closeLesenSaveModal();
-      showToast(`"${title}" oturum durumuyla birlikte kaydedildi.`, 2800, "info");
+      if (saveDailyRec(title)) showToast(tcL(`"${title}" kaydedildi.`, `"${title}" gespeichert.`, `"${title}" saved.`), 2800, "info");
+      renderApp();
+      return;
     }
     try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
     renderApp();
@@ -8189,7 +8300,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     if (state.activeTab === "daily" && state.dailyPassage && !state.dailySaved && !confirm(tcL("Metin sıfırlansın mı? Kaydetmediğin metin ve cevapların silinir.", "Text zurücksetzen? Der nicht gespeicherte Text und deine Antworten werden gelöscht.", "Reset the text? The unsaved text and your answers are deleted."))) return;
     if (state.activeTab === "exam" && state.activeExam && !confirm(tcL("Sınav sıfırlansın mı? Sınav ve cevapların silinir.", "Prüfung zurücksetzen? Die Prüfung und deine Antworten werden gelöscht.", "Reset the exam? The exam and your answers are deleted."))) return;
     stopGermanSpeech(true);
-    if (state.activeTab === "exam") {
+    const wasExam = state.activeTab === "exam";
+    if (!wasExam) dailyDraftDrop();
+    if (wasExam) {
       Object.assign(state, {
         activeExam: null, examSaved: false, examSaveName: "", examTextCollapsed: false, examKwOpen: true,
         layerAFiles: [], layerAPaste: "", activeModelDraft: null, layerASaveName: "", selectedModelId: window.__telc ? TELC_ID : "draft",
@@ -8198,12 +8311,12 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       });
     } else {
       Object.assign(state, {
-        dailyPassage: null, dailyTopic: "", dailyCategory: "", dailyAnswers: {}, dailyResult: null,
+        dailyPassage: null, dailyTopic: "", dailyCategory: "", dailyCatText: "", dailyAnswers: {}, dailyResult: null,
         dailyTextCollapsed: false, dailySaveName: "", dailySaved: false, dailyKwOpen: true, recall: null, dailyStep: "prep"
       });
     }
-    try { localStorage.removeItem(isTelcFrame() ? "dt_draft_lesen_telc_v1" : "dt_draft_lesen_exam_v1"); } catch (e2) {}
-    showToast("Oturum sıfırlandı.", 2200, "info");
+    if (state.activeTab !== "daily") try { localStorage.removeItem(isTelcFrame() ? "dt_draft_lesen_telc_v1" : "dt_draft_lesen_exam_v1"); } catch (e2) {}
+    showToast(wasExam ? tcL("Sınav sıfırlandı.", "Prüfung zurückgesetzt.", "Exam reset.") : tcL("Metin sıfırlandı.", "Text zurückgesetzt.", "Text reset."), 2200, "info");
     renderApp();
     window.scrollTo({ top: 0 });
   });
@@ -8212,8 +8325,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   /* uygulama yeniden açılınca: kaydedilmemiş son metin / sınav geri gelsin */
   try {
     if (isTelcFrame()) throw 0; /* telc iframe normal taslaklari geri yuklemez */
+    dailyUiLoad();
     const dd = JSON.parse(localStorage.getItem("dt_draft_lesen_daily_v1") || "null");
-    if (dd && dd.id && !state.dailyPassage) { state.dailyPassage = dd; state.dailyStep = "read"; state.dailyAnswers = dd.savedAnswers || {}; state.dailyResult = dd.savedResult || null; state.dailySaveName = dd.title || ""; state.dailySaved = false; state.dailyTopic = dd.topic || ""; }
+    if (dd && dd.id && !state.dailyPassage) { state.dailyPassage = dd; state.dailyStep = "read"; state.dailyAnswers = dd.savedAnswers || {}; state.dailyResult = dd.savedResult || null; state.dailySaveName = dd.title || ""; state.dailySaved = false; }
     const de = JSON.parse(localStorage.getItem("dt_draft_lesen_exam_v1") || "null");
     if (de && de.id && !state.activeExam && de.kind !== TELC_ID) { state.activeExam = de; state.examStep = "exam"; state.examSaveName = de.title || ""; state.examSaved = false; }
   } catch (e) {}
@@ -8244,7 +8358,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       "4. Teilweise Zustimmung & Einschränkung / Yarı Katılma": "4. Teilweise Zustimmung & Einschränkung",
       "5. Widerspruch & Gegenargument / Karşı Çıkma": "5. Widerspruch & Gegenargument",
       "5. Widerspruch & Gegenargumente / Karşı Argümanlar": "5. Widerspruch & Gegenargumente",
-      "6. Pro & Contra Argumentation / Karşılaştırma & Tartım": "6. Pro & Contra Argumentation",
+      "6. Pro & Contra Argumentation / Karşılaştırma & Tartım": "6. Pro-und-Contra-Argumentation",
       "7 Bölüm": "7 Abschnitte",
       "7 aşamalı dinleme ve telaffuz döngüsü tamamlandı.": "7-stufiger Hör- und Aussprachezyklus abgeschlossen.",
       "7. Schlussfolgerung / Sonuç": "7. Schlussfolgerung",
@@ -8357,7 +8471,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       "Metnin (Schreibtext)": "Dein deutscher Text (Schreibtext)",
       "Ne Eksik / Nasıl Düzeltilir:": "Was fehlt / Wie verbessern:",
       "Nereden / Neden Puan Kırıldı:": "Wo / Warum Punkte abgezogen wurden:",
-      "Not Alma Süresi:": "Notizzeit:",
       "Okuduğunu Anlama Testi": "Leseverständnistest",
       "Okuma Ekranında Aç": "Im Lesemodus öffnen",
       "Oluşturuluyor…": "Wird erstellt...",
@@ -8383,7 +8496,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       "Seviye Seçimi": "Niveauauswahl",
       "Seviye, uzunluk, konu": "Niveau, Länge, Thema",
       "Seç": "Auswählen",
-      "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Hören Sie die ausgewählten Sätze und notieren Sie sie auf Papier.",
+      "Seçilen cümleleri dinle ve duyduğunu yaz.": "Hör dir die ausgewählten Sätze an und schreib auf, was du hörst.",
       "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması.": "Natürliche Aussprache und Shadowing mit ausgewählten Schlüsselausdrücken.",
       "Sonraki >": "Weiter >",
       "Soru Sayfası Ekle": "Aufgabenseite hinzufügen",
@@ -8420,6 +8533,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       "Yapay Zekâ Model Seviyesi": "KI-Modellstufe",
       "Yavaş Dinle (0.75x)": "Langsam anhören (0.75x)",
       "Yazdır / PDF Kaydet": "Drucken / PDF speichern",
+      "Yazma süresi:": "Schreibzeit:",
       "Yazı & Analiz": "Schreiben & Analyse",
       "Yazı Sayfası Ekle": "Textseite hinzufügen",
       "Yazı Türü (Textsorte)": "Textsorte",
@@ -8589,7 +8703,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       "Metnin (Schreibtext)": "Your German Essay (Schreibtext)",
       "Ne Eksik / Nasıl Düzeltilir:": "What Is Missing / How to Improve:",
       "Nereden / Neden Puan Kırıldı:": "Where / Why Points Were Deducted:",
-      "Not Alma Süresi:": "Note-Taking Pause:",
       "Okuduğunu Anlama Testi": "Reading Comprehension Quiz",
       "Okuma Ekranında Aç": "Open in Reading View",
       "Oluşturuluyor…": "Generating...",
@@ -8615,7 +8728,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       "Seviye Seçimi": "Level Selection",
       "Seviye, uzunluk, konu": "Level, length, topic",
       "Seç": "Select",
-      "Seçilen cümleleri dinle ve elindeki kağıda/deftere not al.": "Listen to the selected sentences and write them down on paper.",
+      "Seçilen cümleleri dinle ve duyduğunu yaz.": "Listen to the selected sentences and write what you hear.",
       "Seçilen önemli ifadeler ile doğal telaffuz ve gölgeleme çalışması.": "Natural pronunciation and shadowing practice with selected key phrases.",
       "Sonraki >": "Next >",
       "Soru Sayfası Ekle": "Add Prompt Page",
@@ -8652,6 +8765,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       "Yapay Zekâ Model Seviyesi": "AI model level",
       "Yavaş Dinle (0.75x)": "Listen Slowly (0.75x)",
       "Yazdır / PDF Kaydet": "Print / Save PDF",
+      "Yazma süresi:": "Writing time:",
       "Yazı & Analiz": "Writing & Analysis",
       "Yazı Sayfası Ekle": "Add Essay Page",
       "Yazı Türü (Textsorte)": "Text Type (Textsorte)",
@@ -9155,7 +9269,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const D = lang === "de";
       if ((m = core.match(/^Metin: (\S+)$/))) return (D ? "Text: " : "Text: ") + m[1];
       if ((m = core.match(/^Kelime: (\S+)$/))) return (D ? "Wörter: " : "Words: ") + m[1];
-      if ((m = core.match(/^(\d+) Çoktan Seçmeli Soru$/))) return D ? `${m[1]} Multiple-Choice-Fragen` : `${m[1]} multiple-choice questions`;
       const PFX = { "Metin Üretim Hatası": D ? "Fehler bei der Texterstellung" : "Text generation error", "Soru yenileme hatası": D ? "Fehler beim Erneuern der Fragen" : "Error refreshing questions", "Sınav Modeli Hatası": D ? "Fehler beim Prüfungsmodell" : "Exam model error", "Konu Kapsamı Hatası": D ? "Fehler beim Themenbereich" : "Topic scope error", "Sınav Üretim Hatası": D ? "Fehler bei der Prüfungserstellung" : "Exam generation error", "PDF oluşturulamadı": D ? "PDF konnte nicht erstellt werden" : "PDF could not be created", "Ses oynatılamadı.": D ? "Ton konnte nicht abgespielt werden." : "Audio could not be played." };
       if ((m = core.match(/^(Metin Üretim Hatası|Soru yenileme hatası|Sınav Modeli Hatası|Konu Kapsamı Hatası|Sınav Üretim Hatası|PDF oluşturulamadı|Ses oynatılamadı\.):?\s+(.+)$/))) {
         return PFX[m[1]] + (m[1].endsWith(".") ? " " : ": ") + translateString(m[2], lang);
@@ -9164,7 +9277,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if ((m = core.match(/^PDF indirildi: (\d+) sayfa\.$/))) return D ? `PDF heruntergeladen: ${m[1]} Seiten.` : `PDF downloaded: ${m[1]} pages.`;
       if ((m = core.match(/^"(.+)" kaydedildi: (.+)\.$/))) return D ? `"${m[1]}" gespeichert: ${m[2]}.` : `"${m[1]}" saved: ${m[2]}.`;
       if ((m = core.match(/^"(.+)" Sınav Kütüphanesine kaydedildi\.$/))) return D ? `"${m[1]}" in der Prüfungsbibliothek gespeichert.` : `"${m[1]}" saved to the exam library.`;
-      if ((m = core.match(/^"(.+)" oturum durumuyla birlikte kaydedildi\.$/))) return D ? `"${m[1]}" mit dem Sitzungsstand gespeichert.` : `"${m[1]}" saved with the session state.`;
       if ((m = core.match(/^(\d+) sayfa Sınav Modeli kuyruğuna eklendi\.$/))) return D ? `${m[1]} Seiten zur Prüfungsmodell-Warteschlange hinzugefügt.` : `${m[1]} pages added to the exam model queue.`;
       if ((m = core.match(/^(\d+) sayfa Konu Kapsamı kuyruğuna eklendi\.$/))) return D ? `${m[1]} Seiten zur Themenbereich-Warteschlange hinzugefügt.` : `${m[1]} pages added to the topic scope queue.`;
       if ((m = core.match(/^"(.+)" konusu hazır\.$/))) return D ? `Thema "${m[1]}" ist bereit.` : `Topic "${m[1]}" is ready.`;

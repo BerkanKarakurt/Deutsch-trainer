@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<script>window.DT_VERSION="109"/*DTV*/</script>
+<script>window.DT_VERSION="110"/*DTV*/</script>
 <script>
 /*DTC:errlog:begin*/
 /* dt-errlog: shared error log (shell + modules). localStorage dt_errlog, newest last, max 30.
@@ -339,7 +339,7 @@ window.__dtL=function(t,d,e){try{var l=localStorage.getItem("deutsch_portal_lang
   window.dtToast = function (msg, ms, tone, act) { /* act: {label, fn} -> bildirimde düğme */
     var el = document.getElementById("dtToast");
     if (!el) { el = document.createElement("div"); el.id = "dtToast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, 4500);
+    ms = ms || 3600; if (tone === "err" || tone === "warn") ms = Math.max(ms, tone === "err" ? 9000 : 5000);
     var m = msg; try { if (window.__dtToastTr) m = window.__dtToastTr(msg) || msg; } catch (e) {}
     el.textContent = m;
     if (act && act.fn) {
@@ -348,7 +348,7 @@ window.__dtL=function(t,d,e){try{var l=localStorage.getItem("deutsch_portal_lang
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block";
+    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -1873,7 +1873,7 @@ html.dt-dark #hubScreen{background-color:var(--t-hubscreen-background-color) !im
   <!-- Top Navigation Bar -->
   <header class="portal-header">
     <div class="top-row">
-      <button type="button" class="hub-back" id="hubBack" onclick="backToHub()" aria-label="Geri">‹</button>
+      <button type="button" class="hub-back" id="hubBack" onclick="hdrBack()" aria-label="Geri">‹</button>
       <div class="brand" onclick="showHome()" role="button" tabindex="0" aria-label="Ana menü">
         <div class="brand-badge">DE</div>
         <div class="brand-text">
@@ -1901,6 +1901,10 @@ html.dt-dark #hubScreen{background-color:var(--t-hubscreen-background-color) !im
           </button>
           <button type="button" class="menu-item" onclick="openLibraryHub()">
             <span class="mi-l"><svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16.5 5.5l3.5-1 3 14-3.5 1z" transform="translate(-2 0)"/></svg><span id="mLibraryItem">Kütüphaneler</span></span>
+            <span style="font-size:var(--dt-text-1);font-weight:800;color:var(--c-indigo600);">›</span>
+          </button>
+          <button type="button" class="menu-item" onclick="openKelime('progress');closeMenu()">
+            <span class="mi-l"><svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 15l3-4 3 2 5-6"/></svg><span data-i18n="progressTab">Gelişimim</span></span>
             <span style="font-size:var(--dt-text-1);font-weight:800;color:var(--c-indigo600);">›</span>
           </button>
           <div class="menu-section-label" id="mLangLabel">Dil</div>
@@ -2079,6 +2083,7 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
       <p class="modal-desc" id="apiModalDesc" data-i18n="apiDesc">
         Anahtarı Google AI Studio’dan alabilirsin. Girdiğin anahtar tüm modüllerde kullanılır.
       </p>
+      <p class="api-note" style="margin:0 0 10px"><span data-i18n="apiHow">Bağlantıyı aç, Google hesabınla gir, "API key" oluştur, kopyala ve buraya yapıştır.</span><br><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--c-4f46e5)" data-i18n="apiGet">Anahtar sayfasını aç</a></p>
       <label class="field-label" for="globalApiKeyInput" data-i18n="apiLbl">Anahtar</label>
       <div class="field-wrap"><input type="password" id="globalApiKeyInput" class="field-input" placeholder="Anahtarını buraya yapıştır" autocomplete="off" /><button type="button" class="field-eye" id="apiEyeBtn" aria-label="Göster / gizle" onclick="(function(){var i=document.getElementById('globalApiKeyInput');i.type=i.type==='password'?'text':'password'})()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <p class="api-note" id="apiNote" data-i18n="apiNote">Anahtar yalnızca bu cihazda saklanır. İçerik üretirken sadece istediğin metin Google’a gönderilir.</p>
@@ -2276,6 +2281,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         guideHtml: "<div class=\"g-quick\"><b>Hızlı başlangıç</b><ol><li>Ayarlar menüsünden <b>yapay zekâ anahtarını</b> bir kez gir.</li><li>İstersen kendin bir modül seç: Lesen, Schreiben, Hören, Grammatik, Sprechen, Wortschatz ya da Oyunlar.</li><li>Beğendiğin içeriği <b>kaydet</b>; kaydettiklerin Kütüphane bölümünde toplanır.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Metin oku, soruları çöz.</small></span></summary><ul><li>Bir konu seç ya da kendi konunu yaz; <b>kısa, orta, uzun</b> günlük metin üret.</li><li>Bilmediğin <b>kelimeye dokun</b>: anlam, gramer analizi ve çekimler gelir. Sağ üstten bir listeye kaydet; ✓ düğmesine dokunarak kaydı geri alabilirsin.</li><li>Kaydettiğin kelimelerin altı çizilir (çekimli halleri de).</li><li>Sınav simülasyonu: A4 sınav kâğıdı ve cevap anahtarı, PDF olarak kaydedilir.</li><li>Metni sesli dinleyebilirsin.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>Yaz, düzelt, hatalarından öğren.</small></span></summary><ul><li><b>Yazı Yaz</b> bölümü: yazı türünü seç, soru metnini ve kriterini ekle, metnini yaz ya da fotoğrafla yükle.</li><li><b>Yazı Analizi</b> bölümü: düzeltilmiş metin, hata haritası, puan tablosu, yapı kontrolü. Küçük hatalar metinde doğrusuyla yazılır, dokununca açıklama çıkar; çizili ifade yapı hatasıdır.</li><li><b>Yazıyı Kaydet</b> ile yazın ve analizin Kütüphane'ye kaydedilir; istersen yeniden adlandır ya da sil.</li><li><b>Alıştırma</b> bölümü: hatalarından alıştırma yap. <b>Redemittel</b> bölümü: hazır kalıplar.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>Dinle, anla, soruları çöz.</small></span></summary><ul><li>Yapay zekâ ile ders oluştur ya da kendi sesini ekle.</li><li>Adımlar: dinle, test, diktat, okuyarak dinle, orijinal metin, telaffuz, son dinleme.</li><li>Testin altındaki <b>＋ Soru Ekle</b> ile her dokunuşta bir soru eklenir. Çok şıklı sorularda her doğru şık puan getirir.</li><li>Günlük Dinleme, Sınav Modu ve Diyalog bölümleri vardır. Metindeki kelimeye dokununca sözlük kartı açılır.</li><li>Dersi <b>Kaydet</b> ile kütüphaneye al; kaydetmediğin ders yeni ders oluşturunca silinir.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Dilbilgisi alıştırmaları ve sınav.</small></span></summary><ul><li>Örnek sınav yükle; aynı yapıda yeni sınav üret.</li><li>A4 sınav kâğıdını ve cevap anahtarını PDF olarak kaydet.</li><li>Çözümlerini yaz ya da fotoğraf/PDF yükle, hata analizini gör.</li><li><b>Konu Çalışması</b> bölümü: konu seç ya da yaz, yapay zekâ özel ders gibi bölüm bölüm anlatsın, ardından puanlı alıştırmalar gelsin. Kaydettiklerin Kütüphane bölümünde saklanır.</li></ul></details><details style=\"--gc:#14b8a6\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Sprechen</b><small>Konuş, rol yap, sözlü sınava hazırlan.</small></span></summary><ul><li><b>Sohbet</b>: yapay zekâ ile günlük konuşma. Yazarak ya da mikrofonla konuş; cevaplar sesli okunur. Canlı modda ellerin serbest konuşursun.</li><li><b>Rol oyunu</b>: bir durum yaz ya da boş bırak, yapay zekâ senaryoyu seçer. Sen karakterlerden birini oynarsın.</li><li><b>Odaklı konuşma</b>: bağlaç, kalıp ya da dilbilgisi hedefi seç; konuşurken hangilerini kullandığın işaretlenir.</li><li><b>Hatalarım</b>: Schreiben ve sohbetteki kendi hatalarından alıştırma yap.</li><li><b>Dinle ve özetle</b>: kısa bir hikâye ya da podcast dinle, kendi cümlelerinle özetle.</li><li><b>telc sınavı</b>: B2 ve C1 sözlü sınav simülasyonu. Hazırlık süresi, notlar, partner ve puan ölçütleri sınavdaki gibi işler; tek bölüm ya da tam sınav seçebilirsin.</li><li>Mikrofon kullanmak için tarayıcıya ya da telefona izin vermen gerekir.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Kelimelerini kartlarla tekrar et.</small></span></summary><ul><li><b>Bir liste seç</b> (ikinci dokunuş liste ayrıntısını açar), sonra alttaki <b>Çalışmaya Başla</b>'ya bas.</li><li>Sayaç renkleri Anki gibi: <span class=\"gc b\">mavi</span> yeni · <span class=\"gc r\">kırmızı</span> öğrenme aşamasında (bugün tekrar) · <span class=\"gc g\">yeşil</span> tekrar zamanı gelen.</li><li>Karta dokun, cevabı gör, <b>Yeniden · Zor · İyi · Kolay</b> seç. Butonların altındaki süre bir sonraki gösterim zamanıdır.</li><li>Yeni kartlar önce 1 dk ve 10 dk adımlarından geçer; sonra günlere yayılır (1 g, 3 g, ... aylar). Çok unutulan kart <b>leech</b> uyarısı verir.</li><li><b>⚙ Ayarlar → Anki ayarları</b>: günlük yeni/tekrar sınırı, adımlar, kolaylık ve aralık çarpanları değiştirilebilir.</li><li><b>＋</b> ile kendi kelimeni ekle, listeler ve alt listeler oluştur; <b>Eksik bilgileri doldur</b> ile yapay zekâ kart bilgilerini doldurur.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Oyunlar</b><small>Kelimelerini oyunla pekiştir.</small></span></summary><ul><li><b>Dinle ve yaz</b>, <b>Kelime yaz</b> ve <b>Eşleştirme</b>.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Kütüphane</b><small>Kaydettiklerin burada toplanır.</small></span></summary><ul><li>Lesen, Hören, Schreiben ve Grammatik kayıtlarını yeniden aç. Kelimelerin <b>Wortschatz</b> bölümündedir.</li><li><b>Hata haritası</b>: Schreiben analizlerinden biriken hata dağılımı.</li><li><b>Yedek:</b> JSON dışa/içe aktar. Ayrıca uygulama veriyi <b>otomatik yedekler</b> (menüde Otomatik yedekler); kaybolan kayıtlar için <b>➕ Eksikleri ekle</b> ile yedekten geri getirebilirsin.</li><li>Menüden yapay zekâ anahtarını, dili ve temayı ayarla.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Gizlilik ve sürüm</b><small>Verilerin cihazında kalır · Sürüm {v}</small></span></summary><ul><li>Verilerin bu cihazda kalır. Yalnızca ürettirdiğin içerik için istediğin metin Google’a gönderilir. Düzenli yedek al: Kütüphaneler > Yedek İndir.</li></ul></details>",
         infoHtml: `<div><strong>Veri ve gizlilik</strong><p>Anahtarın ve kayıtların yalnızca bu cihazda saklanır.</p></div>`,
         apiTitle: "Yapay zekâ anahtarı",
+        apiHow: "Bağlantıyı aç, Google hesabınla gir, \"API key\" oluştur, kopyala ve buraya yapıştır.", apiGet: "Anahtar sayfasını aç",
         apiDesc: "Anahtarı Google AI Studio’dan alabilirsin. Girdiğin anahtar tüm modüllerde kullanılır.",
         apiLbl: "Anahtar",
         apiNote: "Anahtar yalnızca bu cihazda saklanır. İçerik üretirken sadece istediğin metin Google’a gönderilir.",
@@ -2402,6 +2408,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         guideHtml: "<div class=\"g-quick\"><b>Schnellstart</b><ol><li>Trage im Menü einmal deinen <b>KI-Schlüssel</b> ein.</li><li>Du kannst auch selbst ein Modul wählen: Lesen, Schreiben, Hören, Grammatik, Sprechen, Wortschatz oder Spiele.</li><li>Speichere Inhalte, die du behalten willst; sie landen in der Bibliothek.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Erstellt Lesetexte und prüft dich mit Fragen.</small></span></summary><ul><li>Thema wählen oder eigenes eingeben; <b>kurze, mittlere oder lange</b> Texte erzeugen.</li><li><b>Wort antippen</b>: Bedeutung, Grammatik und Formen. Oben rechts in eine Liste speichern; mit ✓ wieder rückgängig machen.</li><li>Gespeicherte Wörter werden unterstrichen (auch gebeugte Formen).</li><li>Prüfungssimulation: A4-Blatt mit Lösungen als PDF.</li><li>Text mit Gemini-Stimme anhören.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>Dein Text wird von der KI wie von einer Lehrkraft korrigiert.</small></span></summary><ul><li><b>Schreiben</b>: Texttyp, Aufgabe und Kriterien angeben, Text tippen oder fotografieren.</li><li><b>Analyse</b>: korrigierter Text, Fehlerkarte, Punkte, Gliederung. Kleine Fehler antippen für Erklärungen; Durchgestrichenes ist ein Strukturfehler.</li><li>Mit <b>Text speichern</b> kommen Text und Analyse in die Bibliothek; umbenennen oder löschen ist möglich.</li><li><b>Übung</b>: Üben mit deinen eigenen Fehlern. <b>Redemittel</b>: fertige Wendungen.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>7-Schritte-Lektion für Hören, Aussprache und Shadowing.</small></span></summary><ul><li>Lektion per KI erstellen oder eigene Audiodatei hinzufügen.</li><li>Schritte: Hören, Test, Diktat, Lesen & Hören, Originaltext, Aussprache, Schlusshören.</li><li>Unter dem Test fügt <b>＋ Frage hinzufügen</b> pro Tipp eine Frage hinzu. Bei Mehrfachauswahl zählt jede richtige Option.</li><li>Es gibt Tägliches Hören, Prüfungsmodus und Dialog. Wort antippen öffnet die Wörterbuchkarte.</li><li>Lektion mit <b>Speichern</b> sichern; ungespeicherte Lektionen werden beim Erstellen einer neuen ersetzt.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Erstellt Grammatiktests und analysiert deine Lösungen.</small></span></summary><ul><li>Beispielprüfung hochladen und neue Aufgaben im gleichen Aufbau erzeugen.</li><li>Prüfungsblatt und Lösungen als PDF speichern.</li><li>Lösungen tippen oder als Foto/PDF hochladen – Fehleranalyse ansehen.</li><li>Tab <b>Themenstudium</b>: Thema wählen oder tippen, die KI erklärt Abschnitt für Abschnitt wie im Einzelunterricht, danach Übungen mit Punkten. Gespeichert unter Bibliotheken &gt; Grammatik &gt; Themenstudium.</li></ul></details><details style=\"--gc:#14b8a6\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Sprechen</b><small>Sprechen, Rollenspiele, mündliche Prüfung.</small></span></summary><ul><li><b>Gespräch</b>: Alltagsgespräche mit der KI. Tippe oder sprich ins Mikrofon; die Antworten werden vorgelesen. Im Live-Modus sprichst du freihändig.</li><li><b>Rollenspiel</b>: Beschreibe eine Situation oder lass das Feld leer, dann wählt die KI ein Szenario. Du spielst eine der Rollen.</li><li><b>Gezieltes Sprechen</b>: Wähle Konnektoren, Redemittel oder Grammatik als Ziel; die KI markiert, was du benutzt hast.</li><li><b>Meine Fehler</b>: Übe mit deinen eigenen Fehlern aus Schreiben und Gesprächen.</li><li><b>Hören und zusammenfassen</b>: Höre eine kurze Geschichte oder einen Podcast und fasse sie mit eigenen Worten zusammen.</li><li><b>telc-Prüfung</b>: Sprechsimulation für B2 und C1. Vorbereitungszeit, Notizen, Partner und Bewertungskriterien laufen wie in der Prüfung; du kannst einen Teil oder die ganze Prüfung wählen.</li><li>Für das Mikrofon musst du den Zugriff im Browser oder am Handy erlauben.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Lernt Wörter nach Anki-Prinzip (SM-2).</small></span></summary><ul><li><b>Zuerst eine Liste wählen</b> (zweites Antippen öffnet die Details), dann unten <b>Lernen starten</b>.</li><li>Zählerfarben wie in Anki: <span class=\"gc b\">blau</span> neu · <span class=\"gc r\">rot</span> in der Lernphase · <span class=\"gc g\">grün</span> fällige Wiederholung.</li><li>Karte antippen, Antwort ansehen, <b>Nochmal · Schwer · Gut · Einfach</b> wählen. Die Zeit unter den Knöpfen ist das nächste Intervall.</li><li>Neue Karten durchlaufen 1 Min. und 10 Min., danach Tage und Monate. Oft vergessene Karten melden einen <b>Leech</b>.</li><li><b>⚙ Einstellungen → Anki-Einstellungen</b>: Tageslimits, Schritte, Leichtigkeit und Intervall-Faktoren.</li><li>Mit <b>＋</b> eigene Wörter und (Unter-)Listen anlegen; <b>Fehlende Infos ergänzen</b> füllt Kartendaten per KI aus.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Spiele</b><small>Festigt Wörter spielerisch; der Lernfortschritt bleibt unberührt.</small></span></summary><ul><li><b>Hören & Schreiben</b>, <b>Wort schreiben</b> und <b>Zuordnen</b>.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Bibliothek</b><small>Alles Gespeicherte an einem Ort.</small></span></summary><ul><li>Lesen-, Hören-, Schreiben- und Grammatik-Einträge wieder öffnen. Deine Wörter findest du im <b>Wortschatz</b>.</li><li><b>Fehlerkarte</b>: gesammelte Fehler aus deinen Schreiben-Analysen.</li><li><b>Backup:</b> JSON Export/Import. Die App sichert außerdem <b>automatisch</b> (Menü: Automatische Backups); mit <b>➕ Fehlende hinzufügen</b> holst du verlorene Einträge zurück.</li><li>KI-Schlüssel, Sprache und Design im Menü.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Datenschutz und Version</b><small>Version {v}</small></span></summary><ul><li>Deine Daten bleiben auf diesem Gerät. Nur dein Auftrag zum Erstellen von Inhalten wird an Google gesendet. Sichere regelmäßig: Bibliotheken > Backup herunterladen.</li></ul></details>",
         infoHtml: `<div><strong>Daten und Datenschutz</strong><p>Dein Schlüssel und deine Einträge werden nur auf diesem Gerät gespeichert.</p></div>`,
         apiTitle: "KI-Schlüssel",
+        apiHow: "Öffne den Link, melde dich mit Google an, erstelle einen „API key“, kopiere ihn und füge ihn hier ein.", apiGet: "Seite für den Schlüssel öffnen",
         apiDesc: "Den Schlüssel erhältst du bei Google AI Studio. Er gilt für alle Module.",
         apiLbl: "Schlüssel",
         apiNote: "Der Schlüssel wird nur auf diesem Gerät gespeichert. Beim Erstellen wird nur dein Auftrag an Google gesendet.",
@@ -2426,7 +2433,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         secVocabTitle: "Wortschatzbox",
         secVocabDesc: "Vokabeln aus Lesen und Hören",
         unitWords: "Wörter",
-        unitRecords: "Einträge",
+        unitRecords: "gespeichert",
         unitLessons: "Lektionen",
         unitEssays: "Texte",
         unitErrors: "Fehler",
@@ -2516,6 +2523,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         guideHtml: "<div class=\"g-quick\"><b>Quick start</b><ol><li>Enter your <b>AI key</b> once in the menu.</li><li>You can also pick a module yourself: Lesen, Schreiben, Hören, Grammatik, Sprechen, Wortschatz or Games.</li><li>Save what you want to keep; it is collected in the Library.</li></ol></div><details style=\"--gc:#0ea5e9\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5z'/><path d='M8 4v16'/></svg></span><span class=\"g-t\"><b>Lesen</b><small>Creates reading texts and tests you with questions.</small></span></summary><ul><li>Pick a topic or type your own; generate <b>short, medium or long</b> texts.</li><li><b>Tap a word</b>: meaning, grammar and forms. Save it to a list at the top right; tap ✓ to undo.</li><li>Saved words are underlined (inflected forms too).</li><li>Exam simulation: an A4 paper with answer key as PDF.</li><li>Listen to the text with a Gemini voice.</li></ul></details><details style=\"--gc:#6366f1\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg></span><span class=\"g-t\"><b>Schreiben</b><small>The AI corrects your writing like a teacher.</small></span></summary><ul><li><b>Write</b> tab: choose the text type, add the task and criteria, type or photograph your text.</li><li><b>Analysis</b> tab: corrected text, error map, score table, structure check. Tap small errors for explanations; struck-through text is a structure error.</li><li><b>Save text</b> puts your text and analysis in the Library; rename or delete it any time.</li><li><b>Practice</b> tab: practise with your own mistakes. <b>Redemittel</b> tab: ready-made phrases.</li></ul></details><details style=\"--gc:#10b981\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/></svg></span><span class=\"g-t\"><b>Hören</b><small>A 7-step lesson for listening, pronunciation and shadowing.</small></span></summary><ul><li>Create a lesson with AI or add your own audio.</li><li>Steps: listen, test, dictation, read & listen, original text, pronunciation, final listen.</li><li>Below the test, <b>＋ Add Question</b> adds one question per tap. In multi-select questions every correct option scores.</li><li>There are Daily Listening, Exam Mode and Dialogue. Tap a word to open the dictionary card.</li><li>Use <b>Save</b> to keep a lesson; an unsaved lesson is replaced when you create a new one.</li></ul></details><details style=\"--gc:#f59e0b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='6' height='6' rx='1'/><rect x='14' y='4' width='6' height='6' rx='1'/><rect x='4' y='14' width='6' height='6' rx='1'/><path d='M17 14v6M14 17h6'/></svg></span><span class=\"g-t\"><b>Grammatik</b><small>Creates grammar tests and analyses your answers.</small></span></summary><ul><li>Upload a sample exam and generate new tasks with the same structure.</li><li>Save the exam sheet and answer key as PDF.</li><li>Type your answers or upload a photo/PDF to see the error analysis.</li><li><b>Topic Study</b> tab: pick or type a topic, the AI teaches it section by section like a private tutor, then scored exercises. Saved under Libraries &gt; Grammatik &gt; Topic Studies.</li></ul></details><details style=\"--gc:#14b8a6\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/></svg></span><span class=\"g-t\"><b>Sprechen</b><small>Speak, role-play, prepare for the oral exam.</small></span></summary><ul><li><b>Conversation</b>: everyday talk with the AI. Type or speak into the microphone; replies are read aloud. In live mode you speak hands-free.</li><li><b>Role play</b>: describe a situation or leave it empty and the AI picks a scenario. You play one of the roles.</li><li><b>Focused speaking</b>: choose connectors, phrases or grammar as your goal; the AI marks what you used.</li><li><b>My mistakes</b>: practise with your own mistakes from Schreiben and conversations.</li><li><b>Listen and summarise</b>: listen to a short story or podcast and summarise it in your own words.</li><li><b>telc exam</b>: speaking simulation for B2 and C1. Preparation time, notes, partner and scoring criteria work like the real exam; choose one part or the full exam.</li><li>To use the microphone, allow access in the browser or on the phone.</li></ul></details><details style=\"--gc:#ec4899\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='8' y='3' width='12' height='14' rx='2'/><path d='M4 7v12a2 2 0 0 0 2 2h10'/></svg></span><span class=\"g-t\"><b>Wortschatz</b><small>Studies words the Anki way (SM-2).</small></span></summary><ul><li><b>Pick a list first</b> (a second tap opens its details), then press <b>Start studying</b> below.</li><li>Counter colours as in Anki: <span class=\"gc b\">blue</span> new · <span class=\"gc r\">red</span> in learning · <span class=\"gc g\">green</span> review due.</li><li>Tap the card, see the answer, choose <b>Again · Hard · Good · Easy</b>. The time under each button is the next interval.</li><li>New cards go through 1 min and 10 min steps, then days and months. Cards you forget often raise a <b>leech</b> warning.</li><li><b>⚙ Settings → Anki settings</b>: daily limits, steps, ease and interval factors.</li><li>Add your own words with <b>＋</b>, create lists and sub-lists; <b>Fill in missing info</b> fills card details with AI.</li></ul></details><details style=\"--gc:#f97316\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='11' rx='4'/><path d='M8 10v5M5.5 12.5h5'/><circle cx='15.5' cy='11.5' r='.8'/><circle cx='18' cy='13.5' r='.8'/></svg></span><span class=\"g-t\"><b>Games</b><small>Reinforces words playfully; your study progress is untouched.</small></span></summary><ul><li><b>Listen & write</b>, <b>Write the word</b> and <b>Matching</b>.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4v16M10 4v16'/><path d='M14 5l4 15 M14 5l3-1 4 15-3 1'/></svg></span><span class=\"g-t\"><b>Library</b><small>Everything you saved in one place.</small></span></summary><ul><li>Reopen your Lesen, Hören, Schreiben and Grammatik items. Your words live in <b>Wortschatz</b>.</li><li><b>Error map</b>: errors collected from your Schreiben analyses.</li><li><b>Backup:</b> JSON export/import. The app also <b>backs up automatically</b> (menu: Auto backups); use <b>➕ Add missing</b> to bring back lost items.</li><li>AI key, language and theme are in the menu.</li></ul></details><details style=\"--gc:#64748b\"><summary><span class=\"g-ico\"><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg></span><span class=\"g-t\"><b>Privacy and version</b><small>Version {v}</small></span></summary><ul><li>Your data stays on this device. Only your request for generated content is sent to Google. Back up regularly: Libraries > Download backup.</li></ul></details>",
         infoHtml: `<div><strong>Data and privacy</strong><p>Your key and your entries are stored only on this device.</p></div>`,
         apiTitle: "AI key",
+        apiHow: "Open the link, sign in with Google, create an \"API key\", copy it and paste it here.", apiGet: "Open the key page",
         apiDesc: "You can get the key from Google AI Studio. It applies to all modules.",
         apiLbl: "Key",
         apiNote: "The key is stored on this device only. When generating, only your request is sent to Google.",
@@ -2538,7 +2546,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         secVocabTitle: "Vocabulary Box",
         secVocabDesc: "Words saved from Lesen and Hören",
         unitWords: "Words",
-        unitRecords: "Items",
+        unitRecords: "saved",
         unitLessons: "Lessons",
         unitEssays: "Essays",
         unitErrors: "Errors",
@@ -2612,9 +2620,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
 
     var TELC_L = {
-      tr: { t: "telc C1 Hochschule", sub: "Resmi sınav formatında hazırlık", parts: [["lesen", "Leseverstehen", "3 Teil, 48 puan"], ["sb", "Sprachbausteine", "Tek metin, 22 boşluk, 22 puan"], ["hoeren", "Hörverstehen", "3 Teil, 48 puan"], ["schreiben", "Schriftlicher Ausdruck", "70 dakika, 48 puan"], ["sprechen", "Mündlicher Ausdruck", "Sunum, özet, tartışma"]], res: "Genel sonuç", none: "Henüz çözülmedi", tot: "Tahmini toplam", ok: "Geçme koşulları sağlandı", no: "Geçme koşulları henüz sağlanmadı", note: "Tahmini sonuçtur, resmi puan değildir.", pt: "puan", gr: "Not", mid: "befriedigend veya gut", desc: "Resmi sınav formatında hazırlık ve genel sonuç" },
-      de: { t: "telc C1 Hochschule", sub: "Vorbereitung im offiziellen Prüfungsformat", parts: [["lesen", "Leseverstehen", "3 Teile, 48 Punkte"], ["sb", "Sprachbausteine", "Ein Text, 22 Lücken, 22 Punkte"], ["hoeren", "Hörverstehen", "3 Teile, 48 Punkte"], ["schreiben", "Schriftlicher Ausdruck", "70 Minuten, 48 Punkte"], ["sprechen", "Mündlicher Ausdruck", "Präsentation, Zusammenfassung, Diskussion"]], res: "Gesamtergebnis", none: "Noch offen", tot: "Geschätzte Summe", ok: "Bestehensbedingungen erfüllt", no: "Bestehensbedingungen noch nicht erfüllt", note: "Geschätztes Ergebnis, kein offizielles.", pt: "Punkte", gr: "Note", mid: "befriedigend oder gut", desc: "Vorbereitung im offiziellen Format und Gesamtergebnis" },
-      en: { t: "telc C1 Hochschule", sub: "Preparation in the official exam format", parts: [["lesen", "Leseverstehen", "3 parts, 48 points"], ["sb", "Sprachbausteine", "One text, 22 gaps, 22 points"], ["hoeren", "Hörverstehen", "3 parts, 48 points"], ["schreiben", "Schriftlicher Ausdruck", "70 minutes, 48 points"], ["sprechen", "Mündlicher Ausdruck", "Presentation, summary, discussion"]], res: "Overall result", none: "Not done yet", tot: "Estimated total", ok: "Passing conditions met", no: "Passing conditions not met yet", note: "Estimated result, not official.", pt: "points", gr: "Grade", mid: "befriedigend or gut", desc: "Preparation in the official format and overall result" }
+      tr: { t: "telc C1 Hochschule", sub: "Resmi sınav formatında hazırlık", parts: [["lesen", "Leseverstehen", "3 Teil, 48 puan"], ["sb", "Sprachbausteine", "Tek metin, 22 boşluk, 22 puan"], ["hoeren", "Hörverstehen", "3 Teil, 48 puan"], ["schreiben", "Schriftlicher Ausdruck", "70 dakika, 48 puan"], ["sprechen", "Mündlicher Ausdruck", "Sunum, özet, tartışma · 48 puan"]], res: "Genel sonuç", none: "{n}/5 bölüm çözüldü. Geçme durumu beş bölümün hepsi çözülünce belli olur.", nil: "Henüz çözülmedi", full: "Tam sınav sonucu", prov: "Sözlü puanı geçici: telaffuz ölçülmedi.", rule: "Geçme şartı: toplam en az 128/214, yazılı en az 99/166, sözlü en az 29/48.", wr: "Yazılı", or: "Sözlü", tot: "Tahmini toplam", ok: "Geçme koşulları sağlandı", no: "Geçme koşulları henüz sağlanmadı", note: "Tahmini sonuçtur, resmi puan değildir.", pt: "puan", gr: "Not", mid: "befriedigend veya gut", desc: "Resmi sınav formatında hazırlık ve genel sonuç" },
+      de: { t: "telc C1 Hochschule", sub: "Vorbereitung im offiziellen Prüfungsformat", parts: [["lesen", "Leseverstehen", "3 Teile, 48 Punkte"], ["sb", "Sprachbausteine", "Ein Text, 22 Lücken, 22 Punkte"], ["hoeren", "Hörverstehen", "3 Teile, 48 Punkte"], ["schreiben", "Schriftlicher Ausdruck", "70 Minuten, 48 Punkte"], ["sprechen", "Mündlicher Ausdruck", "Präsentation, Zusammenfassung, Diskussion · 48 Punkte"]], res: "Gesamtergebnis", none: "{n}/5 Teile gelöst. Ob du bestanden hast, steht erst nach allen fünf Teilen fest.", nil: "Noch offen", full: "Ergebnis der gesamten Prüfung", prov: "Mündliche Punkte vorläufig: Aussprache nicht gemessen.", rule: "Bestanden ab 128/214 Punkten, davon schriftlich mindestens 99/166 und mündlich mindestens 29/48.", wr: "Schriftlich", or: "Mündlich", tot: "Geschätzte Summe", ok: "Bestehensbedingungen erfüllt", no: "Bestehensbedingungen noch nicht erfüllt", note: "Geschätztes Ergebnis, kein offizielles.", pt: "Punkte", gr: "Note", mid: "befriedigend oder gut", desc: "Vorbereitung im offiziellen Format und Gesamtergebnis" },
+      en: { t: "telc C1 Hochschule", sub: "Preparation in the official exam format", parts: [["lesen", "Leseverstehen", "3 parts, 48 points"], ["sb", "Sprachbausteine", "One text, 22 gaps, 22 points"], ["hoeren", "Hörverstehen", "3 parts, 48 points"], ["schreiben", "Schriftlicher Ausdruck", "70 minutes, 48 points"], ["sprechen", "Mündlicher Ausdruck", "Presentation, summary, discussion · 48 points"]], res: "Overall result", none: "{n}/5 parts done. Whether you pass is only clear after all five parts.", nil: "Not done yet", full: "Full exam result", prov: "Speaking score is provisional: pronunciation was not measured.", rule: "To pass: at least 128/214 in total, 99/166 written and 29/48 oral.", wr: "Written", or: "Oral", tot: "Estimated total", ok: "Passing conditions met", no: "Passing conditions not met yet", note: "Estimated result, not official.", pt: "points", gr: "Grade", mid: "befriedigend or gut", desc: "Preparation in the official format and overall result" }
     };
     function dtTelcRender() {
       var Ls = TELC_L[currentLang] || TELC_L.tr, de = document.getElementById("telcDesc"); if (de) de.textContent = Ls.desc;
@@ -2622,26 +2630,28 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       var d = {}; try { d = JSON.parse(localStorage.getItem("dt_telc_c1h") || "{}") || {}; } catch (e) { d = {}; }
       if (!d || typeof d !== "object") d = {};
       var keys = ["lesen", "sb", "hoeren", "schreiben", "sprechen"], mx = { lesen: 48, sb: 22, hoeren: 48, schreiben: 48, sprechen: 48 };
-      var h = "<b style='font-size:var(--dt-text-5)'>" + Ls.res + "</b><div style='margin-top:10px'>", tot = 0, wr = 0, all = true;
+      var cnt = 0, h = "<b style='font-size:var(--dt-text-5)'>" + (tfDone ? Ls.full : Ls.res) + "</b><div style='margin-top:10px'>", tot = 0, wr = 0, all = true;
       keys.forEach(function (k, i) {
         var e = tfScore(k), ok = !!e, p = ok ? Math.max(0, Math.min(mx[k], Math.round(e.p))) : 0;
-        if (ok) { tot += p; if (k !== "sprechen") wr += p; } else all = false;
+        if (ok) { cnt++; tot += p; if (k !== "sprechen") wr += p; } else all = false;
         h += '<div class="tc-row"><span>' + Ls.parts[i][1] + '</span><i><u style="width:' + Math.round(100 * p / mx[k]) + '%"></u></i><b>' + (ok ? p + "/" + mx[k] : "–") + "</b></div>";
       });
       var pass = all && tot >= 128 && wr >= 99 && d.sprechen.p >= 29;
-      h += '</div><div class="tc-res ' + (all ? (pass ? "ok" : "no") : "") + '">' + (all ? "<b>" + Ls.tot + ": " + tot + "/214 " + Ls.pt + "</b> · " + (pass ? Ls.ok + "<br>" + Ls.gr + ": <b>" + (tot >= 193 ? "sehr gut" : tot > 150 ? Ls.mid : "ausreichend") + "</b>" : Ls.no) : Ls.none) + "<br><small>" + Ls.note + "</small></div>";
+      h += '</div><div class="tc-res ' + (all ? (pass ? "ok" : "no") : "") + '">' + (all ? "<b>" + Ls.tot + ": " + tot + "/214 " + Ls.pt + "</b> · " + (pass ? Ls.ok + "<br>" + Ls.gr + ": <b>" + (tot >= 193 ? "sehr gut" : tot >= 172 ? "gut" : tot >= 151 ? "befriedigend" : "ausreichend") + "</b>" : Ls.no) + "<br>" + Ls.wr + " " + wr + "/166 · " + Ls.or + " " + (tot - wr) + "/48" : cnt ? Ls.none.replace("{n}", cnt) : Ls.nil) + (d.sprechen && d.sprechen.prov && tfScore("sprechen") ? "<br>" + Ls.prov : "") + "<br><small>" + Ls.rule + "<br>" + Ls.note + "</small></div>";
       box.innerHTML = h;
     }
     var TELC_ICO = { lesen: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/>', sb: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>', hoeren: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>', schreiben: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>', sprechen: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>' };
 
     /* TAM SINAV: beş bölüm resmi sırayla. Süre her bölümün kendi sayacında ve ancak kullanıcı başlatınca işler. Kayıt: {i: bölüm, t0: başlangıç} */
     var TF_STEPS = ["lesen", "sb", "hoeren", "schreiben", "sprechen"], TF_L = {
-      tr: { start: "Tam sınavı başlat", go: "Tam sınava devam et", next: "Sonraki bölüm", fin: "Sınavı bitir", end: "Çık", ask: "Bu bölümün sonucu henüz yok. Sonraki bölüme geçilsin mi?", askEnd: "Tam sınavdan çıkılsın mı? Bölüm sonuçların kalır.", of: "Bölüm" },
-      de: { start: "Gesamte Prüfung starten", go: "Gesamte Prüfung fortsetzen", next: "Nächster Teil", fin: "Prüfung beenden", end: "Beenden", ask: "Für diesen Teil gibt es noch kein Ergebnis. Trotzdem weiter?", askEnd: "Gesamte Prüfung verlassen? Deine Ergebnisse bleiben erhalten.", of: "Teil" },
-      en: { start: "Start full exam", go: "Continue full exam", next: "Next part", fin: "Finish exam", end: "Exit", ask: "This part has no result yet. Continue anyway?", askEnd: "Leave the full exam? Your results are kept.", of: "Part" } };
+      tr: { start: "Tam sınavı başlat", go: "Tam sınava devam et", next: "Sonraki bölüm", fin: "Sınavı bitir", end: "Çık", info: "Leseverstehen ve Sprachbausteine sınavda birlikte 90 dakikadır, ardından 20 dakika ara verilir.", ask: "Bu bölümün sonucu henüz yok. Sonraki bölüme geçilsin mi?", askEnd: "Tam sınavdan çıkılsın mı? Bölüm sonuçların kalır.", of: "Bölüm" },
+      de: { start: "Gesamte Prüfung starten", go: "Gesamte Prüfung fortsetzen", next: "Nächster Teil", fin: "Prüfung beenden", end: "Beenden", info: "Leseverstehen und Sprachbausteine dauern in der Prüfung zusammen 90 Minuten, danach sind 20 Minuten Pause.", ask: "Für diesen Teil gibt es noch kein Ergebnis. Trotzdem weiter?", askEnd: "Gesamte Prüfung verlassen? Deine Ergebnisse bleiben erhalten.", of: "Teil" },
+      en: { start: "Start full exam", go: "Continue full exam", next: "Next part", fin: "Finish exam", end: "Exit", info: "In the exam, Leseverstehen and Sprachbausteine take 90 minutes together, followed by a 20-minute break.", ask: "This part has no result yet. Continue anyway?", askEnd: "Leave the full exam? Your results are kept.", of: "Part" } };
     function tfGet() { var v = null; try { v = JSON.parse(localStorage.getItem("dt_telc_full") || "null"); } catch (e) {} return v && Number.isInteger(v.i) && v.i >= 0 && v.i < TF_STEPS.length && v.t0 ? v : null; }
-    function tfSet(v) { try { if (v) localStorage.setItem("dt_telc_full", JSON.stringify({ i: v.i, t0: v.t0 })); else localStorage.removeItem("dt_telc_full"); } catch (e) {} }
-    function tfScore(part) { var st = tfGet(), d = {}; try { d = JSON.parse(localStorage.getItem("dt_telc_c1h") || "{}") || {}; } catch (e) {} var e = d[part]; return e && typeof e.p === "number" && (!st || (e.t || 0) >= st.t0) ? e : null; }
+    function tfSet(v) { try { if (v) localStorage.setItem("dt_telc_full", JSON.stringify({ i: v.i, t0: v.t0, f: v.f || [] })); else localStorage.removeItem("dt_telc_full"); } catch (e) {} }
+    function tfScore(part) { var st = tfGet(), d = {}; try { d = JSON.parse(localStorage.getItem("dt_telc_c1h") || "{}") || {}; } catch (e) {} var e = d[part]; return e && typeof e.p === "number" && (!(st || tfDone) || (e.t || 0) >= (st || tfDone).t0) ? e : null; }
+    /* biten tam sınav: telc girişinde yalnız o turun sonuçları görünür, başka bölüme geçince genel sonuca döner */
+    var tfDone = null;
     function tfName(i) { var x = (TELC_L[currentLang] || TELC_L.tr).parts.find(function (y) { return y[0] === TF_STEPS[i]; }); return x ? x[1] : ""; }
     function tfRender() {
       var st = tfGet(), on = !!st && document.body.classList.contains("in-section") && hubMod === "telc" && window.__telcPart === TF_STEPS[st.i];
@@ -2653,18 +2663,19 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.getElementById("tfNext").textContent = st.i === TF_STEPS.length - 1 ? Ls.fin : Ls.next; document.getElementById("tfEnd").textContent = Ls.end;
     }
     /* bu turda sonucu olmayan bölümde önceden çözülmüş sınav açıksa modül onu kaydedip kapatır */
-    function tfFresh(i) { var part = TF_STEPS[i]; if (tfScore(part)) return; whenFrame("frame-" + TELC_FRAME[part], function (w) { return !!w.__telc || part === "sprechen"; }, function (w) { setTimeout(function () { w.postMessage({ type: "dt-telc-fresh" }, location.origin === "null" ? "*" : location.origin); }, 250); }); }
-    function tfStart() { var st = tfGet(); if (!st) { st = { i: 0, t0: Date.now() }; tfSet(st); } openTelc(TF_STEPS[st.i]); tfRender(); tfFresh(st.i); }
+    function tfFresh(i) { var part = TF_STEPS[i]; if (tfScore(part)) return; var st = tfGet(), first = !!st && (st.f || []).indexOf(i) < 0; if (first) { st.f = (st.f || []).concat(i); tfSet(st); } whenFrame("frame-" + TELC_FRAME[part], function (w) { return !!w.__telc || part === "sprechen"; }, function (w) { setTimeout(function () { w.postMessage({ type: "dt-telc-fresh", first: first }, location.origin === "null" ? "*" : location.origin); }, 250); }); }
+    function tfStart() { tfDone = null; var st = tfGet(); if (!st) { st = { i: 0, t0: Date.now() }; tfSet(st); } openTelc(TF_STEPS[st.i]); tfRender(); tfFresh(st.i); }
     function tfNext() {
       var st = tfGet(); if (!st) return; var Ls = TF_L[currentLang] || TF_L.tr;
       if (!tfScore(TF_STEPS[st.i]) && !confirm(Ls.ask)) return;
-      if (st.i >= TF_STEPS.length - 1) { tfSet(null); openTelcHub(); var r = document.getElementById("telcResBox"); if (r) r.scrollIntoView({ block: "center" }); return; }
+      if (st.i >= TF_STEPS.length - 1) { tfSet(null); tfDone = { t0: st.t0 }; openTelcHub(); var r = document.getElementById("telcResBox"); if (r) r.scrollIntoView({ block: "center" }); return; }
       st.i += 1; tfSet(st); openTelc(TF_STEPS[st.i]); tfRender(); tfFresh(st.i);
     }
     function tfEnd() { var Ls = TF_L[currentLang] || TF_L.tr; if (!confirm(Ls.askEnd)) return; tfSet(null); openTelcHub(); }
-    function tfHubHtml() { var st = tfGet(), Ls = TF_L[currentLang] || TF_L.tr; return '<div class="tf-hub"><button type="button" class="dt-btn pri" onclick="tfStart()">' + escHtml(st ? Ls.go + " · " + Ls.of + " " + (st.i + 1) + "/5" : Ls.start) + "</button>" + (st ? '<button type="button" class="dt-btn sec" onclick="tfEnd()">' + escHtml(Ls.end) + "</button>" : "") + "</div>"; }
+    function tfHubHtml() { var st = tfGet(), Ls = TF_L[currentLang] || TF_L.tr; return '<div class="tf-hub"><button type="button" class="dt-btn pri" onclick="tfStart()">' + escHtml(st ? Ls.go + " · " + Ls.of + " " + (st.i + 1) + "/5" : Ls.start) + "</button>" + (st ? '<button type="button" class="dt-btn sec" onclick="tfEnd()">' + escHtml(Ls.end) + "</button>" : "") + '</div><p class="api-note" style="margin:8px 4px 0">' + escHtml(Ls.info) + "</p>"; }
     new MutationObserver(function () { try { tfRender(); } catch (e) {} }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     function openTelcHub() {
+      if (document.body.classList.contains("at-hub") && document.body.classList.contains("telc-on")) tfDone = null;
       window.__telcPart = null; document.querySelectorAll(".module-frame").forEach(function (f) { f.classList.remove("active"); });
       var Ls = TELC_L[currentLang] || TELC_L.tr; hubMod = "telc"; closeMenu();
       var inner = document.getElementById("hubInner");
@@ -2675,7 +2686,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.body.classList.remove("at-home", "at-library", "in-section"); document.body.classList.add("at-hub", "telc-on");
       document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
       document.querySelectorAll(".module-frame").forEach(function (f) { f.classList.remove("active"); });
-      stopOtherModules(""); history.replaceState(null, "", "#telc"); dtTelcNavRender();
+      stopOtherModules(""); navSet(1, "telc"); dtTelcNavRender();
     }
     /* Kayıtlı telc sınavları: beş bölümün kayıtları tek listede (kayıt yeri modüllerde aynı kalır) */
     function telcSaved() {
@@ -2722,7 +2733,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
     function openTelc(part) {
       var fid = TELC_FRAME[part]; if (!fid) return;
-      hubMod = "telc"; window.__curSec = null; window.__telcPart = part;
+      hubMod = "telc"; window.__curSec = null; window.__telcPart = part; tfDone = null;
       if (part === "sprechen") window.__kview = "sprechen";
       document.body.classList.remove("at-home", "at-library", "at-hub"); document.body.classList.add("in-section", "telc-on");
       document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
@@ -2739,7 +2750,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       fr.style.transition = "opacity .15s"; fr.style.opacity = "0"; clearTimeout(window.__telcRev); window.__telcRev = setTimeout(function () { fr.style.opacity = ""; }, 1600);
       var send = function () { try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: part }, "*"); } catch (e) {} };
       send(); setTimeout(send, 350); setTimeout(send, 900); fr.addEventListener("load", function () { setTimeout(send, 150); }, { once: true });
-      history.replaceState(null, "", "#telc"); setTimeout(tfRender, 50);
+      navSet(2, "telc:" + part); setTimeout(tfRender, 50);
     }
     function dtTelcOff(frameId) { var fr = document.getElementById(frameId); if (!fr) return; try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: "" }, "*"); } catch (e) {} }
     window.addEventListener("message", function (e) { if (e.data && e.data.type === "dt-telc-score") { dtTelcRender(); tfRender(); } });
@@ -2750,7 +2761,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     function applyLang() {
       try { document.getElementById("mSearchLabel").textContent = L3("Ara", "Suchen", "Search"); document.getElementById("searchBtn").setAttribute("aria-label", L3("Ara", "Suchen", "Search")); } catch (e) {}
-      document.documentElement.lang = currentLang; try { dtTelcNavRender(); } catch (e) {}
+      document.documentElement.lang = currentLang; try { dtTelcNavRender(); dtTelcRender(); } catch (e) {}
       try { if (hubMod && document.body.classList.contains("at-hub")) showHub(hubMod); if (window.__updHdr) window.__updHdr(); } catch (e) {}
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const k = el.getAttribute("data-i18n");
@@ -2837,11 +2848,16 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function toggleMenu(ev) {
       if (ev) ev.stopPropagation();
       const panel = document.getElementById("menuPanel");
+      if (panel.classList.contains("open")) { closeMenu(); return; }
       const open = panel.classList.toggle("open");
+      navIdle(function () { if (!menuHist && panel.classList.contains("open")) { navPut(true, navLv, navCur); menuHist = true; } });
       document.getElementById("menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
     }
 
+    /* menü geçmişte bir kayıttır: geri hareketi uygulamadan çıkmaz, menüyü kapatır */
+    var menuHist = false;
     function closeMenu() {
+      if (menuHist) { menuHist = false; navWant = { lv: navLv, s: navCur }; navBusy = true; navTry = 0; navDown(); }
       document.getElementById("menuPanel").classList.remove("open");
       document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
     }
@@ -2915,14 +2931,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     })();
 
     function continueLast() {
-      try { const l = JSON.parse(localStorage.getItem("dt_last") || "null"); if (!l || l.mod === "telc") return; if (l.mod === "games" || l.mod === "progress") openKelime(l.mod); else if (l.mod === "sprechen") openKelime("sprechen"); else if (l.mod === "kelime") openKelime("decks"); else if (l.id) openSection(l.mod, l.id); else openModule(l.mod); } catch (e) {}
+      try { const l = JSON.parse(localStorage.getItem("dt_last") || "null"); if (!l || l.mod === "telc" || l.mod === "progress") return; if (l.mod === "games" || l.mod === "progress") openKelime(l.mod); else if (l.mod === "sprechen") openKelime("sprechen"); else if (l.mod === "kelime") openKelime("decks"); else if (l.id) openSection(l.mod, l.id); else openModule(l.mod); } catch (e) {}
     }
 
     function updateContinueCard() {
       const el = document.getElementById("homeCont"); if (!el) return;
       try {
         const l = JSON.parse(localStorage.getItem("dt_last") || "null");
-        if (!l || !l.mod || l.mod === "telc") { el.style.display = "none"; return; }
+        if (!l || !l.mod || l.mod === "telc" || l.mod === "progress") { el.style.display = "none"; return; }
         const names = { lesen: "Lesen", schreiben: "Schreiben", hoeren: "Hören", grammatik: "Grammatik", kelime: "Wortschatz", sprechen: "Sprechen", games: t("gamesTab") || "Oyunlar", progress: t("progressTab") };
         let nm = names[l.mod] || l.mod;
         const h = HUBS[l.mod];
@@ -2935,7 +2951,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
 
     function showHome(updateHash = true) {
-      closeMenu(); dtTelcLeave();
+      closeMenu(); dtTelcLeave(); tfDone = null;
       document.body.classList.remove("at-library", "at-hub", "in-section");
       document.body.classList.add("at-home");
       document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
@@ -2943,9 +2959,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       stopOtherModules("");
       try { updateKelimeHomeStat(); } catch (e) {}
       try { updateContinueCard(); } catch (e) {}
-      if (updateHash && window.location.hash) {
-        history.pushState(null, "", window.location.pathname + window.location.search);
-      }
+      if (updateHash) navSet(0, "home");
     }
 
 
@@ -2977,7 +2991,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         "Konu Çalışması": "Thema lernen", "Konuyu anlatım ve örneklerle öğren": "Das Thema mit Erklärungen und Beispielen lernen", "Alıştırma ve Sınav": "Übung und Prüfung", "Bir örneğe benzer yeni sorular oluştur": "Aus einem Beispiel neue ähnliche Aufgaben erstellen",
         "Günlük Dinleme": "Tägliches Hören", "Her gün kısa dinleme çalışması": "Jeden Tag eine kurze Hörübung", "Sınav Modu": "Prüfungsmodus", "Sınav formatında dinleme": "Hören im Prüfungsformat", "Diyalog": "Dialog", "Günlük diyalogları dinle": "Alltagsdialoge hören",
         "Günlük Okuma": "Tägliches Lesen", "Konu seç, oku, soruları çöz": "Thema wählen, lesen, Aufgaben lösen", "Sınav formatında okuma": "Lesen im Prüfungsformat",
-        "Yazı Yaz": "Text schreiben", "Konu seç, yaz, düzeltmesini al": "Thema wählen, schreiben, Korrektur erhalten", "Yazı Analizi": "Textanalyse", "Düzeltme ve puan sonuçların": "Korrektur und Punkte im Überblick", "Alıştırma": "Übung", "Hatalarından alıştırma yap": "Aus deinen Fehlern üben", "Hazır kalıplar ve bağlaçlar": "Fertige Wendungen und Konnektoren" },
+        "Yazı Yaz": "Text schreiben", "Konu seç, yaz, düzeltmesini al": "Thema wählen, schreiben, Korrektur erhalten", "Yazı Analizi": "Textanalyse", "Düzeltme ve puan sonuçların": "Korrektur und Punkte im Überblick", "Alıştırma": "Übung", "Hatalarından alıştırma yap": "Mit deinen Fehlern üben", "Hazır kalıplar ve bağlaçlar": "Fertige Wendungen und Konnektoren" },
       en: { "Konu çalış, alıştırma yap, sınav ol": "Study a topic, practise, take an exam", "Dinle, anla, soruları çöz": "Listen, understand, solve the questions", "Metin oku, soruları çöz, sınava hazırlan": "Read texts, solve the questions, prepare for the exam", "Yaz, düzelt, hatalarından öğren": "Write, correct, learn from your mistakes",
         "Konu Çalışması": "Topic Study", "Konuyu anlatım ve örneklerle öğren": "Learn the topic with explanations and examples", "Alıştırma ve Sınav": "Practice and Exam", "Bir örneğe benzer yeni sorular oluştur": "Create new questions similar to a sample",
         "Günlük Dinleme": "Daily Listening", "Her gün kısa dinleme çalışması": "A short listening exercise every day", "Sınav Modu": "Exam Mode", "Sınav formatında dinleme": "Listening in exam format", "Diyalog": "Dialogue", "Günlük diyalogları dinle": "Listen to everyday dialogues",
@@ -2986,6 +3000,67 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     };
     const hx = (x) => (currentLang !== "tr" && HUBX[currentLang] && HUBX[currentLang][x]) || x;
     let hubMod = null;
+    /* GERİ TUŞU: her ekran geçmişte bir basamaktır. 0 ana ekran, 1 modül girişi, 2 bölüm; kayıt {lv, s}. s ekranı anlatır, geri gelince navShow onu açar */
+    var navLv = 0, navCur = "home", navHold = 0, navBusy = false, navWant = null, navTry = 0, navTm = 0;
+    function navHash(x) { var a = x.split(":"); return a[0] === "home" ? location.pathname + location.search : a[0] === "lib" ? "#library" : a[0] === "telc" ? "#telc" : a[0] === "kel" ? "#kelime" : "#" + a[1]; }
+    function navUp(x) { var a = x.split(":"); return a[0] === "telc" ? "telc" : HUBS[a[1]] ? "hub:" + a[1] : "home"; }
+    function navPut(push, lv, x) { try { history[push ? "pushState" : "replaceState"]({ lv: lv, s: x }, "", navHash(x)); } catch (e) {} navLv = lv; navCur = x; }
+    function navSet(lv, x) {
+      if (navHold) return;
+      navWant = { lv: lv, s: x }; if (navBusy) return;
+      if (lv < navLv) { navBusy = true; navTry = 0; navDown(); return; }
+      if (lv === navLv) navPut(false, lv, x);
+      else { while (navLv < lv - 1) navPut(true, navLv + 1, navUp(x)); navPut(true, lv, x); }
+    }
+    /* modüllerin kendi geçmiş kayıtları araya girebilir: istenen basamağa inene kadar bir geri */
+    function navDown() { clearTimeout(navTm); if (navTry++ > 25) { navBusy = false; navPut(false, navWant.lv, navWant.s); return; } history.back(); navTm = setTimeout(navDown, 260); }
+    /* geri gitme sürerken pencere kaydı eklenmez, bitince eklenir */
+    function navIdle(fn) { if (navBusy) setTimeout(function () { navIdle(fn); }, 40); else fn(); }
+    function navShow(x) {
+      var a = x.split(":"); navHold++;
+      try {
+        if (a[0] === "hub") showHub(a[1]); else if (a[0] === "telc") { if (a[1]) openTelc(a[1]); else openTelcHub(); }
+        else if (a[0] === "sec") openSection(a[1], a[2]); else if (a[0] === "kel") openKelime(a[1]);
+        else if (a[0] === "lib") openLibraryHub(false); else if (a[0] === "mod") { switchModule(a[1], false); document.body.classList.add("in-section"); }
+        else showHome(false);
+      } finally { navHold--; }
+    }
+    /* görünen modülde en üstteki açık pencereyi kendi kapatma yoluyla kapatır; pencere yoksa false */
+    var NAV_OV = [["#dtAskModal.open", ""], ["#dtSaveModal.open", ""], ["#hoerenPortableModal", "#hoerenPortableCloseBtn"], [".modal-backdrop.open", ".modal-close,.modal-head button"], ["#tcDlg .tc-bg", ""], [".tc-bg", ""], [".shbk", ""], ["#wordPop.show", "#wordPopClose"], ["#paraPopover:not(.hidden)", "#closeParaPopoverBtn"], ["#sheetBg", ""]];
+    function navOverlay() {
+      try {
+        var f = [].slice.call(document.querySelectorAll("iframe")).filter(function (y) { return y.offsetParent && y.getBoundingClientRect().height > 50; })[0], d = f && f.contentDocument; if (!d) return false;
+        for (var i = 0; i < NAV_OV.length; i++) {
+          var el = [].slice.call(d.querySelectorAll(NAV_OV[i][0])).filter(function (y) { return y.getClientRects().length; })[0]; if (!el) continue;
+          var b = NAV_OV[i][1] ? el.querySelector(NAV_OV[i][1]) : el; if (!b) continue;
+          b.click(); return true;
+        }
+      } catch (er) {}
+      return false;
+    }
+    window.addEventListener("popstate", function (e) {
+      if (typeof errHist !== "undefined" && (errHist || errSkipPop) || typeof gsHist !== "undefined" && (gsHist || gsSkipPop)) return;
+      e.stopImmediatePropagation();
+      var st = history.state, lv = st && typeof st.lv === "number" ? st.lv : 0, x = st && st.s || "home";
+      if (navBusy) {
+        clearTimeout(navTm);
+        if (lv > navWant.lv) { navTm = setTimeout(navDown, 0); return; }
+        navBusy = false; navLv = lv; navCur = x; var w = navWant; navSet(w.lv, w.s); return;
+      }
+      var left = navCur, down = lv < navLv, was = navLv;
+      /* menü açıksa yalnız o kapanır */
+      if (menuHist) { menuHist = false; closeMenu(); if (!down) return; }
+      /* modülde açık pencere varsa önce o kapanır */
+      if (down && navOverlay()) { navLv = lv; navPut(true, was, left); return; }
+      /* kelime modülünün iç ekranı açıksa önce o kapanır */
+      if (down && left.indexOf("kel:") === 0 || down && left === "telc:sprechen") {
+        var b = null; try { b = [].slice.call(document.getElementById(left === "telc:sprechen" ? "frame-" + TELC_FRAME.sprechen : "frame-kelime").contentDocument.querySelectorAll(".kbar .iconbtn")).filter(function (y) { return y.offsetParent; })[0]; } catch (er) {}
+        if (b) { navLv = lv; navPut(true, was, left); b.click(); return; }
+      }
+      if (down && was === 2 && lv === 1 && x !== "lib" && /^(sec|mod|telc):/.test(left)) x = navUp(left);
+      navLv = lv; navCur = x; navShow(x); navPut(false, lv, x);
+    }, true);
+
     function openModule(mod) {
       if (!HUBS[mod]) { try { localStorage.setItem("dt_last", JSON.stringify({ mod, id: "", t: Date.now() })); } catch (e) {} }
       if (HUBS[mod]) { showHub(mod); } else { switchModule(mod); document.body.classList.remove("at-hub", "in-section"); }
@@ -3002,14 +3077,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.module === mod));
       document.querySelectorAll(".module-frame").forEach((f) => f.classList.remove("active"));
       stopOtherModules("");
-      history.replaceState(null, "", "#" + mod);
+      navSet(1, "hub:" + mod);
     }
     function openSection(mod, id) {
       window.__curSec = { mod, id };
       try { localStorage.setItem("dt_last", JSON.stringify({ mod, id, t: Date.now() })); } catch (e) {}
       window.__pendSec = id;
-      dtTelcOff("frame-" + mod);
-      switchModule(mod);
+      dtTelcOff("frame-" + mod); hubMod = mod;
+      navHold++; switchModule(mod); navHold--; navSet(2, "sec:" + mod + ":" + id);
       window.__pendSec = null;
       document.body.classList.remove("at-hub");
       document.body.classList.add("in-section");
@@ -3027,6 +3102,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (!document.body.classList.contains("at-home") && !document.body.classList.contains("at-hub") && !document.body.classList.contains("at-library")) document.body.classList.add("in-section");
       try { window.__updHdr(); updateContinueCard(); } catch (er) {}
     });
+    /* kütüphaneden ya da aramadan açılan kayıtta ‹ geldiği yere döner */
+    function hdrBack() { if (navCur.indexOf("mod:") === 0) history.back(); else backToHub(); }
     function backToHub() { if (hubMod) showHub(hubMod); else showHome(); }
 
 
@@ -3069,10 +3146,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
     function openKelime(view) {
-      try { localStorage.setItem("dt_last", JSON.stringify({ mod: view === "games" || view === "sprechen" || view === "progress" ? view : "kelime", id: "", t: Date.now() })); } catch (e) {}
+      if (view !== "progress") try { localStorage.setItem("dt_last", JSON.stringify({ mod: view === "games" || view === "sprechen" || view === "progress" ? view : "kelime", id: "", t: Date.now() })); } catch (e) {}
       window.__pendSec = view; window.__kview = view;
       dtTelcOff("frame-kelime");
-      switchModule("kelime");
+      navHold++; switchModule("kelime"); navHold--; navSet(1, "kel:" + view);
       window.__pendSec = null;
       const fr = document.getElementById("frame-kelime");
       const send = () => { try { fr.contentWindow.postMessage({ type: "kelime-view", view }, "*"); } catch (e) {} };
@@ -3086,7 +3163,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (!VALID_MODULES.includes(moduleName)) {
         moduleName = "lesen";
       }
-      const wasHome = document.body.classList.contains("at-home") || document.body.classList.contains("at-library");
+      
       dtTelcLeave();
       document.body.classList.remove("at-home");
       document.body.classList.remove("at-library");
@@ -3128,8 +3205,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       stopOtherModules(moduleName);
 
       if (updateHash) {
-        if (wasHome) history.pushState(null, "", `#${moduleName}`);
-        else history.replaceState(null, "", `#${moduleName}`);
+        navSet(HUBS[moduleName] ? 2 : 1, "mod:" + moduleName);
       }
     }
 
@@ -3172,7 +3248,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       closeMenu();
       renderErrLog();
       document.getElementById("errModal").classList.add("open");
-      if (!errHist) { history.pushState({ dtErr: 1 }, "", location.href); errHist = true; }
+      navIdle(() => { if (!errHist && document.getElementById("errModal").classList.contains("open")) { history.pushState({ dtErr: 1 }, "", location.href); errHist = true; } });
     }
     /* then: geçmiş kaydı geri alındıktan sonra çalışır */
     let errNext = null;
@@ -3195,7 +3271,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       input.value = getBestAvailableKey();
       try {
         const L = localStorage.getItem("deutsch_portal_lang") || "tr";
-        const T = { tr: ["NVIDIA anahtarı", "Gemini yerine kullanılır. NVIDIA ücretsiz hesapta gönderilen metinleri kaydedebilir."], de: ["NVIDIA-Schlüssel", "Wird statt Gemini verwendet. NVIDIA kann gesendete Texte im kostenlosen Konto speichern."], en: ["NVIDIA key", "Used instead of Gemini. NVIDIA may store sent texts on the free account."] }[L] || null;
+        const T = { tr: ["NVIDIA anahtarı · isteğe bağlı", "Gemini yerine kullanılır. NVIDIA ücretsiz hesapta gönderilen metinleri kaydedebilir."], de: ["NVIDIA-Schlüssel · optional", "Wird statt Gemini verwendet. NVIDIA kann gesendete Texte im kostenlosen Konto speichern."], en: ["NVIDIA key · optional", "Used instead of Gemini. NVIDIA may store sent texts on the free account."] }[L] || null;
         if (T) { document.getElementById("nvLbl").textContent = T[0]; document.getElementById("nvNote").textContent = T[1]; }
         document.getElementById("nvKeyInput").value = localStorage.getItem("dt_nvidia_key") || "";
         document.getElementById("nvOnChk").checked = localStorage.getItem("dt_nvidia_on") !== "0";
@@ -3388,11 +3464,12 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         updateApiIndicator();
       }
 
-      const hashVal = window.location.hash.replace("#", "").toLowerCase();
+      const hashVal = window.location.hash.replace("#", "").toLowerCase(), hs = history.state;
+      if (hs && typeof hs.lv === "number") { navLv = hs.lv; navCur = hs.s || "home"; } else navPut(false, 0, "home");
       if (hashVal === "library") {
-        openLibraryHub(false);
+        openLibraryHub(navCur !== "lib");
       } else if (VALID_MODULES.includes(hashVal)) {
-        if (HUBS[hashVal]) showHub(hashVal); else switchModule(hashVal, false);
+        if (HUBS[hashVal]) showHub(hashVal); else if (navCur.indexOf("kel:") === 0) navShow(navCur); else switchModule(hashVal, false);
       }
     });
 
@@ -3406,8 +3483,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         showHome(false);
       }
     }
-    window.addEventListener("hashchange", onRouteChange);
-    window.addEventListener("popstate", onRouteChange);
+    window.addEventListener("hashchange", () => { if (!history.state) onRouteChange(); });
 
     function broadcastStorageSyncToModules() {
       ALL_FRAME_NAMES.forEach((name) => {
@@ -3575,7 +3651,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.querySelectorAll(".module-frame").forEach((f) => f.classList.remove("active"));
       stopOtherModules("");
       if (updateHash) {
-        history.pushState(null, "", "#library");
+        navSet(navCur === "lib" ? navLv : navLv + 1, "lib");
       }
       renderLibraryHubView();
     }
@@ -3613,8 +3689,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           frame.classList.remove("active");
         }
       });
-      stopOtherModules(moduleName);
-      history.replaceState(null, "", `#${moduleName}`);
+      stopOtherModules(moduleName); if (HUBS[moduleName]) hubMod = moduleName;
+      navSet(navCur === "lib" ? navLv + 1 : 2, "mod:" + moduleName);
+      if (HUBS[moduleName]) { window.__curSec = null; document.body.classList.remove("at-hub"); document.body.classList.add("in-section"); }
 
       const targetFrame = document.getElementById(`frame-${moduleName}`);
       const postNow = () => {
@@ -4776,7 +4853,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       `;
 
       // Bindings
-      document.getElementById("hubBackHomeBtn")?.addEventListener("click", () => showHome());
+      document.getElementById("hubBackHomeBtn")?.addEventListener("click", () => { if (navLv && navCur === "lib") history.back(); else showHome(); });
 
       container.querySelectorAll("[data-toggle-sec]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -4967,10 +5044,35 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       else if (v && typeof v === "object" && depth < 7) Object.keys(v).forEach((k) => { if (!GS_SKIP.test(k)) gsStrings(v[k], out, depth + 1); });
       return out;
     }
-    const GS_GROUPS = [["word", "Kelimeler", "Wörter", "Words"], ["text", "Metinler", "Texte", "Texts"], ["listen", "Dinlemeler", "Hörtexte", "Listening"], ["grammar", "Gramer konuları", "Grammatikthemen", "Grammar topics"], ["write", "Yazılar", "Geschriebenes", "Writing"], ["exam", "Sınavlar", "Prüfungen", "Exams"], ["error", "Hatalar", "Fehler", "Mistakes"]];
+    /* aramada çıkan ekranlar: [tr, de, en, aranan sözcükler, aç] */
+    const GS_GO = [
+      ["Günlük Okuma", "Tägliches Lesen", "Daily Reading", "lesen metin text okuma", () => openSection("lesen", "daily")],
+      ["Lesen Sınav Modu", "Lesen Prüfungsmodus", "Reading Exam Mode", "okuma sınavı prüfung", () => openSection("lesen", "exam")],
+      ["Yazı Yaz", "Text schreiben", "Write a Text", "schreiben kompozisyon düzeltme", () => openSection("schreiben", "workspace")],
+      ["Yazı Analizi", "Textanalyse", "Text Analysis", "schreiben hata puan", () => openSection("schreiben", "analysis")],
+      ["Yazı Alıştırması", "Schreibübung", "Writing Practice", "schreiben hatalarım", () => openSection("schreiben", "antrenman")],
+      ["Redemittel", "Redemittel", "Redemittel", "schreiben kalıp ifade", () => openSection("schreiben", "redemittel")],
+      ["Günlük Dinleme", "Tägliches Hören", "Daily Listening", "hören diktat aussprache telaffuz", () => openSection("hoeren", "daily")],
+      ["Hören Sınav Modu", "Hören Prüfungsmodus", "Listening Exam Mode", "dinleme sınavı", () => openSection("hoeren", "exam")],
+      ["Diyalog", "Dialog", "Dialogue", "hören konuşma dinleme", () => openSection("hoeren", "dialog")],
+      ["Konu Çalışması", "Thema lernen", "Topic Study", "grammatik gramer dilbilgisi", () => openSection("grammatik", "konu")],
+      ["Alıştırma ve Sınav", "Übung und Prüfung", "Practice and Exam", "grammatik gramer", () => openSection("grammatik", "exam")],
+      ["Sprechen", "Sprechen", "Speaking", "konuşma sohbet rol", () => openKelime("sprechen")],
+      ["Wortschatz", "Wortschatz", "Vocabulary", "kelime kart tekrar", () => openKelime("decks")],
+      ["Oyunlar", "Spiele", "Games", "kelime oyun", () => openKelime("games")],
+      ["Gelişimim", "Mein Fortschritt", "My Progress", "ilerleme istatistik fortschritt", () => openKelime("progress")],
+      ["Hatalarım", "Meine Fehler", "My Mistakes", "yanlış hata tekrar", () => openKelime("errpool")],
+      ["Seviye testi", "Einstufungstest", "Level Test", "seviye niveau", () => openKelime("leveltest")],
+      ["telc C1 Hochschule", "telc C1 Hochschule", "telc C1 Hochschule", "sınav prüfung exam", () => openModuleTelc()],
+      ["Kütüphaneler", "Bibliotheken", "Libraries", "kayıt kaydedilen", () => openLibraryHub()],
+      ["Yapay zekâ anahtarı", "KI-Schlüssel", "AI key", "api gemini nvidia ayar", () => openApiModal()]
+    ];
+    const openModuleTelc = () => showHub("telc");
+    const GS_GROUPS = [["go", "Uygulamada", "In der App", "In the app"], ["word", "Kelimeler", "Wörter", "Words"], ["text", "Metinler", "Texte", "Texts"], ["listen", "Dinlemeler", "Hörtexte", "Listening"], ["grammar", "Gramer konuları", "Grammatikthemen", "Grammar topics"], ["write", "Yazılar", "Geschriebenes", "Writing"], ["exam", "Sınavlar", "Prüfungen", "Exams"], ["error", "Hatalar", "Fehler", "Mistakes"]];
     let gsItems = [], gsAll = {}, gsTimer = 0, gsHist = false, gsSkipPop = false, gsNext = null, gsShown = [];
     function gsBuild() {
       const out = [], K = LIB_HUB_KEYS;
+      GS_GO.forEach(([tr, de, en, keys, go]) => { const ti = L3(tr, de, en); out.push({ g: "go", title: ti, sub: "", text: "", ft: gsFold(ti), f: gsFold([tr, de, en, keys].join(" ").normalize("NFC")), open: { kind: "go", go } }); });
       const add = (g, title, sub, rest, open) => {
         const t2 = String(title || "").normalize("NFC"), s2 = String(sub || "").normalize("NFC"), x = rest.join(" · ").replace(/\s+/g, " ").normalize("NFC");
         out.push({ g, title: t2, sub: s2, text: x, ft: gsFold(t2), f: gsFold(t2 + " \n " + s2 + " \n " + x), open });
@@ -4998,7 +5100,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const body = document.getElementById("gsBody"), words = gsFold(document.getElementById("gsInput").value.normalize("NFC")).split(/\s+/).filter(Boolean);
       gsShown = [];
       const note = (x) => { body.innerHTML = `<div class="gs-note">${escHtml(x)}</div>`; };
-      if (!words.length) return note(L3("Kayıtlarında ara", "Durchsuche deine Einträge", "Search your saved items"));
+      if (!words.length) return note(L3("Bölüm, metin, kelime ya da kayıtlarında ara", "Suche nach Bereichen, Texten, Wörtern oder Einträgen", "Search for sections, texts, words or saved items"));
       const found = gsItems.filter((it) => words.every((w) => it.f.includes(w)));
       if (!found.length) return note(L3("Sonuç yok", "Keine Treffer", "No results"));
       body.innerHTML = GS_GROUPS.map(([g, tr, de, en]) => {
@@ -5020,7 +5122,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.getElementById("gsClose").setAttribute("aria-label", L3("Kapat", "Schließen", "Close"));
       document.getElementById("searchModal").classList.add("open");
       gsRender(); inp.focus();
-      if (!gsHist) { history.pushState({ dtSearch: 1 }, "", location.href); gsHist = true; }
+      navIdle(() => { if (!gsHist && document.getElementById("searchModal").classList.contains("open")) { history.pushState({ dtSearch: 1 }, "", location.href); gsHist = true; } });
     }
     /* then: pencere kapandıktan (geçmiş kaydı geri alındıktan) sonra çalışır */
     function closeSearch(then) {
@@ -5059,6 +5161,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const post = (w, m) => w.postMessage(m, location.origin === "null" ? "*" : location.origin);
       if (o.kind === "word") { openKelime("decks"); whenFrame("frame-kelime", () => true, (w) => setTimeout(() => post(w, { type: "dt-open-word", id: o.id }), 200)); return; }
       if (o.kind === "error") { openKelime("errpool"); return; }
+      if (o.kind === "go") { o.go(); return; }
       if (o.telc) { openTelc(o.telc); if (o.msg) whenFrame("frame-" + TELC_FRAME[o.telc], (w) => o.telc === "sprechen" || !!w.__telc, (w) => setTimeout(() => post(w, o.msg), 200)); return; }
       document.body.classList.remove("at-hub", "in-section");
       openItemInModule(o.mod, o.msg);
