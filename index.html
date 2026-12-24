@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<script>window.DT_VERSION="110"/*DTV*/</script>
+<script>window.DT_VERSION="111"/*DTV*/</script>
 <script>
 /*DTC:errlog:begin*/
 /* dt-errlog: shared error log (shell + modules). localStorage dt_errlog, newest last, max 30.
@@ -1932,6 +1932,9 @@ html.dt-dark #hubScreen{background-color:var(--t-hubscreen-background-color) !im
           <button type="button" class="menu-item" id="mErrToggle" onclick="openErrLog()">
             <span class="mi-l"><svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg><span id="mErrItem">Hata kaydı</span></span>
           </button>
+          <button type="button" class="menu-item" id="mUpdBtn" style="display:none" onclick="updOpen()">
+            <span class="mi-l"><svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11 12 15.5 16.5 11"/><path d="M4.5 19.5h15"/></svg><span id="mUpdItem"></span></span>
+          </button>
           <div class="menu-version" id="mVersion"></div>
         </div>
       </div>
@@ -2110,6 +2113,17 @@ html body .lib-back-ico{width:44px!important;height:44px!important;min-height:44
   </div>
 
 <div class="gs-modal" id="searchModal" role="dialog" aria-modal="true"><div class="gs-box"><div class="gs-head"><input type="search" id="gsInput" autocomplete="off" autocapitalize="none" enterkeyhint="search"><button type="button" class="dt-btn sec" id="gsClose">&#10005;</button></div><div class="gs-body" id="gsBody"></div></div></div>
+  <div id="updModal" class="modal-backdrop" onclick="if(event.target === this) updLater()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+      <div class="modal-title" id="updTitle"></div>
+      <div id="updMsg" role="status" aria-live="polite" style="font-size:var(--dt-text-5);line-height:1.5;color:var(--c-slate600);margin-bottom:16px"></div>
+      <div id="updBar" style="display:none;height:8px;border-radius:var(--dt-r-1);background:var(--dt-line);overflow:hidden;margin-bottom:16px"><div style="height:100%;width:0;background:var(--c-indigo600)"></div></div>
+      <div class="modal-footer"><div class="modal-footer-row">
+        <button type="button" class="btn-secondary" id="updLaterBtn" onclick="updLater()"></button>
+        <button type="button" class="btn-primary" id="updGoBtn" onclick="updGo()"></button>
+      </div></div>
+    </div>
+  </div>
   <div id="errModal" class="modal-backdrop" onclick="if(event.target === this) closeErrLog()">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="errModalTitle">
       <div class="modal-title" id="errModalTitle">Hata kaydı</div>
@@ -2272,7 +2286,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         settings: "Ayarlar",
         api: "Yapay zekâ anahtarı",
         info: "Kullanım Kılavuzu",
-        errLog: "Hata kaydı", errEmpty: "Kayıtlı hata yok.", errCopy: "Kopyala", errClear: "Temizle", errClose: "Kapat", version: "Sürüm",
+        updTitle: "Yeni sürüm var", updInfo: "Yeni sürüm {v} hazır. Sende {o} yüklü. Kayıtların silinmez.", updGo: "Güncelle", updLater: "Sonra", updLoad: "İndiriliyor… %{p}", updStop: "İptal", updInst: "Yükle", updPerm: "Açılan ekranda Deutsch Trainer’a izin ver, sonra buraya dönüp Yükle’ye bas.", updDone: "İndirme bitti. Açılan ekranda Yükle’ye bas.", updErrNet: "İndirilemedi. İnternet bağlantını kontrol et.", updErrBad: "İnen dosya bozuk, kurulmadı.", updErrInst: "Kurulum ekranı açılamadı.", updRetry: "Tekrar dene", errLog: "Hata kaydı", errEmpty: "Kayıtlı hata yok.", errCopy: "Kopyala", errClear: "Temizle", errClose: "Kapat", version: "Sürüm",
         themeLabel: "Tema",
         themeLight: "Açık",
         themeDark: "Koyu",
@@ -2399,7 +2413,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         settings: "Einstellungen",
         api: "KI-Schlüssel",
         info: "Anleitung",
-        errLog: "Fehlerprotokoll", errEmpty: "Keine Fehler gespeichert.", errCopy: "Kopieren", errClear: "Leeren", errClose: "Schließen", version: "Version",
+        updTitle: "Neue Version verfügbar", updInfo: "Version {v} ist da. Installiert ist {o}. Deine Daten bleiben erhalten.", updGo: "Aktualisieren", updLater: "Später", updLoad: "Wird geladen… {p} %", updStop: "Abbrechen", updInst: "Installieren", updPerm: "Erlaube im geöffneten Fenster die Installation für Deutsch Trainer, komm zurück und tippe auf Installieren.", updDone: "Download fertig. Tippe im geöffneten Fenster auf Installieren.", updErrNet: "Download fehlgeschlagen. Prüfe deine Internetverbindung.", updErrBad: "Die Datei ist beschädigt und wurde nicht installiert.", updErrInst: "Das Installationsfenster konnte nicht geöffnet werden.", updRetry: "Erneut versuchen", errLog: "Fehlerprotokoll", errEmpty: "Keine Fehler gespeichert.", errCopy: "Kopieren", errClear: "Leeren", errClose: "Schließen", version: "Version",
         themeLabel: "Design",
         themeLight: "Hell",
         themeDark: "Dunkel",
@@ -2514,7 +2528,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         settings: "Settings",
         api: "AI key",
         info: "User guide",
-        errLog: "Error log", errEmpty: "No errors recorded.", errCopy: "Copy", errClear: "Clear", errClose: "Close", version: "Version",
+        updTitle: "New version available", updInfo: "Version {v} is ready. You have {o}. Your data stays.", updGo: "Update", updLater: "Later", updLoad: "Downloading… {p}%", updStop: "Cancel", updInst: "Install", updPerm: "Allow Deutsch Trainer on the screen that opens, then come back and tap Install.", updDone: "Download finished. Tap Install on the screen that opens.", updErrNet: "Download failed. Check your internet connection.", updErrBad: "The file is damaged and was not installed.", updErrInst: "The install screen could not be opened.", updRetry: "Try again", errLog: "Error log", errEmpty: "No errors recorded.", errCopy: "Copy", errClear: "Clear", errClose: "Close", version: "Version",
         themeLabel: "Theme",
         themeLight: "Light",
         themeDark: "Dark",
@@ -2774,7 +2788,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.getElementById("mSettingsLabel").textContent = t("settings");
       document.getElementById("mApiItem").textContent = t("api");
       document.getElementById("mInfoItem").textContent = t("info");
-      [["mErrItem","errLog"],["errModalTitle","errLog"],["errCopyBtn","errCopy"],["errClearBtn","errClear"],["errCloseBtn","errClose"]].forEach(([id,k]) => { document.getElementById(id).textContent = t(k); });
+      [["mErrItem","errLog"],["errModalTitle","errLog"],["errCopyBtn","errCopy"],["errClearBtn","errClear"],["errCloseBtn","errClose"]].forEach(([id,k]) => { document.getElementById(id).textContent = t(k); }); try { updMenu(); } catch (e) {}
       document.getElementById("mVersion").textContent = t("version") + " " + window.DT_VERSION;
       const gb = document.getElementById("guideBody"); if (gb) gb.innerHTML = t("guideHtml").replace("{v}", window.DT_VERSION);
       const gt = document.getElementById("guideTitle"); if (gt) gt.textContent = t("guideTitle");
@@ -3247,14 +3261,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function openErrLog() {
       closeMenu();
       renderErrLog();
-      document.getElementById("errModal").classList.add("open");
-      navIdle(() => { if (!errHist && document.getElementById("errModal").classList.contains("open")) { history.pushState({ dtErr: 1 }, "", location.href); errHist = true; } });
+      mdlOpen("errModal");
+    }
+    /* geri hareketiyle kapanan kabuk pencereleri: Hata kaydı, Güncelleme */
+    let mdlId = "errModal", mdlOnBack = null;
+    function mdlOpen(id, onBack) {
+      mdlId = id; mdlOnBack = onBack || null;
+      const el = document.getElementById(id); el.classList.add("open");
+      navIdle(() => { if (!errHist && el.classList.contains("open")) { history.pushState({ dtErr: 1 }, "", location.href); errHist = true; } });
     }
     /* then: geçmiş kaydı geri alındıktan sonra çalışır */
     let errNext = null;
-    function closeErrLog(then) {
+    function closeErrLog(then) { mdlClose("errModal", then); }
+    function mdlClose(id, then) {
       const f = typeof then === "function" ? then : null;
-      document.getElementById("errModal").classList.remove("open");
+      document.getElementById(id).classList.remove("open");
       if (errHist) { errHist = false; errSkipPop = true; errNext = f; history.back(); } else if (f) f();
     }
     window.addEventListener("popstate", (e) => {
@@ -3262,8 +3283,73 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       e.stopImmediatePropagation();
       if (errSkipPop) { errSkipPop = false; const f = errNext; errNext = null; if (f) f(); return; }
       errHist = false;
-      document.getElementById("errModal").classList.remove("open");
+      document.getElementById(mdlId).classList.remove("open"); if (mdlOnBack) mdlOnBack();
     }, true);
+
+    /* UYGULAMA İÇİ GÜNCELLEME: yalnız haber verir, "Güncelle" denmeden hiçbir şey inmez. DT_REPO'yu apk.yml yazar. */
+    let upd = null, updSt = "", updAt = 0;
+    const updPlug = () => __dtPlug(window.Capacitor, "Updater");
+    async function updCheck() {
+      if (!abNative() || !window.DT_REPO || upd && updSt || Date.now() - updAt < 6 * 3600e3) return;
+      const c = new AbortController(), tm = setTimeout(() => c.abort(), 15000);
+      try {
+        const q = await fetch("https://api.github.com/repos/" + window.DT_REPO + "/releases/latest", { signal: c.signal, cache: "no-store" }); if (!q.ok) return;
+        const d = await q.json(), v = Number(String(d.tag_name || "").replace(/^v/, "")), a = (d.assets || []).find(x => /\.apk$/.test(x.name) && x.state !== "starter");
+        updAt = Date.now();
+        if (!(v > Number(window.DT_VERSION)) || !a) return;
+        upd = { v, url: a.browser_download_url, sha: String(a.digest || "").replace(/^sha256:/, ""), page: d.html_url }; updMenu();
+        let skip = ""; try { skip = localStorage.getItem("dt_upd_skip") || ""; } catch (e) {}
+        if (skip !== String(v)) updWhenHome();
+      } catch (e) {} finally { clearTimeout(tm); }
+    }
+    /* çalışmayı bölmez: ana ekran boşken açılır */
+    function updWhenHome() {
+      if (!upd || updSt) return;
+      if (document.hidden || !document.body.classList.contains("at-home") || document.querySelector(".modal-backdrop.open,.gs-modal.open,#menuPanel.open,body>div[style*=\"z-index: 99999\"]")) { setTimeout(updWhenHome, 2500); return; }
+      updOpen();
+    }
+    function updMenu() {
+      const b = document.getElementById("mUpdBtn"); b.style.display = upd ? "" : "none";
+      if (upd) document.getElementById("mUpdItem").textContent = t("updTitle") + ": " + upd.v;
+      if (updSt) updDraw();
+    }
+    function updDraw(p) {
+      const $ = (x) => document.getElementById(x), S = updSt, load = S === "load";
+      $("updTitle").textContent = t("updTitle");
+      $("updMsg").textContent = S === "ask" ? t("updInfo").replace("{v}", upd.v).replace("{o}", window.DT_VERSION) : load ? t("updLoad").replace("{p}", p || 0) : t(S);
+      $("updBar").style.display = load ? "" : "none"; $("updBar").firstElementChild.style.width = (p || 0) + "%";
+      $("updLaterBtn").textContent = t(load ? "updStop" : "updLater");
+      $("updGoBtn").style.display = load ? "none" : ""; $("updGoBtn").textContent = t(S === "ask" ? "updGo" : S === "updPerm" || S === "updDone" ? "updInst" : "updRetry");
+    }
+    function updOpen() {
+      if (!upd) return; closeMenu(); updSt = "ask"; updDraw(); mdlOpen("updModal", updEnd);
+    }
+    function updEnd() {
+      if (updSt === "load") { try { updPlug().cancel(); } catch (e) {} }
+      updSt = ""; try { localStorage.setItem("dt_upd_skip", String(upd.v)); } catch (e) {}
+    }
+    function updLater() { if (updSt === "load" && window.event && window.event.target.id === "updModal") return; updEnd(); mdlClose("updModal"); }
+    async function updGo() {
+      const P = updPlug();
+      if (updSt === "updPerm" || updSt === "updDone" || updSt === "updErrInst") return updInstall(P);
+      if (!P || typeof P.download !== "function") { window.open(upd.page, "_blank"); return; }
+      updSt = "load"; updDraw(0); const me = upd.run = {}; let h = null;
+      const live = () => updSt === "load" && upd.run === me;
+      try {
+        h = await P.addListener("progress", (e) => { if (live()) updDraw(e.p); });
+        await P.download({ url: upd.url, sha256: upd.sha });
+        if (live()) await updInstall(P);
+      } catch (e) { if (live()) { updSt = /bozuk/.test(String(e && e.message)) ? "updErrBad" : "updErrNet"; updDraw(); } }
+      try { h && h.remove(); } catch (e) {}
+    }
+    async function updInstall(P) {
+      try { await abTick(true); } catch (e) {} /* kurulumdan önce yedek */
+      try { const o = await P.install(); updSt = o && o.izin ? "updPerm" : "updDone"; }
+      catch (e) { updSt = /indir/.test(String(e && e.message)) ? "updErrNet" : "updErrInst"; }
+      updDraw();
+    }
+    setTimeout(updCheck, 6000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) updCheck(); });
 
     function openApiModal() {
       closeMenu();
