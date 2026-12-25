@@ -229,6 +229,24 @@ jobs:
                       HttpURLConnection c = null;
                       try {
                           File f = apk();
+                          // daha once inmis ve ozeti tutan paket yeniden indirilmez
+                          if (sha.length() > 0 && f.exists()) {
+                              MessageDigest eski = MessageDigest.getInstance("SHA-256");
+                              byte[] t = new byte[65536];
+                              try (InputStream in = new java.io.FileInputStream(f)) {
+                                  int k;
+                                  while ((k = in.read(t)) > 0) eski.update(t, 0, k);
+                              }
+                              StringBuilder x = new StringBuilder();
+                              for (byte y : eski.digest()) x.append(String.format("%02x", y & 0xff));
+                              if (sha.equalsIgnoreCase(x.toString())) {
+                                  JSObject o = new JSObject();
+                                  o.put("p", 100);
+                                  notifyListeners("progress", o);
+                                  call.resolve();
+                                  return;
+                              }
+                          }
                           f.getParentFile().mkdirs();
                           f.delete();
                           c = (HttpURLConnection) new URL(url).openConnection();
@@ -319,6 +337,1286 @@ jobs:
               print("Uygulama ici guncelleme eklendi, depo:", repo)
           else:
               print("::warning title=Uygulama ici guncelleme eklenmedi::Beklenen dosya yapisi bulunamadi, uygulama bu ozellik olmadan derleniyor.")
+          PY
+      - name: Google yedegi kapali (anahtarlar cihazda kalsin)
+        run: |
+          python3 - <<'PY'
+          import re
+          mf = "android/app/src/main/AndroidManifest.xml"
+          s = open(mf, encoding="utf-8").read()
+          tag = re.search(r"<application\b[^>]*>", s)
+          if not tag:
+              raise SystemExit("HATA: application etiketi bulunamadi")
+          t = re.sub(r'\s+android:allowBackup="[^"]*"', "", tag.group(0))
+          t = t.replace("<application", '<application\n        android:allowBackup="false"', 1)
+          open(mf, "w", encoding="utf-8").write(s[:tag.start()] + t + s[tag.end():])
+          PY
+      - name: Metin secim menusu ve simge kisayollari
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          def warn(why):
+              print("::warning title=Secim menusu ve kisayollar eklenmedi::" + why + " Uygulama bu ozellikler olmadan derleniyor.")
+          def main():
+              mf = "android/app/src/main/AndroidManifest.xml"
+              res = "android/app/src/main/res"
+              found = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+              if len(found) != 1:
+                  return warn("MainActivity.java bulunamadi.")
+              mp = found[0]
+              m, j = open(mf, encoding="utf-8").read(), open(mp, encoding="utf-8").read()
+              gradle = open("android/app/build.gradle", encoding="utf-8").read()
+              app = re.search(r'applicationId\s+"([\w.]+)"', gradle)
+              pkg = re.search(r"^package\s+([\w.]+);", j, re.M)
+              call = "super.onCreate(savedInstanceState);"
+              shared = "dtTakeShared(intent);"
+              launcher = '<category android:name="android.intent.category.LAUNCHER" />'
+              ok = (app and pkg and "dtTakeWord" not in j and j.count(call) == 1 and j.rstrip().endswith("}")
+                    and (j.count(shared) == 1 or "onNewIntent" not in j)
+                    and m.count("</activity>") == 1 and m.count("</application>") == 1 and m.count(launcher) == 1
+                    and "android.app.shortcuts" not in m)
+              if not ok:
+                  return warn("Beklenen dosya yapisi bulunamadi.")
+              app, pkg = app.group(1), pkg.group(1)
+
+              code = r"""
+              private void dtTakeWord(android.content.Intent i) {
+                  if (i == null) return;
+                  boolean word = android.content.Intent.ACTION_PROCESS_TEXT.equals(i.getAction());
+                  boolean go = "__PKG__.DT_GO".equals(i.getAction());
+                  if (!word && !go) return;
+                  if ((i.getFlags() & android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+                  if (i.getBooleanExtra("dt_done", false)) return;
+                  i.putExtra("dt_done", true);
+                  String fn = word ? "dtReceiveWord" : "dtGo";
+                  String x;
+                  if (word) {
+                      CharSequence t = i.getCharSequenceExtra(android.content.Intent.EXTRA_PROCESS_TEXT);
+                      if (t == null) return;
+                      x = t.toString().trim();
+                      if (x.length() > 60000) x = x.substring(0, 60000);
+                  } else {
+                      x = i.getStringExtra("dt_go");
+                      if (!"tekrar".equals(x) && !"okuma".equals(x) && !"ara".equals(x)
+                      && !(x != null && x.startsWith("kelime:") && x.length() > 7 && x.length() <= 200)) return;
+                  }
+                  if (x.length() == 0) return;
+                  dtPushWord("(function(){return window." + fn + "&&window." + fn + "(" + org.json.JSONObject.quote(x) + ")?1:0})()", 0, ++dtWordSeq);
+              }
+              private int dtWordSeq = 0;
+              private boolean dtHazir = false;
+              private void dtPushWord(final String js, final int n, final int seq) {
+                  if (n > 60 || seq != dtWordSeq) return;
+                  new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                      if (seq != dtWordSeq) return;
+                      if (getBridge() == null || getBridge().getWebView() == null) { dtPushWord(js, n + 1, seq); return; }
+                      getBridge().getWebView().evaluateJavascript(js, r -> { if (!"1".equals(r)) dtPushWord(js, n + 1, seq); });
+                  }, 500);
+              }
+          """
+              own = """    @Override
+              protected void onNewIntent(android.content.Intent intent) {
+                  super.onNewIntent(intent);
+                  dtTakeWord(intent);
+              }
+          """
+              j = j.replace(call, call + "\n        dtHazir = true;\n        if (savedInstanceState == null) dtTakeWord(getIntent());")
+              if j.count(shared) == 1:
+                  j = j.replace(shared, shared + "\n        dtTakeWord(intent);")
+              else:
+                  code += own
+              j = j.rstrip()[:-1] + code.replace("__PKG__", pkg) + "}\n"
+              j = j.replace("super.onNewIntent(intent);", "super.onNewIntent(intent);\n        if (!dtHazir) return;")
+
+              trampoline = """package __PKG__;
+
+          import android.content.Intent;
+          import android.os.Bundle;
+
+          // Kisayollar Android tarafindan gorev temizlenerek acilir. Bu ara ekran acik uygulamayi korur.
+          public class DtShortcutActivity extends android.app.Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  Intent in = getIntent();
+                  if (savedInstanceState == null && in != null) {
+                      Intent i = new Intent(this, MainActivity.class);
+                      i.setAction("__PKG__.DT_GO");
+                      i.putExtra("dt_go", in.getStringExtra("dt_go"));
+                      if (Intent.ACTION_PROCESS_TEXT.equals(in.getAction())) {
+                          i.setAction(Intent.ACTION_PROCESS_TEXT);
+                          i.putExtra(Intent.EXTRA_PROCESS_TEXT, in.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT));
+                      }
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(i);
+                  }
+                  finish();
+              }
+          }
+          """
+
+              flt = """    <intent-filter android:label="Deutsch Trainer">
+                          <action android:name="android.intent.action.PROCESS_TEXT" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="text/plain" />
+                      </intent-filter>
+                      """
+              meta = """
+                          <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />"""
+              act = """    <activity
+                      android:name=".DtShortcutActivity"
+                      android:exported="true"
+                      android:excludeFromRecents="true"
+                      android:taskAffinity=""
+                      android:theme="@android:style/Theme.NoDisplay">
+                  """ + flt + """</activity>
+              """
+              a = m.index(launcher)
+              end = m.index("</intent-filter>", a) + len("</intent-filter>")
+              m = m[:end] + meta + m[end:]
+              m = m.replace("</application>", act + "</application>")
+
+              def vector(glyph):
+                  out = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                         '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+                         '    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">\n'
+                         '    <path android:fillColor="#4F46E5" android:pathData="M24,2a22,22 0 1,0 0.01,0z" />\n')
+                  for d in glyph:
+                      out += ('    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round"\n'
+                              '        android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="' + d + '" />\n')
+                  return out + "</vector>\n"
+
+              # kimlik: (simge cizgileri, TR, DE, EN)
+              cuts = [
+                  ("tekrar", ["M13,18h17v16h-17z", "M19,13h16v16"], "Kelime tekrarı", "Wörter wiederholen", "Word review"),
+                  ("okuma", ["M24,17c-3,-2.5 -7,-3.5 -12,-3.5v18c5,0 9,1 12,3.5c3,-2.5 7,-3.5 12,-3.5v-18c-5,0 -9,1 -12,3.5z", "M24,17v18"], "Günlük Okuma", "Tägliches Lesen", "Daily Reading"),
+                  ("ara", ["M21,12a9,9 0 1,0 0.01,0z", "M28,28l8,8"], "Arama", "Suche", "Search"),
+              ]
+              files = {}
+              xml = '<?xml version="1.0" encoding="utf-8"?>\n<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              for key, glyph, *_ in cuts:
+                  files[res + "/drawable/dt_sc_" + key + ".xml"] = vector(glyph)
+                  xml += ('    <shortcut\n'
+                          '        android:shortcutId="dt_' + key + '"\n'
+                          '        android:enabled="true"\n'
+                          '        android:icon="@drawable/dt_sc_' + key + '"\n'
+                          '        android:shortcutShortLabel="@string/dt_sc_' + key + '"\n'
+                          '        android:shortcutLongLabel="@string/dt_sc_' + key + '">\n'
+                          '        <intent\n'
+                          '            android:action="android.intent.action.VIEW"\n'
+                          '            android:targetPackage="' + app + '"\n'
+                          '            android:targetClass="' + pkg + '.DtShortcutActivity">\n'
+                          '            <extra android:name="dt_go" android:value="' + key + '" />\n'
+                          '        </intent>\n'
+                          '    </shortcut>\n')
+              files[res + "/xml/shortcuts.xml"] = xml + "</shortcuts>\n"
+              for col, folder in ((2, "values"), (3, "values-de"), (4, "values-en")):
+                  files[res + "/" + folder + "/dt_shortcuts.xml"] = ('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+                      + "".join('    <string name="dt_sc_%s">%s</string>\n' % (c[0], c[col]) for c in cuts) + "</resources>\n")
+              files[mp.rsplit("/", 1)[0] + "/DtShortcutActivity.java"] = trampoline.replace("__PKG__", pkg)
+              files[mp] = j
+              files[mf] = m
+              if any(os.path.exists(p) for p in files if p not in (mp, mf)):
+                  return warn("Ayni adli dosya zaten var.")
+              for p, text in files.items():
+                  os.makedirs(os.path.dirname(p), exist_ok=True)
+                  with open(p, "w", encoding="utf-8") as f:
+                      f.write(text)
+              print("Metin secim menusu ve simge kisayollari eklendi")
+          try:
+              main()
+          except Exception as e:
+              warn("Hata: " + str(e) + ".")
+          PY
+      - name: Kelime bileseni (ana ekran)
+        run: |
+          python3 - <<'PY'
+          import base64, glob, io, os, re, subprocess, sys, tempfile
+
+          def warn(why):
+              print("::warning title=Kelime bileseni eklenmedi::" + why + " Uygulama bu ozellik olmadan derleniyor.")
+
+          # Kartin tek cizicisi: Android sinifi kullanmaz; Android, test ve onizleme ayni kodu calistirir.
+          CIZIM = r"""
+          package __PKG__;
+
+          import java.util.ArrayList;
+          import java.util.List;
+
+          // Olculer dp. Kart 371 dp genislikteki tasarima gore cizilir ve s katsayisiyla olceklenir.
+          final class DtWidgetCizim {
+              interface Yuzey {
+                  float olc(String s, float punto, int agirlik);
+                  void kutu(float x, float y, float w, float h, float r, int[] renkler, float aci);
+                  void yazi(String s, float x, float taban, float punto, int agirlik, int renk);
+                  void ok(float cx, float cy, float cap, int zemin, int renk);
+              }
+
+              static final class Kart {
+                  String art = "", w = "", pl = "", tr = "", de = "", ex = "", exw = "";
+              }
+
+              private final Yuzey y;
+              private final Kart k;
+              private final boolean koyu;
+              private final float en, boy, yaziOlcegi;
+              private final int ink, mute, artRenk;
+              private float okY;
+
+              private DtWidgetCizim(Yuzey y, Kart k, boolean koyu, float en, float boy, float yaziOlcegi) {
+                  this.y = y;
+                  this.k = k;
+                  this.koyu = koyu;
+                  this.en = en;
+                  this.boy = boy;
+                  this.yaziOlcegi = Math.max(0.85f, Math.min(1.3f, yaziOlcegi));
+                  ink = koyu ? 0xFFEEF0FF : 0xFF1F2544;
+                  mute = koyu ? 0xFFA3A8CC : 0xFF6B7194;
+                  if ("die".equals(k.art)) artRenk = koyu ? 0xFFFB7185 : 0xFFE11D48;
+                  else if ("der".equals(k.art)) artRenk = koyu ? 0xFF60A5FA : 0xFF2563EB;
+                  else if ("das".equals(k.art)) artRenk = koyu ? 0xFF34D399 : 0xFF059669;
+                  else artRenk = ink;
+              }
+
+              // Karti cizer; okun dikey merkezini dondurur (dokunma alani oraya konur)
+              static float ciz(Yuzey y, Kart k, boolean koyu, float en, float boy, float yaziOlcegi) {
+                  DtWidgetCizim c = new DtWidgetCizim(y, k, koyu, en, boy, yaziOlcegi);
+                  c.hepsi();
+                  return c.okY;
+              }
+
+              private void zemin() {
+                  float r = Math.min(26, boy / 3);
+                  int[] ic = koyu ? new int[] {0xFF1F2238, 0xFF15161F} : new int[] {0xFFFFFFFF, 0xFFF5F4FF};
+                  if (koyu) {
+                      y.kutu(0, 0, en, boy, r, new int[] {0xFF2B2F4D, 0xFF2B2F4D}, 0);
+                      y.kutu(1, 1, en - 2, boy - 2, r - 1, ic, 160);
+                  } else {
+                      y.kutu(0, 0, en, boy, r, ic, 160);
+                  }
+              }
+
+              // Tek satira sigana kadar kucultur
+              private float sigdir(String s, float punto, int agirlik, float yer, float enAz) {
+                  float g = y.olc(s, punto, agirlik);
+                  return g <= yer ? punto : Math.max(enAz, punto * yer / g * 0.99f);
+              }
+
+              private String kisalt(String s, float punto, int agirlik, float yer) {
+                  if (y.olc(s, punto, agirlik) <= yer) return s;
+                  int n = s.length();
+                  while (n > 0 && y.olc(s.substring(0, n) + "…", punto, agirlik) > yer) n--;
+                  return s.substring(0, n).trim() + "…";
+              }
+
+              private float genislik(String s, boolean[] kalinHarf, int a, int b, float punto, int agirlik) {
+                  float g = 0;
+                  int i = a;
+                  while (i < b) {
+                      int j = i + 1;
+                      while (j < b && kalin(kalinHarf, j) == kalin(kalinHarf, i)) j++;
+                      g += y.olc(s.substring(i, j), punto, kalin(kalinHarf, i) ? 800 : agirlik);
+                      i = j;
+                  }
+                  return g;
+              }
+
+              private static boolean kalin(boolean[] m, int i) {
+                  return m != null && m[i];
+              }
+
+              private List<int[]> satirlar(String s, boolean[] kalinHarf, float punto, float yer, int enCok, int agirlik) {
+                  List<int[]> l = new ArrayList<>();
+                  int bas = 0, n = s.length();
+                  while (bas < n && l.size() < enCok) {
+                      while (bas < n && s.charAt(bas) == ' ') bas++;
+                      int son = bas, i = bas;
+                      while (i < n) {
+                          int j = s.indexOf(' ', i);
+                          if (j < 0) j = n;
+                          if (genislik(s, kalinHarf, bas, j, punto, agirlik) > yer) break;
+                          son = j;
+                          i = j + 1;
+                      }
+                      if (son == bas) { // tek kelime satirdan uzun
+                          son = bas + 1;
+                          while (son < n && genislik(s, kalinHarf, bas, son + 1, punto, agirlik) <= yer) son++;
+                      }
+                      l.add(new int[] {bas, son});
+                      bas = son;
+                  }
+                  return l;
+              }
+
+              // Bir metin blogu: ciz=false ise yalniz yuksekligini verir
+              private float blok(boolean ciz, String s, boolean[] kalinHarf, float x, float ust, float punto, float aralik,
+                                 int enCok, int agirlik, int renk, float yer) {
+                  if (s.length() == 0) return 0;
+                  List<int[]> l = satirlar(s, kalinHarf, punto, yer, enCok, agirlik);
+                  for (int n = 0; ciz && n < l.size(); n++) {
+                      int a = l.get(n)[0], b = l.get(n)[1];
+                      boolean kirpik = n == l.size() - 1 && b < s.length();
+                      while (kirpik && b > a && genislik(s, kalinHarf, a, b, punto, agirlik) + y.olc("…", punto, agirlik) > yer) b--;
+                      float taban = ust + n * punto * aralik + punto * (aralik / 2 + 0.34f), cx = x;
+                      int i = a;
+                      while (i < b) {
+                          int j = i + 1;
+                          while (j < b && kalin(kalinHarf, j) == kalin(kalinHarf, i)) j++;
+                          int g = kalin(kalinHarf, i) ? 800 : agirlik;
+                          String p = s.substring(i, j);
+                          y.yazi(p, cx, taban, punto, g, renk);
+                          cx += y.olc(p, punto, g);
+                          i = j;
+                      }
+                      if (kirpik) y.yazi("…", cx, taban, punto, agirlik, renk);
+                  }
+                  return l.size() * punto * aralik;
+              }
+
+              // Kelimenin ornekte gecen bicimi kalin yazilir; ayrilabilen fiilde her parca ayri aranir
+              private boolean[] vurgula() {
+                  boolean[] m = new boolean[k.ex.length()];
+                  String ara = k.exw.length() > 0 ? k.exw : k.w;
+                  String alt = kucuk(k.ex);
+                  String[] parcalar = alt.contains(kucuk(ara)) ? new String[] {ara} : ara.split("[ .…]+");
+                  for (String p : parcalar) {
+                      if (p.length() < 2) continue;
+                      int i = alt.indexOf(kucuk(p));
+                      for (int j = i; i >= 0 && j < i + p.length() && j < m.length; j++) m[j] = true;
+                  }
+                  return m;
+              }
+
+              private static String kucuk(String s) {
+                  char[] c = s.toCharArray();
+                  for (int i = 0; i < c.length; i++) c[i] = Character.toLowerCase(c[i]);
+                  return new String(c);
+              }
+
+              // ciz=false ise yalniz toplam yukseklik doner
+              private float tam(float s, boolean de, boolean ex, boolean ciz, float ust, float ek) {
+                  boolean dar = en < 230;
+              float t = s * yaziOlcegi, pad = (dar ? 14 : 20) * s, yer = en - 2 * pad, cap = (dar ? 28 : 36) * s;
+                  float kyer = yer - cap - (dar ? 6 : 10) * s;
+                  String on = k.art.length() > 0 ? k.art + " " : "";
+                  float ws = sigdir(on + k.w, 27 * t, 800, kyer, 11);
+                  float yy = ust + pad;
+                  if (ciz) {
+                      float x = pad, taban = yy + ws * 0.94f;
+                      if (on.length() > 0) {
+                          y.yazi(on, x, taban, ws, 800, artRenk);
+                          x += y.olc(on, ws, 800);
+                      }
+                      y.yazi(kisalt(k.w, ws, 800, pad + kyer - x), x, taban, ws, 800, ink);
+                      okY = yy + ws * 0.6f;
+                      okY = Math.max(okY, cap / 2 + 6);
+                      y.ok(en - pad - cap / 2, okY, cap, koyu ? 0xFF2B2F4D : 0xFFEEF0FF, koyu ? 0xFFA5B4FC : 0xFF4F46E5);
+                  }
+                  yy += ws * 1.2f;
+                  if (k.pl.length() > 0) { // dar kartta iki satir: cogul kesilmez
+                  String uzun = "";
+                  for (String p : k.pl.split(" ")) if (p.length() > uzun.length()) uzun = p;
+                  yy += 3 * s + blok(ciz, k.pl, null, pad, yy + 3 * s, sigdir(uzun, 14 * t, 500, kyer, 9 * t), 1.3f, 2, 500, mute, kyer);
+              }
+                  yy += 12 * s + ek;
+                  yy += blok(ciz, k.tr, null, pad, yy, 20 * t, 1.28f, 2, 700, ink, yer);
+                  if (de) yy += 3 * s + blok(ciz, k.de, null, pad, yy + 3 * s, 14 * t, 1.36f, 3, 500, mute, yer);
+                  if (ex) {
+                      yy += 11 * s + ek;
+                      int cizgi = koyu ? 0xFF2B2F4D : 0xFFE3E5F3;
+                      if (ciz) y.kutu(pad, yy, yer, 1, 0, new int[] {cizgi, cizgi}, 0);
+                      yy += 11 * s;
+                      yy += blok(ciz, k.ex, vurgula(), pad, yy, 15 * t, 1.5f, 4, 500, ink, yer);
+                  }
+                  return yy - ust + pad;
+              }
+
+              private void hepsi() {
+                  zemin();
+                  float enCok = Math.max(0.85f, Math.min(1.5f, en / 310f));
+                  boolean d = k.de.length() > 0, x = k.ex.length() > 0;
+                  // buyudukce once aciklama, sonra ornek
+                  boolean[][] sira = {{d, x}, {d, false}, {false, false}};
+                  for (int i = 0; i < sira.length; i++) {
+                      float enAz = i == sira.length - 1 ? 0.3f : 0.85f;
+                      for (float s = enCok; s >= enAz; s -= 0.025f) {
+                          float h = tam(s, sira[i][0], sira[i][1], false, 0, 0);
+                          if (h > boy) continue;
+                          float ek = Math.min(14 * s, (boy - h) / 4);
+                          float dolu = tam(s, sira[i][0], sira[i][1], false, 0, ek);
+                          tam(s, sira[i][0], sira[i][1], true, Math.max(0, (boy - dolu) / 2), ek);
+                          return;
+                      }
+                  }
+              }
+
+              // Kelime yokken
+              static void bos(Yuzey y, String ileti, boolean koyu, float en, float boy) {
+                  DtWidgetCizim c = new DtWidgetCizim(y, new Kart(), koyu, en, boy, 1f);
+                  c.zemin();
+                  float pad = 18, bp = Math.min(20, boy / 6), ip = Math.min(14, boy / 8);
+                  int n = c.satirlar(ileti, null, ip, en - 2 * pad, 3, 500).size();
+                  float ust = Math.max(6, (boy - bp * 1.4f - n * ip * 1.4f) / 2);
+                  y.yazi("Deutsch Trainer", pad, ust + bp, c.sigdir("Deutsch Trainer", bp, 800, en - 2 * pad, 10), 800, c.ink);
+                  c.blok(true, ileti, null, pad, ust + bp * 1.4f, ip, 1.4f, 3, 500, c.mute, en - 2 * pad);
+              }
+          }
+          """
+
+          SAGLAYICI = r"""
+          package __PKG__;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.res.Configuration;
+          import android.graphics.Bitmap;
+          import android.graphics.Canvas;
+          import android.graphics.LinearGradient;
+          import android.graphics.Paint;
+          import android.graphics.Path;
+          import android.graphics.RectF;
+          import android.graphics.Shader;
+          import android.graphics.Typeface;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.util.DisplayMetrics;
+          import android.view.View;
+          import android.widget.RemoteViews;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import __NS__.R;
+
+          // Kelimeleri yalniz gosterir; tekrar zamanina dokunmaz. Kart, yazi tipi ve gecisler icin resim olarak cizilir.
+          public class DtWidgetProvider extends AppWidgetProvider {
+              static final String ILERI = "__PKG__.DT_W_ILERI";
+              static final long SURE = 150 * 60 * 1000L;
+
+              static SharedPreferences kayit(Context c) {
+                  return c.getSharedPreferences("dt_widget", Context.MODE_PRIVATE);
+              }
+
+              static JSONArray liste(Context c) {
+                  try {
+                      return new JSONArray(kayit(c).getString("items", "[]"));
+                  } catch (Exception e) {
+                      return new JSONArray();
+                  }
+              }
+
+              static void ilerlet(Context c) {
+                  int n = liste(c).length();
+                  SharedPreferences p = kayit(c);
+                  p.edit().putInt("sira", n == 0 ? 0 : (p.getInt("sira", 0) + 1) % n).putLong("son", System.currentTimeMillis()).apply();
+              }
+
+              @Override
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+                  long son = kayit(c).getLong("son", 0);
+                  if (son == 0) kayit(c).edit().putLong("son", System.currentTimeMillis()).apply();
+                  else if (System.currentTimeMillis() - son >= SURE) ilerlet(c);
+                  ciz(c);
+              }
+
+              @Override
+              public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) {
+                  ciz(c);
+              }
+
+              @Override
+              public void onReceive(Context c, Intent i) {
+                  if (ILERI.equals(i.getAction())) {
+                      ilerlet(c);
+                      ciz(c);
+                  } else {
+                      super.onReceive(c, i);
+                  }
+              }
+
+              private static final class Tuval implements DtWidgetCizim.Yuzey {
+                  private final Canvas t;
+                  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
+                  private final Typeface[] tip = new Typeface[3];
+
+                  Tuval(Context c, Canvas t) {
+                      this.t = t;
+                      String[] ad = {"500", "700", "800"};
+                      for (int i = 0; i < 3; i++) {
+                          try {
+                              tip[i] = Typeface.createFromAsset(c.getAssets(), "dtfont/" + ad[i] + ".ttf");
+                          } catch (Exception e) {
+                              tip[i] = Typeface.create("sans-serif-medium", i == 0 ? Typeface.NORMAL : Typeface.BOLD);
+                          }
+                      }
+                  }
+
+                  private void kalem(float punto, int agirlik) {
+                      p.setShader(null);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setTypeface(tip[agirlik >= 800 ? 2 : agirlik >= 700 ? 1 : 0]);
+                      p.setTextSize(punto);
+                      p.setLetterSpacing(agirlik >= 800 ? -0.025f : 0f);
+                  }
+
+                  @Override
+                  public float olc(String s, float punto, int agirlik) {
+                      kalem(punto, agirlik);
+                      return p.measureText(s);
+                  }
+
+                  @Override
+                  public void yazi(String s, float x, float taban, float punto, int agirlik, int renk) {
+                      kalem(punto, agirlik);
+                      p.setColor(renk);
+                      t.drawText(s, x, taban, p);
+                  }
+
+                  @Override
+                  public void kutu(float x, float y, float w, float h, float r, int[] renkler, float aci) {
+                      double a = Math.toRadians(aci);
+                      float dx = (float) Math.sin(a), dy = (float) -Math.cos(a), u = (Math.abs(w * dx) + Math.abs(h * dy)) / 2;
+                      float cx = x + w / 2, cy = y + h / 2;
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(0xFF000000);
+                      p.setShader(new LinearGradient(cx - dx * u, cy - dy * u, cx + dx * u, cy + dy * u, renkler, null, Shader.TileMode.CLAMP));
+                      t.drawRoundRect(new RectF(x, y, x + w, y + h), r, r, p);
+                      p.setShader(null);
+                  }
+
+                  @Override
+                  public void ok(float cx, float cy, float cap, int zemin, int renk) {
+                      p.setShader(null);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(zemin);
+                      t.drawCircle(cx, cy, cap / 2, p);
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(cap * 0.063f);
+                      p.setStrokeCap(Paint.Cap.ROUND);
+                      p.setStrokeJoin(Paint.Join.ROUND);
+                      p.setColor(renk);
+                      Path yol = new Path();
+                      yol.moveTo(cx - cap * 0.07f, cy - cap * 0.15f);
+                      yol.lineTo(cx + cap * 0.08f, cy);
+                      yol.lineTo(cx - cap * 0.07f, cy + cap * 0.15f);
+                      t.drawPath(yol, p);
+                  }
+              }
+
+              private static DtWidgetCizim.Kart kart(JSONObject j, String cogul) {
+                  DtWidgetCizim.Kart k = new DtWidgetCizim.Kart();
+                  k.w = j.optString("w", "").trim();
+                  k.art = j.optString("art", "").trim().toLowerCase(java.util.Locale.ROOT);
+                  if (k.art.length() == 0 && k.w.matches("(der|die|das) .+")) {
+                      k.art = k.w.substring(0, 3);
+                      k.w = k.w.substring(4).trim();
+                  }
+                  if (!k.art.matches("der|die|das")) k.art = "";
+                  k.pl = j.optString("pl", "").trim();
+                  if (k.pl.equals("-") || k.pl.equals("–")) k.pl = "";
+                  if (k.pl.length() > 0 && k.art.length() > 0 && !k.pl.startsWith("die ") && Character.isUpperCase(k.pl.charAt(0))) k.pl = "die " + k.pl;
+                  if (k.pl.length() > 0 && k.art.length() > 0) k.pl = cogul + ": " + k.pl;
+                  k.tr = j.optString("tr", "").trim();
+                  k.de = j.optString("de", "").trim();
+                  k.ex = j.optString("ex", "").trim();
+                  k.exw = j.optString("exw", "").trim();
+                  return k;
+              }
+
+              static void ciz(Context c) {
+                  AppWidgetManager m = AppWidgetManager.getInstance(c);
+                  int[] ids = m.getAppWidgetIds(new ComponentName(c, DtWidgetProvider.class));
+                  if (ids == null) return;
+                  SharedPreferences p = kayit(c);
+                  JSONArray l = liste(c);
+                  String tema = p.getString("theme", "system");
+                  String dil = p.getString("lang", "");
+                  Configuration cf = c.getResources().getConfiguration();
+                  DisplayMetrics ekran = c.getResources().getDisplayMetrics();
+                  boolean koyu = "dark".equals(tema) || (!"light".equals(tema) && (cf.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+                  for (int id : ids) {
+                      Bundle o = m.getAppWidgetOptions(id);
+                      // dikey tutusta en dar ve en yuksek, yatayda en genis ve en alcak olcu gecerlidir
+                      int dikeyEn = olcu(o, AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+                      int dikeyBoy = olcu(o, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 120);
+                      int yatayEn = olcu(o, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, dikeyEn);
+                      int yatayBoy = olcu(o, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, dikeyBoy);
+                      m.updateAppWidget(id, new RemoteViews(
+                              gorunum(c, p, l, tema, dil, koyu, yatayEn, yatayBoy),
+                              gorunum(c, p, l, tema, dil, koyu, dikeyEn, dikeyBoy)));
+                  }
+              }
+
+              private static int olcu(Bundle o, String ad, int yoksa) {
+                  int v = o == null ? 0 : o.getInt(ad, 0);
+                  return v > 0 ? v : yoksa;
+              }
+
+              private static RemoteViews gorunum(Context c, SharedPreferences p, JSONArray l, String tema, String dil, boolean koyu, int en, int boy) {
+                  Configuration cf = c.getResources().getConfiguration();
+                  DisplayMetrics ekran = c.getResources().getDisplayMetrics();
+                  // Android widget resimlerine toplam bellek siniri koyar (ekran nokta sayisinin 1,5 kati); iki resim icin pay
+                  double sinir = Math.min(1000000.0, ekran.widthPixels * (double) ekran.heightPixels * 0.6);
+                  float oran = (float) Math.min(ekran.density, Math.sqrt(sinir / (en * (double) boy)));
+                  Bitmap resim = Bitmap.createBitmap(Math.max(1, (int) (en * oran)), Math.max(1, (int) (boy * oran)), Bitmap.Config.ARGB_8888);
+                  Canvas t = new Canvas(resim);
+                  t.scale(oran, oran);
+                  Tuval y = new Tuval(c, t);
+                  RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.dt_widget);
+                  v.setViewVisibility(R.id.dt_w_yer, View.GONE);
+                  v.setInt(R.id.dt_w_kok, "setBackgroundResource", 0);
+                  v.setContentDescription(R.id.dt_w_ileri, yazi(c, dil, R.string.dt_w_ileri, "Sonraki kelime", "Nächstes Wort", "Next word"));
+                  JSONObject j = l.length() == 0 ? null : l.optJSONObject(p.getInt("sira", 0) % l.length());
+                  if (j == null) {
+                      String ileti = yazi(c, dil, R.string.dt_w_bos, "Henüz kelime yok. Uygulamada kelime kaydet.",
+                              "Noch keine Wörter. Speichere Wörter in der App.", "No words yet. Save words in the app.");
+                      DtWidgetCizim.bos(y, ileti, koyu, en, boy);
+                      v.setContentDescription(R.id.dt_w_kart, ileti);
+                      v.setViewVisibility(R.id.dt_w_ileri, View.GONE);
+                      Intent ac = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+                      if (ac != null) v.setOnClickPendingIntent(R.id.dt_w_kart, PendingIntent.getActivity(c, 0, ac, PendingIntent.FLAG_IMMUTABLE));
+                  } else {
+                      DtWidgetCizim.Kart k = kart(j, yazi(c, dil, R.string.dt_w_cogul, "Çoğul", "Plural", "Plural"));
+                      float okY = DtWidgetCizim.ciz(y, k, koyu, en, boy, cf.fontScale);
+                      // ok dokunma alani cizilen okun hizasina gelir
+                      v.setViewPadding(R.id.dt_w_ok_alan, 0, (int) (Math.max(0, okY - 28) * ekran.density), 0, 0);
+                      StringBuilder soz = new StringBuilder((k.art + " " + k.w).trim());
+                      for (String s : new String[] {k.pl, k.tr, k.de, k.ex}) if (s.length() > 0) soz.append(", ").append(s);
+                      v.setContentDescription(R.id.dt_w_kart, soz);
+                      v.setViewVisibility(R.id.dt_w_ileri, View.VISIBLE);
+                      Intent ileri = new Intent(c, DtWidgetProvider.class).setAction(ILERI);
+                      v.setOnClickPendingIntent(R.id.dt_w_ileri, PendingIntent.getBroadcast(c, 0, ileri,
+                              PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                      String kimlik = "kelime:" + j.optString("id", "");
+                      Intent git = new Intent(c, DtShortcutActivity.class).setAction(Intent.ACTION_VIEW)
+                              .setData(Uri.parse("dtwidget:" + Uri.encode(kimlik))).putExtra("dt_go", kimlik)
+                              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      v.setOnClickPendingIntent(R.id.dt_w_kart, PendingIntent.getActivity(c, 1, git,
+                              PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                  }
+                  v.setImageViewBitmap(R.id.dt_w_kart, resim);
+                  return v;
+              }
+
+              // Uygulamanin dili telefonun dilinden farkli olabilir
+              private static String yazi(Context c, String dil, int res, String tr, String de, String en) {
+                  return "tr".equals(dil) ? tr : "de".equals(dil) ? de : "en".equals(dil) ? en : c.getString(res);
+              }
+          }
+          """
+
+          EKLENTI = r"""
+          package __PKG__;
+
+          import android.content.SharedPreferences;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          @CapacitorPlugin(name = "DtWidget")
+          public class DtWidgetPlugin extends Plugin {
+              @PluginMethod
+              public void set(PluginCall call) {
+                  try {
+                      JSONArray gelen = call.getData().optJSONArray("items");
+                      JSONArray temiz = new JSONArray();
+                      for (int i = 0; gelen != null && i < gelen.length() && temiz.length() < 40; i++) {
+                          JSONObject k = gelen.optJSONObject(i);
+                          if (k == null || k.optString("w", "").trim().length() == 0) continue;
+                          JSONObject y = new JSONObject();
+                          for (String a : new String[] {"id", "w", "art", "pl", "lvl", "tr", "de", "ex", "exw"}) {
+                              String s = k.isNull(a) ? "" : k.optString(a, "");
+                              y.put(a, s.length() > 300 ? s.substring(0, 300) : s);
+                          }
+                          temiz.put(y);
+                      }
+                      SharedPreferences p = DtWidgetProvider.kayit(getContext());
+                      // gosterilen kelime yeni listede de varsa yerinde kalir
+                      JSONObject eski = DtWidgetProvider.liste(getContext()).optJSONObject(p.getInt("sira", 0));
+                      int sira = 0;
+                      for (int i = 0; eski != null && i < temiz.length(); i++) {
+                          if (temiz.getJSONObject(i).optString("id").equals(eski.optString("id"))) {
+                              sira = i;
+                              break;
+                          }
+                      }
+                      p.edit().putString("items", temiz.toString()).putInt("sira", sira)
+                              .putString("theme", call.getString("theme", "system")).putString("lang", call.getString("lang", "")).apply();
+                      DtWidgetProvider.ciz(getContext());
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject("widget");
+                  }
+              }
+          }
+          """
+
+          # ad: (TR, DE, EN)
+          YAZI = {
+              "dt_w_ad": ("Kelime kartı", "Wortkarte", "Word card"),
+              "dt_w_aciklama": ("Kelimelerin ana ekranda", "Deine Wörter auf dem Startbildschirm", "Your words on the home screen"),
+              "dt_w_ileri": ("Sonraki kelime", "Nächstes Wort", "Next word"),
+              "dt_w_cogul": ("Çoğul", "Plural", "Plural"),
+              "dt_w_bos": ("Henüz kelime yok. Uygulamada kelime kaydet.", "Noch keine Wörter. Speichere Wörter in der App.", "No words yet. Save words in the app."),
+          }
+          XML = '<?xml version="1.0" encoding="utf-8"?>\n'
+          NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+          ZEMIN = XML + ('<shape %s android:shape="rectangle">\n    <gradient android:angle="315" android:startColor="#FFFFFF" android:endColor="#F5F4FF" />\n'
+                         '    <corners android:radius="24dp" />\n</shape>\n') % NS
+          DUZEN = XML + """<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/dt_w_kok"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@drawable/dt_w_zemin">
+
+              <ImageView
+                  android:id="@+id/dt_w_kart"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:scaleType="fitCenter" />
+
+              <TextView
+                  android:id="@+id/dt_w_yer"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_gravity="center"
+                  android:text="@string/dt_w_ad"
+                  android:textColor="#1F2544"
+                  android:textSize="18sp"
+                  android:textStyle="bold" />
+
+              <FrameLayout
+                  android:id="@+id/dt_w_ok_alan"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_gravity="top|end">
+
+                  <ImageView
+                      android:id="@+id/dt_w_ileri"
+                      android:layout_width="56dp"
+                      android:layout_height="56dp"
+                      android:contentDescription="@string/dt_w_ileri"
+                      android:visibility="gone" />
+              </FrameLayout>
+          </FrameLayout>
+          """
+
+          BILGI = XML + """<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:minResizeWidth="180dp"
+              android:minResizeHeight="100dp"
+              android:targetCellWidth="4"
+              android:targetCellHeight="2"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="10800000"
+              android:initialLayout="@layout/dt_widget"
+              android:previewLayout="@layout/dt_widget"
+              android:description="@string/dt_w_aciklama"
+              android:widgetCategory="home_screen" />
+          """
+
+          # uygulamanin yazi tipi: index.html icindeki woff2'den uc agirlik (500, 700, 800) TTF olarak cikarilir
+          def yazi_tipi():
+              try:
+                  html = open("www/index.html", encoding="utf-8").read()
+                  b64 = re.search(r'@font-face\{font-family:"Plus Jakarta Sans"[^}]*?base64,([A-Za-z0-9+/=]+)', html).group(1)
+                  try:
+                      import brotli, fontTools
+                  except ImportError:
+                      d = tempfile.mkdtemp()
+                      subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", d, "fonttools", "brotli"], check=True, timeout=300)
+                      sys.path.append(d)
+                  from fontTools.ttLib import TTFont
+                  from fontTools.varLib import instancer
+                  out = {}
+                  for agirlik in (500, 700, 800):
+                      f = TTFont(io.BytesIO(base64.b64decode(b64)))
+                      eksik = [c for c in "çğıöşüÇĞİÖŞÜäÄß" if ord(c) not in f.getBestCmap()]
+                      if eksik:
+                          raise ValueError("eksik harf " + "".join(eksik))
+                      f = instancer.instantiateVariableFont(f, {"wght": agirlik})
+                      f.flavor = None
+                      b = io.BytesIO()
+                      f.save(b)
+                      out["%d.ttf" % agirlik] = b.getvalue()
+                  return out
+              except Exception as e:
+                  print("::warning title=Widget yazi tipi::Plus Jakarta Sans cikarilamadi (%s), sistem yazi tipi kullanilacak." % e)
+                  return {}
+
+          def main():
+              mf = "android/app/src/main/AndroidManifest.xml"
+              res = "android/app/src/main/res"
+              found = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+              if len(found) != 1:
+                  return warn("MainActivity.java bulunamadi.")
+              mp = found[0]
+              d = mp.rsplit("/", 1)[0]
+              m, j = open(mf, encoding="utf-8").read(), open(mp, encoding="utf-8").read()
+              gradle = open("android/app/build.gradle", encoding="utf-8").read()
+              pkg = re.search(r"^package\s+([\w.]+);", j, re.M)
+              ns = re.search(r'namespace\s*=?\s*["\']([\w.]+)["\']', gradle)
+              reg = "registerPlugin(DownloadsPlugin.class);"
+              if not (pkg and ns and j.count(reg) == 1 and "DtWidget" not in j + m and m.count("</application>") == 1
+                      and "dtPushWord" in j and os.path.isfile(d + "/DtShortcutActivity.java")):
+                  return warn("Beklenen dosya yapisi bulunamadi.")
+              pkg, ns = pkg.group(1), ns.group(1)
+              files = {}
+              for name, src in (("DtWidgetCizim", CIZIM), ("DtWidgetProvider", SAGLAYICI), ("DtWidgetPlugin", EKLENTI)):
+                  files[d + "/" + name + ".java"] = src.strip().replace("__PKG__", pkg).replace("__NS__", ns) + "\n"
+              files[res + "/layout/dt_widget.xml"] = DUZEN
+              files[res + "/drawable/dt_w_zemin.xml"] = ZEMIN
+              files[res + "/xml/dt_widget_info.xml"] = BILGI
+              for col, folder in enumerate(("values", "values-de", "values-en")):
+                  files[res + "/" + folder + "/dt_widget.xml"] = (XML + "<resources>\n"
+                      + "".join('    <string name="%s">%s</string>\n' % (k, v[col]) for k, v in YAZI.items()) + "</resources>\n")
+              if any(os.path.exists(p) for p in files):
+                  return warn("Ayni adli dosya zaten var.")
+              receiver = """    <receiver
+                      android:name=".DtWidgetProvider"
+                      android:exported="false"
+                      android:label="@string/dt_w_ad">
+                          <intent-filter>
+                              <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                          </intent-filter>
+                          <meta-data
+                              android:name="android.appwidget.provider"
+                              android:resource="@xml/dt_widget_info" />
+                      </receiver>
+              """
+              files[mp] = j.replace(reg, reg + "\n        registerPlugin(DtWidgetPlugin.class);")
+              files[mf] = m.replace("</application>", receiver + "</application>")
+              for name, data in yazi_tipi().items():
+                  files["android/app/src/main/assets/dtfont/" + name] = data
+              for p, text in files.items():
+                  os.makedirs(os.path.dirname(p), exist_ok=True)
+                  with open(p, "wb") as f:
+                      f.write(text if isinstance(text, bytes) else text.encode("utf-8"))
+              print("Kelime bileseni eklendi")
+          try:
+              main()
+          except Exception as e:
+              warn("Hata: " + str(e) + ".")
+          PY
+      - name: Arka planda dinleme (ekran kapaliyken ses)
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          def warn(why):
+              print("::warning title=Arka planda dinleme eklenmedi::" + why + " Uygulama bu ozellik olmadan derleniyor.")
+
+          SERVIS = r"""
+          package __PKG__;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.content.pm.ServiceInfo;
+          import android.media.AudioFormat;
+          import android.media.AudioManager;
+          import android.media.AudioTrack;
+          import android.media.MediaMetadata;
+          import android.media.session.MediaSession;
+          import android.media.session.PlaybackState;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.IBinder;
+          import android.os.Looper;
+          import android.os.PowerManager;
+          import android.os.SystemClock;
+          import __NS__.R;
+
+          // Butun alanlar yalniz ana is parcaciginda okunur ve yazilir.
+          public class DtMedyaService extends Service {
+              static final String KANAL = "dt_medya";
+              static final int NO = 4711;
+              static DtMedyaService servis;
+              static String baslik = "";
+              static boolean caliyor = false;
+              static boolean istenen = false;
+              static Boolean odak = null; // true: odagi biz aliriz, false: ses WebView'dan, null: kendimiz karar veririz
+
+              private final Handler h = new Handler(Looper.getMainLooper());
+              private MediaSession oturum;
+              private AudioManager ses;
+              private PowerManager.WakeLock kilit;
+              private boolean odakBizde, webSesi, gecici, dinliyor, oncekiCaliyor;
+              private long odakAni;
+
+              private final Runnable bosta = () -> { DtMedyaPlugin.olay("stop"); kapat(); };
+
+              private final BroadcastReceiver kulaklik = new BroadcastReceiver() {
+                  @Override
+                  public void onReceive(Context c, Intent i) {
+                      if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction()) && caliyor) DtMedyaPlugin.olay("pause");
+                  }
+              };
+
+              private final AudioManager.OnAudioFocusChangeListener odakDinle = degisim -> {
+                  if (degisim == AudioManager.AUDIOFOCUS_GAIN) {
+                      if (gecici) { gecici = false; odakBizde = true; DtMedyaPlugin.olay("play"); }
+                  } else if (degisim == AudioManager.AUDIOFOCUS_LOSS || degisim == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                      // Hemen ardindan gelen kayip kendi WebView sesimizdir: odagi o yonetir
+                      if (odak == null && SystemClock.elapsedRealtime() - odakAni < 1500) {
+                          webSesi = true;
+                          odakBizde = false;
+                          return;
+                      }
+                      gecici = degisim == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT && caliyor;
+                      if (degisim == AudioManager.AUDIOFOCUS_LOSS) odakBizde = false;
+                      if (caliyor) DtMedyaPlugin.olay("pause");
+                  }
+              };
+
+              @Override
+              public IBinder onBind(Intent i) {
+                  return null;
+              }
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  ses = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                  kilit = ((PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dt:medya");
+                  kilit.setReferenceCounted(false);
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationChannel k = new NotificationChannel(KANAL, getString(R.string.dt_m_kanal), NotificationManager.IMPORTANCE_LOW);
+                      k.setShowBadge(false);
+                      ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(k);
+                  }
+                  oturum = new MediaSession(this, "DeutschTrainer");
+                  oturum.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+                  oturum.setCallback(new MediaSession.Callback() {
+                      @Override public void onPlay() { DtMedyaPlugin.olay("play"); }
+                      @Override public void onPause() { DtMedyaPlugin.olay("pause"); }
+                      @Override public void onSkipToNext() { DtMedyaPlugin.olay("next"); }
+                      @Override public void onSkipToPrevious() { DtMedyaPlugin.olay("prev"); }
+                      @Override public void onStop() { dugme("stop"); }
+                      @Override public void onCustomAction(String a, android.os.Bundle b) { if ("stop".equals(a)) dugme("stop"); }
+                  });
+              }
+
+              private void dugme(String a) {
+                  DtMedyaPlugin.olay(a);
+                  if ("stop".equals(a)) kapat();
+              }
+
+              @Override
+              public int onStartCommand(Intent i, int bayrak, int no) {
+                  // startForegroundService sonrasi bildirim her durumda gosterilmeli
+                  try {
+                      if (Build.VERSION.SDK_INT >= 29) startForeground(NO, bildirim(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                      else startForeground(NO, bildirim());
+                  } catch (Exception e) {
+                      istenen = false;
+                  }
+                  servis = this;
+                  if (!istenen) {
+                      kapat();
+                      return START_NOT_STICKY;
+                  }
+                  if (!dinliyor) {
+                      registerReceiver(kulaklik, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+                      dinliyor = true;
+                      webSesi = false;
+                      oncekiCaliyor = false;
+                      oturum.setActive(true);
+                  }
+                  String a = i == null ? null : i.getAction();
+                  yenile();
+                  if (a != null) dugme(a);
+                  return START_NOT_STICKY;
+              }
+
+              void yenile() {
+                  oturum.setMetadata(new MediaMetadata.Builder()
+                          .putString(MediaMetadata.METADATA_KEY_TITLE, baslik)
+                          .putString(MediaMetadata.METADATA_KEY_ARTIST, "Deutsch Trainer")
+                          .build());
+                  oturum.setPlaybackState(new PlaybackState.Builder()
+                          .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
+                                  | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)
+                          .addCustomAction("stop", getString(R.string.dt_m_kapat), android.R.drawable.ic_menu_close_clear_cancel)
+                          .setState(caliyor ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                                  PlaybackState.PLAYBACK_POSITION_UNKNOWN, caliyor ? 1f : 0f)
+                          .build());
+                  ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NO, bildirim());
+                  h.removeCallbacks(bosta);
+                  if (caliyor) {
+                      kilit.acquire(2 * 60 * 60 * 1000L);
+                      gecici = false;
+                      odakAyarla();
+                      if (!oncekiCaliyor) sessizCal();
+                  } else {
+                      if (kilit.isHeld()) kilit.release();
+                      h.postDelayed(bosta, 10 * 60 * 1000L); // unutulan duraklatma bildirimi 10 dakika sonra kapanir
+                  }
+                  oncekiCaliyor = caliyor;
+              }
+
+              private void odakAyarla() {
+                  if (Boolean.FALSE.equals(odak)) {
+                      if (odakBizde) { ses.abandonAudioFocus(odakDinle); odakBizde = false; }
+                      return;
+                  }
+                  if (odakBizde) return;
+                  if (odak == null && (webSesi || ses.isMusicActive())) return;
+                  odakAni = SystemClock.elapsedRealtime();
+                  odakBizde = ses.requestAudioFocus(odakDinle, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+                          == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+                  if (!odakBizde) DtMedyaPlugin.olay("pause");
+              }
+
+              // Telefon sesi baska uygulamada calinir; kulaklik dugmeleri bize gelsin diye kisa bir sessizlik calinir
+              private void sessizCal() {
+                  try {
+                      int n = Math.max(3200, AudioTrack.getMinBufferSize(8000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT));
+                      final AudioTrack t = new AudioTrack(AudioManager.STREAM_MUSIC, 8000, AudioFormat.CHANNEL_OUT_MONO,
+                              AudioFormat.ENCODING_PCM_16BIT, n, AudioTrack.MODE_STATIC);
+                      t.write(new byte[n], 0, n);
+                      t.play();
+                      h.postDelayed(t::release, 600);
+                  } catch (Exception e) {
+                  }
+              }
+
+              private PendingIntent is(String a) {
+                  Intent i = new Intent(this, DtMedyaService.class).setAction(a);
+                  return PendingIntent.getService(this, a.hashCode(), i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+              }
+
+              private Notification.Action eylem(int simge, int yazi, String a) {
+                  return new Notification.Action.Builder(simge, getString(yazi), is(a)).build();
+              }
+
+              private Notification bildirim() {
+                  Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, KANAL) : new Notification.Builder(this);
+                  Intent ac = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                  if (ac != null) b.setContentIntent(PendingIntent.getActivity(this, 0, ac, PendingIntent.FLAG_IMMUTABLE));
+                  b.setSmallIcon(R.drawable.dt_medya_ic)
+                          .setContentTitle(baslik)
+                          .setContentText("Deutsch Trainer")
+                          .setOnlyAlertOnce(true)
+                          .setShowWhen(false)
+                          .setOngoing(caliyor)
+                          .setDeleteIntent(is("stop"))
+                          .setVisibility(Notification.VISIBILITY_PUBLIC)
+                          .addAction(eylem(android.R.drawable.ic_media_previous, R.string.dt_m_onceki, "prev"))
+                          .addAction(caliyor ? eylem(android.R.drawable.ic_media_pause, R.string.dt_m_duraklat, "pause")
+                                  : eylem(android.R.drawable.ic_media_play, R.string.dt_m_oynat, "play"))
+                          .addAction(eylem(android.R.drawable.ic_media_next, R.string.dt_m_sonraki, "next"))
+                          .addAction(eylem(android.R.drawable.ic_menu_close_clear_cancel, R.string.dt_m_kapat, "stop"));
+                  if (oturum != null) b.setStyle(new Notification.MediaStyle().setMediaSession(oturum.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
+                  return b.build();
+              }
+
+              void kapat() {
+                  istenen = false;
+                  caliyor = false;
+                  gecici = false;
+                  servis = null;
+                  h.removeCallbacks(bosta);
+                  if (dinliyor) {
+                      unregisterReceiver(kulaklik);
+                      dinliyor = false;
+                  }
+                  if (odakBizde) {
+                      ses.abandonAudioFocus(odakDinle);
+                      odakBizde = false;
+                  }
+                  if (kilit.isHeld()) kilit.release();
+                  oturum.setActive(false);
+                  stopForeground(true);
+                  stopSelf();
+              }
+
+              @Override
+              public void onTaskRemoved(Intent i) {
+                  kapat();
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (servis == this) kapat();
+                  oturum.release();
+                  super.onDestroy();
+              }
+          }
+          """
+
+          EKLENTI = r"""
+          package __PKG__;
+
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.Looper;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "DtMedya")
+          public class DtMedyaPlugin extends Plugin {
+              private static DtMedyaPlugin aktif;
+              private final Handler ana = new Handler(Looper.getMainLooper());
+
+              @Override
+              public void load() {
+                  aktif = this;
+              }
+
+              static void olay(String a) {
+                  DtMedyaPlugin p = aktif;
+                  if (p == null) return;
+                  JSObject o = new JSObject();
+                  o.put("a", a);
+                  p.notifyListeners("medya", o);
+              }
+
+              @PluginMethod
+              public void start(PluginCall call) {
+                  uygula(call, true);
+              }
+
+              @PluginMethod
+              public void update(PluginCall call) {
+                  uygula(call, false);
+              }
+
+              private void uygula(final PluginCall call, final boolean basla) {
+                  final String title = call.getString("title", null);
+                  final Boolean playing = call.getBoolean("playing", null);
+                  final Boolean odak = call.getData().has("odak") ? call.getBoolean("odak", null) : null;
+                  ana.post(() -> {
+                      // kapatilmis bir oturumu yalnizca "calmaya basladi" bilgisi yeniden acar
+                      if (!basla && !DtMedyaService.istenen && !Boolean.TRUE.equals(playing)) {
+                          call.resolve();
+                          return;
+                      }
+                      if (title != null) DtMedyaService.baslik = title;
+                      if (playing != null) DtMedyaService.caliyor = playing;
+                      else if (basla) DtMedyaService.caliyor = true;
+                      if (basla || odak != null) DtMedyaService.odak = odak;
+                      DtMedyaService.istenen = true;
+                      if (DtMedyaService.servis != null) {
+                          DtMedyaService.servis.yenile();
+                          call.resolve();
+                          return;
+                      }
+                      try {
+                          Context c = getContext();
+                          Intent i = new Intent(c, DtMedyaService.class);
+                          if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
+                          else c.startService(i);
+                          call.resolve();
+                      } catch (Exception e) {
+                          DtMedyaService.istenen = false;
+                          call.reject("baslatilamadi");
+                      }
+                  });
+              }
+
+              @PluginMethod
+              public void stop(PluginCall call) {
+                  ana.post(() -> {
+                      kapat();
+                      call.resolve();
+                  });
+              }
+
+              private static void kapat() {
+                  DtMedyaService.istenen = false;
+                  DtMedyaService.caliyor = false;
+                  if (DtMedyaService.servis != null) DtMedyaService.servis.kapat();
+              }
+
+              @Override
+              protected void handleOnDestroy() {
+                  if (aktif != this) return;
+                  aktif = null;
+                  ana.post(DtMedyaPlugin::kapat);
+              }
+          }
+          """
+
+          # ad: (TR, DE, EN)
+          YAZI = {
+              "dt_m_kanal": ("Dinleme", "Wiedergabe", "Playback"),
+              "dt_m_onceki": ("Önceki", "Zurück", "Previous"),
+              "dt_m_oynat": ("Oynat", "Abspielen", "Play"),
+              "dt_m_duraklat": ("Duraklat", "Pause", "Pause"),
+              "dt_m_sonraki": ("Sonraki", "Weiter", "Next"),
+              "dt_m_kapat": ("Kapat", "Schließen", "Close"),
+          }
+
+          SIMGE = """<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFF" android:pathData="M4,13v-1a8,8 0,0 1,16 0v1h-2v-1a6,6 0,0 0,-12 0v1zM3,13h4v7h-2a2,2 0,0 1,-2 -2zM17,13h4v5a2,2 0,0 1,-2 2h-2z" />
+          </vector>
+          """
+
+          def main():
+              mf = "android/app/src/main/AndroidManifest.xml"
+              res = "android/app/src/main/res"
+              found = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+              if len(found) != 1:
+                  return warn("MainActivity.java bulunamadi.")
+              mp = found[0]
+              m, j = open(mf, encoding="utf-8").read(), open(mp, encoding="utf-8").read()
+              gradle = open("android/app/build.gradle", encoding="utf-8").read()
+              pkg = re.search(r"^package\s+([\w.]+);", j, re.M)
+              ns = re.search(r'namespace\s*=?\s*["\']([\w.]+)["\']', gradle)
+              reg = "registerPlugin(DownloadsPlugin.class);"
+              if not (pkg and ns and j.count(reg) == 1 and "DtMedya" not in j + m
+                      and m.count("</application>") == 1 and m.count("</manifest>") == 1):
+                  return warn("Beklenen dosya yapisi bulunamadi.")
+              pkg, ns = pkg.group(1), ns.group(1)
+              d = mp.rsplit("/", 1)[0]
+              files = {}
+              for name, src in (("DtMedyaService", SERVIS), ("DtMedyaPlugin", EKLENTI)):
+                  files[d + "/" + name + ".java"] = src.strip().replace("__PKG__", pkg).replace("__NS__", ns) + "\n"
+              files[res + "/drawable/dt_medya_ic.xml"] = SIMGE
+              for col, folder in enumerate(("values", "values-de", "values-en")):
+                  files[res + "/" + folder + "/dt_medya.xml"] = ('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+                      + "".join('    <string name="%s">%s</string>\n' % (k, v[col]) for k, v in YAZI.items()) + "</resources>\n")
+              if any(os.path.exists(p) for p in files):
+                  return warn("Ayni adli dosya zaten var.")
+              perms = "".join('    <uses-permission android:name="android.permission.%s" />\n' % p
+                              for p in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK"))
+              service = """    <service
+                      android:name=".DtMedyaService"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaPlayback" />
+              """
+              m = m.replace("</application>", service + "</application>").replace("</manifest>", perms + "</manifest>")
+              files[mp] = j.replace(reg, reg + "\n        registerPlugin(DtMedyaPlugin.class);")
+              files[mf] = m
+              for p, text in files.items():
+                  os.makedirs(os.path.dirname(p), exist_ok=True)
+                  with open(p, "w", encoding="utf-8") as f:
+                      f.write(text)
+              print("Arka planda dinleme eklendi")
+          try:
+              main()
+          except Exception as e:
+              warn("Hata: " + str(e) + ".")
           PY
       - name: Uygulama simgesi
         run: unzip -o icons.zip -d android/app/src/main/res/
