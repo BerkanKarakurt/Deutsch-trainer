@@ -1009,7 +1009,7 @@ window.dtKelimeSira = function (list) {
     if (!ms) return Promise.resolve(reply(400, { error: { code: 400, message: "NVIDIA: no media (local)" } })); /* fotoğraf, PDF, ses kaydı: Gemini'ye de gitmez */
     if (/json/i.test(gc.responseMimeType || "")) ms.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
     var tried = []; /* gerçek model adları */
-    return nvChat(ms, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, heavy: true, timeout: 600000, skip: init.dtTry, not: init.dtNot, tried: tried, signal: init.signal }).then(function (t) {
+    return nvChat(ms, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, heavy: true, timeout: 90000, skip: init.dtTry, not: init.dtNot, tried: tried, signal: init.signal }).then(function (t) {
       return reply(200, { candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: tried[tried.length - 1] });
     }).catch(function (e) {
       if (e && e.aborted) { e.tried = tried; throw e; }
@@ -2758,23 +2758,23 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
     const HEAVY = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
     const LITE = HEAVY.slice();
     /* Kısa sözlük işleri (kart, çekim, kalıp, kelime ekleme/tamamlama): 3.8 ve 3.6 önce, Lite en son */
-    const CARD = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-helium", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const CARD = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
     /* görev adı -> { label, models, timeoutMs, rounds, budgetMs (0 = sınırsız toplam süre) }; timeoutMs model başınadır: susan modelden sonra sıradaki sorulur */
     const TASKS = {
-      lite: { label: "Lite", models: LITE, timeoutMs: 40000, rounds: 2, budgetMs: 0 },
-      flash: { label: "Flash", models: HEAVY, timeoutMs: 180000, rounds: 2, budgetMs: 0 },
-      exam: { label: "Sınav", models: HEAVY, timeoutMs: 300000, rounds: 1, budgetMs: 0 },
-      write: { label: "Yazma", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 0 },
-      tts: { label: "Ses", models: TTS, timeoutMs: 28000, rounds: 1, budgetMs: 0 },
-      /* Hören: toplam süre sınırı yok; sınav zinciri tek tur, diğerleri iki tur */
-      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 900000, rounds: 2, budgetMs: 0 },
-      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 900000, rounds: 1, budgetMs: 0 },
-      dialog: { label: "Diyalog", models: HEAVY, timeoutMs: 900000, rounds: 2, budgetMs: 0 },
-      /* Kısa sözlük işleri (dtAi.short): cevap 10 sn gecikirse sıradaki model de sorulur, ilk geçerli cevap kazanır */
-      card: { label: "Kart", models: CARD, timeoutMs: 60000, rounds: 1, budgetMs: 0 },
-      short: { label: "Kısa", models: LITE, timeoutMs: 60000, rounds: 1, budgetMs: 0, hedgeMs: 10000 },
-      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 60000, rounds: 2, budgetMs: 0 }
+      lite: { label: "Lite", models: LITE, timeoutMs: 30000, rounds: 1, budgetMs: 95000, think: "low" },
+      flash: { label: "Flash", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
+      exam: { label: "Sınav", models: HEAVY, timeoutMs: 75000, rounds: 1, budgetMs: 230000, think: "medium" },
+      write: { label: "Yazma", models: HEAVY, timeoutMs: 65000, rounds: 1, budgetMs: 200000, think: "medium" },
+      tts: { label: "Ses", models: TTS, timeoutMs: 35000, rounds: 1, budgetMs: 110000 },
+      /* Hören: dengeli model başı ve 3 model için adil toplam süre sınırı, görev bazlı düşünme seviyesi */
+      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 40000, rounds: 1, budgetMs: 125000, think: "low" },
+      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 75000, rounds: 1, budgetMs: 230000, think: "medium" },
+      dialog: { label: "Diyalog", models: HEAVY, timeoutMs: 60000, rounds: 1, budgetMs: 185000, think: "medium" },
+      /* Kısa sözlük işleri (dtAi.short): cevap 8 sn gecikirse sıradaki model de sorulur, ilk geçerli cevap kazanır */
+      card: { label: "Kart", models: CARD, timeoutMs: 30000, rounds: 1, budgetMs: 95000, think: "low" },
+      short: { label: "Kısa", models: LITE, timeoutMs: 30000, rounds: 1, budgetMs: 95000, hedgeMs: 8000, think: "low" },
+      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 45000, rounds: 1, budgetMs: 140000, think: "medium" }
     };
     const COOL_KEY = "portal_model_cooldown_v1";
     const inflight = new Set();
@@ -2792,7 +2792,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
         let ms = 0;
         if (status === 429) ms = /per ?day|daily|günlük/i.test(detail || "") ? 3 * 3600e3 : 60e3;
         else if (status === 503 || status === 500 || status === 502 || status === 504) ms = 90e3;
-        else if (status === 408) ms = 60e3;
+        else if (status === 408) ms = 45e3;
         else if (status === 403 || status === 404) ms = (status === 404 && /no longer available|not found/i.test(detail || "")) ? 24 * 3600e3 : 6 * 3600e3;
         if (!ms) return;
         const m = coolMap(); m[model] = Date.now() + ms;
@@ -2806,8 +2806,12 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
 
     /* Kısa sözlük işleri, mesaj çevirisi ve Yardım (gen._dtLow): düşünme "low" (Berkan 25.12.). Lite modellerin varsayılanı zaten en düşük, onlara ayar gönderilmez. */
     const LOW_OK = CARD.filter((m) => !/lite/.test(m));
-    /* 400 ile reddedilen ayar o modele bir daha gönderilmez: "low:model", "temp:model" */
-    const off = new Set(), TEMP = ["temperature", "topP", "topK"];
+    const NO_TEMP = new Set(["gemini-helium", "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-argon", "gemini-4-carbon"]);
+    /* 400 ile reddedilen ayar o modele bir daha gönderilmez (yenilemede de korunur): "think:model", "temp:model" */
+    const OFF_KEY = "dt_ai_off_v1";
+    const off = (() => { try { return new Set(JSON.parse(localStorage.getItem(OFF_KEY) || "[]") || []); } catch (e) { return new Set(); } })();
+    function offAdd(k) { off.add(k); try { localStorage.setItem(OFF_KEY, JSON.stringify(Array.from(off).slice(-64))); } catch (e) {} }
+    const TEMP = ["temperature", "topP", "topK"];
     /* Ağ değişimi: wifi/mobil geçişi ya da offline -> online. Aynı ağdaki hız bilgisi değişiklikleri sayılmaz. */
     const REDO_MS = 5000, MAXP = 3;
     let netSeq = 0, graceAt = 0, deny1 = "";
@@ -2868,9 +2872,15 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
     /* o: { ms, sig, key, quiet, noCool, nth (yedek sırası, NVIDIA başka modele sorar), not (NVIDIA'da sorulmayacak gerçek model adları) } */
     async function ask(model, parts, gen0, o) {
       const { ms: timeoutMs, sig, key, quiet, noCool } = o;
-      const gen = Object.assign({}, gen0), low = !!gen._dtLow && !off.has("low:" + model) && LOW_OK.includes(model), nv = !!(window.dtNvOnly && window.dtNvOnly());
-      if (off.has("temp:" + model)) TEMP.forEach((k) => delete gen[k]);
-      delete gen._dtLow; if (low) gen.thinkingConfig = { thinkingLevel: "low" };
+      const gen = Object.assign({}, gen0), nv = !!(window.dtNvOnly && window.dtNvOnly()), isAudio = !!(gen && gen.responseModalities);
+      const wantThink = !isAudio && !nv && !gen.thinkingConfig ? (gen._dtLow ? "low" : (o.think || "")) : "";
+      const thinkLvl = wantThink && LOW_OK.includes(model) && !off.has("think:" + model) ? wantThink : "";
+      if (!isAudio && !nv && (NO_TEMP.has(model) || off.has("temp:" + model))) TEMP.forEach((k) => delete gen[k]);
+      delete gen._dtLow;
+      if (thinkLvl) {
+        gen.thinkingConfig = { thinkingLevel: thinkLvl };
+        if (typeof gen.maxOutputTokens === "number" && gen.maxOutputTokens > 0 && gen.maxOutputTokens < 24576) gen.maxOutputTokens = 24576;
+      }
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       const body = { contents: [{ role: "user", parts }], generationConfig: Object.assign(cfg.jsonMime && !(gen && gen.responseModalities) ? { responseMimeType: "application/json" } : {}, gen) };
       const ctl = new AbortController(), stop = () => ctl.abort();
@@ -2886,8 +2896,8 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
           let detail = raw.slice(0, 150), tried = null;
           try { const p = JSON.parse(raw); if (nv && p && p.error) tried = p.error.tried; if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
           if (res.status === 400) { /* model bir ayarı tanımıyorsa o ayar olmadan bir kez yinelenir */
-            const bad = low && /thinking/i.test(raw) ? "low:" : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
-            if (bad) { off.add(bad + model); return await ask(model, parts, gen0, o); }
+            const bad = thinkLvl && /thinking/i.test(raw) ? "think:" : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
+            if (bad) { offAdd(bad + model); return await ask(model, parts, gen0, o); }
           }
           let who = window.dtAiDeny(res.status, raw);
           /* nedeni yazmayan 403: bu anahtar daha önce çalıştıysa yalnız bu model kapalıdır; art arda ikinci model de reddederse anahtar geçersizdir */
@@ -2974,9 +2984,9 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
           for (const model of order(baseModels.filter((m) => !skip.has(m))).slice(0, o.maxModels || 99)) {
             if (master.signal.aborted) throw abortErr();
             let left = timeoutMs;
-            if (deadline) { left = deadline - Date.now(); if (left < 3000) throw mk("Yanıt zamanında gelmedi", { slow: true }); }
+            if (deadline) { left = deadline - Date.now(); if (left < 5000) throw mk("Yanıt zamanında gelmedi", { slow: true }); }
             try {
-              const r = await one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: master.signal, key, quiet, noCool, nth: (o.nth || 0) + badN, not: o.not });
+              const r = await one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: master.signal, key, quiet, noCool, nth: (o.nth || 0) + badN, not: o.not, think: o.think || t.think || "" });
               if (!o.accept) return r;
               let v = null, why0 = null;
               try { v = o.accept(r.data, model, r.by); } catch (e) { why0 = e; }
@@ -3017,7 +3027,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
           const nth = next, model = models[next++], c = new AbortController();
           live.set(c, { model, t0: performance.now() });
           if (o.hedgeMs && next < models.length) tm = setTimeout(late, o.hedgeMs);
-          one(model, parts, gen, { ms: o.timeoutMs, sig: c.signal, key: o.key, quiet: o.quiet, nth }).then((r) => {
+          one(model, parts, gen, { ms: o.timeoutMs, sig: c.signal, key: o.key, quiet: o.quiet, nth, think: o.think || "" }).then((r) => {
             if (done) return;
             const v = o.accept(r.data);
             if (!v) { if (o.rec && !r.nv && o.key === cfg.key()) o.rec(model, null, true); const e = new Error(model + (o.badMsg || " boş yanıt")); e.bad = true; throw e; }
@@ -3048,7 +3058,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
       inflight.add(master);
       try {
         for (let i = 1; ; i++) {
-          try { return await race(o.models || (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg }); }
+          try { return await race(o.models || (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "low" : (t.think || "")) }); }
           catch (err) {
             if (err.aborted) throw err;
             if (err.fatal || i >= rounds || err.errs.some((e) => e && e.timeout) || err.errs.every(hopeless)) return await why(err, sig);
@@ -3120,7 +3130,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
     function card(prompt, o) {
       o = o || {};
       const validate = o.validate || ((x) => x);
-      return short(prompt, Object.assign({ timeoutMs: 40000, models: cardOrder(), silent: true, rec: stRec, badMsg: " kalitesiz cevap" }, o, { gen: Object.assign({ _dtLow: true }, o.gen || {}), accept: (d) => validate(parseJson(textOf(d))) }));
+      return short(prompt, Object.assign({ timeoutMs: 30000, models: cardOrder(), silent: true, rec: stRec, badMsg: " kalitesiz cevap" }, o, { gen: Object.assign({ _dtLow: true }, o.gen || {}), accept: (d) => validate(parseJson(textOf(d))) }));
     }
     return {
       call,
@@ -3146,7 +3156,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
      dtKey.disputed({ part, data, by, signal }) -> tartışmalı soru nesneleri */
   const dtKey = (function () {
     /* Lite modeller kontrol yapmaz: zayıf çözücü sahte uyuşmazlık çıkarır */
-    const MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-helium"], TRIES = 2, MS = 120000, HOLD = 130000;
+    const MODELS = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash"], TRIES = 2, MS = 55000, HOLD = 65000;
     const TELC = "telc Deutsch C1 Hochschule", EINST = "Einstufungstest A2 bis C2";
     const str = (v) => String(v == null ? "" : v).trim(), arr = (v) => (Array.isArray(v) ? v : []), J = JSON.stringify;
     const bare = (s) => str(s).replace(/\[\d+\]/g, " "), copy = (d) => JSON.parse(J(d));
@@ -3240,7 +3250,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
         let model = L[0];
         try {
           const prompt = DTP[name](Object.assign({ id: `${o.part}-${Date.now().toString(36)}${++seq}` }, args)); /* kimlik her istekte farklı: nv.js aynı başlangıçlı isteği 20 sn reddeder */
-          const r = await dtAi.call([{ text: prompt }], { responseMimeType: "application/json" }, { task: "exam", models: L, maxModels: 1, rounds: 1, timeoutMs: MS, budgetMs: 0, signal: o.signal, silent: true, not: used });
+          const r = await dtAi.call([{ text: prompt }], { responseMimeType: "application/json" }, { task: "exam", models: L, maxModels: 1, rounds: 1, timeoutMs: MS, budgetMs: 65000, signal: o.signal, silent: true, not: used });
           model = r.by || model; live(o);
           const v = take(dtAi.json(r.data)); /* kesik cevabı (MAX_TOKENS) ai.js hata sayar */
           if (v) return { v, by: model };
@@ -3426,7 +3436,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
           let json;
           try {
             json = (await dtAi.call([{ text: txt }], { responseModalities: ["AUDIO"], speechConfig: cfg || { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || "Aoede" } } } },
-              { task: "tts", models: [model], rounds: 1, timeoutMs: clean.length > 1200 ? 150000 : (clean.length > 300 ? 90000 : 28000), key, noCool: true, silent: true })).data;
+              { task: "tts", models: [model], rounds: 1, timeoutMs: clean.length > 1200 ? 60000 : (clean.length > 300 ? 45000 : 25000), key, noCool: true, silent: true })).data;
           } catch (he) {
             const hx = (he && he.errs && he.errs[0]) || he;
             if (hx && hx.httpStatus) {
@@ -3496,19 +3506,29 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
         const b = await dtTtsIdbGet(clean);
         if (b) { const u = URL.createObjectURL(b); dtTtsMem.set(clean, u); return u; }
       }
-      const chunks = clean.length > 700 ? dtTtsSplit(clean, 650) : [clean];
-      const parts = []; let rate = 24000, reason = "", mimeOther = null;
-      let cumChars = 0, cumBytes = 0;
+      const chunks = clean.length > 1800 ? dtTtsSplit(clean, 1600) : [clean];
+      const got = new Array(chunks.length); let rate = 24000, reason = "", mimeOther = null, next = 0, done = 0, fail = null;
       const totalChars = Math.max(1, chunks.reduce((a, c) => a + c.length, 0));
-      for (let i = 0; i < chunks.length; i++) {
-        if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
-        let piece = null;
-        for (let a = 0; a < 2 && !piece; a++) {
-          let last = ""; piece = await dtTtsFetchPiece(chunks[i], key, (r) => { last = r; reason = reason ? reason + " | " + r : r; });
-          if (!piece && (dtTtsLast.stop || dtTtsKinds(last).some((k) => k !== "none"))) break; /* ağ, sunucu, kota, anahtar hatasında yinelenmez */
-          if (!piece && a === 0) await new Promise(r => setTimeout(r, 1200));
+      async function worker() {
+        while (!fail && next < chunks.length) {
+          const i = next++;
+          if (opts.onProgress) opts.onProgress(Math.min(done + 1, chunks.length), chunks.length);
+          let piece = null;
+          for (let a = 0; a < 2 && !piece && !fail; a++) {
+            let last = ""; piece = await dtTtsFetchPiece(chunks[i], key, (r) => { last = r; reason = reason ? reason + " | " + r : r; });
+            if (!piece && (dtTtsLast.stop || dtTtsKinds(last).some((k) => k !== "none"))) break; /* ağ, sunucu, kota, anahtar hatasında yinelenmez */
+            if (!piece && a === 0) await new Promise(r => setTimeout(r, 900));
+          }
+          if (!piece) { if (!fail) fail = new Error(reason || "Ses oluşturulamadı"); return; }
+          got[i] = piece; done++;
+          if (opts.onProgress) opts.onProgress(done, chunks.length);
         }
-        if (!piece) { throw new Error(reason || "Ses oluşturulamadı"); }
+      }
+      await Promise.all(Array.from({ length: Math.min(2, chunks.length) }, worker));
+      if (fail) throw fail;
+      const parts = []; let cumChars = 0, cumBytes = 0;
+      for (let i = 0; i < got.length; i++) {
+        const piece = got[i];
         if (!/pcm|L16/i.test(piece.mime)) { mimeOther = new Blob([piece.bytes], { type: piece.mime }); }
         rate = piece.rate; parts.push(piece.bytes);
         if (opts.marksOut) {
@@ -6459,7 +6479,7 @@ const dtKolk = (() => {
       return Object.keys(map).length ? map : null;
     };
     let map;
-    try { map = await dtAi.short(DTP.neu_kolk({ words, level }), { gen: { temperature: 0.2, _dtLow: true }, accept, signal, key: dtwCfg.getKey(), timeoutMs: 120000, hedgeMs: words.length > 1 ? 0 : undefined }); }
+    try { map = await dtAi.short(DTP.neu_kolk({ words, level }), { gen: { temperature: 0.2, _dtLow: true }, accept, signal, key: dtwCfg.getKey(), timeoutMs: 45000, hedgeMs: words.length > 1 ? 0 : undefined }); }
     catch (x) {
       if (x && x.errs && x.errs.every((y) => y && y.bad)) throw Object.assign(new Error(T("Yanıt eksik geldi, tekrar dene.", "Die Antwort war unvollständig, versuche es erneut.", "The answer was incomplete, try again.")), { app: true });
       throw x;

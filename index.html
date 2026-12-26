@@ -4218,7 +4218,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     for (const model of DT_TTS_MODELS) {
       for (const txt of attempts) {
         const ctl = new AbortController();
-        const to = setTimeout(() => ctl.abort(), 28000);
+        const to = setTimeout(() => ctl.abort(), 35000);
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
             method: "POST", signal: ctl.signal, dtTest: true, /* kabukta yalnız ses sınaması kullanır */
@@ -4293,7 +4293,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const b = await dtTtsIdbGet(clean);
         if (b) { const u = URL.createObjectURL(b); dtTtsMem.set(clean, u); return u; }
       }
-      const chunks = clean.length > 700 ? dtTtsSplit(clean, 650) : [clean];
+      const chunks = clean.length > 1800 ? dtTtsSplit(clean, 1600) : [clean];
       const parts = []; let rate = 24000, reason = "", mimeOther = null;
       let cumChars = 0, cumBytes = 0;
       const totalChars = Math.max(1, chunks.reduce((a, c) => a + c.length, 0));
