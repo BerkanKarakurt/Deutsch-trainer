@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<script>window.DT_VERSION="118"/*DTV*/</script>
+<script>window.DT_VERSION="119"/*DTV*/</script>
 <script>
 /*DTC:errlog:begin*/
 /* dt-errlog: shared error log (shell + modules). localStorage dt_errlog, newest last, max 30.
@@ -3108,8 +3108,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       navSet(2, "telc:" + part); setTimeout(tfRender, 50);
     }
     function dtTelcOff(frameId) { var fr = document.getElementById(frameId); if (!fr) return; try { fr.contentWindow.postMessage({ type: "dt-telc-open", part: "" }, "*"); } catch (e) {} }
-    window.addEventListener("message", function (e) { if (e.data && e.data.type === "dt-telc-score") { dtTelcRender(); tfRender(); } });
-    window.addEventListener("message", function (e) { if (e.data && e.data.type === "dt-telc-ack") { clearTimeout(window.__telcRev); document.querySelectorAll("iframe").forEach(function (f) { f.style.opacity = ""; }); } });
+    const isOwnMsgSrc = (e) => { const s = e && e.source; if (!s) return false; if (s === window || s === window.parent) return true; const fs = document.querySelectorAll("iframe"); for (let i = 0; i < fs.length; i++) if (fs[i].contentWindow === s) return true; return false; };
+    window.addEventListener("message", function (e) { if (isOwnMsgSrc(e) && e.data && e.data.type === "dt-telc-score") { dtTelcRender(); tfRender(); } });
+    window.addEventListener("message", function (e) { if (isOwnMsgSrc(e) && e.data && e.data.type === "dt-telc-ack") { clearTimeout(window.__telcRev); document.querySelectorAll("iframe").forEach(function (f) { f.style.opacity = ""; }); } });
     window.addEventListener("load", function () { setTimeout(dtTelcRender, 400); });
     function t(key) { return (I18N[currentLang] || I18N.tr)[key] || I18N.tr[key] || key; }
     function L3(tr, de, en) { return currentLang === "de" ? de : currentLang === "en" ? en : tr; }
@@ -3510,8 +3511,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (how !== "keep") { send(); fr.addEventListener("load", send, { once: true }); }
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.module === (view === "games" ? "oyun" : view === "sprechen" ? "sprechen" : view === "progress" ? "" : "kelime")));
     }
-    window.addEventListener("message", (e) => { if (e.data && e.data.type === "kelime-home") showHome(); });
-    window.addEventListener("message", (e) => { if (e.data && e.data.type === "dt-modal") document.body.classList.toggle("dt-modal-open", !!e.data.open);
+    window.addEventListener("message", (e) => { if (isOwnMsgSrc(e) && e.data && e.data.type === "kelime-home") showHome(); });
+    window.addEventListener("message", (e) => { if (!isOwnMsgSrc(e) || !e.data || e.data.type !== "dt-modal") return; document.body.classList.toggle("dt-modal-open", !!e.data.open);
       try { const fr = document.querySelector("iframe:not([style*='display: none']):not([hidden])"); const fs = [...document.querySelectorAll("iframe")].filter((f) => f.offsetParent !== null); const f = fs[0] || fr; const r = f ? f.getBoundingClientRect() : null; document.body.style.setProperty("--dt-strip", r ? Math.max(0, window.innerHeight - r.bottom) + "px" : "0px"); } catch (er) {} });
     function switchModule(moduleName, updateHash = true) {
       if (!VALID_MODULES.includes(moduleName)) {
@@ -3759,13 +3760,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const key = (input?.value || "").trim().replace(/^["']|["']$/g, "");
       if (!key) { apiBox("err", t("empty")); return; }
       if (key.length < 20 || /\s/.test(key)) { apiBox("err", t("apiShort")); return; }
-      const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
+      const models = ["gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
       apiBox("info", t("apiTestingText"));
       if (btn) btn.disabled = true;
       let bad = false; const net = { errs: [] };
       for (const model of models) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 12000);
+        const timer = setTimeout(() => controller.abort(), 20000);
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
             method: "POST", dtTest: true,
@@ -3890,7 +3891,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
     window.dtQuotaWarn = function () { const n = Date.now(); if (n - (window.__qw || 0) < 20000) return; window.__qw = n; showToast(t("storageFull")); };
-    window.addEventListener("message", (e) => { if (e.data && e.data.type === "dt-quota") window.dtQuotaWarn(); });
+    window.addEventListener("message", (e) => { if (isOwnMsgSrc(e) && e.data && e.data.type === "dt-quota") window.dtQuotaWarn(); });
     function showToast(msg, ms, tone) { window.dtToast(msg, ms, tone); }
 
     // Anahtar tohumlama: iframe'ler yüklenmeden önce çalışsın
@@ -4889,7 +4890,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           } catch (writeErr) { /* yer kalmadı: önce yer açılır, sonra eski hâl eksiksiz geri konur */
             full = true;
             old.forEach(([k]) => localStorage.removeItem(k));
-            old.forEach(([k, v]) => { if (v !== null) localStorage.setItem(k, v); });
+            old.forEach(([k, v]) => { if (v !== null) try { localStorage.setItem(k, v); } catch (e) {} });
             throw writeErr;
           }
           if (hasHand) await dtKalemYedek.restore(p.handPages);

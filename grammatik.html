@@ -4024,19 +4024,19 @@ async function smartSaveFile(filename, blob) {
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
     /* görev adı -> { label, models, timeoutMs, rounds, budgetMs (0 = sınırsız toplam süre) }; timeoutMs model başınadır: susan modelden sonra sıradaki sorulur */
     const TASKS = {
-      lite: { label: "Lite", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 85000, think: "minimal" },
-      flash: { label: "Flash", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
-      exam: { label: "Sınav", models: HEAVY, timeoutMs: 75000, rounds: 1, budgetMs: 230000, think: "medium" },
-      write: { label: "Yazma", models: HEAVY, timeoutMs: 65000, rounds: 1, budgetMs: 200000, think: "medium" },
+      lite: { label: "Lite", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, think: "minimal" },
+      flash: { label: "Flash", models: HEAVY, timeoutMs: 35000, rounds: 1, budgetMs: 110000, think: "low" },
+      exam: { label: "Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
+      write: { label: "Yazma", models: HEAVY, timeoutMs: 50000, rounds: 1, budgetMs: 155000, think: "medium" },
       tts: { label: "Ses", models: TTS, timeoutMs: 35000, rounds: 1, budgetMs: 110000 },
       /* Hören: dengeli model başı ve 3 model için adil toplam süre sınırı, görev bazlı düşünme seviyesi */
-      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 35000, rounds: 1, budgetMs: 115000, think: "minimal" },
-      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 75000, rounds: 1, budgetMs: 230000, think: "medium" },
-      dialog: { label: "Diyalog", models: HEAVY, timeoutMs: 60000, rounds: 1, budgetMs: 185000, think: "medium" },
+      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 80000, think: "minimal" },
+      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
+      dialog: { label: "Diyalog", models: HEAVY, timeoutMs: 45000, rounds: 1, budgetMs: 140000, think: "low" },
       /* Kısa sözlük işleri (dtAi.short): kota koruması için paralel yarış kapalı (hedgeMs: 0); yalnız hata/zaman aşımında sıradaki model denenir */
-      card: { label: "Kart", models: CARD, timeoutMs: 25000, rounds: 1, budgetMs: 80000, think: "minimal" },
-      short: { label: "Kısa", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 80000, hedgeMs: 0, think: "minimal" },
-      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 45000, rounds: 1, budgetMs: 140000, think: "medium" }
+      card: { label: "Kart", models: CARD, timeoutMs: 20000, rounds: 1, budgetMs: 65000, think: "minimal" },
+      short: { label: "Kısa", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, hedgeMs: 0, think: "minimal" },
+      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 40000, rounds: 1, budgetMs: 125000, think: "medium" }
     };
     const COOL_KEY = "portal_model_cooldown_v1";
     const inflight = new Set();
