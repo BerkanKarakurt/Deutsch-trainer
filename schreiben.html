@@ -3414,22 +3414,22 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const HEAVY = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
     const LITE = HEAVY.slice();
     /* Kısa sözlük işleri (kart, çekim, kalıp, kelime ekleme/tamamlama): 3.8 ve 3.6 önce, Lite en son */
-    const CARD = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const CARD = ["gemini-helium", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
     /* görev adı -> { label, models, timeoutMs, rounds, budgetMs (0 = sınırsız toplam süre) }; timeoutMs model başınadır: susan modelden sonra sıradaki sorulur */
     const TASKS = {
-      lite: { label: "Lite", models: LITE, timeoutMs: 30000, rounds: 1, budgetMs: 95000, think: "low" },
+      lite: { label: "Lite", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 85000, think: "minimal" },
       flash: { label: "Flash", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
       exam: { label: "Sınav", models: HEAVY, timeoutMs: 75000, rounds: 1, budgetMs: 230000, think: "medium" },
       write: { label: "Yazma", models: HEAVY, timeoutMs: 65000, rounds: 1, budgetMs: 200000, think: "medium" },
       tts: { label: "Ses", models: TTS, timeoutMs: 35000, rounds: 1, budgetMs: 110000 },
       /* Hören: dengeli model başı ve 3 model için adil toplam süre sınırı, görev bazlı düşünme seviyesi */
-      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 40000, rounds: 1, budgetMs: 125000, think: "low" },
+      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 35000, rounds: 1, budgetMs: 115000, think: "minimal" },
       hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 75000, rounds: 1, budgetMs: 230000, think: "medium" },
       dialog: { label: "Diyalog", models: HEAVY, timeoutMs: 60000, rounds: 1, budgetMs: 185000, think: "medium" },
-      /* Kısa sözlük işleri (dtAi.short): cevap 8 sn gecikirse sıradaki model de sorulur, ilk geçerli cevap kazanır */
-      card: { label: "Kart", models: CARD, timeoutMs: 30000, rounds: 1, budgetMs: 95000, think: "low" },
-      short: { label: "Kısa", models: LITE, timeoutMs: 30000, rounds: 1, budgetMs: 95000, hedgeMs: 8000, think: "low" },
+      /* Kısa sözlük işleri (dtAi.short): kota koruması için paralel yarış kapalı (hedgeMs: 0); yalnız hata/zaman aşımında sıradaki model denenir */
+      card: { label: "Kart", models: CARD, timeoutMs: 25000, rounds: 1, budgetMs: 80000, think: "minimal" },
+      short: { label: "Kısa", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 80000, hedgeMs: 0, think: "minimal" },
       pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 45000, rounds: 1, budgetMs: 140000, think: "medium" }
     };
     const COOL_KEY = "portal_model_cooldown_v1";
@@ -3462,6 +3462,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
     /* Kısa sözlük işleri, mesaj çevirisi ve Yardım (gen._dtLow): düşünme "low" (Berkan 25.12.). Lite modellerin varsayılanı zaten en düşük, onlara ayar gönderilmez. */
     const LOW_OK = CARD.filter((m) => !/lite/.test(m));
+    const MIN_OK = new Set(["gemini-helium"]);
     const NO_TEMP = new Set(["gemini-helium", "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-argon", "gemini-4-carbon"]);
     /* 400 ile reddedilen ayar o modele bir daha gönderilmez (yenilemede de korunur): "think:model", "temp:model" */
     const OFF_KEY = "dt_ai_off_v1";
@@ -3529,7 +3530,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     async function ask(model, parts, gen0, o) {
       const { ms: timeoutMs, sig, key, quiet, noCool } = o;
       const gen = Object.assign({}, gen0), nv = !!(window.dtNvOnly && window.dtNvOnly()), isAudio = !!(gen && gen.responseModalities);
-      const wantThink = !isAudio && !nv && !gen.thinkingConfig ? (gen._dtLow ? "low" : (o.think || "")) : "";
+      const rawThink = !isAudio && !nv && !gen.thinkingConfig ? (gen._dtLow ? "minimal" : (o.think || "")) : "";
+      const wantThink = rawThink === "minimal" && (!MIN_OK.has(model) || off.has("min:" + model)) ? "low" : rawThink;
       const thinkLvl = wantThink && LOW_OK.includes(model) && !off.has("think:" + model) ? wantThink : "";
       if (!isAudio && !nv && (NO_TEMP.has(model) || off.has("temp:" + model))) TEMP.forEach((k) => delete gen[k]);
       delete gen._dtLow;
@@ -3552,7 +3554,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           let detail = raw.slice(0, 150), tried = null;
           try { const p = JSON.parse(raw); if (nv && p && p.error) tried = p.error.tried; if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
           if (res.status === 400) { /* model bir ayarı tanımıyorsa o ayar olmadan bir kez yinelenir */
-            const bad = thinkLvl && /thinking/i.test(raw) ? "think:" : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
+            const bad = thinkLvl && /thinking/i.test(raw) ? (thinkLvl === "minimal" ? "min:" : "think:") : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
             if (bad) { offAdd(bad + model); return await ask(model, parts, gen0, o); }
           }
           let who = window.dtAiDeny(res.status, raw);
@@ -3714,7 +3716,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       inflight.add(master);
       try {
         for (let i = 1; ; i++) {
-          try { return await race(o.models || (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "low" : (t.think || "")) }); }
+          try { return await race(o.models || (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "minimal" : (t.think || "")) }); }
           catch (err) {
             if (err.aborted) throw err;
             if (err.fatal || i >= rounds || err.errs.some((e) => e && e.timeout) || err.errs.every(hopeless)) return await why(err, sig);
@@ -3745,7 +3747,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const bad = e.length >= 4 && e.reduce((a, x) => a + x[2], 0) / e.length > 0.4, l = /lite/.test(m);
         (slow || bad ? (l ? lweak : weak) : l ? lite : good).push(m);
       });
-      return good.concat(weak, lite, lweak);
+      return good.concat(lite, weak, lweak);
     }
     /* Kesik yanıt: açık kalan son öğe (yarım soru, yarım cümle) atılır, yarım metin cevap sayılmaz. Sonu kapalı ama tırnağı bozuk yanıt kesik değildir. */
     function cut(x) {
