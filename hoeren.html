@@ -5285,10 +5285,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const inflight = new Set();
 
     function coolMap() { try { return JSON.parse(localStorage.getItem(COOL_KEY) || "{}") || {}; } catch (e) { return {}; } }
+    /* Doğruluk katmanı korunur: güçlü modeller hep Lite önünde kalır; aynı katman içinde son 24 saatin hız/başarı ölçümüne göre hızlı sağlıklı model öne alınır */
     function order(models) {
       const m = coolMap(), now = Date.now();
-      const ok = models.filter((x) => !(m[x] > now && m[x] - now <= 864e5)); /* en uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
-      return ok.length ? ok : models;
+      const avail = models.filter((x) => !(m[x] > now && m[x] - now <= 864e5)); /* en uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
+      const list = avail.length ? avail : models.slice();
+      const s = stGet(), hGood = [], hWeak = [], lGood = [], lWeak = [];
+      list.forEach((x) => {
+        const e = stNew(s[x]), t = e.filter((r) => r[1] != null).map((r) => r[1]);
+        const slow = t.length >= 3 && med(t) > 14000;
+        const bad = e.length >= 4 && e.reduce((a, r) => a + r[2], 0) / e.length > 0.4;
+        const lite = /lite/.test(x);
+        (slow || bad ? (lite ? lWeak : hWeak) : (lite ? lGood : hGood)).push({ x, ms: t.length >= 2 ? med(t) : 0 });
+      });
+      const byMs = (arr) => arr.sort((a, b) => (a.ms && b.ms ? a.ms - b.ms : 0)).map((o) => o.x);
+      return byMs(hGood).concat(byMs(hWeak), byMs(lGood), byMs(lWeak));
     }
     /* key: isteğin anahtarı; bu arada anahtar değiştiyse sonuç yeni anahtara yazılmaz */
     function coolDown(model, status, detail, key) {
@@ -5297,14 +5308,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         let ms = 0;
         if (status === 429) ms = /per ?day|daily|günlük/i.test(detail || "") ? 3 * 3600e3 : 60e3;
         else if (status === 503 || status === 500 || status === 502 || status === 504) ms = 90e3;
-        else if (status === 408) ms = 45e3;
+        else if (status === 408) ms = 180e3;
         else if (status === 403 || status === 404) ms = (status === 404 && /no longer available|not found/i.test(detail || "")) ? 24 * 3600e3 : 6 * 3600e3;
         if (!ms) return;
         const m = coolMap(); m[model] = Date.now() + ms;
         localStorage.setItem(COOL_KEY, JSON.stringify(m));
       } catch (e) { try { cfg.quota && cfg.quota(e); } catch (e2) {} }
     }
-    function stage(k) { try { document.dispatchEvent(new CustomEvent("dt-ai-stage", { detail: { s: k } })); } catch (e) {} }
+    function stage(k, ctx) { try { document.dispatchEvent(new CustomEvent("dt-ai-stage", { detail: ctx !== undefined ? { s: k, c: ctx } : { s: k } })); } catch (e) {} }
     function status(ev) { try { cfg.status && cfg.status(ev); } catch (e) {} }
     const nap = (ms, sig) => new Promise((r) => { const end = () => { clearTimeout(t); r(); }, t = setTimeout(end, ms); if (sig.aborted) end(); else sig.addEventListener("abort", end, { once: true }); });
     function abortErr() { const e = new Error(cfg.abortMsg || "abort"); e.name = "AbortError"; e.aborted = true; return e; }
@@ -5339,7 +5350,52 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       });
     }
     /* Tek istek, yanıt gövdesiyle. Ağ değişince kopan ya da 5 sn sessiz kalan istek bir kez yinelenir (eskisi iptal edilir). */
-    async function send(url, init, sig) {
+    /* Gemini SSE akışını tek generateContent yanıtına birleştirir; ilk parça gelir gelmez "recv" aşamasına geçer */
+    async function readSse(res, ctx, onAlive) {
+      const reader = res.body.getReader(), dec = new TextDecoder("utf-8");
+      let buf = "", text = "", finishReason = "", promptFeedback = null, modelVersion = "", gotAny = false, recvSent = false;
+      const takeEvent = (rawEv) => {
+        const lines = rawEv.split(/\r?\n/);
+        for (const ln of lines) {
+          if (!ln.startsWith("data:")) continue;
+          const payload = ln.slice(5).trim();
+          if (!payload || payload === "[DONE]") continue;
+          let j; try { j = JSON.parse(payload); } catch (e) { continue; }
+          gotAny = true;
+          if (onAlive) onAlive();
+          if (!recvSent) { recvSent = true; stage("recv", ctx); }
+          if (j.promptFeedback) promptFeedback = j.promptFeedback;
+          if (j.modelVersion) modelVersion = j.modelVersion;
+          const c0 = j.candidates && j.candidates[0];
+          if (!c0) continue;
+          if (c0.finishReason) finishReason = c0.finishReason;
+          const ps = (c0.content && c0.content.parts) || [];
+          for (const p of ps) { if (p && !p.thought && typeof p.text === "string") text += p.text; }
+        }
+      };
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.search(/\r?\n\r?\n/)) >= 0) {
+          const ev = buf.slice(0, idx);
+          const sep = buf.slice(idx).match(/^\r?\n\r?\n/)[0].length;
+          buf = buf.slice(idx + sep);
+          if (ev.trim()) takeEvent(ev);
+        }
+      }
+      buf += dec.decode();
+      if (buf.trim()) takeEvent(buf);
+      if (!gotAny) throw new Error("Yanıt alınamadı");
+      const cand = { content: { role: "model", parts: text ? [{ text }] : [] } };
+      if (finishReason) cand.finishReason = finishReason;
+      const out = { candidates: [cand] };
+      if (promptFeedback) out.promptFeedback = promptFeedback;
+      if (modelVersion) out.modelVersion = modelVersion;
+      return out;
+    }
+    async function send(url, init, sig, ctx, wantSse, onAlive) {
       for (let redo = false; ; redo = true) {
         const c = new AbortController(), at = netSeq, wasOff = navigator.onLine === false;
         let head = -1, quiet = 0, swap = false;
@@ -5347,11 +5403,16 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         if (sig.aborted) c.abort(); else sig.addEventListener("abort", stop, { once: true });
         if (!redo) netFns.add(moved);
         try {
-          stage("send");
+          stage("send", ctx);
           const res = await fetch(url, Object.assign({}, init, { signal: c.signal }));
           head = netSeq;
-          stage(res.ok ? "recv" : "retry");
-          return { res, body: res.ok ? await res.json() : await res.text().catch(() => "") };
+          if (!res.ok) { stage("retry", ctx); return { res, body: await res.text().catch(() => "") }; }
+          const ct = (res.headers && res.headers.get && res.headers.get("content-type")) || "";
+          if (wantSse && /event-stream/i.test(ct) && res.body && res.body.getReader) {
+            return { res, body: await readSse(res, ctx, onAlive) };
+          }
+          stage("recv", ctx);
+          return { res, body: await res.json() };
         } catch (err) {
           if (sig.aborted || redo || !(swap || (err && err.name === "TypeError" && await netMoved(at, wasOff, sig))) || sig.aborted) throw err;
         } finally { clearTimeout(quiet); netFns.delete(moved); sig.removeEventListener("abort", stop); }
@@ -5388,20 +5449,27 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         gen.thinkingConfig = { thinkingLevel: thinkLvl };
         if (typeof gen.maxOutputTokens === "number" && gen.maxOutputTokens > 0 && gen.maxOutputTokens < 24576) gen.maxOutputTokens = 24576;
       }
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const useSse = !nv && !isAudio && typeof ReadableStream !== "undefined" && typeof TextDecoder !== "undefined" && !off.has("sse:" + model);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${useSse ? "streamGenerateContent?alt=sse" : "generateContent"}`;
       const body = { contents: [{ role: "user", parts }], generationConfig: Object.assign(cfg.jsonMime && !(gen && gen.responseModalities) ? { responseMimeType: "application/json" } : {}, gen) };
       const ctl = new AbortController(), stop = () => ctl.abort();
-      let timedOut = false;
+      let timedOut = false, timer = 0;
       if (sig.aborted) throw abortErr();
       sig.addEventListener("abort", stop, { once: true });
-      const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
+      const hardCapMs = timeoutMs + Math.min(timeoutMs, 20000);
+      const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms); };
+      arm(timeoutMs);
+      /* Aktif SSE akışı sürerken cevap yarıda kesilmez: her parça sessizlik sayacını tazeler, üst sınır yine de korunur */
+      const capTimer = setTimeout(() => { timedOut = true; ctl.abort(); }, hardCapMs);
+      const onAlive = () => { if (!timedOut && !ctl.signal.aborted) arm(Math.min(timeoutMs, 15000)); };
       const t0 = performance.now(), took = () => Math.round(performance.now() - t0);
       try {
-        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not }, ctl.signal);
+        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not }, ctl.signal, o.ctx, useSse, onAlive);
         if (!res.ok) {
           const raw = got;
           let detail = raw.slice(0, 150), tried = null;
           try { const p = JSON.parse(raw); if (nv && p && p.error) tried = p.error.tried; if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
+          if (useSse && (res.status === 404 || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
           if (res.status === 400) { /* model bir ayarı tanımıyorsa o ayar olmadan bir kez yinelenir */
             const bad = thinkLvl && /thinking/i.test(raw) ? (thinkLvl === "minimal" ? "min:" : "think:") : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
             if (bad) { offAdd(bad + model); return await ask(model, parts, gen0, o); }
@@ -5420,29 +5488,31 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           throw he;
         }
         const data = got, ms = took();
-        stage("check"); deny1 = "";
+        stage("check", o.ctx); deny1 = "";
         /* Bitiş nedeni: yarıda kesilen ya da engellenen cevap başarısızdır, sıradaki model denenir */
         const c0 = (data && data.candidates && data.candidates[0]) || null, fin = String((c0 && c0.finishReason) || ""), pf = data && data.promptFeedback && data.promptFeedback.blockReason;
-        if (fin === "MAX_TOKENS") throw Object.assign(new Error(`${model} MAX_TOKENS`), { maxTokens: true, model });
-        if (!c0 && pf || /SAFETY|RECITATION|PROHIBITED|BLOCKLIST|SPII|LANGUAGE/.test(fin)) throw Object.assign(new Error(`${model} BLOCKED ${fin || pf}`), { blocked: true, model });
+        if (fin === "MAX_TOKENS") { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); throw Object.assign(new Error(`${model} MAX_TOKENS`), { maxTokens: true, model }); }
+        if (!c0 && pf || /SAFETY|RECITATION|PROHIBITED|BLOCKLIST|SPII|LANGUAGE/.test(fin)) { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); throw Object.assign(new Error(`${model} BLOCKED ${fin || pf}`), { blocked: true, model }); }
         if (cfg.requireText && !(gen && gen.responseModalities)) { /* ses yanıtında metin aranmaz */
-          if (!textOf(data).trim()) { if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
+          if (!textOf(data).trim()) { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
         }
         if (nv) nvOk = true;
+        if (!nv && !isAudio && key === cfg.key()) stRec(model, ms, false);
         if (!quiet) status({ kind: "ok", model, ms });
         return { data, model, by: nv && data.modelVersion || model, httpStatus: res.status, ms, nv };
       } catch (err) {
         if (sig.aborted) throw abortErr();
         if (timedOut) {
-          stage("retry");
+          stage("retry", o.ctx);
           if (!quiet) status({ kind: "timeout", model });
+          if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true);
           if (!noCool && !nv) coolDown(model, 408, "", key);
           const te = new Error("Yanıt zamanında gelmedi"); te.timeout = true; te.model = model; te.tried = err && err.tried || [model];
           throw te;
         }
         if (err && err.name === "TypeError" && !err.status) { err.network = true; err.ms = took(); }
         throw err;
-      } finally { clearTimeout(timer); sig.removeEventListener("abort", stop); }
+      } finally { clearTimeout(timer); clearTimeout(capTimer); sig.removeEventListener("abort", stop); }
     }
     const textOf = (d) => ((d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).map((p) => p.text || "").join("");
     const joinErr = (list) => list.slice(0, 6).map((e) => (e && e.message) || String(e)).join(" | ");
@@ -5493,7 +5563,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             let left = timeoutMs;
             if (deadline) { left = deadline - Date.now(); if (left < 5000) throw mk("Yanıt zamanında gelmedi", { slow: true }); }
             try {
-              const r = await one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: master.signal, key, quiet, noCool, nth: (o.nth || 0) + badN, not: o.not, think: o.think || t.think || "" });
+              const r = await one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: master.signal, key, quiet, noCool, nth: (o.nth || 0) + badN, not: o.not, think: o.think || t.think || "", ctx: o.ctx });
               if (!o.accept) return r;
               let v = null, why0 = null;
               try { v = o.accept(r.data, model, r.by); } catch (e) { why0 = e; }
@@ -5592,7 +5662,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const s = stGet(), good = [], weak = [], lite = [], lweak = [];
       order(CARD).forEach((m) => {
         const e = stNew(s[m]), t = e.filter((x) => x[1] != null).map((x) => x[1]);
-        const slow = t.length >= 3 && med(t) > 9000;
+        const slow = t.length >= 2 && med(t.slice(-3)) > 7500;
         const bad = e.length >= 4 && e.reduce((a, x) => a + x[2], 0) / e.length > 0.4, l = /lite/.test(m);
         (slow || bad ? (l ? lweak : weak) : l ? lite : good).push(m);
       });
@@ -5637,7 +5707,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function card(prompt, o) {
       o = o || {};
       const validate = o.validate || ((x) => x);
-      return short(prompt, Object.assign({ timeoutMs: 30000, models: cardOrder(), silent: true, rec: stRec, badMsg: " kalitesiz cevap" }, o, { gen: Object.assign({ _dtLow: true }, o.gen || {}), accept: (d) => validate(parseJson(textOf(d))) }));
+      return short(prompt, Object.assign({ timeoutMs: 12000, models: cardOrder(), silent: true, rec: stRec, badMsg: " kalitesiz cevap" }, o, { gen: Object.assign({ _dtLow: true }, o.gen || {}), accept: (d) => validate(parseJson(textOf(d))) }));
     }
     return {
       call,
@@ -5648,6 +5718,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       lanes,
       json: (d) => parseJson(textOf(d)),
       cardOrder,
+      stage,
       cancelAll() { inflight.forEach((c) => { try { c.abort(); } catch (e) {} }); },
       task(name) { return TASKS[name] || TASKS.flash; },
       models(name) { return (TASKS[name] || TASKS.flash).models.slice(); }
@@ -5663,7 +5734,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      dtKey.disputed({ part, data, by, signal }) -> tartışmalı soru nesneleri */
   const dtKey = (function () {
     /* Lite modeller kontrol yapmaz: zayıf çözücü sahte uyuşmazlık çıkarır */
-    const MODELS = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash"], TRIES = 2, MS = 55000, HOLD = 65000;
+    const MODELS = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash"], TRIES = 2, MS = 45000, HOLD = 50000;
     const TELC = "telc Deutsch C1 Hochschule", EINST = "Einstufungstest A2 bis C2";
     const str = (v) => String(v == null ? "" : v).trim(), arr = (v) => (Array.isArray(v) ? v : []), J = JSON.stringify;
     const bare = (s) => str(s).replace(/\[\d+\]/g, " "), copy = (d) => JSON.parse(J(d));
@@ -5750,14 +5821,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       }
     }
     /* Tek soru, en çok iki model. take(json) kabul edilen değeri ya da null verir. not: üreten (ve denetleyen) model */
-    async function ask(name, args, take, not, o) {
+    async function ask(name, args, take, not, o, ctx) {
       const used = not.slice(); let last; /* gerçek model adları */
       for (let t = 0; t < TRIES; t++) {
         const L = await free(used, o); if (!L.length) break;
         let model = L[0];
         try {
           const prompt = DTP[name](Object.assign({ id: `${o.part}-${Date.now().toString(36)}${++seq}` }, args)); /* kimlik her istekte farklı: nv.js aynı başlangıçlı isteği 20 sn reddeder */
-          const r = await dtAi.call([{ text: prompt }], { responseMimeType: "application/json" }, { task: "exam", models: L, maxModels: 1, rounds: 1, timeoutMs: MS, budgetMs: 65000, signal: o.signal, silent: true, not: used });
+          const r = await dtAi.call([{ text: prompt }], { responseMimeType: "application/json" }, { task: "exam", models: L, maxModels: 1, rounds: 1, timeoutMs: MS, budgetMs: MS + 5000, signal: o.signal, silent: true, not: used, ctx });
           model = r.by || model; live(o);
           const v = take(dtAi.json(r.data)); /* kesik cevabı (MAX_TOKENS) ai.js hata sayar */
           if (v) return { v, by: model };
@@ -5777,14 +5848,16 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           const got = new Map();
           arr(j && j.answers).forEach((x) => { const i = x ? dtAiNum(x.n) - 1 : -1; if (!(i in P.keys) || got.has(i)) return; const v = P.read(x.answer, i); if (v !== "") got.set(i, { v, second: P.read(x.second, i), quote: str(x.quote) }); });
           return got.size * 2 >= total ? got : null;
-        }, by ? [by] : [], o);
+        }, by ? [by] : [], o, "verify");
         const bad = [];
+        let hard = 0;
         P.keys.forEach((k, i) => {
           const g = r.v.get(i); if (!g) return;
           const other = !same(g.v, k), alt = other ? g.v : g.second; if (alt === "" || (!other && same(alt, k))) return;
-          bad.push({ i, key: P.show ? P.show(k) : k, alt, quote: other ? g.quote : "" });
+          if (other) hard++;
+          bad.push({ i, key: P.show ? P.show(k) : k, alt, quote: other ? g.quote : "", other });
         });
-        return { bad, total, by: r.by };
+        return { bad, hard, total, by: r.by };
       } catch (e) { if (stopped(e)) throw e; log(o, e); return null; }
     }
     /* Dayanak metinde gerçekten var mı: modülün alıntı toleransı (norm), en az üç sözcük, konuşmacı ve boşluk işaretleri sayılmaz */
@@ -5796,7 +5869,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         const flip = Math.random() < 0.5, kq = P.ev && str(P.ev(b.i)), q = kq && b.quote && found(o, b.quote, P.src(b.i, b.alt)); /* tek yanlı alıntı tarafı belli eder: ikisi ya da hiçbiri */
         return { b, flip, send: { n: b.i + 1, A: flip ? b.alt : b.key, B: flip ? b.key : b.alt, ...(q ? { quoteA: flip ? b.quote : kq, quoteB: flip ? kq : b.quote } : {}) } };
       });
-      const { v: got } = await ask("pruef_klaeren", { level: TELC, part: o.part, text: P.text, tasks: J(P.tasks), items: J(items.map((x) => x.send)) }, (j) => { const L = arr(j && j.items).filter((x) => x && typeof x === "object"); return L.length ? L : null; }, [by, c.by].filter(Boolean), o);
+      const { v: got } = await ask("pruef_klaeren", { level: TELC, part: o.part, text: P.text, tasks: J(P.tasks), items: J(items.map((x) => x.send)) }, (j) => { const L = arr(j && j.items).filter((x) => x && typeof x === "object"); return L.length ? L : null; }, [by, c.by].filter(Boolean), o, "repair");
       const edits = items.map(({ b, flip }) => {
         const it = got.find((x) => dtAiNum(x.n) === b.i + 1), dec = it ? str(it.decision).toLowerCase() : "";
         if (!dec || dec === (flip ? "b" : "a")) return null; /* anahtar doğru */
@@ -5818,18 +5891,41 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       return edits.reduce((cur, f) => apply(cur || d, [f]) || cur, null);
     }
 
-    async function run(o) {
-      let m = await o.make(); live(o);
-      let c = await check(o, m.data, m.by);
-      if (c && c.bad.length * 3 > c.total) { /* çok tartışmalı: bölüm bir kez baştan, az tartışmalı olan kalır */
-        try { live(o); const m2 = await o.make(); live(o); const c2 = await check(o, m2.data, m2.by); if (!c2 || c2.bad.length < c.bad.length) { m = m2; c = c2; } }
-        catch (e) { if (stopped(e)) throw e; log(o, e); }
-      }
-      let d = m.data, kc = c ? 1 : 0;
-      if (c && c.bad.length) try { live(o); const x = await repair(o, d, c, m.by); if (x) { d = x; kc = 2; } } catch (e) { if (stopped(e)) throw e; log(o, e); }
-      live(o); (d.t3 || d).kc = kc; return d;
+    const clearCtx = () => { try { dtAi.stage && dtAi.stage("prep", ""); } catch (e) {} };
+    const fixOf = (o, cc) => cc ? (o.part === "hv3" ? cc.bad : cc.bad.filter((b) => b.other)) : [];
+    async function tryRepair(o, d, c, by) {
+      const list = fixOf(o, c); if (!list.length) return null;
+      try { live(o); return await repair(o, d, Object.assign({}, c, { bad: list }), by); }
+      catch (e) { if (stopped(e)) throw e; log(o, e); return null; }
     }
-    async function disputed(o) { const c = await check(o, o.data, o.by); live(o); const Q = PARTS[o.part](o.data).items; return c ? c.bad.map((b) => Q[b.i]) : []; }
+    async function run(o) {
+      try {
+        let m = await o.make(); live(o);
+        let c = await check(o, m.data, m.by);
+        let d = m.data, kc = c ? 1 : 0, repaired = false;
+        /* Soru bazlı onarım önce: uyuşmazlık %60 veya altındaysa sağlam metin korunur, tüm bölüm çöpe atılmaz */
+        if (c && c.hard * 3 > c.total && c.hard * 5 <= c.total * 3) {
+          const x = await tryRepair(o, d, c, m.by);
+          if (x) { live(o); (x.t3 || x).kc = 2; return x; }
+          repaired = true;
+        }
+        /* Çok tartışmalı (%60+) ya da onarım tutmadı: bölüm en fazla bir kez baştan üretilir */
+        if (c && c.hard * 3 > c.total) {
+          try {
+            live(o); dtAi.stage && dtAi.stage("send", "regen");
+            const m2 = await o.make(); live(o);
+            const c2 = await check(o, m2.data, m2.by);
+            if (!c2 || c2.hard < c.hard || (c2.hard === c.hard && c2.bad.length < c.bad.length)) { m = m2; c = c2; d = m.data; kc = c ? 1 : 0; repaired = false; }
+          } catch (e) { if (stopped(e)) throw e; log(o, e); }
+        }
+        if (!repaired && fixOf(o, c).length) {
+          const x = await tryRepair(o, d, c, m.by);
+          if (x) { d = x; kc = 2; }
+        }
+        live(o); (d.t3 || d).kc = kc; return d;
+      } finally { clearCtx(); }
+    }
+    async function disputed(o) { try { const c = await check(o, o.data, o.by); live(o); const Q = PARTS[o.part](o.data).items; return c ? c.bad.filter((b) => b.other).map((b) => Q[b.i]) : []; } finally { clearCtx(); } }
     return { run, disputed };
   })();
   /*DTC:keycheck:end*/
@@ -12319,7 +12415,7 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
   }
   async function c1MakePart(teil, signal) {
     let hint = "", lastErr = "";
-    for (let a = 0; a < 3; a++) { /* 1 Versuch + höchstens 2 Wiederholungen, nur bei ungültiger Antwort; Serverfehler gehen sofort mit echter Ursache weiter */
+    for (let a = 0; a < 2; a++) { /* 1 Versuch + höchstens 1 Wiederholung, nur bei ungültiger Antwort; Serverfehler gehen sofort mit echter Ursache weiter */
       const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { task: "hxexam", signal, generationConfig: { responseMimeType: "application/json" } });
       try {
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
@@ -12386,10 +12482,18 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
   let dtLoadIv = 0;
   function dtLoadSec(t0) { const n = Math.max(0, Math.floor((Date.now() - t0) / 1000)); return dtlCfg.t(`${n} sn`, `${n} s`, `${n} s`); }
   /* aşama yazısı: ortak yapay zeka çağrısı "dt-ai-stage" olayı gönderir */
-  let dtLoadStg = "prep", dtLoadStgTm = 0;
-  function dtLoadStageText() {
+  let dtLoadStg = "prep", dtLoadCtx = "", dtLoadStgTm = 0;
+  function dtLoadCtxText() {
     const t = dtlCfg.t;
     return ({
+      verify: t("2. modelle cevaplar kontrol ediliyor", "Antworten werden mit 2. Modell geprüft", "Checking answers with a 2nd model"),
+      repair: t("Tartışmalı sorular düzeltiliyor", "Strittige Fragen werden korrigiert", "Fixing disputed questions"),
+      regen: t("Bölüm yeniden oluşturuluyor", "Teil wird neu erstellt", "Recreating this part")
+    })[dtLoadCtx] || "";
+  }
+  function dtLoadStageText() {
+    const t = dtlCfg.t;
+    const stg = ({
       prep: t("İstek hazırlanıyor", "Anfrage wird vorbereitet", "Preparing the request"),
       send: t("İstek gönderildi", "Anfrage gesendet", "Request sent"),
       wait: t("Yanıt bekleniyor", "Warte auf Antwort", "Waiting for the response"),
@@ -12397,19 +12501,22 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
       check: t("Yanıt kontrol ediliyor", "Antwort wird geprüft", "Checking the response"),
       retry: t("Yanıt gelmedi, başka model deneniyor", "Keine Antwort, anderes Modell wird versucht", "No response, trying another model")
     })[dtLoadStg] || "";
+    const ctx = dtLoadCtxText();
+    return ctx ? (stg ? ctx + " · " + stg : ctx) : stg;
   }
-  function dtLoadSetStage(k) {
-    dtLoadStg = k;
+  function dtLoadSetStage(k, ctx) {
+    if (ctx !== undefined) dtLoadCtx = ctx || "";
+    if (k) dtLoadStg = k;
     clearTimeout(dtLoadStgTm);
-    if (k === "send") dtLoadStgTm = setTimeout(() => { if (dtLoadStg === "send") dtLoadSetStage("wait"); }, 1500);
+    if (dtLoadStg === "send") dtLoadStgTm = setTimeout(() => { if (dtLoadStg === "send") dtLoadSetStage("wait"); }, 1500);
     const txt = dtLoadStageText();
     document.querySelectorAll(".dt-load .dtl-stage").forEach(el => { el.textContent = txt; });
   }
-  document.addEventListener("dt-ai-stage", (ev) => { if (Object.keys(dtLoadSt).length) dtLoadSetStage(ev && ev.detail && ev.detail.s); });
+  document.addEventListener("dt-ai-stage", (ev) => { const d = ev && ev.detail; if (Object.keys(dtLoadSt).length && d) dtLoadSetStage(d.s, d.c); });
   function dtLoadShow(id, o) {
     o = o || {};
     const st = dtLoadSt[id] || (dtLoadSt[id] = { t0: Date.now() });
-    if (!st.s0) { st.s0 = 1; if (!Object.keys(dtLoadSt).some(k => k !== id)) dtLoadStg = "prep"; }
+    if (!st.s0) { st.s0 = 1; if (!Object.keys(dtLoadSt).some(k => k !== id)) { dtLoadStg = "prep"; dtLoadCtx = ""; } }
     st.o = o;
     if (!dtLoadIv) dtLoadIv = setInterval(() => {
       const ids = Object.keys(dtLoadSt);
@@ -12426,7 +12533,7 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
   function dtLoadHide(id) {
     delete dtLoadSt[id];
     document.querySelectorAll('.dt-load[data-dtl="' + id + '"]').forEach(el => el.remove());
-    if (!Object.keys(dtLoadSt).length && dtLoadIv) { clearInterval(dtLoadIv); dtLoadIv = 0; }
+    if (!Object.keys(dtLoadSt).length) { dtLoadCtx = ""; if (dtLoadIv) { clearInterval(dtLoadIv); dtLoadIv = 0; } }
   }
   /* Durdur-Knopf: gemeinsamer Text, Klasse und Attribute je Modul */
   function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stopp", "Stop")}</button>`; }

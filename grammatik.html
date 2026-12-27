@@ -4046,10 +4046,21 @@ async function smartSaveFile(filename, blob) {
     const inflight = new Set();
 
     function coolMap() { try { return JSON.parse(localStorage.getItem(COOL_KEY) || "{}") || {}; } catch (e) { return {}; } }
+    /* Doğruluk katmanı korunur: güçlü modeller hep Lite önünde kalır; aynı katman içinde son 24 saatin hız/başarı ölçümüne göre hızlı sağlıklı model öne alınır */
     function order(models) {
       const m = coolMap(), now = Date.now();
-      const ok = models.filter((x) => !(m[x] > now && m[x] - now <= 864e5)); /* en uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
-      return ok.length ? ok : models;
+      const avail = models.filter((x) => !(m[x] > now && m[x] - now <= 864e5)); /* en uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
+      const list = avail.length ? avail : models.slice();
+      const s = stGet(), hGood = [], hWeak = [], lGood = [], lWeak = [];
+      list.forEach((x) => {
+        const e = stNew(s[x]), t = e.filter((r) => r[1] != null).map((r) => r[1]);
+        const slow = t.length >= 3 && med(t) > 14000;
+        const bad = e.length >= 4 && e.reduce((a, r) => a + r[2], 0) / e.length > 0.4;
+        const lite = /lite/.test(x);
+        (slow || bad ? (lite ? lWeak : hWeak) : (lite ? lGood : hGood)).push({ x, ms: t.length >= 2 ? med(t) : 0 });
+      });
+      const byMs = (arr) => arr.sort((a, b) => (a.ms && b.ms ? a.ms - b.ms : 0)).map((o) => o.x);
+      return byMs(hGood).concat(byMs(hWeak), byMs(lGood), byMs(lWeak));
     }
     /* key: isteğin anahtarı; bu arada anahtar değiştiyse sonuç yeni anahtara yazılmaz */
     function coolDown(model, status, detail, key) {
@@ -4058,14 +4069,14 @@ async function smartSaveFile(filename, blob) {
         let ms = 0;
         if (status === 429) ms = /per ?day|daily|günlük/i.test(detail || "") ? 3 * 3600e3 : 60e3;
         else if (status === 503 || status === 500 || status === 502 || status === 504) ms = 90e3;
-        else if (status === 408) ms = 45e3;
+        else if (status === 408) ms = 180e3;
         else if (status === 403 || status === 404) ms = (status === 404 && /no longer available|not found/i.test(detail || "")) ? 24 * 3600e3 : 6 * 3600e3;
         if (!ms) return;
         const m = coolMap(); m[model] = Date.now() + ms;
         localStorage.setItem(COOL_KEY, JSON.stringify(m));
       } catch (e) { try { cfg.quota && cfg.quota(e); } catch (e2) {} }
     }
-    function stage(k) { try { document.dispatchEvent(new CustomEvent("dt-ai-stage", { detail: { s: k } })); } catch (e) {} }
+    function stage(k, ctx) { try { document.dispatchEvent(new CustomEvent("dt-ai-stage", { detail: ctx !== undefined ? { s: k, c: ctx } : { s: k } })); } catch (e) {} }
     function status(ev) { try { cfg.status && cfg.status(ev); } catch (e) {} }
     const nap = (ms, sig) => new Promise((r) => { const end = () => { clearTimeout(t); r(); }, t = setTimeout(end, ms); if (sig.aborted) end(); else sig.addEventListener("abort", end, { once: true }); });
     function abortErr() { const e = new Error(cfg.abortMsg || "abort"); e.name = "AbortError"; e.aborted = true; return e; }
@@ -4100,7 +4111,52 @@ async function smartSaveFile(filename, blob) {
       });
     }
     /* Tek istek, yanıt gövdesiyle. Ağ değişince kopan ya da 5 sn sessiz kalan istek bir kez yinelenir (eskisi iptal edilir). */
-    async function send(url, init, sig) {
+    /* Gemini SSE akışını tek generateContent yanıtına birleştirir; ilk parça gelir gelmez "recv" aşamasına geçer */
+    async function readSse(res, ctx, onAlive) {
+      const reader = res.body.getReader(), dec = new TextDecoder("utf-8");
+      let buf = "", text = "", finishReason = "", promptFeedback = null, modelVersion = "", gotAny = false, recvSent = false;
+      const takeEvent = (rawEv) => {
+        const lines = rawEv.split(/\r?\n/);
+        for (const ln of lines) {
+          if (!ln.startsWith("data:")) continue;
+          const payload = ln.slice(5).trim();
+          if (!payload || payload === "[DONE]") continue;
+          let j; try { j = JSON.parse(payload); } catch (e) { continue; }
+          gotAny = true;
+          if (onAlive) onAlive();
+          if (!recvSent) { recvSent = true; stage("recv", ctx); }
+          if (j.promptFeedback) promptFeedback = j.promptFeedback;
+          if (j.modelVersion) modelVersion = j.modelVersion;
+          const c0 = j.candidates && j.candidates[0];
+          if (!c0) continue;
+          if (c0.finishReason) finishReason = c0.finishReason;
+          const ps = (c0.content && c0.content.parts) || [];
+          for (const p of ps) { if (p && !p.thought && typeof p.text === "string") text += p.text; }
+        }
+      };
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.search(/\r?\n\r?\n/)) >= 0) {
+          const ev = buf.slice(0, idx);
+          const sep = buf.slice(idx).match(/^\r?\n\r?\n/)[0].length;
+          buf = buf.slice(idx + sep);
+          if (ev.trim()) takeEvent(ev);
+        }
+      }
+      buf += dec.decode();
+      if (buf.trim()) takeEvent(buf);
+      if (!gotAny) throw new Error("Yanıt alınamadı");
+      const cand = { content: { role: "model", parts: text ? [{ text }] : [] } };
+      if (finishReason) cand.finishReason = finishReason;
+      const out = { candidates: [cand] };
+      if (promptFeedback) out.promptFeedback = promptFeedback;
+      if (modelVersion) out.modelVersion = modelVersion;
+      return out;
+    }
+    async function send(url, init, sig, ctx, wantSse, onAlive) {
       for (let redo = false; ; redo = true) {
         const c = new AbortController(), at = netSeq, wasOff = navigator.onLine === false;
         let head = -1, quiet = 0, swap = false;
@@ -4108,11 +4164,16 @@ async function smartSaveFile(filename, blob) {
         if (sig.aborted) c.abort(); else sig.addEventListener("abort", stop, { once: true });
         if (!redo) netFns.add(moved);
         try {
-          stage("send");
+          stage("send", ctx);
           const res = await fetch(url, Object.assign({}, init, { signal: c.signal }));
           head = netSeq;
-          stage(res.ok ? "recv" : "retry");
-          return { res, body: res.ok ? await res.json() : await res.text().catch(() => "") };
+          if (!res.ok) { stage("retry", ctx); return { res, body: await res.text().catch(() => "") }; }
+          const ct = (res.headers && res.headers.get && res.headers.get("content-type")) || "";
+          if (wantSse && /event-stream/i.test(ct) && res.body && res.body.getReader) {
+            return { res, body: await readSse(res, ctx, onAlive) };
+          }
+          stage("recv", ctx);
+          return { res, body: await res.json() };
         } catch (err) {
           if (sig.aborted || redo || !(swap || (err && err.name === "TypeError" && await netMoved(at, wasOff, sig))) || sig.aborted) throw err;
         } finally { clearTimeout(quiet); netFns.delete(moved); sig.removeEventListener("abort", stop); }
@@ -4149,20 +4210,27 @@ async function smartSaveFile(filename, blob) {
         gen.thinkingConfig = { thinkingLevel: thinkLvl };
         if (typeof gen.maxOutputTokens === "number" && gen.maxOutputTokens > 0 && gen.maxOutputTokens < 24576) gen.maxOutputTokens = 24576;
       }
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const useSse = !nv && !isAudio && typeof ReadableStream !== "undefined" && typeof TextDecoder !== "undefined" && !off.has("sse:" + model);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${useSse ? "streamGenerateContent?alt=sse" : "generateContent"}`;
       const body = { contents: [{ role: "user", parts }], generationConfig: Object.assign(cfg.jsonMime && !(gen && gen.responseModalities) ? { responseMimeType: "application/json" } : {}, gen) };
       const ctl = new AbortController(), stop = () => ctl.abort();
-      let timedOut = false;
+      let timedOut = false, timer = 0;
       if (sig.aborted) throw abortErr();
       sig.addEventListener("abort", stop, { once: true });
-      const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
+      const hardCapMs = timeoutMs + Math.min(timeoutMs, 20000);
+      const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms); };
+      arm(timeoutMs);
+      /* Aktif SSE akışı sürerken cevap yarıda kesilmez: her parça sessizlik sayacını tazeler, üst sınır yine de korunur */
+      const capTimer = setTimeout(() => { timedOut = true; ctl.abort(); }, hardCapMs);
+      const onAlive = () => { if (!timedOut && !ctl.signal.aborted) arm(Math.min(timeoutMs, 15000)); };
       const t0 = performance.now(), took = () => Math.round(performance.now() - t0);
       try {
-        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not }, ctl.signal);
+        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not }, ctl.signal, o.ctx, useSse, onAlive);
         if (!res.ok) {
           const raw = got;
           let detail = raw.slice(0, 150), tried = null;
           try { const p = JSON.parse(raw); if (nv && p && p.error) tried = p.error.tried; if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
+          if (useSse && (res.status === 404 || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
           if (res.status === 400) { /* model bir ayarı tanımıyorsa o ayar olmadan bir kez yinelenir */
             const bad = thinkLvl && /thinking/i.test(raw) ? (thinkLvl === "minimal" ? "min:" : "think:") : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
             if (bad) { offAdd(bad + model); return await ask(model, parts, gen0, o); }
@@ -4181,29 +4249,31 @@ async function smartSaveFile(filename, blob) {
           throw he;
         }
         const data = got, ms = took();
-        stage("check"); deny1 = "";
+        stage("check", o.ctx); deny1 = "";
         /* Bitiş nedeni: yarıda kesilen ya da engellenen cevap başarısızdır, sıradaki model denenir */
         const c0 = (data && data.candidates && data.candidates[0]) || null, fin = String((c0 && c0.finishReason) || ""), pf = data && data.promptFeedback && data.promptFeedback.blockReason;
-        if (fin === "MAX_TOKENS") throw Object.assign(new Error(`${model} MAX_TOKENS`), { maxTokens: true, model });
-        if (!c0 && pf || /SAFETY|RECITATION|PROHIBITED|BLOCKLIST|SPII|LANGUAGE/.test(fin)) throw Object.assign(new Error(`${model} BLOCKED ${fin || pf}`), { blocked: true, model });
+        if (fin === "MAX_TOKENS") { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); throw Object.assign(new Error(`${model} MAX_TOKENS`), { maxTokens: true, model }); }
+        if (!c0 && pf || /SAFETY|RECITATION|PROHIBITED|BLOCKLIST|SPII|LANGUAGE/.test(fin)) { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); throw Object.assign(new Error(`${model} BLOCKED ${fin || pf}`), { blocked: true, model }); }
         if (cfg.requireText && !(gen && gen.responseModalities)) { /* ses yanıtında metin aranmaz */
-          if (!textOf(data).trim()) { if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
+          if (!textOf(data).trim()) { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
         }
         if (nv) nvOk = true;
+        if (!nv && !isAudio && key === cfg.key()) stRec(model, ms, false);
         if (!quiet) status({ kind: "ok", model, ms });
         return { data, model, by: nv && data.modelVersion || model, httpStatus: res.status, ms, nv };
       } catch (err) {
         if (sig.aborted) throw abortErr();
         if (timedOut) {
-          stage("retry");
+          stage("retry", o.ctx);
           if (!quiet) status({ kind: "timeout", model });
+          if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true);
           if (!noCool && !nv) coolDown(model, 408, "", key);
           const te = new Error("Yanıt zamanında gelmedi"); te.timeout = true; te.model = model; te.tried = err && err.tried || [model];
           throw te;
         }
         if (err && err.name === "TypeError" && !err.status) { err.network = true; err.ms = took(); }
         throw err;
-      } finally { clearTimeout(timer); sig.removeEventListener("abort", stop); }
+      } finally { clearTimeout(timer); clearTimeout(capTimer); sig.removeEventListener("abort", stop); }
     }
     const textOf = (d) => ((d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).map((p) => p.text || "").join("");
     const joinErr = (list) => list.slice(0, 6).map((e) => (e && e.message) || String(e)).join(" | ");
@@ -4254,7 +4324,7 @@ async function smartSaveFile(filename, blob) {
             let left = timeoutMs;
             if (deadline) { left = deadline - Date.now(); if (left < 5000) throw mk("Yanıt zamanında gelmedi", { slow: true }); }
             try {
-              const r = await one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: master.signal, key, quiet, noCool, nth: (o.nth || 0) + badN, not: o.not, think: o.think || t.think || "" });
+              const r = await one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: master.signal, key, quiet, noCool, nth: (o.nth || 0) + badN, not: o.not, think: o.think || t.think || "", ctx: o.ctx });
               if (!o.accept) return r;
               let v = null, why0 = null;
               try { v = o.accept(r.data, model, r.by); } catch (e) { why0 = e; }
@@ -4353,7 +4423,7 @@ async function smartSaveFile(filename, blob) {
       const s = stGet(), good = [], weak = [], lite = [], lweak = [];
       order(CARD).forEach((m) => {
         const e = stNew(s[m]), t = e.filter((x) => x[1] != null).map((x) => x[1]);
-        const slow = t.length >= 3 && med(t) > 9000;
+        const slow = t.length >= 2 && med(t.slice(-3)) > 7500;
         const bad = e.length >= 4 && e.reduce((a, x) => a + x[2], 0) / e.length > 0.4, l = /lite/.test(m);
         (slow || bad ? (l ? lweak : weak) : l ? lite : good).push(m);
       });
@@ -4398,7 +4468,7 @@ async function smartSaveFile(filename, blob) {
     function card(prompt, o) {
       o = o || {};
       const validate = o.validate || ((x) => x);
-      return short(prompt, Object.assign({ timeoutMs: 30000, models: cardOrder(), silent: true, rec: stRec, badMsg: " kalitesiz cevap" }, o, { gen: Object.assign({ _dtLow: true }, o.gen || {}), accept: (d) => validate(parseJson(textOf(d))) }));
+      return short(prompt, Object.assign({ timeoutMs: 12000, models: cardOrder(), silent: true, rec: stRec, badMsg: " kalitesiz cevap" }, o, { gen: Object.assign({ _dtLow: true }, o.gen || {}), accept: (d) => validate(parseJson(textOf(d))) }));
     }
     return {
       call,
@@ -4409,6 +4479,7 @@ async function smartSaveFile(filename, blob) {
       lanes,
       json: (d) => parseJson(textOf(d)),
       cardOrder,
+      stage,
       cancelAll() { inflight.forEach((c) => { try { c.abort(); } catch (e) {} }); },
       task(name) { return TASKS[name] || TASKS.flash; },
       models(name) { return (TASKS[name] || TASKS.flash).models.slice(); }
@@ -4780,8 +4851,9 @@ async function smartSaveFile(filename, blob) {
     try {
       return await dtAi.call(parts, Object.assign({ temperature: 0.35 }, generationConfig), {
         task: "write", models: opts.models, rounds: opts.rounds, maxModels: opts.maxModels, signal: opts.signal,
+        timeoutMs: opts.timeoutMs, budgetMs: opts.budgetMs, not: opts.not, ctx: opts.ctx,
         fatal: /API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i
-      }).then((r) => r.data);
+      }).then((r) => { if (opts.onMeta) try { opts.onMeta(r); } catch (e) {} return r.data; });
     } catch (err) {
       if (err && err.name === "AbortError") throw err;
       if (err && err.noKey) throw appErr(dtT("noKey"));
@@ -4952,7 +5024,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   });
   function grStop(id) { const c = grCtl[id]; if (!c) return false; grEnd(id, c); try { c.abort(); } catch (e) {} return true; }
   /* Cevap anahtarını ikinci bir çağrıyla doğrular; tutmayan çoktan seçmeli ve boşluk sorularını çıkarır */
-  async function verifyExamKey(sections, sg) {
+  async function verifyExamKey(sections, sg, genBy) {
     const list = [];
     sections.forEach(sec => (sec.items || []).forEach(it => {
       if (sec.taskType === "multiple_choice" || sec.taskType === "gap_fill") list.push({ itemLabel: String(it.itemLabel), taskType: sec.taskType, prompt: it.prompt, options: Array.isArray(it.options) ? it.options : [] });
@@ -4960,9 +5032,11 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     if (!list.length) return 0;
     let sols;
     try {
-      const res = await callGeminiWithFallback([{ text: `Löse jede Aufgabe selbstständig und sorgfältig. Bei multiple_choice nennst du nur den Buchstaben (a, b, c oder d), bei gap_fill nur das einzusetzende Wort bzw. die einzusetzenden Wörter. Gib NUR JSON zurück: {"solutions":[{"itemLabel":"1.1","answer":"..."}]}\nAufgaben:\n${JSON.stringify(list)}` }], { temperature: 0.1 }, { signal: sg });
+      const strong = dtAi.models("exam").filter(m => !/lite/.test(m) && m !== genBy);
+      const res = await callGeminiWithFallback([{ text: `Löse jede Aufgabe selbstständig und sorgfältig. Bei multiple_choice nennst du nur den Buchstaben (a, b, c oder d), bei gap_fill nur das einzusetzende Wort bzw. die einzusetzenden Wörter. Gib NUR JSON zurück: {"solutions":[{"itemLabel":"1.1","answer":"..."}]}\nAufgaben:\n${JSON.stringify(list)}` }], { temperature: 0.1 }, { signal: sg, models: strong.length ? strong : undefined, not: genBy ? [genBy] : undefined, maxModels: 2, rounds: 1, timeoutMs: 45000, budgetMs: 50000, ctx: "verify" });
       sols = extractJsonFromResponse(res).solutions;
-    } catch (e) { return 0; }
+    } catch (e) { if (e && (e.name === "AbortError" || e.aborted)) throw e; return 0; }
+    finally { try { dtAi.stage && dtAi.stage("prep", ""); } catch (e) {} }
     if (!Array.isArray(sols)) return 0;
     const bad = new Set();
     sections.forEach(sec => (sec.items || []).forEach(it => {
@@ -5033,7 +5107,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         (state.activeExam.sections || []).forEach(sec => (sec.items || []).forEach(it => { if (it && it.prompt && oldItems.length < 10) oldItems.push(String(it.prompt).slice(0, 90)); }));
         parts.push({ text: "[NEUGENERIERUNG] Erstelle eine völlig andere Übungsprüfung: gleiche Grammatikthemen/Struktur, aber komplett neue Sätze, andere Themen/Kontexte, andere Namen, andere Beispiele." + diversityBlock("grammatik", { extraBan: [state.activeExam.title].concat(oldItems) }) });
       }
-      const res = await callGeminiWithFallback(parts, { temperature: regenerate ? 1.0 : 0.45 }, { signal: ctl.signal });
+      let genBy = "";
+      const res = await callGeminiWithFallback(parts, { temperature: regenerate ? 1.0 : 0.45 }, { signal: ctl.signal, onMeta: (r) => { genBy = r.by || r.model || ""; } });
       const data = extractJsonFromResponse(res);
 
       const resolvedSections = Array.isArray(data.sections) ? data.sections : [];
@@ -5043,7 +5118,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         const labels = section.items.map(item => String(item.itemLabel || "").trim()).filter(Boolean);
         if (labels.length !== section.items.length || new Set(labels).size !== labels.length) throw appErr(trMsg("Yapay zekâ yanıtında soru numaraları eksik veya tekrarlı. Tekrar dene.", "In der KI-Antwort fehlen Aufgabennummern oder sie wiederholen sich. Bitte erneut versuchen.", "The AI reply has missing or repeated question numbers. Please try again."));
       }
-      const droppedN = await verifyExamKey(resolvedSections, ctl.signal);
+      const droppedN = await verifyExamKey(resolvedSections, ctl.signal, genBy);
       if (ctl.signal.aborted) return;
       if (!resolvedSections.length) throw appErr(trMsg("Cevap anahtarı doğrulanamadı. Tekrar dene.", "Der Lösungsschlüssel konnte nicht bestätigt werden. Bitte erneut versuchen.", "The answer key could not be verified. Please try again."));
       const fallbackBlueprint = resolvedSections.map(s => ({
@@ -6596,8 +6671,9 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   }
   async function aiJson(prompt, maxTok, temp, opts) {
     let lastErr;
+    const tries = (opts && opts.tries) || 2;
     const parts = docParts(prompt, opts && opts.docs);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < tries; i++) {
       const data = await G.call(parts, { temperature: i ? Math.max(0.2, temp - 0.15) : temp, maxOutputTokens: maxTok }, opts);
       try { return G.json(data); } catch (e) { lastErr = e; }
     }
@@ -6739,7 +6815,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   const tcOn = () => document.documentElement.classList.contains("tc-on");
   const SB3_N0 = 24, SB3_MIN = 25;
   const spNorm = (o) => str(o).toLowerCase().replace(/ß/g, "ss").replace(/[\s\-]+/g, "");
-  const SB3_FAST = { rounds: 1, maxModels: 3 };
+  const SB3_FAST = { rounds: 1, maxModels: 2 };
   function sb3Problem(ex) {
     if (!ex || ex.type !== "cloze") return "type";
     if (ex.items.length !== 22) return "gaps";
@@ -6754,14 +6830,35 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     
     return "";
   }
-  async function verifySb3(ex, sg) {
+  async function verifySb3(ex, sg, genBy) {
     try {
+      let verBy = "";
+      const strong = dtAi.models("exam").filter(m => !/lite/.test(m) && m !== genBy);
       const p = `Löse diesen Lückentext (telc C1 Hochschule, Sprachbausteine) selbst. Für jede Lücke gibt es genau eine richtige Option; achte auf Wortschatz, Grammatik und Rechtschreibung. Die Lücke {0} ist ein gelöstes Beispiel (Antwort: ${ex.example ? ex.example.options[ex.example.answer] : "-"}). Text:\n${ex.passage}\nOptionen pro Lücke 1-22 (Index 0-3): ${JSON.stringify(ex.items.map((it) => it.options))}\nGib NUR JSON: {"answers":[Index der besten Option für Lücke 1, 2, ... 22],"second":[Index einer zweiten, ebenfalls vertretbaren Option, sonst -1, für Lücke 1, 2, ... 22]}`;
-      const j = G.json(await G.call([{ text: p }], { temperature: 0.1, maxOutputTokens: 8000 }, Object.assign({}, SB3_FAST, sg)));
+      const j = G.json(await G.call([{ text: p }], { temperature: 0.1, maxOutputTokens: 8000 }, Object.assign({}, SB3_FAST, sg, { models: strong.length ? strong : undefined, not: genBy ? [genBy] : undefined, timeoutMs: 45000, budgetMs: 50000, ctx: "verify", onMeta: (r) => { verBy = r.by || r.model || ""; } })));
       const a = arr(j && j.answers).map(Number); if (a.length !== ex.items.length) return null;
       const sec = arr(j && j.second).map(Number);
-      return { a, sec: ex.items.map((_, i) => (Number.isInteger(sec[i]) ? sec[i] : -1)) };
-    } catch (e) { try { console.error("[grammatik]", e); } catch (x) {} return null; }
+      return { a, sec: ex.items.map((_, i) => (Number.isInteger(sec[i]) ? sec[i] : -1)), by: verBy };
+    } catch (e) { if (e && (e.name === "AbortError" || e.aborted)) throw e; try { console.error("[grammatik]", e); } catch (x) {} return null; }
+  }
+  /* Yalnız uyuşmazlık çıkan boşlukları 3. güçlü modele çözdürür; sağlam metni ve kalan soruları korur */
+  async function repairSb3Gaps(ex, badIdxs, verAns, sg, exclude) {
+    try {
+      const strong = dtAi.models("exam").filter(m => !/lite/.test(m) && !exclude.includes(m));
+      const items = badIdxs.map((i) => {
+        const it = ex.items[i], flip = Math.random() < 0.5;
+        return { i, flip, send: { n: i + 1, options: it.options, A: flip ? verAns[i] : it.answer, B: flip ? it.answer : verAns[i] } };
+      });
+      const p = `Entscheide als strenger telc-C1-Hochschule-Prüfer nur für diese strittigen Lücken, welcher Index (0-3) eindeutig richtig ist. Achte auf Grammatik, Wortschatz und Rechtschreibung. Text:\n${ex.passage}\nStrittige Lücken:\n${JSON.stringify(items.map(x => x.send))}\nGib NUR JSON: {"fixes":[{"n":1,"answer":0}]}`;
+      const j = G.json(await G.call([{ text: p }], { temperature: 0.1, maxOutputTokens: 4000 }, Object.assign({}, SB3_FAST, sg, { models: strong.length ? strong : undefined, not: exclude.length ? exclude : undefined, timeoutMs: 45000, budgetMs: 50000, ctx: "repair" })));
+      const fixes = arr(j && j.fixes);
+      let applied = 0;
+      items.forEach(({ i }) => {
+        const f = fixes.find(x => x && Number(x.n) === i + 1), ans = f ? Number(f.answer) : -1;
+        if (Number.isInteger(ans) && ans >= 0 && ans < 4) { ex.items[i].answer = ans; applied++; }
+      });
+      return applied === badIdxs.length;
+    } catch (e) { if (e && (e.name === "AbortError" || e.aborted)) throw e; try { console.error("[grammatik]", e); } catch (x) {} return false; }
   }
   function sb3Example(rx) {
     const e = rx && rx.example, o = arr(e && e.options).map(str).filter(Boolean), a = Number(e && e.answer);
@@ -6769,34 +6866,43 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   }
   const isFmtErr = (e) => /unexpected token|unexpected end|json|beklenen/i.test(String((e && e.message) || e));
   async function genSb3(rec, vr, extra, sg) {
-    let best = null, bestBad = 99;
-    for (let t = 0; t < 3; t++) {
-      let ex = null;
-      try {
-        K.gst = { step: 1, text: t ? L("Sınav yeniden hazırlanıyor", "Prüfung wird neu erstellt", "Exam is being recreated") : L("Sınav hazırlanıyor", "Prüfung wird erstellt", "Exam is being created") }; if (K.rec === rec) render();
-        const raw = await aiJson(sbPrompt("C1", 3, vr || (t ? "r" + t : "")), 32000, extra || t ? 0.8 : 0.5, Object.assign({}, SB3_FAST, sg)), rx = arr(raw && raw.exercises)[0];
-        if (rx && typeof rx.passage === "string") rx.passage = rx.passage.replace(/\[0\]/g, "{0}");
-        ex = (sanEx(raw) || []).filter((e) => e.type === "cloze")[0] || null;
-        if (ex) {
-          ex.items.forEach((it, i) => { it.typ = str(arr(rx.items)[i] && rx.items[i].typ).toLowerCase(); });
-          const xm = sb3Example(rx); if (xm && /\{0\}/.test(ex.passage)) ex.example = xm; else ex.passage = ex.passage.replace(/\{0\}/g, "");
+    let best = null, bestBad = 99, bestSoft = 99;
+    try {
+      for (let t = 0; t < 2; t++) {
+        let ex = null, genBy = "";
+        try {
+          if (t) { try { dtAi.stage && dtAi.stage("send", "regen"); } catch (e) {} }
+          K.gst = { step: 1, text: t ? L("Sınav yeniden hazırlanıyor", "Prüfung wird neu erstellt", "Exam is being recreated") : L("Sınav hazırlanıyor", "Prüfung wird erstellt", "Exam is being created") }; if (K.rec === rec) render();
+          const raw = await aiJson(sbPrompt("C1", 3, vr || (t ? "r" + t : "")), 32000, extra || t ? 0.8 : 0.5, Object.assign({}, SB3_FAST, sg, { tries: 1, ctx: t ? "regen" : "", onMeta: (r) => { genBy = r.by || r.model || ""; } })), rx = arr(raw && raw.exercises)[0];
+          if (rx && typeof rx.passage === "string") rx.passage = rx.passage.replace(/\[0\]/g, "{0}");
+          ex = (sanEx(raw) || []).filter((e) => e.type === "cloze")[0] || null;
+          if (ex) {
+            ex.items.forEach((it, i) => { it.typ = str(arr(rx.items)[i] && rx.items[i].typ).toLowerCase(); });
+            const xm = sb3Example(rx); if (xm && /\{0\}/.test(ex.passage)) ex.example = xm; else ex.passage = ex.passage.replace(/\{0\}/g, "");
+          }
+        } catch (e) { if (e.errs || !isFmtErr(e)) throw e; if (t === 1 && !best) throw e; continue; }
+        if (sb3Problem(ex)) continue;
+        K.gst = { step: 2, text: L("Cevaplar kontrol ediliyor", "Lösungen werden geprüft", "Answers are being checked") }; if (K.rec === rec) render();
+        const v = await verifySb3(ex, sg, genBy); let bad = 0, soft = 0; const badIdxs = [];
+        if (v) {
+          ex.items.forEach((it, i) => {
+            const a = v.a[i], s2 = v.sec[i];
+            if (a !== it.answer) { bad++; badIdxs.push(i); }
+            else if (s2 >= 0 && s2 < 4 && s2 !== it.answer) soft++;
+          });
         }
-      } catch (e) { if (e.errs || !isFmtErr(e)) throw e; if (t === 2 && !best) throw e; continue; }
-      if (sb3Problem(ex)) continue;
-      K.gst = { step: 2, text: L("Cevaplar kontrol ediliyor", "Lösungen werden geprüft", "Answers are being checked") }; if (K.rec === rec) render();
-      const v = await verifySb3(ex, sg); let bad = 0;
-      if (v) {
-        ex.items.forEach((it, i) => {
-          const a = v.a[i], s2 = v.sec[i];
-          if (a !== it.answer) bad++;
-          else if (s2 >= 0 && s2 < 4 && s2 !== it.answer) bad++;
-        });
+        /* Soru bazlı onarım: 2-6 uyuşmazlıkta tüm sınavı baştan üretmek yerine yalnız sorunlu boşluklar 3. modele sorulur */
+        if (v && badIdxs.length >= 2 && badIdxs.length <= 6) {
+          K.gst = { step: 2, text: L("Tartışmalı sorular düzeltiliyor", "Strittige Fragen werden korrigiert", "Fixing disputed questions") }; if (K.rec === rec) render();
+          const fixed = await repairSb3Gaps(ex, badIdxs, v.a, sg, [genBy, v.by].filter(Boolean));
+          if (fixed) { best = ex; bestBad = 0; bestSoft = soft; break; }
+        }
+        if (bad < bestBad || (bad === bestBad && soft < bestSoft)) { best = ex; bestBad = bad; bestSoft = soft; }
+        if (bestBad <= 1) break;
       }
-      if (bad < bestBad) { best = ex; bestBad = bad; }
-      if (bestBad <= 1) break;
-    }
-    if (!best) throw new Error(L("Alıştırmalar beklenen biçimde gelmedi.", "Übungen hatten kein erwartetes Format.", "Exercises came back in an unexpected format."));
-    return [best];
+      if (!best) throw new Error(L("Alıştırmalar beklenen biçimde gelmedi.", "Übungen hatten kein erwartetes Format.", "Exercises came back in an unexpected format."));
+      return [best];
+    } finally { try { dtAi.stage && dtAi.stage("prep", ""); } catch (e) {} }
   }
   async function genEx(rec, extra) {
     const ctl = genBegin("e"), sg = { signal: ctl.signal, docs: docsOf(rec) }, live = () => K.ctl.e === ctl;
@@ -6921,10 +7027,18 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   let dtLoadIv = 0;
   function dtLoadSec(t0) { const n = Math.max(0, Math.floor((Date.now() - t0) / 1000)); return dtlCfg.t(`${n} sn`, `${n} s`, `${n} s`); }
   /* aşama yazısı: ortak yapay zeka çağrısı "dt-ai-stage" olayı gönderir */
-  let dtLoadStg = "prep", dtLoadStgTm = 0;
-  function dtLoadStageText() {
+  let dtLoadStg = "prep", dtLoadCtx = "", dtLoadStgTm = 0;
+  function dtLoadCtxText() {
     const t = dtlCfg.t;
     return ({
+      verify: t("2. modelle cevaplar kontrol ediliyor", "Antworten werden mit 2. Modell geprüft", "Checking answers with a 2nd model"),
+      repair: t("Tartışmalı sorular düzeltiliyor", "Strittige Fragen werden korrigiert", "Fixing disputed questions"),
+      regen: t("Bölüm yeniden oluşturuluyor", "Teil wird neu erstellt", "Recreating this part")
+    })[dtLoadCtx] || "";
+  }
+  function dtLoadStageText() {
+    const t = dtlCfg.t;
+    const stg = ({
       prep: t("İstek hazırlanıyor", "Anfrage wird vorbereitet", "Preparing the request"),
       send: t("İstek gönderildi", "Anfrage gesendet", "Request sent"),
       wait: t("Yanıt bekleniyor", "Warte auf Antwort", "Waiting for the response"),
@@ -6932,19 +7046,22 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
       check: t("Yanıt kontrol ediliyor", "Antwort wird geprüft", "Checking the response"),
       retry: t("Yanıt gelmedi, başka model deneniyor", "Keine Antwort, anderes Modell wird versucht", "No response, trying another model")
     })[dtLoadStg] || "";
+    const ctx = dtLoadCtxText();
+    return ctx ? (stg ? ctx + " · " + stg : ctx) : stg;
   }
-  function dtLoadSetStage(k) {
-    dtLoadStg = k;
+  function dtLoadSetStage(k, ctx) {
+    if (ctx !== undefined) dtLoadCtx = ctx || "";
+    if (k) dtLoadStg = k;
     clearTimeout(dtLoadStgTm);
-    if (k === "send") dtLoadStgTm = setTimeout(() => { if (dtLoadStg === "send") dtLoadSetStage("wait"); }, 1500);
+    if (dtLoadStg === "send") dtLoadStgTm = setTimeout(() => { if (dtLoadStg === "send") dtLoadSetStage("wait"); }, 1500);
     const txt = dtLoadStageText();
     document.querySelectorAll(".dt-load .dtl-stage").forEach(el => { el.textContent = txt; });
   }
-  document.addEventListener("dt-ai-stage", (ev) => { if (Object.keys(dtLoadSt).length) dtLoadSetStage(ev && ev.detail && ev.detail.s); });
+  document.addEventListener("dt-ai-stage", (ev) => { const d = ev && ev.detail; if (Object.keys(dtLoadSt).length && d) dtLoadSetStage(d.s, d.c); });
   function dtLoadShow(id, o) {
     o = o || {};
     const st = dtLoadSt[id] || (dtLoadSt[id] = { t0: Date.now() });
-    if (!st.s0) { st.s0 = 1; if (!Object.keys(dtLoadSt).some(k => k !== id)) dtLoadStg = "prep"; }
+    if (!st.s0) { st.s0 = 1; if (!Object.keys(dtLoadSt).some(k => k !== id)) { dtLoadStg = "prep"; dtLoadCtx = ""; } }
     st.o = o;
     if (!dtLoadIv) dtLoadIv = setInterval(() => {
       const ids = Object.keys(dtLoadSt);
@@ -6961,7 +7078,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   function dtLoadHide(id) {
     delete dtLoadSt[id];
     document.querySelectorAll('.dt-load[data-dtl="' + id + '"]').forEach(el => el.remove());
-    if (!Object.keys(dtLoadSt).length && dtLoadIv) { clearInterval(dtLoadIv); dtLoadIv = 0; }
+    if (!Object.keys(dtLoadSt).length) { dtLoadCtx = ""; if (dtLoadIv) { clearInterval(dtLoadIv); dtLoadIv = 0; } }
   }
   /* Durdur-Knopf: gemeinsamer Text, Klasse und Attribute je Modul */
   function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stopp", "Stop")}</button>`; }
