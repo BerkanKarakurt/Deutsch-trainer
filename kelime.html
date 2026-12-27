@@ -2758,23 +2758,27 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
      Modül adaptörü (blokun hemen üstünde): const dtAiCfg = { key(), status(ev), quota(e), jsonMime, requireText, abortMsg, noKeyMsg }.
      NVIDIA yönlendirmesi nv.js içindeki fetch sarmalayıcıdadır; burada yalnızca Gemini adresine normal fetch yapılır. */
   const dtAi = (function (cfg) {
-    /* Doğruluk önce: kısa işler de güçlü modelle başlar, küçük modeller yedektir */
+    /* 3 katmanlı kota-duyarlı yönlendirme:
+       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (helium önce)
+       MID:   günlük okuma/dinleme/diyalog, gramer dersi/notu/alıştırması, örnek metin, soru-cevap (hydrogen önce; helium kotasını korur)
+       FAST:  kelime kartı, çekim, kalıp, kısa yardımcı işler, bağlantı testi (3.8-flash önce; helium ve hydrogen kotasını korur, Lite hep sonda) */
     const HEAVY = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-    const LITE = HEAVY.slice();
-    /* Kısa sözlük işleri (kart, çekim, kalıp, kelime ekleme/tamamlama): 3.8 ve 3.6 önce, Lite en son */
-    const CARD = ["gemini-helium", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
+    const MID = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const FAST = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const LITE = FAST;
+    const CARD = FAST;
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
     /* görev adı -> { label, models, timeoutMs, rounds, budgetMs (0 = sınırsız toplam süre) }; timeoutMs model başınadır: susan modelden sonra sıradaki sorulur */
     const TASKS = {
       lite: { label: "Lite", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, think: "minimal" },
-      flash: { label: "Flash", models: HEAVY, timeoutMs: 35000, rounds: 1, budgetMs: 110000, think: "low" },
+      flash: { label: "Flash", models: MID, timeoutMs: 35000, rounds: 1, budgetMs: 110000, think: "low" },
       exam: { label: "Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
       write: { label: "Yazma", models: HEAVY, timeoutMs: 50000, rounds: 1, budgetMs: 155000, think: "medium" },
       tts: { label: "Ses", models: TTS, timeoutMs: 35000, rounds: 1, budgetMs: 110000 },
       /* Hören: dengeli model başı ve 3 model için adil toplam süre sınırı, görev bazlı düşünme seviyesi */
       hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 80000, think: "minimal" },
       hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
-      dialog: { label: "Diyalog", models: HEAVY, timeoutMs: 45000, rounds: 1, budgetMs: 140000, think: "low" },
+      dialog: { label: "Diyalog", models: MID, timeoutMs: 45000, rounds: 1, budgetMs: 140000, think: "low" },
       /* Kısa sözlük işleri (dtAi.short): kota koruması için paralel yarış kapalı (hedgeMs: 0); yalnız hata/zaman aşımında sıradaki model denenir */
       card: { label: "Kart", models: CARD, timeoutMs: 20000, rounds: 1, budgetMs: 65000, think: "minimal" },
       short: { label: "Kısa", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, hedgeMs: 0, think: "minimal" },
@@ -2784,7 +2788,8 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
     const inflight = new Set();
 
     function coolMap() { try { return JSON.parse(localStorage.getItem(COOL_KEY) || "{}") || {}; } catch (e) { return {}; } }
-    /* Doğruluk katmanı korunur: güçlü modeller hep Lite önünde kalır; aynı katman içinde son 24 saatin hız/başarı ölçümüne göre hızlı sağlıklı model öne alınır */
+    /* Katman önceliği korunur: sağlıklı modeller kendi maliyet/kalite sırasını korur (üst model kotası hızlı işe kaymaz);
+       son 24 saatte yavaş (>14 sn) veya sık hatalı model kendi grubunun sonuna alınır, Lite hep en sonda kalır */
     function order(models) {
       const m = coolMap(), now = Date.now();
       const avail = models.filter((x) => !(m[x] > now && m[x] - now <= 864e5)); /* en uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
@@ -2797,8 +2802,9 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
         const lite = /lite/.test(x);
         (slow || bad ? (lite ? lWeak : hWeak) : (lite ? lGood : hGood)).push({ x, ms: t.length >= 2 ? med(t) : 0 });
       });
+      const keep = (arr) => arr.map((o) => o.x);
       const byMs = (arr) => arr.sort((a, b) => (a.ms && b.ms ? a.ms - b.ms : 0)).map((o) => o.x);
-      return byMs(hGood).concat(byMs(hWeak), byMs(lGood), byMs(lWeak));
+      return keep(hGood).concat(byMs(hWeak), keep(lGood), byMs(lWeak));
     }
     /* key: isteğin anahtarı; bu arada anahtar değiştiyse sonuç yeni anahtara yazılmaz */
     function coolDown(model, status, detail, key) {
@@ -3144,8 +3150,8 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
       } finally { inflight.delete(master); }
     }
 
-    /* ---- Kelime kartı: ölçüme dayalı model seçimi + kalite kontrolü ----
-       Sıra doğruluğa göre sabittir; son 24 saatin ölçümlerinde yavaş (orta süre > 9 sn) ya da sık kalitesiz çıkan model kendi grubunun sonuna alınır, Lite hep en sonda kalır.
+    /* ---- Kelime kartı: hız/kota dengeli model seçimi + kalite kontrolü ----
+       FAST sırası korunur (3.8-flash -> 3.6-flash -> 4-hydrogen -> helium); son 24 saatin ölçümlerinde yavaş (orta süre > 7,5 sn) ya da sık kalitesiz çıkan model kendi grubunun sonuna alınır, Lite hep en sonda kalır.
        Yalnız gerçek Gemini cevabı ölçülür: { model: { r: [[zaman, süre ya da null, kalitesiz 0/1], …] } }. Zamansız eski kayıt sayılmaz. */
     const ST_KEY = "dt_ai_stats_v1";
     function stGet() { try { return JSON.parse(localStorage.getItem(ST_KEY) || "{}") || {}; } catch (e) { return {}; } }
@@ -3165,7 +3171,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
         const bad = e.length >= 4 && e.reduce((a, x) => a + x[2], 0) / e.length > 0.4, l = /lite/.test(m);
         (slow || bad ? (l ? lweak : weak) : l ? lite : good).push(m);
       });
-      return good.concat(lite, weak, lweak);
+      return good.concat(weak, lite, lweak);
     }
     /* Kesik yanıt: açık kalan son öğe (yarım soru, yarım cümle) atılır, yarım metin cevap sayılmaz. Sonu kapalı ama tırnağı bozuk yanıt kesik değildir. */
     function cut(x) {
@@ -4634,7 +4640,7 @@ async function chGoalExpand(raw) {
   const own = chGoalParse(raw);
   const prompt = DTP.kelime_3({ raw, level: spSet().lvl });
   let o = null, err = null;
-  try { o = await aiAsk(prompt, (x) => (x && Array.isArray(x.items) && x.items.length >= 2 ? x : null), { sg: (C.gc = new AbortController()).signal }); } catch (e) { err = e; }
+  try { o = await aiAsk(prompt, (x) => (x && Array.isArray(x.items) && x.items.length >= 2 ? x : null), { sg: (C.gc = new AbortController()).signal, task: "lite" }); } catch (e) { err = e; }
   if (o) {
     const items = o.items.map(String).slice(0, 8), tr = (Array.isArray(o.tr) ? o.tr : []).map(String);
     return { label: String(o.label || raw).trim().slice(0, 40), items, tr, custom: true, raw };
@@ -4665,7 +4671,7 @@ async function aiAsk(prompt, ok, o) {
     const v = ok(JSON.parse(raw), model, by); if (!v && o.bad) throw Object.assign(new Error(o.bad), { app: true });
     return v;
   };
-  try { return (await dtAi.call(parts, Object.assign({ temperature: 0.7, responseMimeType: "application/json" }, o.gen), { task: "write", models: o.models, rounds: 1, timeoutMs: o.ms, signal: o.sg, key: o.key || getKey(), accept })).value; }
+  try { return (await dtAi.call(parts, Object.assign({ temperature: 0.7, responseMimeType: "application/json" }, o.gen), { task: o.task || "flash", models: o.models, rounds: 1, timeoutMs: o.ms, signal: o.sg, key: o.key || getKey(), accept })).value; }
   catch (e) { const last = e && e.errs && e.errs[e.errs.length - 1]; throw last && last.app ? last : e; }
 }
 /* Sesli konuşma: konuşmayı sen başlatıp bitirirsin (araya girilmez), yapay zekâ sesli cevaplar */
@@ -4766,7 +4772,7 @@ async function chatEval() {
   const lvl = C.sc === "tc" ? "C1" : spSet().lvl; /* puan seçilen seviyeye göre (Berkan 24.12.) */
   const prompt = C.ex ? exEvalPrompt(sc.p, hist) : DTP.kelime_13({ lvl, sc, hist });
   let o = null, err = null;
-  try { o = await aiAsk(prompt, evClean, { sg: gcE.signal, key }); } catch (e) { err = e; }
+  try { o = await aiAsk(prompt, evClean, { sg: gcE.signal, key, task: "write" }); } catch (e) { err = e; }
   if (C !== myE || gcE.signal.aborted) { myE.evBusy = false; return; }
   C.evBusy = false; const nv = o ? exFinish(o) : null; if (nv) { if (chUseOn()) nv.useWords = dtUse.check("sprechen", chSaid(), C.msgs.filter((m) => m.fix).map((m) => ({ wrong: m.t, correct: m.fix }))); C.ev = nv; if (!C.ex) chEvLog(nv, lvl); if (C.ex && !C.ex.tEnd) C.ex.tEnd = Date.now(); if (view === "chat") { C.sheet = "eval"; C.shNew = true; } } else toast(aiMsg(err)); C.noScroll = true; renderChat();
 }
@@ -4871,7 +4877,7 @@ async function sumBegin(opt) {
   else if (opt.text) prompt = DTP.kelime_5({ pts, opt });
   else prompt = DTP.kelime_6({ spSet, kind, pts });
   let o = null, err = null;
-  try { o = await aiAsk(prompt, (x) => (x && (opt.text || x.text) && Array.isArray(x.points) && x.points.length >= 3 ? x : null), { audio: opt.audio, sg: gcS.signal, key }); } catch (e) { err = e; }
+  try { o = await aiAsk(prompt, (x) => (x && (opt.text || x.text) && Array.isArray(x.points) && x.points.length >= 3 ? x : null), { audio: opt.audio, sg: gcS.signal, key, task: "write" }); } catch (e) { err = e; }
   if (C !== mySm) return;
   C.busy = false; C.genTxt = "";
   if (!o) { if (opt.url) URL.revokeObjectURL(opt.url); C.sc = null; renderChat(); if (!err.aborted) toast(opt.audio && (err.errs || []).some((x) => x && (x.httpStatus === 413 || (x.httpStatus === 400 && !x.keyInvalid))) ? tx("sdBig") : aiMsg(err)); return; }
@@ -5601,7 +5607,7 @@ async function chHelp() {
   const hist = C.msgs.map((m) => (m.r === "u" ? "Lernender: " : "Partner: ") + m.t).join("\n");
   const goal = C.focus && C.focus.items.length ? ` Wenn möglich, nutze eines dieser Zielelemente: ${C.focus.items.filter((i) => !C.used.includes(i)).join(" | ")}.` : "";
   const prompt = DTP.kelime_7({ chScP, hist, spSet, goal });
-  let o = null, err = null; try { o = await aiAsk(prompt, (x) => (x && x.de ? x : null), { gen: { _dtLow: true }, ms: 60000, sg: gcH.signal, key }); } catch (e) { err = e; }
+  let o = null, err = null; try { o = await aiAsk(prompt, (x) => (x && x.de ? x : null), { gen: { _dtLow: true }, task: "lite", ms: 60000, sg: gcH.signal, key }); } catch (e) { err = e; }
   if (C !== my || gcH.signal.aborted) { my.suggBusy = false; dtLoadHide("chsugg"); return; }
   C.sgc = null; dtLoadHide("chsugg"); C.suggBusy = false; C.sugg = o ? { de: String(o.de), tr: String(o.tr || "") } : null; if (err) aiToast(err); renderChat();
 }
@@ -5614,7 +5620,7 @@ async function chTr(i) {
   if (hit || wait[i]) return;
   wait[i] = 1;
   const prompt = DTP.kelime_8({ src });
-  let o = null, err = null; try { o = await aiAsk(prompt, (x) => (x && x.tr ? x : null), { gen: { _dtLow: true }, ms: 60000, sg: (C.tgc = C.tgc && !C.tgc.signal.aborted ? C.tgc : new AbortController()).signal, key }); } catch (e) { err = e; }
+  let o = null, err = null; try { o = await aiAsk(prompt, (x) => (x && x.tr ? x : null), { gen: { _dtLow: true }, task: "lite", ms: 60000, sg: (C.tgc = C.tgc && !C.tgc.signal.aborted ? C.tgc : new AbortController()).signal, key }); } catch (e) { err = e; }
   if (o) dtSentCache.set(ck, String(o.tr));
   delete wait[i];
   if (C !== my) return;
@@ -7911,7 +7917,7 @@ function pgRepGrade(good) { const R = PG.rep; dtErr.grade(R.q[R.i], good ? "good
 function pgRepNext() { const R = PG.rep; R.i++; R.val = ""; R.phase = "ask"; stopSay(); render(); window.scrollTo(0, 0); }
 
 /* Ortak istek; kullanılamayan yanıtta sıradaki model sorulur */
-const pgAsk = (prompt, valid, sg, models) => aiAsk(prompt, valid, { sg, models, bad: tx("pg_bad") });
+const pgAsk = (prompt, valid, sg, models, task) => aiAsk(prompt, valid, { sg, models, task, bad: tx("pg_bad") });
 const pgStr = (v) => String(v == null ? "" : v).trim();
 const pgOpts = (a, n) => Array.isArray(a) && a.length >= n && a.every((x) => pgStr(x)) && new Set(a.map((x) => pgStr(x))).size === a.length;
 const pgIdx = (i, a) => { const n = dtAiNum(i); return Number.isInteger(n) && n >= 0 && n < a.length; }; /* "0" metin gelse de olur */
@@ -8010,7 +8016,7 @@ function pgLesen(j, have) {
    o da gelmezse test eldekilerle açılır; eldekiler yetmiyorsa çıkarılan sorular geri konur */
 async function pgTest(part, sg) {
   const S = part === "sprache", read = S ? pgSprache : pgLesen; let mdl = "", who = ""; /* who: gerçek model adı */
-  let a = await pgAsk(DTP.neu_einstufung({ part }), (j, m, by) => { mdl = m; who = by; const o = read(j); return o.length >= (S ? 12 : 2) ? o : null; }, sg), err = null;
+  let a = await pgAsk(DTP.neu_einstufung({ part }), (j, m, by) => { mdl = m; who = by; const o = read(j); return o.length >= (S ? 12 : 2) ? o : null; }, sg, undefined, "exam"), err = null;
   const bad = new Set(await dtKey.disputed({ part: S ? "es" : "el", data: a, by: who, signal: sg })); /* soru nesneleri */
   const out = a.filter((x) => (S ? bad.has(x) : x.questions.some((q) => bad.has(q)))), old = (x) => out.some((o) => o.text === pgStr(x && x.text));
   a = a.filter((x) => !out.includes(x));
@@ -8018,7 +8024,7 @@ async function pgTest(part, sg) {
   if (need.length && !sg.aborted) try {
     const k = S ? "items" : "texts";
     a = await pgAsk(DTP.neu_einstufung_ek({ part, need, have: S ? a.concat(out).map((x) => x.text) : out.map((x) => x.title || x.text.slice(0, 80)) }),
-      (j) => read({ [k]: (j && Array.isArray(j[k]) ? j[k] : []).filter((x) => !old(x)) }, a), sg, [mdl]);
+      (j) => read({ [k]: (j && Array.isArray(j[k]) ? j[k] : []).filter((x) => !old(x)) }, a), sg, [mdl], "exam");
   } catch (e) { err = e; }
   if (out.length && !S) out.forEach((x) => { if (a.some((y) => y.level === x.level)) return; const q = x.questions.filter((y) => !bad.has(y)); a.push(q.length >= 2 ? { ...x, questions: q } : x); });
   if (out.length && S && !pgSpracheOk(a)) a = a.concat(out.filter((x) => pgCnt(a, x.level) + out.filter((y) => y.level === x.level).indexOf(x) < 4));
