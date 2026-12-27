@@ -2293,8 +2293,8 @@ window.__dtApplyTheme=apply;})();
   .text-reader p {
     margin: 0 0 12px 0;
   }
-  .text-reader .word-token { cursor: pointer; border-radius: 4px; padding: 1px 0; box-shadow: 0 0 0 1px transparent; transition: background-color var(--dt-tap) ease, color var(--dt-tap) ease; }
-  .text-reader .word-token:hover, .text-reader .word-token:active { background: var(--c-e0e7ff); color: var(--c-indigo700); box-shadow: 0 0 0 2px var(--c-e0e7ff); }
+  .word-token { cursor: pointer; border-radius: 4px; padding: 1px 0; box-shadow: 0 0 0 1px transparent; transition: background-color var(--dt-tap) ease, color var(--dt-tap) ease; }
+  .word-token:hover, .word-token:active { background: var(--c-e0e7ff); color: var(--c-indigo700); box-shadow: 0 0 0 2px var(--c-e0e7ff); }
   .text-reader .word-token.active-word { background: var(--c-indigo600); color: var(--c-white); border-radius: var(--dt-r-1); box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35); }
   .word-token[data-dtm] { cursor: pointer; }
   .text-reader .tr-line { margin: -6px 0 12px 0; padding: 6px 10px; border-left: 3px solid var(--c-a5b4fc); background: #f5f7ff; color: var(--c-475569); font-size: .88em; line-height: 1.55; border-radius: 0 8px 8px 0; }
@@ -2474,6 +2474,10 @@ window.__dtApplyTheme=apply;})();
   html.dt-dark .ar-der{color:#8ab4ff}html.dt-dark .ar-die{color:#ff9a9a}html.dt-dark .ar-das{color:#6ee7a0}
   .word-pop-lvl{font-size:var(--dt-text-3);font-weight:800;line-height:1.3;color:var(--c-white);background:var(--c-indigo600);padding:3px 11px;border-radius:var(--dt-r-2)}
   .word-pop-lvl[hidden]{display:none}
+
+  /* Kayıtlı kelime: tüm modüllerde aynı yeşil alt çizgi */
+  .saved-word{border-bottom:2px solid #16a34a!important;border-radius:0!important}
+  html.dt-dark .saved-word{border-bottom-color:#4ade80!important}
   /*DTC:wordcss:end*/
   .word-pop-badge { font-size: var(--dt-text-1); font-weight: 800; color: var(--c-indigo700); background: var(--c-indigo50); border: 1px solid var(--c-indigo200); padding: 2px 8px; border-radius: var(--dt-r-2); }
   #createProgressBox{padding:0!important;border:0!important;background:none!important}
@@ -4069,8 +4073,8 @@ html.dt-dark .laut-box{background-image:var(--t-laut-box-background-image) !impo
 html.dt-dark .laut-title{color:var(--t-laut-title-color) !important}
 html.dt-dark .seg-badge{background-color:var(--t-seg-badge-background-color) !important;border-top-color:var(--t-seg-badge-border-top-color) !important;border-right-color:var(--t-seg-badge-border-right-color) !important;border-bottom-color:var(--t-seg-badge-border-bottom-color) !important;border-left-color:var(--t-seg-badge-border-left-color) !important}
 html.dt-dark .text-reader{color:var(--t-text-reader-color) !important}
-html.dt-dark .text-reader .word-token:hover,html.dt-dark .text-reader .word-token:active{background-color:var(--t-text-reader-word-token-hover-text-re-c68448) !important;color:var(--t-text-reader-word-token-hover-text-re-c21bfa) !important}
-html.dt-dark .text-reader .word-token:hover,html.dt-dark .text-reader .word-token:active{box-shadow:var(--t-text-reader-word-token-hover-text-re-4591cb) !important}
+html.dt-dark .word-token:hover,html.dt-dark .word-token:active{background-color:var(--t-text-reader-word-token-hover-text-re-c68448) !important;color:var(--t-text-reader-word-token-hover-text-re-c21bfa) !important}
+html.dt-dark .word-token:hover,html.dt-dark .word-token:active{box-shadow:var(--t-text-reader-word-token-hover-text-re-4591cb) !important}
 html.dt-dark .text-reader .tr-line{border-left-color:var(--t-text-reader-tr-line-border-left-color) !important;background-color:var(--t-text-reader-tr-line-background-color) !important;color:var(--t-text-reader-tr-line-color) !important}
 html.dt-dark .lt-audio{background-color:var(--t-lt-audio-background-color) !important;color:var(--t-lt-audio-color) !important}
 html.dt-dark .lt-btn{background-color:var(--t-lt-btn-background-color) !important;color:var(--t-lt-btn-color) !important}
@@ -4393,6 +4397,27 @@ html.dt-dark .sy-cam{background-color:var(--c-1b1f2b)}
 .dt-note1 b{color:var(--dt-ink);font-weight:700}
 html.dt-dark .dt-ask-s s{color:var(--c-f87171)}html.dt-dark .dt-ask-s b{color:var(--c-4ade80)}html.dt-dark .dt-ask-e{color:var(--c-f87171)}
 /*DTC:ogrencss:end*/
+/*DTC:markcss:begin*/
+/* Metinde renkli işaretleme (mark.js). Renkler yalnız burada */
+/* --mk-N renk, --mk-Ns o rengin şeridi (uçlarda mürekkep koyulaşır); iki temada aynı, yazı hep koyu */
+:root{--mk-1:#bbf7d0;--mk-2:#bfdbfe;--mk-3:#fbcfe8;--mk-sel:#d3dafe;--mk-ink:#111827}
+:root{--mk-1s:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40' viewBox='0 0 100 40' preserveAspectRatio='none'><linearGradient id='g'><stop offset='0' stop-color='%238fecb1'/><stop offset='.28' stop-color='%23bbf7d0'/><stop offset='.72' stop-color='%23bbf7d0'/><stop offset='1' stop-color='%238fecb1'/></linearGradient><path fill='url(%23g)' d='M21 0H83C94 0 99 6 100 15C100.5 24 99 30 95 35C92 39 88 40 81 40H16C6 40 1 35 .5 26C-.5 15 2 1 21 0Z'/></svg>")}
+:root{--mk-2s:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40' viewBox='0 0 100 40' preserveAspectRatio='none'><linearGradient id='g'><stop offset='0' stop-color='%2398c5fc'/><stop offset='.28' stop-color='%23bfdbfe'/><stop offset='.72' stop-color='%23bfdbfe'/><stop offset='1' stop-color='%2398c5fc'/></linearGradient><path fill='url(%23g)' d='M21 0H83C94 0 99 6 100 15C100.5 24 99 30 95 35C92 39 88 40 81 40H16C6 40 1 35 .5 26C-.5 15 2 1 21 0Z'/></svg>")}
+:root{--mk-3s:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40' viewBox='0 0 100 40' preserveAspectRatio='none'><linearGradient id='g'><stop offset='0' stop-color='%23f7aed6'/><stop offset='.28' stop-color='%23fbcfe8'/><stop offset='.72' stop-color='%23fbcfe8'/><stop offset='1' stop-color='%23f7aed6'/></linearGradient><path fill='url(%23g)' d='M21 0H83C94 0 99 6 100 15C100.5 24 99 30 95 35C92 39 88 40 81 40H16C6 40 1 35 .5 26C-.5 15 2 1 21 0Z'/></svg>")}
+:root{--mk-sels:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40' viewBox='0 0 100 40' preserveAspectRatio='none'><linearGradient id='g'><stop offset='0' stop-color='%23b4c0fc'/><stop offset='.28' stop-color='%23d3dafe'/><stop offset='.72' stop-color='%23d3dafe'/><stop offset='1' stop-color='%23b4c0fc'/></linearGradient><path fill='url(%23g)' d='M21 0H83C94 0 99 6 100 15C100.5 24 99 30 95 35C92 39 88 40 81 40H16C6 40 1 35 .5 26C-.5 15 2 1 21 0Z'/></svg>")}
+.mk-on p{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mk-1{--mk-c:var(--mk-1);--mk-s:var(--mk-1s)}.mk-2{--mk-c:var(--mk-2);--mk-s:var(--mk-2s)}.mk-3{--mk-c:var(--mk-3);--mk-s:var(--mk-3s)}.mk-sel{--mk-c:var(--mk-sel);--mk-s:var(--mk-sels)}
+/* fosforlu kalem şeridi: çerçeve resmi iki yana taşar ama yer kaplamaz, yazının yeri değişmez. Her satır parçası kendi ucuyla biter */
+.mk{pointer-events:none;color:var(--mk-ink);border:0 solid transparent;border-image:var(--mk-s) 0 30 fill/0 .6em/0 .15em stretch;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+html .mk .word-token.word-token{pointer-events:auto;background:none!important;color:var(--mk-ink)!important;border-bottom-color:transparent!important}
+html .mk .word-token.dt-ev{background:#fde68a!important;color:#78350f!important;box-shadow:none}
+.mk-dot{display:block;flex:none;width:24px;height:24px;border-radius:50%;background:var(--mk-c);box-shadow:inset 0 0 0 1px rgba(100,116,139,.45)}
+.mk-bar{position:fixed;z-index:80;display:none;align-items:center;max-width:calc(100vw - 16px);box-sizing:border-box;padding:2px;background:var(--dt-card);color:var(--dt-ink);border:1px solid var(--dt-modal-line);border-radius:var(--dt-r-5);box-shadow:var(--dt-modal-shadow)}
+.mk-bar.show{display:flex}
+.mk-bar button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:var(--dt-r-4);background:none;color:var(--dt-ink);font:inherit;font-size:var(--dt-text-3);font-weight:700;cursor:pointer}
+.mk-bar .mk-sw{padding:0}
+.mk-sw[aria-pressed=true] .mk-dot{outline:2px solid var(--dt-acc);outline-offset:3px}
+/*DTC:markcss:end*/
 /*DTC:smcss:begin*/
 .dt-modal-bg{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:16px;background:var(--dt-modal-bg)}
 .dt-modal-bg.open{display:flex}
@@ -8142,6 +8167,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const srcLabel = audioSourceLabel(lesson);
     container.innerHTML = `
       ${playerHtml("Gleichzeitig lesen und hören", srcLabel, lesson.audioDurationSec || 105, p.shadowRate || 1)}
+      <div class="dt-hint" style="margin:8px 0 4px" data-dt-noi18n>${escapeHtml(hxX("Kelimeye dokun: anlam. Basılı tut: işaretle.", "Antippen: Bedeutung. Halten: markieren.", "Tap: meaning. Hold: highlight."))}</div>
       <div class="card text-reader dt-fs-box">
         ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
         ${dtDue.lineHtml(lesson.dueWords, lesson.transcript)}
@@ -8163,6 +8189,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         </div>
         <button type="button" id="downloadPdfBtn" class="btn btn-primary btn-sm">PDF indir</button>
       </div>
+      <div class="dt-hint" style="margin:0 0 4px" data-dt-noi18n>${escapeHtml(hxX("Kelimeye dokun: anlam. Basılı tut: işaretle.", "Antippen: Bedeutung. Halten: markieren.", "Tap: meaning. Hold: highlight."))}</div>
       <div class="card text-reader dt-fs-box">
         ${formatTranscriptHtml(lesson.title, lesson.transcript, true)}
         ${dtDue.lineHtml(lesson.dueWords, lesson.transcript)}
@@ -8563,6 +8590,26 @@ window.dtSch = Object.freeze({
     tokens: () => document.querySelectorAll(".text-reader .word-token,.word-token[data-dtm]"),
     tokenWord: (el) => el.getAttribute("data-word"),
     entries: () => readLib(LIB_WORDS_KEY).concat(readLib("lesen_trainer_v5_vocab")),
+    markEntries: () => {
+      const l = getActiveLesson();
+      return l && !l.empty && Array.isArray(l.savedWords) ? l.savedWords : [];
+    },
+    markWord: (lemma, surface, on) => {
+      const l = getActiveLesson();
+      if (!l || l.empty) return;
+      const norm = (s) => String(s || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
+      const lk = norm(String(lemma || "").replace(/^(der|die|das)\s+/i, "")), sk = norm(surface);
+      let list = Array.isArray(l.savedWords) ? l.savedWords.slice() : [];
+      if (on) {
+        if (!list.some(x => x && norm(String(x.word || "").replace(/^(der|die|das)\s+/i, "")) === lk && norm(x.surface) === sk)) {
+          list.push({ word: String(lemma || ""), surface: String(surface || "") });
+        }
+      } else {
+        list = list.filter(x => x && norm(String(x.word || "").replace(/^(der|die|das)\s+/i, "")) !== lk && (!sk || norm(x.surface) !== sk));
+      }
+      l.savedWords = list;
+      saveState();
+    },
     own: () => readLib(LIB_WORDS_KEY),
     general: "Genel",
     topics: () => ["Genel", ...hxTopicNames()],
@@ -8918,7 +8965,7 @@ window.dtSch = Object.freeze({
     if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
   }
   const dtWc = (() => {
-    const STOP = new Set("der die das den dem des ein eine einen einem einer eines und in im zu zur zum von mit auf an am bei ist sind es er sie wir ihr ich du nicht auch aber oder wie wenn dass nur noch schon als aus für um nach vor über".split(" "));
+    const STOP = new Set("der die das den dem des ein eine einen einem einer eines kein keine keinen keinem keiner keines zum zur vom beim ins ans aufs durchs fürs ums dieser diese dieses diesen diesem jener jene jenes jenen jenem jeder jede jedes jeden jedem alle aller allen allem alles solcher solche solches solchen solchem welcher welche welches welchen welchem mancher manche manches manchen manchem mein meine meinen meinem meiner meines dein deine deinen deinem deiner deines sein seine seinen seinem seiner seines ihr ihre ihren ihrem ihrer ihres unser unsere unseren unserem unserer unseres euer eure euren eurem eurer eures und in im zu von mit auf an am bei ist sind es er sie wir ich du nicht auch aber oder wie wenn dass nur noch schon als aus für um nach vor über".split(" "));
     const mem = new Map(), pend = new Map();
     let seq = 0, sentCtl = null, want = "";
     const key = (w) => String(w || "").toLowerCase().trim();
@@ -8926,14 +8973,14 @@ window.dtSch = Object.freeze({
     /* kayıtlı kelime işaretleri: kesin eşleşme; der/die/das ve benzeri artikeller hiçbir zaman işaretlenmez; kök eşleşmesi yalnız uzun kelimelerde */
     function matcher() {
       const exact = new Set(), stems = new Set();
-      (dtwCfg.entries() || []).forEach(w => {
+      ((dtwCfg.markEntries ? dtwCfg.markEntries() : dtwCfg.entries()) || []).forEach(w => {
         const raw = clean(w && w.word).toLowerCase().trim();
-        const base = raw.replace(/^(der|die|das)\s+/i, "");
+        const base = raw.replace(/^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines)\s+/i, "");
         const b2 = base.replace(/[^a-zäöüß]/g, "");
-        if (b2) {
-          if (!STOP.has(b2)) exact.add(b2);
+        if (b2 && !STOP.has(b2)) {
+          exact.add(b2);
           const stem = b2.replace(/(en|n|e)$/, "");
-          if (stem.length >= 4 && !/\s/.test(base) && !STOP.has(b2)) stems.add(stem);
+          if (stem.length >= 4 && !/\s/.test(base) && !STOP.has(stem)) stems.add(stem);
         }
         const sf = String((w && w.surface) || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
         if (sf && !STOP.has(sf)) exact.add(sf);
@@ -9011,7 +9058,7 @@ window.dtSch = Object.freeze({
         callAi: (pr, kind, sg) => dtwCfg.ai(pr, kind, sg),
         toast: (m, tone) => dtwCfg.toast(m, tone || "info"),
         lastTopic: () => dtwCfg.lastTopic(),
-        onRemove: () => { const w0 = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma)); dtwCfg.remove(w0 ? w0.word : lemma); refresh(); return true; },
+        onRemove: () => { const w0 = (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma)); dtwCfg.remove(w0 ? w0.word : lemma); if (dtwCfg.markWord) dtwCfg.markWord(w0 ? w0.word : lemma, word, false); refresh(); return true; },
         onSave: (topicValue, newName) => {
           const find = () => (dtwCfg.own() || []).find(w => w && dtwBase(w.word) === dtwBase(lemma));
           let topic = dtwCfg.general;
@@ -9021,6 +9068,7 @@ window.dtSch = Object.freeze({
           const old = find();
           if (old) {
             if (dtwCfg.topicOf(old) !== topic) { if (dtwCfg.move) dtwCfg.move(lemma, topic); else { const rec = Object.assign({}, old, { topic }); dtwCfg.remove(lemma); dtwCfg.add(rec, topic); } }
+            if (dtwCfg.markWord) dtwCfg.markWord(lemma, word, true);
             refresh();
             return topic;
           }
@@ -9032,6 +9080,7 @@ window.dtSch = Object.freeze({
             example: String(info.example || ""), exampleTr: String(info.exampleTr || ""), enriched: true,
             level: lvl, topic, status: "learning", savedAt: new Date().toLocaleDateString("tr-TR")
           }, topic);
+          if (dtwCfg.markWord) dtwCfg.markWord(lemma, word, true);
           refresh();
           return find() ? topic : false;
         }
@@ -9414,6 +9463,208 @@ window.dtSch = Object.freeze({
     el.__dttDone = mode + "|" + el.textContent.length;
   }
   /*DTC:tapwords:end*/
+  /*DTC:markjs:begin*/
+  /* METİNDE RENKLİ İŞARETLEME (tek kaynak). Basılı tutup sürükleyerek parça seçilir, çıkan çubuktan renk verilir.
+     İşarete basılı tutunca aynı çubuk rengi değiştirir ya da siler. Kısa dokunma hep kelime kartınındır.
+     Kurulum: dtMark.setup({ box: () => metin kutusu, rec: () => metin kaydı, save: (kayıt) => {} })
+     Her çizimden sonra dtMark.paint(). İşaretler kayıtta durur: rec.marks = [{id, c: renk 1-3, t: seçilen parça, s: cümle, a: cümledeki yer, o: paragraftaki yer, p: paragraf}]
+     Yerler boşluksuz karakter sayısıdır; metin yeniden ayrıştırılsa da cümleden bulunur, bulunamazsa işaret çizilmez ama kayıtta kalır. */
+  const dtMark = (() => {
+    const L = (a, b, c) => window.__dtL(a, b, c);
+    const e = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const HOLD = 450;
+    let cfg = null, sel = null, edit = null, press = null, mute = 0, touch = false; /* sel: yeni seçim, edit: basılı tutulan işaret */
+
+    const box = () => (cfg ? cfg.box() : null);
+    const rec = () => (cfg ? cfg.rec() : null);
+    const paras = () => { const b = box(); return b ? [...b.querySelectorAll("p")] : []; };
+    const colorName = (c) => [L("Yeşil", "Grün", "Green"), L("Mavi", "Blau", "Blue"), L("Pembe", "Rosa", "Pink")][c - 1];
+
+    /* ---- yer bulma ---- */
+    function strip(t) { const map = []; let s = ""; for (let i = 0; i < t.length; i++) if (!/\s/.test(t[i])) { map.push(i); s += t[i]; } return { s, map }; }
+    function sentences(t) {
+      const out = [], re = /[.!?…]+["“”»)]*\s+(?=["„“«(]*[A-ZÄÖÜ0-9])/g; let from = 0, m;
+      while ((m = re.exec(t))) {
+        const head = t.slice(from, m.index);
+        if (t[m.index] === "." && /(^|[\s(.])([A-Za-zÄÖÜäöü]|\d{1,2}|Dr|Prof|bzw|usw|ca|vgl|Nr|Abs|Art|St|Mio|Mrd|evtl|ggf|inkl|sog|Hr|Fr)$/.test(head)) continue;
+        out.push([from, m.index + m[0].trimEnd().length]); from = m.index + m[0].length;
+      }
+      if (from < t.length) out.push([from, t.trimEnd().length]);
+      return out;
+    }
+    function near(hay, needle, at) { let best = -1; for (let i = hay.indexOf(needle); needle && i >= 0; i = hay.indexOf(needle, i + 1)) if (best < 0 || Math.abs(i - at) < Math.abs(best - at)) best = i; return best; }
+    function locate(m, S) {
+      const t = strip(m.t || "").s, s = strip(m.s || "").s; if (!t) return null;
+      const hit = (p, i) => ({ p, a: S[p].map[i], b: S[p].map[i + t.length - 1] + 1 });
+      for (const p of [m.p, ...S.keys()]) {
+        if (!S[p]) continue;
+        const i = near(S[p].s, s, m.o - m.a);
+        if (i >= 0 && S[p].s.startsWith(t, i + m.a)) return hit(p, i + m.a);
+      }
+      if (t.length < 12) return null; /* cümle değişmiş: yalnız metinde tek olan uzun parça yerine konur */
+      const all = S.flatMap((x, p) => { const i = x.s.indexOf(t); return i < 0 ? [] : [[p, i, x.s.indexOf(t, i + 1) < 0]]; });
+      return all.length === 1 && all[0][2] ? hit(all[0][0], all[0][1]) : null;
+    }
+
+    /* ---- çizim ---- */
+    /* her işaret tek bir sarmalayıcıdır (.mk): kelimeler yerinden oynamaz, şerit kesilmez */
+    /* arayüz çevirisi (dti18n) her metin düğümünün ilk hâlini hatırlayıp geri yazar: bölünen ya da birleşen metin hep yeni düğüm olur */
+    function wipe(p) {
+      const all = p.querySelectorAll(".mk"); if (!all.length) return;
+      all.forEach((x) => x.replaceWith(...x.childNodes)); p.normalize();
+      [...p.childNodes].forEach((n) => { if (n.nodeType === 3) n.replaceWith(document.createTextNode(n.nodeValue)); });
+    }
+    function drawPara(p, list) {
+      wipe(p); if (!list.length) return;
+      const at = (i) => { for (let k = list.length - 1; k >= 0; k--) if (i >= list[k].a && i < list[k].b) return list[k]; return null; };
+      let pos = 0, cur = null, el = null;
+      const put = (node, r) => {
+        if (!r) { cur = el = null; return; }
+        if (r !== cur) { cur = r; el = document.createElement("span"); el.className = "mk " + (r.c ? "mk-" + r.c : "mk-sel"); if (r.id) el.setAttribute("data-mk", r.id); node.before(el); }
+        el.appendChild(node);
+      };
+      [...p.childNodes].forEach((n) => {
+        const t = n.textContent, from = pos; pos += t.length;
+        if (n.nodeType !== 3) { put(n, at(from) || at(pos - 1)); return; }
+        const runs = []; for (let i = 0; i < t.length; i++) { const r = at(from + i), l = runs[runs.length - 1]; if (l && l.r === r) l.t += t[i]; else runs.push({ r, t: t[i] }); }
+        const fresh = runs.map((x) => document.createTextNode(x.t)); n.replaceWith(...fresh);
+        fresh.forEach((x, i) => put(x, runs[i].r));
+      });
+    }
+    function paint(only) {
+      const r = rec(), P = paras();
+      if ((sel || edit) && (!P.length || (sel || edit).rec !== r)) clear(true);
+      if (!r || !P.length) return;
+      const marks = Array.isArray(r.marks) ? r.marks : [], S = marks.length ? P.map((p) => strip(p.textContent)) : [];
+      const put = marks.map((m) => ({ m, at: locate(m, S) }));
+      P.forEach((p, i) => {
+        if (only !== undefined && only !== i) return;
+        const list = put.filter((x) => x.at && x.at.p === i).map((x) => ({ ...x.at, c: x.m.c, id: x.m.id }));
+        if (sel && sel.p === i) list.push({ a: sel.a, b: sel.b });
+        drawPara(p, list);
+      });
+    }
+    const byId = (id) => ((rec() || {}).marks || []).find((m) => m.id === id);
+
+    /* ---- seçme ---- */
+    function tokAt(x, y) {
+      for (const [dx, dy] of [[0, 0], [-10, 0], [10, 0], [0, -10], [0, 10]]) {
+        const el = document.elementFromPoint(x + dx, y + dy), t = el && el.closest(".word-token"), b = box();
+        if (t && b && b.contains(t) && t.closest("p")) return t;
+      }
+      return null;
+    }
+    function span(tok) {
+      const p = tok.closest("p"), r = document.createRange(); r.selectNodeContents(p); r.setEndBefore(tok);
+      const a = r.toString().length; return { p: paras().indexOf(p), a, b: a + tok.textContent.length };
+    }
+    function pick(a, b) { if (sel.a === a && sel.b === b) return; sel.a = a; sel.b = b; paint(sel.p); }
+    function start(tok) {
+      const s = span(tok); if (s.p < 0) return;
+      clear(); try { dtWc.close(); } catch (er) {}
+      sel = { rec: rec(), p: s.p, a: s.a, b: s.b, base: s }; paint(s.p);
+    }
+    function clear(quiet) { const p = sel && sel.p; sel = edit = null; stop(); const b = document.getElementById("dtMarkBar"); if (b) b.classList.remove("show"); if (p != null && !quiet) paint(p); }
+    function stop() { if (press) clearTimeout(press.t); press = null; }
+    function drag(x, y) {
+      if (y > innerHeight - 50) scrollBy(0, 14); else if (y < 90) scrollBy(0, -14);
+      const P = paras()[sel.p], rc = P.getBoundingClientRect(), tok = tokAt(x, y), at = tok && span(tok);
+      if (at && at.p === sel.p) pick(Math.min(at.a, sel.base.a), Math.max(at.b, sel.base.b));
+      else if (y > rc.bottom) pick(sel.base.a, P.textContent.trimEnd().length);
+      else if (y < rc.top) pick(0, sel.base.b);
+    }
+    function bar() {
+      let b = document.getElementById("dtMarkBar");
+      if (!b) {
+        b = document.createElement("div"); b.id = "dtMarkBar"; b.className = "mk-bar"; b.setAttribute("role", "toolbar"); b.setAttribute("data-dt-noi18n", ""); document.body.appendChild(b);
+        b.addEventListener("click", (ev) => {
+          ev.stopPropagation(); const x = ev.target.closest("button"); if (!x || !(sel || edit)) return;
+          if (x.id === "dtMarkBarClose") clear();
+          else if (x.hasAttribute("data-mk-del")) del();
+          else if (x.hasAttribute("data-mk-sent")) sentence();
+          else give(Number(x.getAttribute("data-mk-c")));
+        });
+      }
+      b.innerHTML = [1, 2, 3].map((c) => swatch(c, edit && edit.m.c === c)).join("") + `${edit ? `<button type="button" data-dtb="1" data-mk-del>${e(L("Sil", "Löschen", "Delete"))}</button>` : `<button type="button" data-dtb="1" data-mk-sent>${e(L("Cümle", "Satz", "Sentence"))}</button>`}<button type="button" data-dtb="1" id="dtMarkBarClose" aria-label="${e(L("Kapat", "Schließen", "Close"))}">&#10005;</button>`;
+      b.classList.add("show"); place();
+    }
+    const swatch = (c, on) => `<button type="button" data-dtb="1" class="mk-sw" data-mk-c="${c}" aria-label="${e(colorName(c))}"${on === true ? ' aria-pressed="true"' : ""}><i class="mk-dot mk-${c}"></i></button>`;
+    function place() {
+      const b = document.getElementById("dtMarkBar"), x = box(), s = x && x.querySelectorAll(edit ? `[data-mk="${edit.m.id}"]` : ".mk-sel"); if (!b || !s || !s.length) return;
+      const first = s[0].getBoundingClientRect(), last = s[s.length - 1].getBoundingClientRect(), h = b.offsetHeight, w = b.offsetWidth;
+      let y = first.top - h - 10; if (y < 70) y = last.bottom + 10;
+      b.style.top = Math.max(8, Math.min(y, innerHeight - h - 12)) + "px";
+      b.style.left = Math.max(8, Math.min(first.left, document.documentElement.clientWidth - w - 8)) + "px";
+    }
+    function sentence() {
+      const t = paras()[sel.p].textContent, hit = sentences(t).filter(([a, b]) => a < sel.b && b > sel.a);
+      if (hit.length) pick(Math.min(sel.a, hit[0][0]), Math.max(sel.b, hit[hit.length - 1][1]));
+      place();
+    }
+
+    /* ---- kayıt ---- */
+    function give(c) {
+      if (edit) { const x = edit; clear(true); x.m.c = c; cfg.save(x.rec); paint(); return; }
+      const r = sel.rec, t = paras()[sel.p].textContent, S = paras().map((p) => strip(p.textContent)), n = (i) => strip(t.slice(0, i)).s.length;
+      const st = sentences(t).find(([a, b]) => sel.a >= a && sel.a < b) || [0, t.length];
+      /* yeni işaretin tamamen altında kalanlar kalkar */
+      r.marks = (Array.isArray(r.marks) ? r.marks : []).filter((m) => { const at = locate(m, S); return !(at && at.p === sel.p && at.a >= sel.a && at.b <= sel.b); });
+      r.marks.push({ id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), c, t: t.slice(sel.a, sel.b), s: t.slice(st[0], st[1]), a: n(sel.a) - n(st[0]), o: n(sel.a), p: sel.p });
+      clear(true); cfg.save(r); paint();
+    }
+    function del() {
+      const { m, rec: r } = edit, i = r.marks.indexOf(m); clear(true); if (i < 0) return;
+      r.marks.splice(i, 1); cfg.save(r); paint();
+      window.dtUndo(() => { r.marks.splice(Math.min(i, r.marks.length), 0, m); cfg.save(r); paint(); });
+    }
+
+    /* ---- dokunma ---- */
+    function bind() {
+      const inText = (ev) => { const b = box(), t = ev.target; return b && t && t.closest && b.contains(t) && t.closest("p"); };
+      document.addEventListener("pointerdown", (ev) => {
+        touch = ev.pointerType !== "mouse"; stop();
+        if (ev.button || !ev.isPrimary || !inText(ev)) return;
+        const x = ev.clientX, y = ev.clientY;
+        press = { x, y, on: false, t: setTimeout(() => { const k = tokAt(x, y); if (!k || !press) return stop(); const pr = press; press = null;
+          const m = k.closest("[data-mk]") && byId(k.closest("[data-mk]").getAttribute("data-mk"));
+          if (m) { clear(); try { dtWc.close(); } catch (er) {} edit = { m, rec: rec() }; } else start(k);
+          if (sel || edit) { press = pr; press.on = true; } }, HOLD) };
+      }, true);
+      document.addEventListener("pointermove", (ev) => {
+        if (!press) return;
+        if (press.on) { if (sel) drag(ev.clientX, ev.clientY); } else if (Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 10) stop();
+      }, true);
+      const up = () => { if (press && press.on && (sel || edit)) { mute = Date.now() + 400; press = null; bar(); } else stop(); };
+      document.addEventListener("pointerup", up, true); document.addEventListener("pointercancel", up, true);
+      /* seçerken sayfa kaymaz, basılı tutmanın kendi menüsü çıkmaz */
+      document.addEventListener("touchmove", (ev) => { if (press && press.on && ev.cancelable) ev.preventDefault(); }, { passive: false, capture: true });
+      document.addEventListener("contextmenu", (ev) => { if (inText(ev) && (touch || sel || edit)) ev.preventDefault(); }, true);
+      document.addEventListener("scroll", () => { if ((sel || edit) && !press) place(); else if (press && !press.on) stop(); }, true);
+      addEventListener("resize", () => { if (sel || edit) place(); });
+      document.addEventListener("click", (ev) => {
+        const t = ev.target; if (!t || !t.closest || t.closest("#dtMarkBar")) return;
+        const eat = () => { ev.preventDefault(); ev.stopPropagation(); }, k = inText(ev) && t.closest(".word-token");
+        if (Date.now() < mute) { mute = 0; if (inText(ev)) eat(); return; }
+        if (sel) {
+          if (!inText(ev)) { clear(); return; }
+          eat(); const s = k && span(k); if (!s || s.p !== sel.p) { clear(); return; }
+          if (s.a < sel.a || (s.b < sel.b && s.a - sel.a < sel.b - s.b)) pick(s.a, sel.b); else pick(sel.a, s.b);
+          sel.base = { a: sel.a, b: sel.b, p: sel.p }; place(); return;
+        }
+        if (edit) clear();
+      }, true);
+      document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") clear(); });
+      document.addEventListener("dt-step", () => clear());
+    }
+    return { setup(c) { const first = !cfg; cfg = c; if (first) bind(); }, paint: () => paint() };
+  })();
+  /*DTC:markjs:end*/
+  /* Yalnız Günlük Dinleme metni; telc'te ve sınav metninde yok */
+  if (!/[?&]telc=/.test(location.search)) dtMark.setup({
+    box: () => (!window.__telc && typeof hexState !== "undefined" && hexState.mode === "daily" && viewTab === "steps") ? document.querySelector("#stepBody .text-reader") : null,
+    rec: () => { const l = getActiveLesson(); return l && !l.empty ? l : null; },
+    save: () => saveState()
+  });
   if (!window.__dttBound) {
     window.__dttBound = true;
     let timer = 0, sx = 0, sy = 0, heldAt = 0;
@@ -9575,6 +9826,7 @@ window.dtSch = Object.freeze({
     if (!reader) return;
     const isSaved = hxSavedMatcher();
     reader.querySelectorAll(".word-token").forEach(t => t.classList.toggle("saved-word", isSaved(t.getAttribute("data-word"))));
+    try { dtMark.paint(); } catch (e) {}
     reader.querySelectorAll(".tr-line").forEach(n => n.remove());
     if (!hxTrOn) return;
     const paras = Array.from(reader.querySelectorAll("p")).filter(p => p.querySelector(".word-token"));
@@ -12685,9 +12937,9 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
   function c1PrepInfo() {
     const { done, total } = c1PrepStats(), left = Math.max(0, total - done);
     const nf = C1.building ? dtTtsNextFree() : 0;
-    if (nf > 0 && nf < 3600e3) return c1X(`Sınır: dakikada 3 istek. Bekleme: ${Math.ceil(nf / 1000)} sn`, `Limit: 3 Anfragen pro Minute. Wartezeit: ${Math.ceil(nf / 1000)} s`, `Limit: 3 requests per minute. Waiting: ${Math.ceil(nf / 1000)} s`);
+    if (nf > 0 && nf < 3600e3) return c1X(`Bekleme: ${Math.ceil(nf / 1000)} sn`, `Wartezeit: ${Math.ceil(nf / 1000)} s`, `Waiting: ${Math.ceil(nf / 1000)} s`);
     const m = Math.max(1, Math.ceil(left / 6));
-    return c1X(`Yaklaşık ${m} dk kaldı`, `Noch ca. ${m} Min.`, `About ${m} min left`);
+    return c1X(`Yaklaşık ${m} dk`, `Ca. ${m} Min.`, `About ${m} min`);
   }
   function c1PrepTickStart() {
     if (C1.prepTick) clearInterval(C1.prepTick);
@@ -12729,6 +12981,7 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
       [1, 2, 3].filter(t => c1Need(t) && exam["t" + t] && !(C1.au[t] && C1.au[t].status === "ready")).forEach(t => { C1.au[t] = { done: 0, total: 0, url: "", dur: 0, plan: null, rec: null, ...C1.au[t], status: "err", err: C1.genMsg }; }); /* sonsuz "hazırlanıyor" yerine sebep ve Tekrar dene */
       c1Refresh(); return; }
     const parts = [1, 2, 3].filter(t => c1Need(t) && exam["t" + t] && !(C1.au[t] && C1.au[t].stop));
+    if (!parts.length) return;
     const ctl = C1.ctl = { cancel: false, dayDead: false };
     parts.forEach(t => {
       const au = C1.au[t] || (C1.au[t] = { status: "idle", done: 0, total: 0, url: "", dur: 0, err: "", plan: null, rec: null });
@@ -12753,7 +13006,7 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
       try { const blob = dtPcmToWav(all, rate); au.url = URL.createObjectURL(blob); au.dur = total / (rate * 2); au.status = "ready"; audioDbPut(c1AuKey(exam, t), blob).catch(() => {}); } catch (e) { au.status = "err"; au.err = "Audio"; }
     });
     c1Refresh();
-    if ([1, 2, 3].some(t => exam["t" + t] && c1Need(t) && !(C1.au[t] && (C1.au[t].status === "ready" || C1.au[t].status === "err")))) c1BuildAll();
+    if (!ctl.stop && !ctl.dayDead && [1, 2, 3].some(t => exam["t" + t] && c1Need(t) && !(C1.au[t] && (C1.au[t].status === "ready" || C1.au[t].status === "err" || C1.au[t].stop)))) c1BuildAll();
   }
   const c1AllReady = () => [1, 2, 3].every(t => C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready"));
 
@@ -13122,10 +13375,10 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
       const nAu = [1, 2, 3].filter(t => C1.exam["t" + t]), rdy = nAu.filter(t => C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready")).length, cur = nAu.find(t => !(C1.heard[t] || (C1.au[t] && C1.au[t].status === "ready"))) || 1;
       const miss = (one ? [] : [2, 3]).filter(t => !ex["t" + t] && !C1.pend[t]), busy = C1.building || Object.keys(C1.pend).length > 0;
       if (ready) h += `<p class="c1-inst" style="margin:0"><b>${c1AllReady() ? c1X("Sınav hazır.", "Die Prüfung ist bereit.", "The exam is ready.") : c1X("Teil 1 hazır.", "Teil 1 ist bereit.", "Part 1 is ready.") + (busy ? " " + c1X("Diğer bölümler hazırlanıyor.", "Die anderen Teile werden vorbereitet.", "The other parts are being prepared.") : "")}</b></p>`;
-      else if (!errs.length) h += dtLoadShow("c1aud", { text: c1X(`Teil ${cur} sesi hazırlanıyor`, `Teil ${cur} Audio wird vorbereitet`, `Part ${cur} audio is being prepared`), ...(one ? {} : { step: Math.min(3, rdy + 1), total: 3 }), action: c1StopBtn() }) + `<p class="c1-note"><span id="c1PrepInfo">${c1PrepInfo()}</span></p><p class="c1-note">${one ? c1X("Dakikada en fazla 3 ses isteği gönderilebilir.", "Pro Minute sind höchstens 3 Audio-Anfragen möglich.", "At most 3 audio requests per minute are possible.") : c1X("Dakikada en fazla 3 ses isteği gönderilebilir. Sınav, ilk bölümün sesi hazır olunca başlar.", "Pro Minute sind höchstens 3 Audio-Anfragen möglich. Die Prüfung beginnt, sobald Teil 1 bereit ist.", "At most 3 audio requests per minute are possible. The exam starts as soon as part 1 is ready.")}</p>`;
+      else if (!errs.length) h += dtLoadShow("c1aud", { text: c1X(`Teil ${cur} sesi hazırlanıyor`, `Teil ${cur} Audio wird vorbereitet`, `Part ${cur} audio is being prepared`), ...(one ? {} : { step: Math.min(3, rdy + 1), total: 3 }), action: c1StopBtn() }) + `<p class="c1-note"><span id="c1PrepInfo">${c1PrepInfo()}</span>${one ? "" : " · " + c1X("Teil 1 hazır olunca başlar.", "Startet, sobald Teil 1 bereit ist.", "Starts when Part 1 is ready.")}</p>`;
       if (errs.length) h += dtErrHtml(C1.au[errs[0]].err, { metin: c1X("Tekrar dene", "Erneut versuchen", "Try again"), attrs: 'id="c1RetryAudio"' });
       h += miss.map(t => `<div>${c1WaitHtml(t)}</div>`).join("");
-      if (ready) h += `<p class="c1-note">${one ? c1X("Metin yalnızca bir kez çalınır.", "Der Text wird nur einmal gespielt.", "The text is played only once.") : c1X("Her metin yalnızca bir kez çalınır. Üç bölümün ardından cevapları aktarmak için 5 dakikan olur.", "Jeder Text wird nur einmal gespielt. Nach Teil 3 haben Sie 5 Minuten, um Ihre Lösungen zu übertragen.", "Each text is played only once. After Teil 3 you have 5 minutes to transfer your answers.")}</p><button type="button" class="dt-btn pri c1-btn" id="c1Begin">${c1X("Sınava başla", "Prüfung beginnen", "Begin exam")}</button> `;
+      if (ready) h += `<p class="c1-note">${one ? c1X("Metin bir kez çalınır.", "Der Text wird einmal gespielt.", "Played once.") : c1X("Metinler bir kez çalınır. Ardından 5 dk aktarma süresi.", "Texte werden einmal gespielt. Danach 5 Min. Übertragungszeit.", "Played once. Then 5 min transfer time.")}</p><button type="button" class="dt-btn pri c1-btn" id="c1Begin">${c1X("Sınava başla", "Prüfung beginnen", "Begin exam")}</button> `;
       if (ready || errs.length) h += `<button type="button" class="dt-btn sec c1-btn" id="c1Cancel">${dtT("cancel")}</button>`;
       h += `</div>`;
       root.innerHTML = h; c1Bind(root); return;

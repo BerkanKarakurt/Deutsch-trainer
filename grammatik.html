@@ -2656,6 +2656,10 @@ html.dt-dark .dtg ul{color:rgb(203 209 224)!important}
 html.dt-dark .ar-der{color:#8ab4ff}html.dt-dark .ar-die{color:#ff9a9a}html.dt-dark .ar-das{color:#6ee7a0}
 .word-pop-lvl{font-size:var(--dt-text-3);font-weight:800;line-height:1.3;color:var(--c-white);background:var(--c-indigo600);padding:3px 11px;border-radius:var(--dt-r-2)}
 .word-pop-lvl[hidden]{display:none}
+
+/* Kayıtlı kelime: tüm modüllerde aynı yeşil alt çizgi */
+.saved-word{border-bottom:2px solid #16a34a!important;border-radius:0!important}
+html.dt-dark .saved-word{border-bottom-color:#4ade80!important}
 /*DTC:wordcss:end*/
 .word-token{cursor:pointer;border-radius:4px;padding:1px 0;transition:background-color var(--dt-tap) ease,color var(--dt-tap) ease}
 .word-token:hover{background:rgb(99 102 241/.14)}
@@ -7397,7 +7401,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     if (sb) sb.addEventListener("click", () => doSave("__new__", inp ? inp.value : ""));
   }
   const dtWc = (() => {
-    const STOP = new Set("der die das den dem des ein eine einen einem einer eines und in im zu zur zum von mit auf an am bei ist sind es er sie wir ihr ich du nicht auch aber oder wie wenn dass nur noch schon als aus für um nach vor über".split(" "));
+    const STOP = new Set("der die das den dem des ein eine einen einem einer eines kein keine keinen keinem keiner keines zum zur vom beim ins ans aufs durchs fürs ums dieser diese dieses diesen diesem jener jene jenes jenen jenem jeder jede jedes jeden jedem alle aller allen allem alles solcher solche solches solchen solchem welcher welche welches welchen welchem mancher manche manches manchen manchem mein meine meinen meinem meiner meines dein deine deinen deinem deiner deines sein seine seinen seinem seiner seines ihr ihre ihren ihrem ihrer ihres unser unsere unseren unserem unserer unseres euer eure euren eurem eurer eures und in im zu von mit auf an am bei ist sind es er sie wir ich du nicht auch aber oder wie wenn dass nur noch schon als aus für um nach vor über".split(" "));
     const mem = new Map(), pend = new Map();
     let seq = 0, sentCtl = null, want = "";
     const key = (w) => String(w || "").toLowerCase().trim();
@@ -7407,12 +7411,12 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
       const exact = new Set(), stems = new Set();
       (dtwCfg.entries() || []).forEach(w => {
         const raw = clean(w && w.word).toLowerCase().trim();
-        const base = raw.replace(/^(der|die|das)\s+/i, "");
+        const base = raw.replace(/^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines)\s+/i, "");
         const b2 = base.replace(/[^a-zäöüß]/g, "");
-        if (b2) {
-          if (!STOP.has(b2)) exact.add(b2);
+        if (b2 && !STOP.has(b2)) {
+          exact.add(b2);
           const stem = b2.replace(/(en|n|e)$/, "");
-          if (stem.length >= 4 && !/\s/.test(base) && !STOP.has(b2)) stems.add(stem);
+          if (stem.length >= 4 && !/\s/.test(base) && !STOP.has(stem)) stems.add(stem);
         }
         const sf = String((w && w.surface) || "").toLowerCase().replace(/[^a-zäöüß]/g, "");
         if (sf && !STOP.has(sf)) exact.add(sf);
