@@ -126,16 +126,14 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
   function wait(m) {
     var now = Date.now(), o = rd(), w = left(o.cool[m], now), dead = left(o.dead[m], now);
     if (dead) return dead;
-    var L = LIM[m];
-    if (L && (o.n[m] || 0) >= L[1]) return 6 * 3600e3 + 1;
-    if (L) { var h = mins(o, m, now); if (h.length >= L[0]) w = Math.max(w, h[0] + 60500 - now); }
+    /* Yalnız Google'dan gerçek 429/404/limit:0 öğrenildiğinde beklet; sabit yerel tahmin (20/gün, 5/dk) gerçek kotası olan anahtarı yanlışlıkla kilitlemesin */
     return w;
   }
-  /* bekleme kotadan değilse gerçek neden: kapalı model "HTTP 404"; yalnız dakika sayacı bekletiyorsa ve son istek hatayla bittiyse o hata ("HTTP 503", "Failed to fetch"); kota gerçekten dolduysa "" */
+  /* bekleme kotadan değilse gerçek neden: kapalı model "HTTP 404"; kota gerçekten dolduysa "" */
   function why(m) {
-    var now = Date.now(), o = rd(), f = o.last[m], L = LIM[m];
+    var now = Date.now(), o = rd(), f = o.last[m];
     if (left(o.dead[m], now)) return "HTTP 404";
-    if (!f || Math.abs(now - f.t) > 60500 || left(o.cool[m], now) || (L && (o.n[m] || 0) >= L[1])) return "";
+    if (!f || Math.abs(now - f.t) > 60500 || left(o.cool[m], now)) return "";
     return f.s ? "HTTP " + f.s : "Failed to fetch";
   }
   function note(m, s) { var o = rd(); if (s === null) { if (!o.last[m]) return; delete o.last[m]; } else o.last[m] = { s: s, t: Date.now() }; wr(o); }
@@ -3626,7 +3624,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           const raw = got;
           let detail = raw.slice(0, 150), tried = null;
           try { const p = JSON.parse(raw); if (nv && p && p.error) tried = p.error.tried; if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
-          if (useSse && (res.status === 404 || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
+          if (useSse && ((res.status === 404 && !/not found|no longer available/i.test(raw)) || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
           if (res.status === 400) { /* model bir ayarı tanımıyorsa o ayar olmadan bir kez yinelenir */
             const bad = thinkLvl && /thinking/i.test(raw) ? (thinkLvl === "minimal" ? "min:" : "think:") : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
             if (bad) { offAdd(bad + model); return await ask(model, parts, gen0, o); }
@@ -3856,8 +3854,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function parseJson(text) {
       let t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       try { return JSON.parse(t); } catch (e) {}
-      const a = t.indexOf("{"), b = t.lastIndexOf("}");
-      if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+      const ia = t.indexOf("["), ib = t.lastIndexOf("]"), oa = t.indexOf("{"), ob = t.lastIndexOf("}");
+      if (ia >= 0 && ib > ia && (oa < 0 || ia < oa)) { try { return JSON.parse(t.slice(ia, ib + 1)); } catch (e) {} }
+      if (oa >= 0 && ob > oa) { try { return JSON.parse(t.slice(oa, ob + 1)); } catch (e) {} }
       return null;
     }
     /* dtAi.card(prompt, { validate(obj)->obj|null, signal, key, hold, hedgeMs, timeoutMs }) -> obj */

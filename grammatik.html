@@ -150,16 +150,14 @@ html body #konuContainer .kc-btn.tc-sec{background:transparent!important;color:v
   function wait(m) {
     var now = Date.now(), o = rd(), w = left(o.cool[m], now), dead = left(o.dead[m], now);
     if (dead) return dead;
-    var L = LIM[m];
-    if (L && (o.n[m] || 0) >= L[1]) return 6 * 3600e3 + 1;
-    if (L) { var h = mins(o, m, now); if (h.length >= L[0]) w = Math.max(w, h[0] + 60500 - now); }
+    /* Yalnız Google'dan gerçek 429/404/limit:0 öğrenildiğinde beklet; sabit yerel tahmin (20/gün, 5/dk) gerçek kotası olan anahtarı yanlışlıkla kilitlemesin */
     return w;
   }
-  /* bekleme kotadan değilse gerçek neden: kapalı model "HTTP 404"; yalnız dakika sayacı bekletiyorsa ve son istek hatayla bittiyse o hata ("HTTP 503", "Failed to fetch"); kota gerçekten dolduysa "" */
+  /* bekleme kotadan değilse gerçek neden: kapalı model "HTTP 404"; kota gerçekten dolduysa "" */
   function why(m) {
-    var now = Date.now(), o = rd(), f = o.last[m], L = LIM[m];
+    var now = Date.now(), o = rd(), f = o.last[m];
     if (left(o.dead[m], now)) return "HTTP 404";
-    if (!f || Math.abs(now - f.t) > 60500 || left(o.cool[m], now) || (L && (o.n[m] || 0) >= L[1])) return "";
+    if (!f || Math.abs(now - f.t) > 60500 || left(o.cool[m], now)) return "";
     return f.s ? "HTTP " + f.s : "Failed to fetch";
   }
   function note(m, s) { var o = rd(); if (s === null) { if (!o.last[m]) return; delete o.last[m]; } else o.last[m] = { s: s, t: Date.now() }; wr(o); }
@@ -4236,7 +4234,7 @@ async function smartSaveFile(filename, blob) {
           const raw = got;
           let detail = raw.slice(0, 150), tried = null;
           try { const p = JSON.parse(raw); if (nv && p && p.error) tried = p.error.tried; if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
-          if (useSse && (res.status === 404 || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
+          if (useSse && ((res.status === 404 && !/not found|no longer available/i.test(raw)) || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
           if (res.status === 400) { /* model bir ayarı tanımıyorsa o ayar olmadan bir kez yinelenir */
             const bad = thinkLvl && /thinking/i.test(raw) ? (thinkLvl === "minimal" ? "min:" : "think:") : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
             if (bad) { offAdd(bad + model); return await ask(model, parts, gen0, o); }
@@ -4466,8 +4464,9 @@ async function smartSaveFile(filename, blob) {
     function parseJson(text) {
       let t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       try { return JSON.parse(t); } catch (e) {}
-      const a = t.indexOf("{"), b = t.lastIndexOf("}");
-      if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+      const ia = t.indexOf("["), ib = t.lastIndexOf("]"), oa = t.indexOf("{"), ob = t.lastIndexOf("}");
+      if (ia >= 0 && ib > ia && (oa < 0 || ia < oa)) { try { return JSON.parse(t.slice(ia, ib + 1)); } catch (e) {} }
+      if (oa >= 0 && ob > oa) { try { return JSON.parse(t.slice(oa, ob + 1)); } catch (e) {} }
       return null;
     }
     /* dtAi.card(prompt, { validate(obj)->obj|null, signal, key, hold, hedgeMs, timeoutMs }) -> obj */
@@ -7355,7 +7354,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   }
   /* Kelime penceresinin bütün istekleri (kart, çekim, cümle çözümleme) kısa iştir: dtwAsk(istem, "word"|"conj"|"sentence", { signal, key, hold, temperature, parse(data)->obj, rounds, fatal }) */
   function dtwAsk(prompt, kind, o) {
-    if (kind === "word") return dtAi.card(prompt, { validate: dtwCardCheck, key: o.key, hold: o.hold });
+    if (kind === "word") return dtAi.card(prompt, { validate: dtwCardCheck, key: o.key, hold: o.hold, signal: o.signal });
     const parse = o.parse || dtAi.json, ok = kind === "conj" ? (x) => x.pos : (x) => x.translation || x.structure;
     return dtAi.short(prompt, Object.assign({}, o, { gen: { temperature: o.temperature, _dtLow: kind === "conj" }, accept: (d) => { let x = null; try { x = parse(d); } catch (e) {} return x && typeof x === "object" && ok(x) ? x : null; } }));
   }
@@ -7526,7 +7525,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   const dtWc = (() => {
     const STOP = new Set("der die das den dem des ein eine einen einem einer eines kein keine keinen keinem keiner keines zum zur vom beim ins ans aufs durchs fürs ums dieser diese dieses diesen diesem jener jene jenes jenen jenem jeder jede jedes jeden jedem alle aller allen allem alles solcher solche solches solchen solchem welcher welche welches welchen welchem mancher manche manches manchen manchem mein meine meinen meinem meiner meines dein deine deinen deinem deiner deines sein seine seinen seinem seiner seines ihr ihre ihren ihrem ihrer ihres unser unsere unseren unserem unserer unseres euer eure euren eurem eurer eures und in im zu von mit auf an am bei ist sind es er sie wir ich du nicht auch aber oder wie wenn dass nur noch schon als aus für um nach vor über".split(" "));
     const mem = new Map(), pend = new Map();
-    let seq = 0, sentCtl = null, want = "";
+    let seq = 0, sentCtl = null, wordCtl = null, wordKey = "", want = "";
     const key = (w) => String(w || "").toLowerCase().trim();
     const clean = (w) => String(w || "").replace(/\([^)]*\)/g, " ").replace(/,.*$/, "").replace(/[;/].*$/, "").replace(/\s+/g, " ").trim();
     /* kayıtlı kelime işaretleri: kesin eşleşme; der/die/das ve benzeri artikeller hiçbir zaman işaretlenmez; kök eşleşmesi yalnız uzun kelimelerde */
@@ -7566,14 +7565,16 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     }
     function fetchInfo(word, sentence) {
       const k = key(word); if (pend.has(k)) return pend.get(k);
+      if (wordCtl && wordKey !== k) { try { wordCtl.abort(); } catch (e) {} wordCtl = null; wordKey = ""; }
+      const ctl = new AbortController(); wordCtl = ctl; wordKey = k;
       const p = (async () => {
-        const info = await dtwCfg.ai(dtwWordPrompt(word, sentence), "word", undefined, () => want !== k || !isOpen()); /* pencere kapalıyken yedek istek gitmez */
+        const info = await dtwCfg.ai(dtwWordPrompt(word, sentence), "word", ctl.signal, () => want !== k || !isOpen()); /* pencere kapanır/değişirse istek iptal edilir */
         if (!info || typeof info !== "object" || !String(info.turkishMeaning || "").trim()) throw new Error(dtwT("Yanıt eksik geldi.", "Die Antwort war unvollständig.", "The answer was incomplete."));
         info._v = 2; info._ctx = sentence;
         mem.set(k, info); try { window.dtWcSet && window.dtWcSet(word, info); } catch (e) {}
         return info;
       })();
-      pend.set(k, p); const done = () => pend.delete(k); p.then(done, done);
+      pend.set(k, p); const done = () => { pend.delete(k); if (wordCtl === ctl) { wordCtl = null; wordKey = ""; } }; p.then(done, done);
       return p;
     }
     function sheet() {
@@ -7591,7 +7592,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     }
     function isOpen() { const p = document.getElementById("wordPop"); return !!(p && p.classList.contains("show")); }
     function close() {
-      seq++; if (sentCtl) { sentCtl.abort(); sentCtl = null; }
+      seq++; if (sentCtl) { sentCtl.abort(); sentCtl = null; } if (wordCtl) { try { wordCtl.abort(); } catch (e) {} wordCtl = null; wordKey = ""; }
       const pop = document.getElementById("wordPop");
       if (pop && pop.classList.contains("show")) {
         pop.classList.remove("show");
@@ -7646,7 +7647,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     async function open(word, sentence) {
       word = String(word || "").trim(); if (!word) return;
       sentence = String(sentence || "").trim();
-      const my = ++seq, pop = sheet(), body = pop.querySelector("#wordPopBody");
+      const my = ++seq, pop = sheet(), body = pop.querySelector("#wordPopBody"); if (wordCtl && wordKey !== key(word)) { try { wordCtl.abort(); } catch (e) {} wordCtl = null; wordKey = ""; }
       try { dtStopSpeech(); } catch (e) {}
       pop.querySelector(".dtw-slot").innerHTML = ""; pop.querySelector(".word-pop-lvl").hidden = true;
       pop.classList.add("show"); want = key(word);

@@ -126,16 +126,14 @@
   function wait(m) {
     var now = Date.now(), o = rd(), w = left(o.cool[m], now), dead = left(o.dead[m], now);
     if (dead) return dead;
-    var L = LIM[m];
-    if (L && (o.n[m] || 0) >= L[1]) return 6 * 3600e3 + 1;
-    if (L) { var h = mins(o, m, now); if (h.length >= L[0]) w = Math.max(w, h[0] + 60500 - now); }
+    /* Yalnız Google'dan gerçek 429/404/limit:0 öğrenildiğinde beklet; sabit yerel tahmin (20/gün, 5/dk) gerçek kotası olan anahtarı yanlışlıkla kilitlemesin */
     return w;
   }
-  /* bekleme kotadan değilse gerçek neden: kapalı model "HTTP 404"; yalnız dakika sayacı bekletiyorsa ve son istek hatayla bittiyse o hata ("HTTP 503", "Failed to fetch"); kota gerçekten dolduysa "" */
+  /* bekleme kotadan değilse gerçek neden: kapalı model "HTTP 404"; kota gerçekten dolduysa "" */
   function why(m) {
-    var now = Date.now(), o = rd(), f = o.last[m], L = LIM[m];
+    var now = Date.now(), o = rd(), f = o.last[m];
     if (left(o.dead[m], now)) return "HTTP 404";
-    if (!f || Math.abs(now - f.t) > 60500 || left(o.cool[m], now) || (L && (o.n[m] || 0) >= L[1])) return "";
+    if (!f || Math.abs(now - f.t) > 60500 || left(o.cool[m], now)) return "";
     return f.s ? "HTTP " + f.s : "Failed to fetch";
   }
   function note(m, s) { var o = rd(); if (s === null) { if (!o.last[m]) return; delete o.last[m]; } else o.last[m] = { s: s, t: Date.now() }; wr(o); }
@@ -2444,7 +2442,7 @@ html body .dt-clock.over{color:var(--c-d97706);border-color:var(--c-fbbf24)}
   .warn{font-size:var(--dt-text-4);color:var(--ink2);font-weight:500;line-height:1.5}
   .lg{display:flex;gap:10px;font-size:var(--dt-text-1);font-weight:800;font-style:normal}
   .lg i{font-style:normal} .lg .a{color:var(--new)} .lg .b{color:var(--due)} .lg .c{color:var(--ok)}
-  .fcbar{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:stretch;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.10)}.fcplus{flex:0 0 54px;border:1px solid var(--acc-line);border-radius:var(--dt-r-6);background:var(--acc-soft);color:var(--acc);font-size:var(--dt-text-10);font-weight:700;line-height:1;cursor:pointer}.fcgo{flex:1;min-width:0;border:0;border-radius:var(--dt-r-6);background:var(--acc);color:var(--c-white);padding:9px 12px;text-align:center;cursor:pointer;font:inherit}.fcgo b{display:block;font-size:var(--dt-text-6);font-weight:800}.fcgo small{display:block;margin-top:2px;font-size:var(--dt-text-2);font-weight:600;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fcgo[disabled]{opacity:.5;cursor:default}.deck.sel{background:var(--acc-soft)}.deck.sel .dname{color:var(--acc)}.dname>span{display:inline-block;vertical-align:middle;margin:0 -6px 3px -4px;opacity:.7}.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:var(--dt-r-7);border:0;background:var(--t-fab-background);color:var(--t-fab-color);font-size:var(--dt-text-10);font-weight:700;box-shadow:var(--t-fab-box-shadow);z-index:20}
+  .fcbar{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:stretch;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.10)}.fcplus{flex:0 0 54px;border:1px solid var(--acc-line);border-radius:var(--dt-r-6);background:var(--acc-soft);color:var(--acc);font-size:var(--dt-text-10);font-weight:700;line-height:1;cursor:pointer}.fcgo{flex:1;min-width:0;border:0;border-radius:var(--dt-r-6);background:var(--acc);color:var(--c-white);padding:9px 12px;text-align:center;cursor:pointer;font:inherit}.fcgo b{display:block;font-size:var(--dt-text-6);font-weight:800}.fcgo small{display:block;margin-top:2px;font-size:var(--dt-text-2);font-weight:600;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fcgo[disabled]{opacity:.5;cursor:default}.deck.sel{background:var(--acc-soft)}.deck.sel .dname{color:var(--acc)}.dname>span{display:inline-block;vertical-align:0;margin:0 0 0 6px;opacity:.75}.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:var(--dt-r-7);border:0;background:var(--t-fab-background);color:var(--t-fab-color);font-size:var(--dt-text-10);font-weight:700;box-shadow:var(--t-fab-box-shadow);z-index:20}
   .menuitem{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:800;font-size:var(--dt-text-6);padding:15px 8px;border-radius:var(--dt-r-4)}
   .menuitem+.menuitem{border-top:1px solid var(--line);border-radius:0}
   .sheet input[type=text],.fsel{width:100%;min-height:44px;padding:8px 12px;border-radius:var(--dt-r-4);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14.5px;font-weight:700}
@@ -2464,12 +2462,12 @@ html body .dt-clock.over{color:var(--c-d97706);border-color:var(--c-fbbf24)}
   .panel{border-radius:var(--dt-r-6)}
 
   /* dt-polish: sakin liste başlıkları + kompakt alt çubuk */
-  .lg{gap:0;font-size:var(--dt-text-1);font-weight:700;letter-spacing:.02em;padding-right:53px}
-  .lg i,.lg .a,.lg .b,.lg .c{color:var(--mute)!important;min-width:52px;width:52px;white-space:nowrap;text-align:center}
-  .dcnt{gap:0;font-size:var(--dt-text-4);font-weight:700}
-  .dcnt b{min-width:52px;width:52px;text-align:center}
-  @media (max-width:380px){.lg{letter-spacing:0}.dcnt b.a,.lg .a{min-width:38px;width:38px}.dcnt b.b,.lg .b{min-width:54px;width:54px}.dcnt b.c,.lg .c{min-width:42px;width:42px}}
-  .dcnt b.a,.dcnt b.b,.dcnt b.c{color:var(--ink)} .dcnt b.z{opacity:.75}
+  .lg{gap:0;font-size:var(--dt-text-1);font-weight:700;letter-spacing:.01em;padding-right:53px}
+  .lg i{min-width:56px;width:56px;white-space:nowrap;text-align:center}
+  .lg .a{color:var(--cn-new)!important} .lg .b{color:var(--cn-lrn)!important} .lg .c{color:var(--cn-rev)!important}
+  .dcnt{gap:0;font-size:var(--dt-text-4);font-weight:800;font-variant-numeric:tabular-nums}
+  .dcnt b{min-width:56px;width:56px;text-align:center}
+  @media (max-width:380px){.lg{letter-spacing:0;padding-right:49px}.dcnt b.a,.lg .a{min-width:40px;width:40px}.dcnt b.b,.lg .b{min-width:56px;width:56px}.dcnt b.c,.lg .c{min-width:44px;width:44px}}
   .fcbar{padding:8px 14px calc(8px + env(safe-area-inset-bottom));gap:8px;box-shadow:0 -6px 18px rgba(15,23,42,.06)}
   .fcplus{flex:0 0 44px;border-radius:var(--dt-r-5);font-size:var(--dt-text-9)}
   .fcgo{border-radius:var(--dt-r-5);padding:7px 12px;min-height:44px;display:flex;flex-direction:column;justify-content:center}
@@ -2485,6 +2483,46 @@ html body .dt-clock.over{color:var(--c-d97706);border-color:var(--c-fbbf24)}
 .kv-err{color:var(--dt-btn-bad-ink)}
 .kv-ctl{display:flex;justify-content:center;gap:12px;margin-top:14px}
 .kv-ctl .btn{width:auto;flex:0 1 120px;min-height:52px;margin:0;display:inline-flex;align-items:center;justify-content:center}
+/* toplu içe aktar: fotoğraf / txt / metin */
+.imp-pickers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.imp-pick{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 10px;border:1.5px dashed var(--acc-line);border-radius:var(--dt-r-4);background:var(--acc-soft);color:var(--acc);font:inherit;font-size:var(--dt-text-3);font-weight:800;cursor:pointer;text-align:center}
+.imp-pick:active{transform:scale(.98)}
+.imp-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.imp-thumb{position:relative;width:58px;height:58px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--soft)}
+.imp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.imp-thumb button{position:absolute;top:2px;right:2px;width:20px;height:20px;border:0;border-radius:50%;background:rgba(15,23,42,.75);color:#fff;font-size:12px;font-weight:800;line-height:1;padding:0;cursor:pointer}
+.imp-file{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:7px 10px;border-radius:var(--dt-r-3);background:var(--soft);border:1px solid var(--line);font-size:var(--dt-text-2);font-weight:700;color:var(--ink2)}
+.imp-file button{border:0;background:transparent;color:var(--mute);font-size:16px;font-weight:800;padding:0 4px;cursor:pointer}
+.imp-area{width:100%;min-height:112px;padding:10px 12px;border-radius:var(--dt-r-4);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;line-height:1.45;resize:vertical}
+.imp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;font-size:var(--dt-text-2);font-weight:700;color:var(--mute)}
+.imp-bar button{border:0;background:transparent;color:var(--acc);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:4px 2px;cursor:pointer}
+.imp-list{max-height:38vh;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.imp-row{display:flex;align-items:flex-start;gap:10px;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
+.imp-row:first-child{border-top:0}
+.imp-row input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--acc)}
+.imp-rm{flex:1;min-width:0}
+.imp-rw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--dt-text-4);font-weight:800;color:var(--ink);line-height:1.25}
+.imp-rt{font-size:var(--dt-text-3);font-weight:600;color:var(--ink2);margin-top:2px;line-height:1.35}
+.imp-re{font-size:var(--dt-text-2);color:var(--mute);margin-top:2px;line-height:1.3}
+.imp-lvl{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--acc-soft);color:var(--acc)}
+.imp-dup{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--due-soft);color:var(--due)}
+.imp-row.dup .imp-rw{opacity:.72}
+.imp-note{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:var(--dt-r-3);font-size:var(--dt-text-2);font-weight:700;line-height:1.35;background:var(--soft);border:1px solid var(--line);color:var(--ink2)}
+.imp-note.warn{background:var(--due-soft);border-color:var(--due);color:var(--due)}
+.imp-note button{flex:none;border:0;background:transparent;color:var(--acc);font:inherit;font-size:var(--dt-text-2);font-weight:800;padding:2px 4px;cursor:pointer;white-space:nowrap}
+.imp-deck{font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--soft);border:1px solid var(--line);color:var(--ink2)}
+.imp-row-box{border-top:1px solid var(--line)}
+.imp-row-box:first-child{border-top:0}
+.imp-row-box .imp-row{border-top:0}
+.imp-edit-btn{flex:none;border:0;background:transparent;color:var(--mute);font-size:14px;padding:6px 4px;margin:0 0 0 2px;cursor:pointer;border-radius:8px;line-height:1}
+.imp-edit-btn:active{background:var(--soft)}
+.imp-editor{margin:0 0 10px 28px;padding:9px 10px;border-radius:var(--dt-r-3);background:var(--soft);border:1px solid var(--line);display:grid;gap:6px}
+.imp-editor input,.imp-editor select{width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
+.imp-ed-g{display:grid;grid-template-columns:86px 1fr;gap:6px}
+.imp-ed-a{display:flex;justify-content:flex-end;gap:6px;margin-top:2px}
+.imp-ed-a button{border:1px solid var(--line);background:var(--bg);color:var(--ink2);font:inherit;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer}
+.imp-ed-a button.pri{border-color:var(--acc);background:var(--acc);color:#fff}
+.imp-dist{font-size:var(--dt-text-2);font-weight:700;color:var(--ink2);background:var(--soft);border:1px solid var(--line);border-radius:var(--dt-r-3);padding:6px 9px;margin:0 0 6px;line-height:1.4}
 </style>
 <style id="dt-polish">
 .fcbar{position:static!important;max-width:none!important;margin:14px 0 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;display:flex;gap:10px;align-items:stretch}
@@ -2547,9 +2585,10 @@ html.dt-dark .home-card-desc,html.dt-dark .sph-cd{color:rgb(154 163 181)!importa
 
 html.dt-dark .gtile{background:var(--t-gtile-background) !important;border-color:var(--t-gtile-border-color) !important;box-shadow:var(--t-gtile-box-shadow)}
 .gin:focus{outline:0!important;border-color:var(--c-indigo500)!important;box-shadow:0 0 0 3px rgba(99,102,241,.2)}
-  :root{--cn-new:var(--c-indigo600);--cn-lrn:var(--c-be123c);--cn-rev:var(--c-slate700)}
-  html.dt-dark{--cn-new:var(--c-a5a6ff);--cn-lrn:var(--c-fda4af);--cn-rev:var(--c-slate300)}
+  :root{--cn-new:#2563eb;--cn-lrn:#dc2626;--cn-rev:#16a34a}
+  html.dt-dark{--cn-new:#60a5fa;--cn-lrn:#f87171;--cn-rev:#4ade80}
   .cnt .a,.dcnt b.a,.c-new .n{color:var(--cn-new)} .cnt .b,.dcnt b.b,.c-lrn .n{color:var(--cn-lrn)} .cnt .c,.dcnt b.c,.c-due .n,.c-ok .n{color:var(--cn-rev)}
+  .dcnt b.z{color:var(--mute)!important;opacity:.45;font-weight:600}
   .c-new .dot{background:var(--cn-new)} .c-lrn .dot{background:var(--cn-lrn)} .c-due .dot,.c-ok .dot{background:var(--cn-rev)}
   .ans.hard{background:var(--c-slate100);border-color:var(--c-slate300);color:var(--c-slate700)}
   .ans.good{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
@@ -2974,7 +3013,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
           const raw = got;
           let detail = raw.slice(0, 150), tried = null;
           try { const p = JSON.parse(raw); if (nv && p && p.error) tried = p.error.tried; if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
-          if (useSse && (res.status === 404 || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
+          if (useSse && ((res.status === 404 && !/not found|no longer available/i.test(raw)) || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
           if (res.status === 400) { /* model bir ayarı tanımıyorsa o ayar olmadan bir kez yinelenir */
             const bad = thinkLvl && /thinking/i.test(raw) ? (thinkLvl === "minimal" ? "min:" : "think:") : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
             if (bad) { offAdd(bad + model); return await ask(model, parts, gen0, o); }
@@ -3204,8 +3243,9 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
     function parseJson(text) {
       let t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
       try { return JSON.parse(t); } catch (e) {}
-      const a = t.indexOf("{"), b = t.lastIndexOf("}");
-      if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+      const ia = t.indexOf("["), ib = t.lastIndexOf("]"), oa = t.indexOf("{"), ob = t.lastIndexOf("}");
+      if (ia >= 0 && ib > ia && (oa < 0 || ia < oa)) { try { return JSON.parse(t.slice(ia, ib + 1)); } catch (e) {} }
+      if (oa >= 0 && ob > oa) { try { return JSON.parse(t.slice(oa, ob + 1)); } catch (e) {} }
       return null;
     }
     /* dtAi.card(prompt, { validate(obj)->obj|null, signal, key, hold, hedgeMs, timeoutMs }) -> obj */
@@ -3779,7 +3819,7 @@ const T = {
     unitMin: "dk", unitDay: "g", ttsErr: "Ses oynatılamadı. ",
     subList: "Alt liste oluştur", rename: "Yeniden adlandır", move: "Taşı", order: "Sırayı ayarla", resetList: "Çalışmayı sıfırla", newName: "Yeni ad", orderHint: "Okla listelerin sırasını değiştir.", moveTo: "Taşınacağı üst liste", rootOpt: "— Ana liste —", delConfirm: "“{l}” ve alt listeleri silinsin mi? İçindeki {n} kelime “Genel” listesine taşınır, kelimeler silinmez.", delGo: "Evet, sil", resetConfirm: "“{l}” içindeki {n} kartın çalışma ilerlemesi sıfırlanır. Kelimeler silinmez.", resetGo: "Evet, sıfırla", renamed: "Ad değiştirildi ✓", moved: "Taşındı ✓", deleted: "Liste silindi", resetOk: "Çalışma sıfırlandı", sameName: "Aynı ad.", moveBad: "Bir liste kendi içine taşınamaz.", more: "Seçenekler",
     browse: "Kartlara göz at", custom: "Özel çalışma", cNew: "Bugün daha fazla yeni kart", cNewD: "Günlük sınırı aşıp bu listeden yeni kart çalış", cLapse: "Unutulan kartlar", cLapseD: "Daha önce “Yeniden” dediğin kartlar", cAhead: "İleride çalış", cAheadD: "Vadesi henüz gelmemiş kartları önceden tekrar et", cnt: "{n} kart", nothing: "Çalışılacak kart yok", search: "Ara…", cardOf: "Kart", moveCard: "Başka listeye taşı", delCard: "Kartı sil", delCardAsk: "Bu kart ve çalışma ilerlemesi silinsin mi?", cDeleted: "Kart silindi", cMoved: "Kart taşındı ✓", stNew: "Yeni", stLrn: "Öğreniliyor", stDue: "Tekrar", stOk: "Biliyor", noMatch: "Eşleşen kart yok.", back2: "Geri",
-    editCard: "Kartı düzenle", plural: "Çoğul", famLbl: "Aile", fExTr: "Örnek cümlenin Türkçesi", fWord: "Almanca kelime", fTr: "Türkçe anlam", fTags: "Tür / etiket", fForms: "Çekimler", fFam: "Kelime ailesi", fEx: "Örnek cümle", fExpl: "Almanca açıklama", susp: "Askıya al", unsusp: "Askıdan çıkar", bury: "Bugünlük ertele", suspDone: "Kart askıya alındı", unsuspDone: "Askıdan çıkarıldı", buryDone: "Yarına ertelendi", stSusp: "Askıda", edited: "Kart güncellendi ✓", stats: "İstatistik", sToday: "Bugün", sStreak: "Gün serisi", sCards: "Toplam kart", sWeek: "Son 7 gün", sKnown: "Öğrenildi", sLeech: "Zor kartlar", sLeechD: "8 kez ve üzeri unutulanlar", sNone: "Henüz yok", leechNow: "⚠ Zor kart: sık unutuyorsun", leechTag: "⚠ zor kart", limList: "Günlük yeni kart sınırı", limListD: "Bu liste için ayrı sınır; seçmezsen genel ayar geçerli", limGeneral: "Genel ayarı kullan", limVal: "Bu liste: {n}", exportList: "Listeyi dışa aktar", exported: "Dışa aktarıldı ✓", noCards: "Bu listede kart yok", nOrder: "Yeni kart sırası", nOrderD: "Yeni kartların çıkış düzeni", oAdd: "Ekleme sırası", oRand: "Karışık", todayLine: "Bugün {n} kart çalışıldı", sCopy: "Panoya kopyalandı",
+    editCard: "Kartı düzenle", plural: "Çoğul", famLbl: "Aile", fExTr: "Örnek cümlenin Türkçesi", fWord: "Almanca kelime", fTr: "Türkçe anlam", fTags: "Tür / etiket", fForms: "Çekimler", fFam: "Kelime ailesi", fEx: "Örnek cümle", fExpl: "Almanca açıklama", susp: "Askıya al", unsusp: "Askıdan çıkar", bury: "Bugünlük ertele", suspDone: "Kart askıya alındı", unsuspDone: "Askıdan çıkarıldı", buryDone: "Yarına ertelendi", stSusp: "Askıda", edited: "Kart güncellendi ✓", stats: "İstatistik", sToday: "Bugün", sStreak: "Gün serisi", sCards: "Toplam kart", sWeek: "Son 7 gün", sKnown: "Öğrenildi", sLeech: "Zor kartlar", sLeechD: "8 kez ve üzeri unutulanlar", sNone: "Henüz yok", leechNow: "⚠ Zor kart: sık unutuyorsun", leechTag: "⚠ zor kart", limList: "Günlük yeni kart sınırı", limListD: "Bu liste için ayrı sınır; seçmezsen genel ayar geçerli", limGeneral: "Genel ayarı kullan", limVal: "Bu liste: {n}", exportList: "Listeyi dışa aktar (.txt)", exported: "Dışa aktarıldı ✓", noCards: "Bu listede kart yok", nOrder: "Yeni kart sırası", nOrderD: "Yeni kartların çıkış düzeni", oAdd: "Ekleme sırası", oRand: "Karışık", todayLine: "Bugün {n} kart çalışıldı", sCopy: "Panoya kopyalandı",
     games: "Oyunlar", gSub: "Kelimelerini oyunla pekiştir. Çalışma ilerlemeni etkilemez.", gPick: "Hangi listeyle oynayacaksın?", gAll: "Tüm kelimeler", gWords: "{n} kelime", gListen: "Dinle ve yaz", gListenD: "Kelimeyi dinle, duyduğunu yaz", gWrite: "Kelime yaz", gWriteD: "Türkçesini gör, Almancasını yaz", gMatch: "Eşleştirme", gMatchD: "Almanca–Türkçe çiftleri eşleştir", cFocus: "Neyi çalışalım?", cNoFocus: "Serbest konuşma", cCustom: "Kendi hedefim", cCustomPh: "Hedefini veya öğrenmek istediğin kelime ve kalıpları yaz. Örn. obwohl, trotzdem, deshalb. Ya da: bir konuya katılmak ve karşı çıkmak istiyorum.", cMyGoals: "Kayıtlı hedeflerim", cGoalBusy: "Hedef hazırlanıyor…", cCustomNeed: "Önce hedefini yaz.", cHint: "İpucu", cAllUsed: "Tüm hedefleri kullandın.", cExam: "telc sınav simülasyonu", cEvBtn: "Değerlendirme al", cEvAgain: "Yeniden değerlendir", cEvBusy: "Değerlendiriliyor…", cEvTitle: "telc tarzı değerlendirme", cEvYes: "Seviyeye ulaştın", cEvYesL: "{l} seviyesine ulaştın", cEvNo: "Biraz daha çalış", cEvTask: "Görev ve yapı", cEvVocab: "Kelime ve kalıplar", cEvGram: "Dilbilgisi", cEvFlu: "Akıcılık ve bağlaçlar", cEvInt: "Sorulara cevap", cEvStrong: "Güçlü yönler", cEvImp: "Geliştir", cDay: "Günlük hayat", cSumHead: "Dinle ve özetle", cSumIntro: "Metni dinle, sonra kendi cümlelerinle özetle.", cSumTitle: "Dinleme metni", cSumPlay: "Dinle", cSumShow: "Metni göster", cSumHide: "Metni gizle", cSumPts: "Ana noktalar", spTitle: "Sprechen", spSub: "Bir konuşma türü seç.", spTalk: "Sohbet", spTalkD: "Konu seç, rol oyunu yap, odak ekle", spRole: "Rol oyunu", spRoleD: "Senaryodaki karakteri oyna", spGoal: "Odaklı konuşma", spGoalD: "Bağlaç, kalıp ve dilbilgisi çalış", spSum: "Dinle ve özetle", spSumD: "Hören metni, ses dosyası veya yeni metin", spExam: "telc sınavı", spExamD: "B2 ve C1 konuşma simülasyonu", spRoleHow: "Bir durum yaz. Boş bırakırsan senaryoyu yapay zekâ seçer.", spRolePh: "Örn. arkadaşım işe geç kaldı, buluşmayı planlıyoruz", spRoleGo: "Senaryo oluştur", spRoleIdeas: "Arkadaşım işe geç kaldı, buluşma planı yapıyoruz|Komşumla merdivende kısa sohbet|Restoranda yanlış sipariş geldi|Yeni iş arkadaşımla öğle yemeği|Telefonla doktor randevusu alıyorum", spYou: "Sen", spPartner: "Karşı taraf", cPhrases: "Kullanacağın kalıplar", cTalk: "Canlı konuşma", tcInfoB2: "Sözlü sınav bir partnerle birlikte yapılır. 20 dk hazırlık, notlar serbest.", tcInfoC1: "20 dk hazırlık, notlar serbest, sözlük yok.", tcFull: "Sınavı başlat", tcFullD: "Toplam sonucu en sonda gör", tcLoad: "Görev hazırlanıyor...", tcTask: "Görev", tcTarget: "Hedef", tcPhr: "Kullanabileceğin kalıplar", tcNotes: "Notların", tcNotesPh: "Yalnızca anahtar kelimeler yaz", tcPrep: "Hazırlık süresi", tcStart: "Konuşmaya başla", tcShowTask: "Görevi göster", tcHideTask: "Görevi gizle", tcNext: "Sonraki bölüm", tcRedo: "Aynı görevi tekrar konuş", tcResult: "Sınav sonucu", tcPass: "Geçme sınırı %60", tcPassC1: "Geçme sınırı 29 puan", tcPts: "{n} / 48 puan", tcPtsC1: "Dil puanı tüm bölümler için: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, her biri 8 puan. Toplam 6 + 4 + 6 + 4×8 = 48 puan.", tcAufg: "Görev puanı", tcLang: "Dil puanı", tcEst: "Tahmini sonuç", tcOnly: "“Ne diyeceğim?”, çeviri ve hazır kalıplar gerçek sınavda yoktur.", tcProv: "Telaffuz ölçülmedi, sonuç geçici", tcLeave: "Sınavı bırakmak istiyor musun? Hazırlığın silinir.", tcLeaveRun: "Sıralı sınav yarım kalacak. Çıkmak istiyor musun?", tcNoTxt: "Sınavda metin verilmez.", cAddCards: "Kalıpları kartlara ekle", cAdded: "Kartlara eklendi", cAddedN: "{n} kart eklendi", cAddedNone: "Bunlar zaten kartlarında", cWeak: "Telaffuz", cSlow: "Yavaş dinle", cHelp: "Ne diyeceğimi bilmiyorum", cUse: "Cevaba ekle", cFixCards: "Düzeltmeleri kartlara ekle", spErr: "Hatalarım", spErrD: "Kendi hatalarını düzelt", errNone: "Henüz kayıtlı hatan yok. Sohbet ettikçe burada birikir.", errIntro: "Son hatalarından {n} cümleyi düzelteceksin.", errGo: "Başla", spLvl: "Seviye", spSlow: "Yavaş konuş", warmT: "Önce kalıpları dene", warmD: "Dinle, sesli tekrar et ve işaretle.", warmSaid: "Söyledim", warmGo: "Hazırım, başla", cNewRole: "Yeni senaryo", cNewEx: "Yeni görev", cMenu: "Diğer", cEvChip: "Değerlendir", cHelpS: "Ne diyeceğim?", cEvOpen: "Sonucu gör", cBetter: "Daha iyi söyle", tcPhrShort: "Kalıplar", tcPickTopic: "Bir konu seç", cRestart: "Yeniden başla", tcTimeUp: "Süre doldu", cShowL: "Kalıpları göster", cHideL: "Kalıpları gizle", cNewSum: "Yeni metin", cTapTr: "Anlamı için dokun", spSumIntro: "Bir kaynak seç, dinle veya oku, sonra kendi cümlelerinle özetle.", spExamIntro: "Sınav bölümünü seç ve konuş.", cEvFail: "Değerlendirme alınamadı. Tekrar dene.", cTalkEnd: "Görüşmeyi bitir", cIdle: "Konuşmak için dokun", cListen: "Dinliyorum · bitirince dokun", cThink: "Düşünüyor", cTalking: "Konuşuyor · geçmek için dokun", cMic: "Konuş", cStop: "Bitir", cRec: "Dinliyorum…", cSpeak: "Cevapları sesli oku", cShort: "Ses çok kısa. Tekrar dene.", cMicDeny: "Mikrofon izni gerekli.", cMicNone: "Mikrofon bulunamadı.", cMicBusy: "Mikrofon başka bir uygulamada açık.", cTitle: "Konuşma pratiği", cD: "Yapay zekâ ile Almanca sohbet et", cPick: "Bir konu seç", cPh: "Almanca yaz", cSend: "Gönder", cNew: "Yeni konu", cFix: "Doğrusu", fixQ: "Cümleyi düzelt", cOk: "Hatasız", cTyping: "Yazıyor", cRetry: "Tekrar dene", cNoKey: "Yapay zekâ anahtarı yok. Menüden gir.", cFail: "Cevap alınamadı.", gArt: "Der, die, das", gArtD: "Doğru artikeli seç", gPts: "Puan", gBest: "En iyi", gCheck: "Kontrol et", gHint: "İpucu", gSkip: "Cevabı göster", gNext: "Devam", gRight: "Doğru! 🎉", gWrong: "Tekrar dene", gAns: "Doğrusu:", gSlow: "Yavaş dinle", gPlay: "Dinle", gTypeHere: "Yaz…", gDone: "Oyun bitti", gScore: "{p} puan · {c}/{n} doğru", gMiss: "{n} yanlış eşleştirme", gAgain: "Tekrar oyna", gBackG: "Oyunlara dön", gLeft: "{n} kelime kaldı", gTotalPts: "Toplam puan",
  typeAns: "Cevabı yazarak ver", typeAnsD: "TR → DE çalışırken Almancasını yazarsın", typePh: "Almancasını yaz", corrected: "Yazımı düzelttim: {w} yerine {l}", aiNote: "Yapay zekâ metni, bilgiler kurgusal olabilir", quota: "Depolama dolu, yedek al", gCloze: "Cümlede boşluk", gClozeD: "Örnek cümledeki eksik kelimeyi yaz",
     flag: "Bayrak", flagNone: "Kaldır", fl1: "Kırmızı", fl2: "Turuncu", fl3: "Yeşil", fl4: "Mavi", cFlag: "Bayraklı kartlar", cFlagD: "Bayrak koyduğun kartları çalış", fAll: "Hepsi", flagSet: "Bayrak eklendi", flagOff: "Bayrak kaldırıldı", 
@@ -3825,7 +3865,7 @@ const T = {
     unitMin: "Min", unitDay: "T", ttsErr: "Audio nicht verfügbar: ",
     subList: "Unterliste erstellen", rename: "Umbenennen", move: "Verschieben", order: "Reihenfolge ändern", resetList: "Lernfortschritt zurücksetzen", newName: "Neuer Name", orderHint: "Mit den Pfeilen die Reihenfolge ändern.", moveTo: "Neue Oberliste", rootOpt: "— Oberste Ebene —", delConfirm: "„{l}“ und Unterlisten löschen? Die {n} Wörter darin wandern in „Genel“, es wird kein Wort gelöscht.", delGo: "Ja, löschen", resetConfirm: "Lernfortschritt von {n} Karten in „{l}“ wird zurückgesetzt. Wörter bleiben erhalten.", resetGo: "Ja, zurücksetzen", renamed: "Umbenannt ✓", moved: "Verschoben ✓", deleted: "Liste gelöscht", resetOk: "Fortschritt zurückgesetzt", sameName: "Gleicher Name.", moveBad: "Eine Liste kann nicht in sich selbst verschoben werden.", more: "Optionen",
     browse: "Karten durchsuchen", custom: "Gezieltes Lernen", cNew: "Heute mehr neue Karten", cNewD: "Tageslimit überschreiten und neue Karten aus dieser Liste lernen", cLapse: "Vergessene Karten", cLapseD: "Karten, bei denen du schon „Nochmal“ gedrückt hast", cAhead: "Im Voraus lernen", cAheadD: "Noch nicht fällige Karten vorab wiederholen", cnt: "{n} Karten", nothing: "Keine Karten zu lernen", search: "Suchen…", cardOf: "Karte", moveCard: "In andere Liste verschieben", delCard: "Karte löschen", delCardAsk: "Diese Karte samt Lernfortschritt löschen?", cDeleted: "Karte gelöscht", cMoved: "Karte verschoben ✓", stNew: "Neu", stLrn: "Lernphase", stDue: "Fällig", stOk: "Gewusst", noMatch: "Keine passende Karte.", back2: "Zurück",
-    editCard: "Karte bearbeiten", plural: "Plural", famLbl: "Familie", fExTr: "Beispielsatz auf Türkisch", fWord: "Deutsches Wort", fTr: "Türkische Bedeutung", fTags: "Art / Tags", fForms: "Formen", fFam: "Wortfamilie", fEx: "Beispielsatz", fExpl: "Deutsche Erklärung", susp: "Zurückstellen", unsusp: "Wieder aktivieren", bury: "Auf morgen verschieben", suspDone: "Karte zurückgestellt", unsuspDone: "Wieder aktiv", buryDone: "Auf morgen verschoben", stSusp: "Pausiert", edited: "Karte aktualisiert ✓", stats: "Statistik", sToday: "Heute", sStreak: "Tage in Folge", sCards: "Karten gesamt", sWeek: "Letzte 7 Tage", sKnown: "Gelernt", sLeech: "Schwierige Karten", sLeechD: "8-mal oder öfter vergessen", sNone: "Noch keine", leechNow: "⚠ Schwierige Karte: du vergisst sie oft", leechTag: "⚠ schwierig", limList: "Tageslimit neue Karten", limListD: "Eigenes Limit für diese Liste; sonst gilt die Allgemeine Einstellung", limGeneral: "Allgemeine Einstellung nutzen", limVal: "Diese Liste: {n}", exportList: "Liste exportieren", exported: "Exportiert ✓", noCards: "Keine Karten in dieser Liste", nOrder: "Reihenfolge neuer Karten", nOrderD: "In welcher Reihenfolge neue Karten kommen", oAdd: "Hinzugefügt", oRand: "Gemischt", todayLine: "Heute {n} Karten gelernt", sCopy: "In Zwischenablage kopiert",
+    editCard: "Karte bearbeiten", plural: "Plural", famLbl: "Familie", fExTr: "Beispielsatz auf Türkisch", fWord: "Deutsches Wort", fTr: "Türkische Bedeutung", fTags: "Art / Tags", fForms: "Formen", fFam: "Wortfamilie", fEx: "Beispielsatz", fExpl: "Deutsche Erklärung", susp: "Zurückstellen", unsusp: "Wieder aktivieren", bury: "Auf morgen verschieben", suspDone: "Karte zurückgestellt", unsuspDone: "Wieder aktiv", buryDone: "Auf morgen verschoben", stSusp: "Pausiert", edited: "Karte aktualisiert ✓", stats: "Statistik", sToday: "Heute", sStreak: "Tage in Folge", sCards: "Karten gesamt", sWeek: "Letzte 7 Tage", sKnown: "Gelernt", sLeech: "Schwierige Karten", sLeechD: "8-mal oder öfter vergessen", sNone: "Noch keine", leechNow: "⚠ Schwierige Karte: du vergisst sie oft", leechTag: "⚠ schwierig", limList: "Tageslimit neue Karten", limListD: "Eigenes Limit für diese Liste; sonst gilt die Allgemeine Einstellung", limGeneral: "Allgemeine Einstellung nutzen", limVal: "Diese Liste: {n}", exportList: "Liste exportieren (.txt)", exported: "Exportiert ✓", noCards: "Keine Karten in dieser Liste", nOrder: "Reihenfolge neuer Karten", nOrderD: "In welcher Reihenfolge neue Karten kommen", oAdd: "Hinzugefügt", oRand: "Gemischt", todayLine: "Heute {n} Karten gelernt", sCopy: "In Zwischenablage kopiert",
     games: "Spiele", gSub: "Festige deine Wörter spielerisch. Dein Lernfortschritt bleibt unberührt.", gPick: "Mit welcher Liste spielen?", gAll: "Alle Wörter", gWords: "{n} Wörter", gListen: "Hören & Schreiben", gListenD: "Wort hören und aufschreiben", gWrite: "Wort schreiben", gWriteD: "Türkisch sehen, Deutsch schreiben", gMatch: "Zuordnen", gMatchD: "Deutsch-Türkisch zuordnen, bis alle Wörter durch sind", cFocus: "Was möchtest du üben?", cNoFocus: "Freies Gespräch", cCustom: "Mein eigenes Ziel", cCustomPh: "Schreibe dein Ziel oder die Wörter und Redemittel, die du lernen willst. Z. B. obwohl, trotzdem, deshalb. Oder: Ich möchte zustimmen und widersprechen können.", cMyGoals: "Meine Ziele", cGoalBusy: "Ziel wird vorbereitet…", cCustomNeed: "Schreibe zuerst dein Ziel.", cHint: "Tipp", cAllUsed: "Du hast alle Ziele verwendet.", cExam: "telc-Prüfungssimulation", cEvBtn: "Bewertung erhalten", cEvAgain: "Neu bewerten", cEvBusy: "Wird bewertet…", cEvTitle: "Bewertung im telc-Stil", cEvYes: "Niveau erreicht", cEvYesL: "{l} erreicht", cEvNo: "Noch üben", cEvTask: "Aufgabe und Struktur", cEvVocab: "Wortschatz und Redemittel", cEvGram: "Grammatik", cEvFlu: "Flüssigkeit und Konnektoren", cEvInt: "Eingehen auf Fragen", cEvStrong: "Stärken", cEvImp: "Verbessern", cDay: "Alltag", cSumHead: "Hören und zusammenfassen", cSumIntro: "Höre den Text und fasse ihn mit eigenen Worten zusammen.", cSumTitle: "Hörtext", cSumPlay: "Anhören", cSumShow: "Text zeigen", cSumHide: "Text verbergen", cSumPts: "Kernpunkte", spTitle: "Sprechen", spSub: "Wähle eine Sprechübung.", spTalk: "Gespräch", spTalkD: "Thema wählen, Rollenspiel, Fokus", spRole: "Rollenspiel", spRoleD: "Spiele eine Rolle im Szenario", spGoal: "Gezieltes Sprechen", spGoalD: "Konnektoren, Redemittel und Grammatik üben", spSum: "Hören und zusammenfassen", spSumD: "Hören-Text, Audiodatei oder neuer Text", spExam: "telc-Prüfung", spExamD: "Sprechsimulation B2 und C1", spRoleHow: "Beschreibe eine Situation. Leer lassen, die KI wählt ein Szenario.", spRolePh: "z. B. Meine Freundin kommt zu spät zur Arbeit, wir planen ein Treffen", spRoleGo: "Szenario erstellen", spRoleIdeas: "Eine Freundin kommt zu spät, wir planen ein Treffen|Smalltalk mit dem Nachbarn im Treppenhaus|Im Restaurant kommt die falsche Bestellung|Mittagessen mit einem neuen Kollegen|Arzttermin am Telefon ausmachen", spYou: "Du", spPartner: "Gegenüber", cPhrases: "Redemittel für dich", cTalk: "Live-Gespräch", tcInfoB2: "Die mündliche Prüfung findet mit einem Partner statt. 20 Min. Vorbereitung, Notizen erlaubt.", tcInfoC1: "20 Min. Vorbereitung, Notizen erlaubt, kein Wörterbuch.", tcFull: "Prüfung starten", tcFullD: "Gesamtergebnis am Ende", tcLoad: "Aufgabe wird vorbereitet ...", tcTask: "Aufgabe", tcTarget: "Ziel", tcPhr: "Redemittel für dich", tcNotes: "Deine Notizen", tcNotesPh: "Nur Stichwörter notieren", tcPrep: "Vorbereitungszeit", tcStart: "Sprechen beginnen", tcShowTask: "Aufgabe zeigen", tcHideTask: "Aufgabe ausblenden", tcNext: "Nächster Teil", tcRedo: "Aufgabe noch einmal sprechen", tcResult: "Prüfungsergebnis", tcPass: "Bestehensgrenze 60 %", tcPassC1: "Bestehensgrenze 29 Punkte", tcPts: "{n} / 48 Punkte", tcPtsC1: "Sprachliche Bewertung über alle Teile: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, je 8 Punkte. Gesamt 6 + 4 + 6 + 4×8 = 48 Punkte.", tcAufg: "Aufgabengerechtheit", tcLang: "Sprachliche Angemessenheit", tcEst: "Geschätztes Ergebnis", tcOnly: "„Was sage ich?“, Übersetzungen und Redemittel gibt es in der echten Prüfung nicht.", tcProv: "Aussprache nicht bewertet, Ergebnis vorläufig", tcLeave: "Prüfung abbrechen? Deine Vorbereitung geht verloren.", tcLeaveRun: "Die ganze Prüfung bleibt unvollständig. Verlassen?", tcNoTxt: "In der Prüfung wird der Text nicht gezeigt.", cAddCards: "Redemittel als Karten speichern", cAdded: "Zu Karten hinzugefügt", cAddedN: "{n} Karten hinzugefügt", cAddedNone: "Diese sind schon in deinen Karten", cWeak: "Aussprache", cSlow: "Langsam anhören", cHelp: "Ich weiß nicht, was ich sagen soll", cUse: "Übernehmen", cFixCards: "Korrekturen als Karten speichern", spErr: "Meine Fehler", spErrD: "Eigene Fehler korrigieren", errNone: "Noch keine gespeicherten Fehler. Sie sammeln sich beim Üben.", errIntro: "Du korrigierst {n} Sätze aus deinen letzten Fehlern.", errGo: "Starten", spLvl: "Niveau", spSlow: "Langsam sprechen", warmT: "Erst die Redemittel üben", warmD: "Anhören, laut nachsprechen und abhaken.", warmSaid: "Gesagt", warmGo: "Bereit, los geht es", cNewRole: "Neues Szenario", cNewEx: "Neue Aufgabe", cMenu: "Mehr", cEvChip: "Bewerten", cHelpS: "Was sage ich?", cEvOpen: "Ergebnis", cBetter: "Besser gesagt", tcPhrShort: "Redemittel", tcPickTopic: "Wähle ein Thema", cRestart: "Neu starten", tcTimeUp: "Zeit abgelaufen", cShowL: "Redemittel zeigen", cHideL: "Redemittel ausblenden", cNewSum: "Neuer Text", cTapTr: "Tippen für Bedeutung", spSumIntro: "Wähle eine Quelle, höre oder lies und fasse sie mit eigenen Worten zusammen.", spExamIntro: "Wähle den Prüfungsteil und sprich.", cEvFail: "Bewertung nicht möglich. Versuche es erneut.", cTalkEnd: "Gespräch beenden", cIdle: "Zum Sprechen tippen", cListen: "Hört zu · zum Beenden tippen", cThink: "Denkt nach", cTalking: "Spricht · zum Überspringen tippen", cMic: "Sprechen", cStop: "Beenden", cRec: "Ich höre zu…", cSpeak: "Antworten vorlesen", cShort: "Aufnahme zu kurz. Noch einmal.", cMicDeny: "Mikrofon-Zugriff nötig.", cMicNone: "Kein Mikrofon gefunden.", cMicBusy: "Das Mikrofon wird von einer anderen App genutzt.", cTitle: "Gesprächsübung", cD: "Chatte auf Deutsch mit der KI", cPick: "Wähle ein Thema", cPh: "Schreibe auf Deutsch", cSend: "Senden", cNew: "Neues Thema", cFix: "Richtig", fixQ: "Korrigiere den Satz", cOk: "Fehlerfrei", cTyping: "Schreibt", cRetry: "Erneut versuchen", cNoKey: "Kein KI-Schlüssel. Im Menü eintragen.", cFail: "Keine Antwort erhalten.", gArt: "Der, die, das", gArtD: "Den richtigen Artikel wählen", gPts: "Punkte", gBest: "Bestwert", gCheck: "Prüfen", gHint: "Tipp", gSkip: "Zeigen", gNext: "Weiter", gRight: "Richtig! 🎉", gWrong: "Nochmal versuchen", gAns: "Richtig:", gSlow: "Langsam hören", gPlay: "Hören", gTypeHere: "Schreiben…", gDone: "Spiel beendet", gScore: "{p} Punkte · {c}/{n} richtig", gMiss: "{n} falsche Zuordnungen", gAgain: "Nochmal spielen", gBackG: "Zurück zu den Spielen", gLeft: "Noch {n} Wörter", gTotalPts: "Gesamtpunkte",
  typeAns: "Antwort tippen", typeAnsD: "Bei TR → DE tippst du das deutsche Wort", typePh: "Deutsch eingeben", corrected: "Schreibweise korrigiert: {l} statt {w}", aiNote: "KI-Text, Angaben können frei erfunden sein", quota: "Speicher voll, Backup erstellen", gCloze: "Lückensatz", gClozeD: "Das fehlende Wort im Beispielsatz schreiben",
     flag: "Markierung", flagNone: "Entfernen", fl1: "Rot", fl2: "Orange", fl3: "Grün", fl4: "Blau", cFlag: "Markierte Karten", cFlagD: "Karten lernen, die du markiert hast", fAll: "Alle", flagSet: "Markiert", flagOff: "Markierung entfernt", 
@@ -3871,7 +3911,7 @@ const T = {
     unitMin: "min", unitDay: "d", ttsErr: "Audio unavailable: ",
     subList: "Create sub-list", rename: "Rename", move: "Move", order: "Reorder", resetList: "Reset progress", newName: "New name", orderHint: "Use the arrows to change the order.", moveTo: "New parent list", rootOpt: "— Top level —", delConfirm: "Delete “{l}” and its sub-lists? The {n} words inside move to “Genel”; no word is deleted.", delGo: "Yes, delete", resetConfirm: "Study progress of {n} cards in “{l}” will be reset. Words are kept.", resetGo: "Yes, reset", renamed: "Renamed ✓", moved: "Moved ✓", deleted: "List deleted", resetOk: "Progress reset", sameName: "Same name.", moveBad: "A list cannot be moved into itself.", more: "Options",
     browse: "Browse cards", custom: "Custom study", cNew: "More new cards today", cNewD: "Go past the daily limit and study new cards from this list", cLapse: "Forgotten cards", cLapseD: "Cards you have pressed “Again” on before", cAhead: "Study ahead", cAheadD: "Review cards that are not due yet", cnt: "{n} cards", nothing: "No cards to study", search: "Search…", cardOf: "Card", moveCard: "Move to another list", delCard: "Delete card", delCardAsk: "Delete this card and its study progress?", cDeleted: "Card deleted", cMoved: "Card moved ✓", stNew: "New", stLrn: "Learning", stDue: "Due", stOk: "Known", noMatch: "No matching card.", back2: "Back",
-    editCard: "Edit card", plural: "Plural", famLbl: "Family", fExTr: "Example in Turkish", fWord: "German word", fTr: "Turkish meaning", fTags: "Type / tags", fForms: "Forms", fFam: "Word family", fEx: "Example sentence", fExpl: "German explanation", susp: "Suspend", unsusp: "Unsuspend", bury: "Bury until tomorrow", suspDone: "Card suspended", unsuspDone: "Unsuspended", buryDone: "Buried until tomorrow", stSusp: "Suspended", edited: "Card updated ✓", stats: "Statistics", sToday: "Today", sStreak: "Day streak", sCards: "Total cards", sWeek: "Last 7 days", sKnown: "Learned", sLeech: "Leeches", sLeechD: "Forgotten 8 times or more", sNone: "None yet", leechNow: "⚠ Leech: you keep forgetting this one", leechTag: "⚠ leech", limList: "Daily new-card limit", limListD: "Separate limit for this list; otherwise the general setting applies", limGeneral: "Use general setting", limVal: "This list: {n}", exportList: "Export list", exported: "Exported ✓", noCards: "No cards in this list", nOrder: "New card order", nOrderD: "Order in which new cards appear", oAdd: "Added order", oRand: "Shuffled", todayLine: "{n} cards studied today", sCopy: "Copied to clipboard",
+    editCard: "Edit card", plural: "Plural", famLbl: "Family", fExTr: "Example in Turkish", fWord: "German word", fTr: "Turkish meaning", fTags: "Type / tags", fForms: "Forms", fFam: "Word family", fEx: "Example sentence", fExpl: "German explanation", susp: "Suspend", unsusp: "Unsuspend", bury: "Bury until tomorrow", suspDone: "Card suspended", unsuspDone: "Unsuspended", buryDone: "Buried until tomorrow", stSusp: "Suspended", edited: "Card updated ✓", stats: "Statistics", sToday: "Today", sStreak: "Day streak", sCards: "Total cards", sWeek: "Last 7 days", sKnown: "Learned", sLeech: "Leeches", sLeechD: "Forgotten 8 times or more", sNone: "None yet", leechNow: "⚠ Leech: you keep forgetting this one", leechTag: "⚠ leech", limList: "Daily new-card limit", limListD: "Separate limit for this list; otherwise the general setting applies", limGeneral: "Use general setting", limVal: "This list: {n}", exportList: "Export list (.txt)", exported: "Exported ✓", noCards: "No cards in this list", nOrder: "New card order", nOrderD: "Order in which new cards appear", oAdd: "Added order", oRand: "Shuffled", todayLine: "{n} cards studied today", sCopy: "Copied to clipboard",
     games: "Games", gSub: "Reinforce your words with games. Your study progress is not touched.", gPick: "Which list do you want to play with?", gAll: "All words", gWords: "{n} words", gListen: "Listen & type", gListenD: "Listen to the word and type what you hear", gWrite: "Write the word", gWriteD: "See the Turkish, type the German", gMatch: "Matching", gMatchD: "Match German and Turkish until all words are done", cFocus: "What do you want to practise?", cNoFocus: "Free conversation", cCustom: "My own goal", cCustomPh: "Write your goal or the words and phrases you want to learn. E.g. obwohl, trotzdem, deshalb. Or: I want to agree and disagree.", cMyGoals: "My goals", cGoalBusy: "Preparing goal…", cCustomNeed: "Write your goal first.", cHint: "Hint", cAllUsed: "You used all targets.", cExam: "telc exam simulation", cEvBtn: "Get feedback", cEvAgain: "Evaluate again", cEvBusy: "Evaluating…", cEvTitle: "telc-style feedback", cEvYes: "Level reached", cEvYesL: "{l} reached", cEvNo: "Keep practising", cEvTask: "Task and structure", cEvVocab: "Vocabulary and phrases", cEvGram: "Grammar", cEvFlu: "Fluency and connectors", cEvInt: "Answering questions", cEvStrong: "Strengths", cEvImp: "Improve", cDay: "Everyday life", cSumHead: "Listen and summarise", cSumIntro: "Listen to the text, then summarise it in your own words.", cSumTitle: "Listening text", cSumPlay: "Listen", cSumShow: "Show text", cSumHide: "Hide text", cSumPts: "Key points", spTitle: "Sprechen", spSub: "Pick a speaking exercise.", spTalk: "Conversation", spTalkD: "Pick a topic, role play, add a focus", spRole: "Role play", spRoleD: "Play a character in a scenario", spGoal: "Focused speaking", spGoalD: "Practise connectors, phrases and grammar", spSum: "Listen and summarise", spSumD: "Hören text, audio file or new text", spExam: "telc exam", spExamD: "B2 and C1 speaking simulation", spRoleHow: "Describe a situation. Leave it empty and the AI picks one.", spRolePh: "e.g. My friend is late for work and we plan to meet", spRoleGo: "Create scenario", spRoleIdeas: "A friend is late for work, we plan to meet|Small talk with a neighbour on the stairs|The wrong order arrives at a restaurant|Lunch with a new colleague|Booking a doctor appointment by phone", spYou: "You", spPartner: "Other person", cPhrases: "Phrases for you", cTalk: "Live conversation", tcInfoB2: "The speaking exam is taken with a partner. 20 min preparation, notes allowed.", tcInfoC1: "20 min preparation, notes allowed, no dictionary.", tcFull: "Start exam", tcFullD: "Total result at the end", tcLoad: "Preparing the task...", tcTask: "Task", tcTarget: "Target", tcPhr: "Phrases you can use", tcNotes: "Your notes", tcNotesPh: "Write keywords only", tcPrep: "Preparation time", tcStart: "Start speaking", tcShowTask: "Show task", tcHideTask: "Hide task", tcNext: "Next part", tcRedo: "Speak this task again", tcResult: "Exam result", tcPass: "Pass mark 60%", tcPassC1: "Pass mark 29 points", tcPts: "{n} / 48 points", tcPtsC1: "Language is marked across all parts: Flüssigkeit, Repertoire, Grammatische Richtigkeit, Aussprache und Intonation, 8 points each. Total 6 + 4 + 6 + 4×8 = 48 points.", tcAufg: "Task fulfilment", tcLang: "Language", tcEst: "Estimated result", tcOnly: "“What to say?”, translations and ready phrases do not exist in the real exam.", tcProv: "Pronunciation not assessed, result provisional", tcLeave: "Leave the exam? Your preparation will be lost.", tcLeaveRun: "The full exam will stay unfinished. Leave?", tcNoTxt: "The text is not shown in the exam.", cAddCards: "Save phrases as cards", cAdded: "Added to cards", cAddedN: "{n} cards added", cAddedNone: "These are already in your cards", cWeak: "Pronunciation", cSlow: "Listen slowly", cHelp: "I do not know what to say", cUse: "Use it", cFixCards: "Save corrections as cards", spErr: "My mistakes", spErrD: "Correct your own mistakes", errNone: "No saved mistakes yet. They collect as you practise.", errIntro: "You will correct {n} sentences from your recent mistakes.", errGo: "Start", spLvl: "Level", spSlow: "Speak slowly", warmT: "Try the phrases first", warmD: "Listen, repeat aloud and tick them off.", warmSaid: "Said", warmGo: "Ready, start", cNewRole: "New scenario", cNewEx: "New task", cMenu: "More", cEvChip: "Evaluate", cHelpS: "What to say?", cEvOpen: "Result", cBetter: "Say it better", tcPhrShort: "Phrases", tcPickTopic: "Pick a topic", cRestart: "Restart", tcTimeUp: "Time is up", cShowL: "Show phrases", cHideL: "Hide phrases", cNewSum: "New text", cTapTr: "Tap for meaning", spSumIntro: "Pick a source, listen or read, then summarise it in your own words.", spExamIntro: "Pick an exam part and speak.", cEvFail: "Feedback failed. Try again.", cTalkEnd: "End conversation", cIdle: "Tap to speak", cListen: "Listening · tap when done", cThink: "Thinking", cTalking: "Speaking · tap to skip", cMic: "Speak", cStop: "Stop", cRec: "Listening…", cSpeak: "Read replies aloud", cShort: "Recording too short. Try again.", cMicDeny: "Microphone access needed.", cMicNone: "No microphone found.", cMicBusy: "The microphone is in use by another app.", cTitle: "Conversation practice", cD: "Chat in German with AI", cPick: "Pick a topic", cPh: "Write in German", cSend: "Send", cNew: "New topic", cFix: "Correct", fixQ: "Correct the sentence", cOk: "No mistakes", cTyping: "Typing", cRetry: "Try again", cNoKey: "No AI key. Enter it in the menu.", cFail: "No reply received.", gArt: "Der, die, das", gArtD: "Pick the right article", gPts: "Points", gBest: "Best", gCheck: "Check", gHint: "Hint", gSkip: "Reveal", gNext: "Next", gRight: "Correct! 🎉", gWrong: "Try again", gAns: "Answer:", gSlow: "Listen slowly", gPlay: "Listen", gTypeHere: "Type…", gDone: "Game over", gScore: "{p} points · {c}/{n} correct", gMiss: "{n} wrong matches", gAgain: "Play again", gBackG: "Back to games", gLeft: "{n} words left", gTotalPts: "Total points",
  typeAns: "Type the answer", typeAnsD: "In TR → DE you type the German word", typePh: "Type the German word", corrected: "Spelling corrected: {l} instead of {w}", aiNote: "AI-written text, details may be fictional", quota: "Storage full, make a backup", gCloze: "Fill the blank", gClozeD: "Type the missing word in the example sentence",
     flag: "Flag", flagNone: "Remove", fl1: "Red", fl2: "Orange", fl3: "Green", fl4: "Blue", cFlag: "Flagged cards", cFlagD: "Study the cards you flagged", fAll: "All", flagSet: "Flagged", flagOff: "Flag removed", 
@@ -3924,7 +3964,12 @@ function aiToast(e) { if (!(e && e.aborted)) toast(aiMsg(e)); } /* iptal bildiri
 /* ---- Zaman: yeni gün saat 04:00'te başlar ---- */
 function dayStart(off) { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setHours(4, 0, 0, 0); d.setDate(d.getDate() + (off || 0)); return d.getTime(); }
 function dayKey() { return String(dayStart(0)); }
-function ensureDay() { if (S.day.k !== dayKey()) S.day = { k: dayKey(), newDone: 0, extra: 0, newIds: [], revDone: 0 }; if (!S.day.revDone) S.day.revDone = 0; if (!Array.isArray(S.day.newIds)) S.day.newIds = []; }
+function ensureDay() {
+  if (S.day.k !== dayKey()) S.day = { k: dayKey(), newDone: 0, extra: 0, newIds: [], revDone: 0, revByDir: { dt: 0, td: 0 } };
+  if (!S.day.revDone) S.day.revDone = 0;
+  if (!Array.isArray(S.day.newIds)) S.day.newIds = [];
+  if (!S.day.revByDir || typeof S.day.revByDir !== "object") S.day.revByDir = { dt: 0, td: 0 };
+}
 const FLAG_COL = { 1: "#ef4444", 2: "#f59e0b", 3: "#22c55e", 4: "#3b82f6" };
 const flagDot = (id) => (S.flags[id] ? `<i class="fdot" style="background:${FLAG_COL[S.flags[id]]}"></i>` : "");
 function flagPicker(id) { return `<div class="flagrow">${[1, 2, 3, 4].map((n) => `<button type="button" class="flagbtn ${S.flags[id] === n ? "on" : ""}" data-flag="${n}" style="--fc:${FLAG_COL[n]}" aria-label="${esc(tx("fl" + n))}"></button>`).join("")}<button type="button" class="flagclr" data-flag="0">${esc(tx("flagNone"))}</button></div>`; }
@@ -3939,6 +3984,25 @@ function statAdd(r, sign) {
 function statGame() { const k = dayLabel(0), d = S.stats.days[k] || (S.stats.days[k] = { n: 0, a: 0 }); d.g = (d.g || 0) + 1; }
 function streak() { let n = 0, off = 0; const has = (o) => { const d = S.stats.days[dayLabel(o)]; return !!d && ((d.n || 0) > 0 || (d.g || 0) > 0); }; if (!has(0)) off = -1; while (has(off) && n < 3650) { n++; off--; } return n; }
 const hashN = (str) => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; };
+function revDoneDir(dir) {
+  ensureDay();
+  const d = dir || S.set.dir;
+  return Number(S.day.revByDir[d]) || 0;
+}
+function hasCustomLimit(path) {
+  if (!path || path === "all") return false;
+  const ll = S.set.listLimit || {};
+  const parts = path.split("::");
+  for (let i = parts.length; i >= 1; i--) { if (ll[parts.slice(0, i).join("::")] != null) return true; }
+  return false;
+}
+function globalNewDoneDir() {
+  ensureDay();
+  const pref = S.set.dir + ":";
+  let n = 0;
+  for (const id of S.day.newIds) if (String(id).startsWith(pref)) n++;
+  return n;
+}
 function limitFor(path) {
   const ll = S.set.listLimit || {};
   if (path && path !== "all") { const parts = path.split("::"); for (let i = parts.length; i >= 1; i--) { const p = parts.slice(0, i).join("::"); if (ll[p] != null) return ll[p]; } }
@@ -3999,12 +4063,26 @@ function buildTree() {
     arr.forEach((x) => sortRec(x.children, x.path));
   };
   sortRec(roots, "");
-  const now = Date.now();
+  ensureDay();
+  const now = Date.now(), A = AN(), revRoom = Math.max(0, (A.revLimit || 0) - revDoneDir());
+  const globalNewRoom = Math.max(0, limitFor("all") + (S.day.extra || 0) - globalNewDoneDir());
+  const doneSet = new Set(S.day.newIds || []);
   const cnt = (n) => {
     if (n._c) return n._c;
-    const c = { nw: 0, lrn: 0, due: 0, total: 0 };
-    n.own.forEach((x) => { const g = groupOf(S.cards[S.set.dir + ":" + x.id], now); c.total++; if (g === "new") c.nw++; else if (g === "due") c.due++; else if (g === "lrn") c.lrn++; });
-    n.children.forEach((ch) => { const k = cnt(ch); c.nw += k.nw; c.lrn += k.lrn; c.due += k.due; c.total += k.total; });
+    const c = { rawNw: 0, rawDue: 0, doneNew: 0, nw: 0, lrn: 0, due: 0, total: 0 };
+    n.own.forEach((x) => {
+      const k = S.set.dir + ":" + x.id, g = groupOf(S.cards[k], now);
+      c.total++;
+      if (doneSet.has(k)) c.doneNew++;
+      if (g === "new") c.rawNw++; else if (g === "due") c.rawDue++; else if (g === "lrn") c.lrn++;
+    });
+    n.children.forEach((ch) => {
+      const k = cnt(ch);
+      c.rawNw += k.rawNw; c.rawDue += k.rawDue; c.doneNew += k.doneNew; c.lrn += k.lrn; c.total += k.total;
+    });
+    const localRoom = Math.max(0, limitFor(n.path) + (S.day.extra || 0) - c.doneNew);
+    c.nw = Math.min(c.rawNw, hasCustomLimit(n.path) ? localRoom : Math.min(localRoom, globalNewRoom));
+    c.due = Math.min(c.rawDue, revRoom);
     n._c = c; return c;
   };
   Object.values(nodes).forEach(cnt);
@@ -4159,10 +4237,12 @@ function planParts() {
     const da = Math.floor(S.cards[ck(a)].due / dayMs), db = Math.floor(S.cards[ck(b)].due / dayMs);
     return da - db || hashN(ck(a) + dayKey()) - hashN(ck(b) + dayKey());
   });
-  const revRoom = Math.max(0, (A.revLimit || 0) - (S.day.revDone || 0));
+  const revRoom = Math.max(0, (A.revLimit || 0) - revDoneDir());
   const due = revAll.slice(0, revRoom);
   const doneN = cards.filter((c) => S.day.newIds.includes(ck(c))).length;
-  const rem = Math.max(0, limitFor(S.set.topic) + (S.day.extra || 0) - doneN);
+  const localRem = Math.max(0, limitFor(S.set.topic) + (S.day.extra || 0) - doneN);
+  const globalRem = Math.max(0, limitFor("all") + (S.day.extra || 0) - globalNewDoneDir());
+  const rem = hasCustomLimit(S.set.topic) ? localRem : Math.min(localRem, globalRem);
   let fresh = cards.filter((c) => !S.cards[ck(c)]);
   if (S.set.newOrder === "rand") fresh = fresh.slice().sort((a, b) => hashN(ck(a) + dayKey()) - hashN(ck(b) + dayKey()));
   const nw = fresh.slice(0, rem);
@@ -4233,11 +4313,11 @@ function answer(r) {
   const c = session.cur, k = ck(c), prev = S.cards[k] ? Object.assign({}, S.cards[k]) : null, now = Date.now();
   const nr = nextRec(prev, r, now);
   const wasRev = !!(prev && normRec(prev).ty === 2);
-  session.hist.push({ c, k, prev, wasNew: !prev, wasRev, r });
+  session.hist.push({ c, k, prev, wasNew: !prev, wasRev, dir: S.set.dir, r });
   if (session.hist.length > 20) session.hist.shift();
   ensureDay();
   if (!prev) { S.day.newDone = (S.day.newDone || 0) + 1; S.day.newIds.push(k); }
-  if (wasRev) S.day.revDone = (S.day.revDone || 0) + 1;
+  if (wasRev) { const d = S.set.dir; S.day.revByDir[d] = (S.day.revByDir[d] || 0) + 1; S.day.revDone = (S.day.revByDir.dt || 0) + (S.day.revByDir.td || 0); }
   statAdd(r, 1);
   if (r === "again") nr.w = now; /* son yanlış: ortak kelime sırası kullanır */
   S.cards[k] = nr;
@@ -4252,7 +4332,7 @@ function undo() {
   const h = session.hist.pop();
   if (h.prev) S.cards[h.k] = h.prev; else delete S.cards[h.k];
   if (h.wasNew) { ensureDay(); S.day.newDone = Math.max(0, (S.day.newDone || 0) - 1); S.day.newIds = S.day.newIds.filter((x) => x !== h.k); }
-  if (h.wasRev) { ensureDay(); S.day.revDone = Math.max(0, (S.day.revDone || 0) - 1); }
+  if (h.wasRev) { ensureDay(); const d = h.dir || S.set.dir; S.day.revByDir[d] = Math.max(0, (S.day.revByDir[d] || 0) - 1); S.day.revDone = (S.day.revByDir.dt || 0) + (S.day.revByDir.td || 0); }
   statAdd(h.r, -1);
   saveState();
   session.pending = session.pending.filter((p) => ck(p.card) !== h.k);
@@ -4274,14 +4354,15 @@ function leave() { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; 
 /* ---- Eksik bilgileri Gemini ile tamamla ---- */
 async function enrichBatch(items, key, sg) {
   const list = items.map((c, i) => `${i + 1}. ${shortWord(c.word)} | Türkisch: ${trMain(c.tr) || "-"} | Info: ${c.gram || "-"}${c.ex ? ` | Beispiel: ${c.ex}` : ""}`).join("\n");
-  return dtAi.short(DTP.kelime_1({ list, level: dtUserLevel() }), { gen: { temperature: 0.2, _dtLow: true }, hedgeMs: 0, timeoutMs: 45000, signal: sg, key, accept: (d) => { const a = dtAi.json(d); return Array.isArray(a) ? a : null; } });
+  return dtAi.short(DTP.kelime_1({ list, level: dtUserLevel() }), { gen: { temperature: 0.2, _dtLow: true }, hedgeMs: 0, timeoutMs: 45000, signal: sg, key, accept: (d) => { const a = dtAi.json(d); const listOut = Array.isArray(a) ? a : (a && (Array.isArray(a.items) ? a.items : Array.isArray(a.words) ? a.words : Array.isArray(a.results) ? a.results : null)); return listOut && listOut.length ? listOut : null; } });
 }
 function writeEnriched(done) { /* done: [{src, rawId, data}] */
   SRC.forEach(([src, key]) => {
     const mine = done.filter((d) => d.src === src); if (!mine.length) return;
     const arr = readArr(key); let ch = false;
-    arr.forEach((v) => { const m = mine.find((d) => String(d.rawId) === String(v.id)); if (m) { const same = String(m.data.example || "").trim() === String(v.example || "").trim();
-      if (!v.example && m.data.example) { v.example = m.data.example; v.exampleTr = m.data.exampleTr; } else if (!v.exampleTr && m.data.exampleTr && same) v.exampleTr = m.data.exampleTr;
+    const normEx = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9äöüß]+/g, " ").trim();
+    arr.forEach((v) => { const m = mine.find((d) => String(d.rawId) === String(v.id)); if (m) { const same = normEx(m.data.example) === normEx(v.example);
+      if (!v.example && m.data.example) { v.example = m.data.example; v.exampleTr = m.data.exampleTr; } else if (!v.exampleTr && m.data.exampleTr) { if (same || !m.data.example) v.exampleTr = m.data.exampleTr; else { v.example = m.data.example; v.exampleTr = m.data.exampleTr; } }
       if (v.enriched) { v.wordFamily = v.wordFamily || m.data.wordFamily; } else { v.typeTags = m.data.typeTags; v.forms = m.data.forms; v.wordFamily = m.data.wordFamily; v.enriched = true; } ch = true; } });
     if (ch) { try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) {} }
   });
@@ -4360,6 +4441,507 @@ function saveCard() {
   try { localStorage.setItem("lesen_trainer_v5_vocab", JSON.stringify(arr)); } catch (e) { try { window.parent.postMessage({ type: "dt-quota" }, "*"); } catch (e2) {} if (window.parent === window) toast(tx("quota")); return; }
   postSync(); sheet = null; aw = { phase: "in", word: "", mean: "", card: null, busy: false, list: topic, newName: "" }; render(); toast(tx("added", { l: pathLabel(topic) }));
 }
+/* ---- Toplu içe aktar: fotoğraf, TXT/CSV veya serbest metin ---- */
+const IMP_MAX_IMGS = 5, IMP_MAX_TEXT = 40000;
+let impCtl = null;
+function impFresh(list) { return { phase: "in", imgs: [], fileName: "", ankiMeta: null, text: "", fullText: "", fullLines: 0, apkgWarn: false, fromDt: false, editIdx: -1, list: list || "Genel", newName: "", parent: "", items: [], busy: false, step: 0, total: 0, skippedDup: 0, warn: "", remText: "" }; }
+let imp = impFresh("Genel");
+function impStop() { if (impCtl) impCtl.abort(); impCtl = null; imp.busy = false; dtLoadHide("impgen"); }
+function impOpen(defaultList) {
+  impStop();
+  const base = defaultList && defaultList !== "all" ? defaultList : (screen === "list" && S.set.topic !== "all" ? S.set.topic : "Genel");
+  imp = impFresh(base);
+  sheet = "import";
+  render();
+}
+function impCleanDeckPath(d) {
+  return String(d || "").split(SEP).map((x) => cleanListName(x)).filter(Boolean).join(SEP);
+}
+function impEnsureTopicPath(full) {
+  const clean = impCleanDeckPath(full);
+  if (!clean) return "Genel";
+  const have = existingListPaths();
+  const parts = clean.split(SEP);
+  S.set.open = S.set.open || {};
+  for (let i = 1; i <= parts.length; i++) {
+    const p = parts.slice(0, i).join(SEP);
+    if (!have.has(p.toLowerCase())) { addStoredTopic(p); have.add(p.toLowerCase()); }
+    if (i < parts.length) S.set.open[p] = true;
+  }
+  return clean;
+}
+function impDestOptions(sel, items) {
+  const paths = allListPaths();
+  if (!paths.includes("Genel")) paths.unshift("Genel");
+  const deckSet = new Set((items || []).map((x) => x.deck).filter(Boolean));
+  const ankiOpt = deckSet.size ? `<option value="__anki__" ${sel === "__anki__" ? "selected" : ""}>${esc(tcL(`Anki alt listelerine dağıt (${deckSet.size} liste)`, `Auf Anki-Unterlisten verteilen (${deckSet.size})`, `Organize by Anki decks (${deckSet.size})`))}</option>` : "";
+  return ankiOpt
+    + paths.map((p) => `<option value="${esc(p)}" ${p === sel ? "selected" : ""}>${esc(pathLabel(p))}</option>`).join("")
+    + `<option value="__new__" ${sel === "__new__" ? "selected" : ""}>${esc(tcL("＋ Yeni üst liste oluştur…", "＋ Neue Hauptliste…", "＋ New top-level list…"))}</option>`
+    + `<option value="__sub__" ${sel === "__sub__" ? "selected" : ""}>${esc(tcL("＋ Yeni alt liste oluştur…", "＋ Neue Unterliste…", "＋ New sub-list…"))}</option>`;
+}
+function impParentOptions(sel) {
+  const paths = allListPaths().filter((p) => p !== "Genel");
+  const missingSel = sel && sel !== "Genel" && !paths.includes(sel)
+    ? `<option value="${esc(sel)}" selected>${esc(pathLabel(sel))} (${esc(tcL("yeni", "neu", "new"))})</option>` : "";
+  return `<option value="">${esc(tcL("Ana dizin (üst liste)", "Hauptebene", "Root (top-level)"))}</option>`
+    + missingSel
+    + paths.map((p) => `<option value="${esc(p)}" ${p === sel ? "selected" : ""}>${esc(pathLabel(p))}</option>`).join("");
+}
+function impReadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const max = 1600, s = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || 1) * s)), h = Math.max(1, Math.round((img.height || 1) * s));
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        const ctx2 = cv.getContext("2d"); ctx2.fillStyle = "#fff"; ctx2.fillRect(0, 0, w, h); ctx2.drawImage(img, 0, 0, w, h);
+        const dataUrl = cv.toDataURL("image/jpeg", 0.82);
+        res({ name: file.name || "foto.jpg", mime: "image/jpeg", data: dataUrl.split(",")[1] || "", thumb: dataUrl });
+      } catch (e) { rej(e); } finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(tcL("Görsel okunamadı.", "Bild konnte nicht gelesen werden.", "Could not read image."))); };
+    img.src = url;
+  });
+}
+async function impPickImages(fileList) {
+  const files = [...(fileList || [])].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || ""));
+  if (!files.length) return;
+  const room = Math.max(0, IMP_MAX_IMGS - imp.imgs.length);
+  if (!room) { toast(tcL(`En fazla ${IMP_MAX_IMGS} fotoğraf eklenebilir.`, `Maximal ${IMP_MAX_IMGS} Bilder.`, `Maximum ${IMP_MAX_IMGS} photos.`)); return; }
+  if (files.length > room) toast(tcL(`En fazla ${IMP_MAX_IMGS} fotoğraf alınır.`, `Es werden maximal ${IMP_MAX_IMGS} Bilder übernommen.`, `Only up to ${IMP_MAX_IMGS} photos kept.`));
+  for (const f of files.slice(0, room)) {
+    try { imp.imgs.push(await impReadImage(f)); } catch (e) { toast((e && e.message) || tcL("Görsel eklenemedi.", "Bild fehlgeschlagen.", "Image failed.")); }
+  }
+  render();
+}
+function impDecodeEnt(s) {
+  const named = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", auml: "ä", ouml: "ö", uuml: "ü", szlig: "ß", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", ccedil: "ç", Ccedil: "Ç", ndash: "–", mdash: "—", laquo: "«", raquo: "»", bdquo: "„", ldquo: "“", rdquo: "”", hellip: "…" };
+  return String(s || "").replace(/&#(\d+);/g, (_, n) => { const c = Number(n); return c > 0 && c < 1114111 ? String.fromCharCode(c) : " "; }).replace(/&#x([0-9a-f]+);/gi, (_, h) => { const c = parseInt(h, 16); return c > 0 && c < 1114111 ? String.fromCharCode(c) : " "; }).replace(/&([a-zA-Z]+);/g, (m, k) => (Object.prototype.hasOwnProperty.call(named, k) ? named[k] : (Object.prototype.hasOwnProperty.call(named, k.toLowerCase()) ? named[k.toLowerCase()] : m)));
+}
+function impCleanAnki(raw) {
+  const lines = String(raw || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+  let isAnki = false, sep = "\t", deck = "", deckCol = -1, guidCol = -1;
+  const rows = [];
+  const deckSet = new Set();
+  const stripHtml = (val) => impDecodeEnt(
+    String(val || "").replace(/\[sound:[^\]]*\]/gi, " ")
+      .replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/gi, "$1")
+      .replace(/<img\b[^>]*>/gi, " ")
+      .replace(/<(?:br|div|p|li|tr)\b[^>]*>/gi, " ")
+      .replace(/<\/(?:div|p|li|tr)>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+  ).replace(/\s+/g, " ").trim();
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (!t) continue;
+    if (/^#(separator|html|notetype|deck|tags|guid|columns)/i.test(t)) {
+      isAnki = true;
+      const ms = /^#separator\s*:\s*(\S+)/i.exec(t);
+      if (ms) { const v = ms[1].toLowerCase(); sep = v === "comma" ? "," : v === "semicolon" ? ";" : v === "pipe" ? "|" : "\t"; }
+      const mdc = /^#deck\s+column\s*:\s*(\d+)/i.exec(t);
+      if (mdc) { deckCol = Math.max(0, Number(mdc[1]) - 1); continue; }
+      const mgc = /^#guid\s+column\s*:\s*(\d+)/i.exec(t);
+      if (mgc) { guidCol = Math.max(0, Number(mgc[1]) - 1); continue; }
+      const md = /^#deck\s*:\s*(.+)$/i.exec(t);
+      if (md) deck = impCleanDeckPath(md[1]);
+      continue;
+    }
+    /* Daha önce temizlenmiş [DECK:...] satırlarını koru (idempotent) */
+    const pre = /^\[DECK:([^\]]+)\]\s*([\s\S]*)$/i.exec(t);
+    if (pre) {
+      isAnki = true;
+      const pd = impCleanDeckPath(pre[1]);
+      if (pd) deckSet.add(pd);
+      const body = pre[2].trim();
+      if (body) rows.push({ deck: pd, body });
+      continue;
+    }
+    if (!isAnki && t.includes("\t")) isAnki = true;
+    let rowDeck = "";
+    let body = "";
+    if (sep && sep !== " " && ln.includes(sep)) {
+      const rawCols = ln.split(sep);
+      const cols = [];
+      for (let i = 0; i < rawCols.length; i++) {
+        if (i === deckCol) { rowDeck = impCleanDeckPath(stripHtml(rawCols[i])); continue; }
+        if (i === guidCol) continue;
+        const cv = stripHtml(rawCols[i]);
+        if (cv) cols.push(cv);
+      }
+      /* #guid column yoksa, ilk sütundaki rastgele GUID/sayı kimliğini atla */
+      if (guidCol < 0 && cols.length > 1 && /^[a-zA-Z0-9_!@#$%^&*()+=.,;:'"-]{8,12}$/.test(cols[0]) && !/[äöüÄÖÜß\s]/.test(cols[0]) && /^\d|[!@#$%^&*]/.test(cols[0])) cols.shift();
+      body = cols.join(" | ");
+    } else {
+      body = stripHtml(ln);
+    }
+    if (rowDeck) deckSet.add(rowDeck);
+    if (body) rows.push({ deck: rowDeck, body });
+  }
+  if (!deckSet.size && deck) deckSet.add(deck);
+  const decks = Array.from(deckSet);
+  const hasMultiDeck = decks.length > 1 || (deckCol >= 0 && decks.length >= 1) || rows.some((r) => Boolean(r.deck));
+  const out = rows.map((r) => (hasMultiDeck && r.deck ? `[DECK:${r.deck}] ${r.body}` : r.body));
+  return { isAnki, deck: decks.length === 1 ? decks[0] : "", decks, hasMultiDeck, count: out.length, text: out.join("\n") };
+}
+function impParseDtTxt(raw) {
+  const lines = String(raw || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+  let hasDtFlag = false, hasSepTab = false, hasDeckCol1 = false, hasTagsCol10 = false, hasHtmlFalse = false;
+  const data = [];
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (!t) continue;
+    if (/^#dt-format\s*:\s*1\b/i.test(t)) { hasDtFlag = true; continue; }
+    if (/^#separator\s*:\s*tab\b/i.test(t)) { hasSepTab = true; continue; }
+    if (/^#html\s*:\s*false\b/i.test(t)) { hasHtmlFalse = true; continue; }
+    if (/^#deck\s+column\s*:\s*1\b/i.test(t)) { hasDeckCol1 = true; continue; }
+    if (/^#tags\s+column\s*:\s*10\b/i.test(t)) { hasTagsCol10 = true; continue; }
+    if (/^#(separator|html|notetype|deck|tags|guid|columns)/i.test(t)) continue;
+    data.push(ln);
+  }
+  const isDt = hasDtFlag || (hasSepTab && hasHtmlFalse && hasDeckCol1 && hasTagsCol10);
+  if (!isDt || !data.length) return null;
+  const have = new Set(getPool().map((x) => shortWord(x.word).toLowerCase()));
+  const seen = new Set(), items = [];
+  for (const ln of data) {
+    const cols = ln.split("\t");
+    if (cols.length < 2) continue;
+    const deck = impCleanDeckPath(cols[0] || "");
+    const word = String(cols[1] || "").trim();
+    if (!word) continue;
+    const k = shortWord(word).toLowerCase();
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    const lv = (String(cols[9] || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "";
+    const dup = have.has(k);
+    items.push({
+      word: word.slice(0, 120),
+      grammarInfo: "",
+      turkishMeaning: String(cols[2] || "").trim().slice(0, 200),
+      germanExplanation: String(cols[3] || "").trim().slice(0, 260),
+      forms: String(cols[4] || "").trim().slice(0, 140),
+      wordFamily: String(cols[5] || "").trim().slice(0, 160),
+      example: String(cols[6] || "").trim().slice(0, 260),
+      exampleTr: String(cols[7] || "").trim().slice(0, 260),
+      typeTags: String(cols[8] || "").trim().slice(0, 40),
+      level: lv,
+      deck,
+      dup,
+      sel: !dup,
+    });
+  }
+  return items.length ? items : null;
+}
+function impDistHtml(items) {
+  const counts = {};
+  (items || []).forEach((x) => { if (x.deck) counts[x.deck] = (counts[x.deck] || 0) + 1; });
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return "";
+  const shown = entries.slice(0, 4).map(([d, n]) => `${pathLabel(d)} (${n})`);
+  if (entries.length > 4) shown.push(`+${entries.length - 4}`);
+  return `<div class="imp-dist">📁 ${esc(shown.join(" · "))}</div>`;
+}
+function impSetText(txt) {
+  const s = String(txt || "");
+  if (s.length > IMP_MAX_TEXT) {
+    imp.fullText = s;
+    imp.fullLines = s.split(/\r?\n/).filter((x) => x.trim()).length;
+    imp.text = s.slice(0, IMP_MAX_TEXT);
+  } else {
+    imp.fullText = "";
+    imp.fullLines = 0;
+    imp.text = s;
+  }
+}
+async function impPickText(file) {
+  if (!file) return;
+  imp.apkgWarn = false;
+  if (/\.apkg$/i.test(file.name || "")) {
+    imp.fileName = ""; imp.ankiMeta = null; imp.apkgWarn = true;
+    render();
+    toast(tcL("Anki .apkg dosyası okunamaz; lütfen Notları düz metin (.txt) olarak dışa aktar.", "Anki-.apkg kann nicht direkt gelesen werden; bitte als Text (.txt) exportieren.", "Anki .apkg cannot be read directly; please export as plain text (.txt)."));
+    return;
+  }
+  try {
+    const raw = (await file.text()).replace(/^\uFEFF/, "").trim();
+    if (!raw) { toast(tcL("Dosya boş görünüyor.", "Die Datei ist leer.", "The file is empty.")); return; }
+    /* Deutsch Trainer'ın kendi .txt dışa aktarımıysa yapay zekâ kullanmadan doğrudan önizlemeye al */
+    const dtItems = impParseDtTxt(raw);
+    if (dtItems) {
+      imp.fileName = file.name || "liste.txt";
+      imp.fromDt = true;
+      imp.ankiMeta = null;
+      imp.warn = ""; imp.remText = ""; imp.skippedDup = 0; imp.editIdx = -1;
+      imp.items = dtItems;
+      if (dtItems.some((x) => x.deck)) imp.list = "__anki__";
+      imp.phase = "pv";
+      render();
+      toast(tcL(`${dtItems.length} kart yapay zekâ kullanmadan hazırlandı.`, `${dtItems.length} Karten ohne KI vorbereitet.`, `${dtItems.length} cards loaded without AI.`));
+      return;
+    }
+    const cleaned = impCleanAnki(raw);
+    const txt = cleaned.text || raw;
+    imp.fileName = file.name || "liste.txt";
+    imp.fromDt = false;
+    imp.ankiMeta = cleaned.isAnki ? { deck: cleaned.deck, decks: cleaned.decks, hasMultiDeck: cleaned.hasMultiDeck, count: cleaned.count } : null;
+    const baseFull = imp.fullText || imp.text.trim();
+    const combined = baseFull ? (baseFull + "\n" + txt) : txt;
+    impSetText(combined);
+    if (combined.length > IMP_MAX_TEXT) {
+      toast(tcL(`Büyük dosya (${imp.fullLines} satır) yüklendi; tamamı parça parça işlenecek.`, `Große Datei (${imp.fullLines} Zeilen) geladen; wird vollständig in Teilen verarbeitet.`, `Large file (${imp.fullLines} lines) loaded; all rows will be processed in batches.`));
+    }
+    render();
+  } catch (e) { toast(tcL("Dosya okunamadı.", "Datei konnte nicht gelesen werden.", "Could not read file.")); }
+}
+function impSplitTextChunks(raw, maxLines) {
+  const lines = String(raw || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const out = [];
+  for (let i = 0; i < lines.length; i += maxLines) out.push(lines.slice(i, i + maxLines).join("\n"));
+  return out;
+}
+function impPrompt(rawText, hasImages) {
+  const lvl = dtUserLevel();
+  return `Du bist ein erfahrener Deutschlehrer (${lvl}). Extrahiere ALLE deutschen Vokabeln, Ausdrücke oder Redemittel aus ${hasImages ? "den beigefügten Bildern" : "dem Text"}${hasImages && rawText ? " und dem zusätzlichen Text" : ""}.
+Egal in welchem Format sie vorliegen (Anki-Export mit Feldern/HTML/Tags, Handschrift, Buchfoto, Tabelle, Screenshot, "Wort - Bedeutung", CSV/TSV, nummerierte Liste oder nur deutsche Wörter ohne Übersetzung): normalisiere sie sauber ins Deutsch-Trainer-Format.
+WICHTIG bei Anki-Exporten oder langen Notizen:
+- Übernimm Karten NIEMALS 1:1! Nimm nur das deutsche KERNWORT / Grundform (Lemma) und baue die Karte komplett nach unseren Regeln neu auf.
+- Ignoriere alte Formatierungen, Lautschrift, Audionamen, lange Fremdbeschreibungen, Deck-Tags oder Nummern. Nutze vorhandene Übersetzungen nur als Hinweis für die Bedeutung.
+Regeln:
+- Korrigiere offensichtliche Tipp- oder OCR-Fehler behutsam.
+- Nomen immer mit Artikel und Pluralendung im Feld "word" (z. B. "der Tisch, -e", "die Entwicklung, -en"). Wenn Plural unsicher ist, nur Artikel + Nomen.
+- Verben im Infinitiv (mit "sich" / Kasus wie "+ Akk." / "+ Dat." falls relevant).
+- Entferne doppelte Einträge innerhalb der Liste.
+- Ergänze fehlende Felder auf Türkisch (turkishMeaning, exampleTr) und Deutsch (germanExplanation, forms, wordFamily, example).
+- Felder je Eintrag:
+  - "word": normalisiertes deutsches Grundwort/Ausdruck (Pflicht)
+  - "grammarInfo": kurz (z. B. "der · Çoğul: die Tische" oder "untrennbar · + Akk.")
+  - "turkishMeaning": präzise türkische Bedeutung (kurz)
+  - "germanExplanation": kurze, klare Erklärung auf Deutsch
+  - "level": genau eines von "A1","A2","B1","B2","C1","C2"
+  - "typeTags": z. B. "m. N.", "f. N.", "n. N.", "V.", "Adj.", "Adv.", "Redem."
+  - "forms": bei Verben "Präsens / Präteritum / Perfekt" (z. B. "läuft / lief / ist gelaufen"); bei Nomen "der Tisch / die Tische"; sonst ""
+  - "wordFamily": 2-4 verwandte Wörter kommagetrennt
+  - "example": natürlicher deutscher Beispielsatz (1 Satz)
+  - "exampleTr": natürliche türkische Übersetzung von "example"
+  - "deck": falls die Zeile mit "[DECK:...]" beginnt, kopiere den genauen Pfad darin (z. B. "Almanca::B2") OHNE die Klammern; sonst "". Übernimm "[DECK:...]" NIEMALS in "word" oder andere Felder!
+- Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown oder Erklärtext.${rawText ? "\n\nEingabetext:\n" + rawText : ""}`;
+}
+function impNormItem(x) {
+  if (!x || typeof x !== "object") return null;
+  const stripD = (s) => String(s || "").replace(/^\[DECK:[^\]]*\]\s*/i, "");
+  const word = stripD(x.word || x.lemma || x.de || "").replace(/\s+/g, " ").trim();
+  if (!word) return null;
+  const lv = (String(x.level || "").toUpperCase().match(/\b(A1|A2|B1|B2|C1|C2)\b/) || [])[1] || "";
+  return {
+    word: word.slice(0, 120),
+    grammarInfo: String(x.grammarInfo || "").trim().slice(0, 160),
+    turkishMeaning: stripD(x.turkishMeaning || x.tr || x.meaning || "").trim().slice(0, 200),
+    germanExplanation: stripD(x.germanExplanation || x.expl || "").trim().slice(0, 260),
+    level: lv,
+    typeTags: String(x.typeTags || "").trim().slice(0, 40),
+    forms: String(x.forms || "").trim().slice(0, 140),
+    wordFamily: String(x.wordFamily || "").trim().slice(0, 160),
+    example: stripD(x.example || "").trim().slice(0, 260),
+    exampleTr: stripD(x.exampleTr || "").trim().slice(0, 260),
+    deck: impCleanDeckPath(x.deck || ""),
+  };
+}
+function impExtractArr(d) {
+  const a = dtAi.json(d);
+  const arr = Array.isArray(a) ? a : (a && (Array.isArray(a.items) ? a.items : Array.isArray(a.words) ? a.words : Array.isArray(a.results) ? a.results : null));
+  return arr && arr.length ? arr : null;
+}
+async function impCallJob(imgs, rawText, key, sg) {
+  const parts = imgs.map((im) => ({ inlineData: { mimeType: im.mime, data: im.data } }));
+  parts.push({ text: impPrompt(rawText, imgs.length > 0) });
+  const r = await dtAi.call(parts, { temperature: 0.2, responseMimeType: "application/json" }, {
+    task: "flash", timeoutMs: 60000, rounds: 1, signal: sg, key,
+    accept: (d) => impExtractArr(d),
+  });
+  return r.value;
+}
+function impKeyNorm(w) {
+  let s = shortWord(w).replace(/\s+/g, " ").trim().toLowerCase();
+  s = s.replace(/^[•*\-–—\d.)\]]+\s*/, "").replace(/[.,;:!?]+$/, "").trim();
+  const art = /^(der|die|das)\s+/i.exec(s);
+  const bare = s.replace(/^(der|die|das|ein|eine)\s+/i, "").trim();
+  return { exact: s, bare, hasArt: Boolean(art) };
+}
+function impLineHead(line) {
+  const t = String(line || "").trim().replace(/^\[DECK:[^\]]*\]\s*/i, "");
+  if (!t) return "";
+  let cand = t;
+  if (t.includes(" | ")) {
+    const cols = t.split(" | ").map((c) => c.trim()).filter(Boolean);
+    cand = cols.find((c) => !/^\d+$/.test(c) && !/^[A-C][12](?:::|$)/i.test(c) && /\p{L}/u.test(c)) || "";
+  } else {
+    cand = t.split(/\s[-–—:]\s|\t/)[0].trim();
+  }
+  cand = cand.replace(/^\d+[.)]\s*/, "").replace(/^[-•*]\s*/, "").trim();
+  /* Uzun cümle, çoklu kelime listesi veya noktalama içeren satırları asla lokal olarak eleme */
+  if (!cand || cand.length > 48 || /[.!?]/.test(cand.replace(/\b(?:etw|jdn|jdm|jn|jm|jds|pl)\./gi, ""))) return "";
+  if (cand.includes(",") && !/^(der|die|das)\s+[^,]+,\s*(?:[-–¨=⸚]|\s*die\s|\s*Pl\.)/i.test(cand)) return "";
+  const wc = cand.split(/\s+/).length;
+  if (wc > 4) return "";
+  if (!/\p{L}{2,}/u.test(cand)) return "";
+  return cand;
+}
+function impFilterExisting(rawText, pool) {
+  const haveExact = new Set(), haveBare = new Set();
+  (pool || []).forEach((x) => {
+    const k = impKeyNorm(x.word);
+    if (k.exact) haveExact.add(k.exact);
+    if (k.bare) haveBare.add(k.bare);
+  });
+  const lines = String(rawText || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const kept = [];
+  let skipped = 0;
+  for (const ln of lines) {
+    const head = impLineHead(ln);
+    if (head) {
+      const k = impKeyNorm(head);
+      const hit = k.hasArt ? haveExact.has(k.exact) : haveBare.has(k.bare);
+      if (hit) { skipped++; continue; }
+    }
+    kept.push(ln);
+  }
+  return { text: kept.join("\n"), skipped, keptCount: kept.length };
+}
+async function impRun() {
+  const ta = document.getElementById("impText");
+  if (ta && !imp.fullText) imp.text = ta.value;
+  const rawIn = String(imp.fullText || imp.text || "").trim();
+  if (!imp.imgs.length && !rawIn) { toast(tcL("Önce fotoğraf, TXT dosyası veya metin ekle.", "Füge zuerst ein Bild, eine TXT-Datei oder Text hinzu.", "Add a photo, TXT file, or text first.")); return; }
+  /* Yapıştırılan metin Deutsch Trainer'ın kendi .txt çıktısıysa yapay zekâ kullanmadan doğrudan al */
+  if (!imp.imgs.length) {
+    const dtItems = impParseDtTxt(rawIn);
+    if (dtItems) {
+      imp.fromDt = true; imp.warn = ""; imp.remText = ""; imp.skippedDup = 0; imp.editIdx = -1;
+      imp.items = dtItems;
+      if (dtItems.some((x) => x.deck)) imp.list = "__anki__";
+      imp.phase = "pv"; render();
+      toast(tcL(`${dtItems.length} kart yapay zekâ kullanmadan hazırlandı.`, `${dtItems.length} Karten ohne KI vorbereitet.`, `${dtItems.length} cards loaded without AI.`));
+      return;
+    }
+  }
+  const cleanedText = rawIn ? (impCleanAnki(rawIn).text || rawIn) : "";
+  const pool = getPool();
+  const filt = cleanedText ? impFilterExisting(cleanedText, pool) : { text: "", skipped: 0, keptCount: 0 };
+  const rawText = filt.text;
+  imp.skippedDup = filt.skipped;
+  imp.warn = "";
+  imp.remText = "";
+  if (!imp.imgs.length && !rawText) {
+    render();
+    toast(tcL(`Listedeki ${filt.skipped} kelime zaten kayıtlı; yapay zekâ kullanılmadı.`, `Alle ${filt.skipped} Wörter sind bereits vorhanden; keine KI-Anfrage nötig.`, `All ${filt.skipped} words already exist; no AI request used.`));
+    return;
+  }
+  const key = getKey(); if (!key) { toast(tx("noKey")); return; }
+  const jobs = [];
+  if (imp.imgs.length) {
+    for (let i = 0; i < imp.imgs.length; i += 2) {
+      jobs.push({ imgs: imp.imgs.slice(i, i + 2), text: i === 0 ? rawText : "" });
+    }
+  } else {
+    impSplitTextChunks(rawText, 35).forEach((chunk) => jobs.push({ imgs: [], text: chunk }));
+  }
+  imp.busy = true; imp.step = 0; imp.total = jobs.length;
+  const myCtl = impCtl = new AbortController();
+  render();
+  const have = new Set(pool.map((x) => shortWord(x.word).toLowerCase()));
+  const seen = new Set(), collected = [];
+  let doneJobs = 0;
+  try {
+    for (let i = 0; i < jobs.length; i++) {
+      if (myCtl.signal.aborted) return;
+      imp.step = i;
+      if (sheet === "import" && imp.busy) render();
+      const arr = await impCallJob(jobs[i].imgs, jobs[i].text, key, myCtl.signal);
+      if (myCtl.signal.aborted) return;
+      (arr || []).forEach((raw) => {
+        const it = impNormItem(raw); if (!it) return;
+        const k = shortWord(it.word).toLowerCase();
+        if (!k || seen.has(k)) return;
+        seen.add(k);
+        const dup = have.has(k);
+        collected.push(Object.assign(it, { dup, sel: !dup }));
+      });
+      doneJobs = i + 1;
+    }
+    impCtl = null; dtLoadHide("impgen"); imp.busy = false;
+    if (!collected.length) { render(); toast(tcL("Eklenebilir kelime bulunamadı.", "Keine Wörter gefunden.", "No words found.")); return; }
+    if (collected.some((x) => x.deck)) imp.list = "__anki__";
+    imp.items = collected; imp.phase = "pv"; render();
+  } catch (e) {
+    if (myCtl.signal.aborted) return;
+    impCtl = null; dtLoadHide("impgen"); imp.busy = false;
+    const msg = aiMsg(e);
+    if (collected.length) {
+      const rem = jobs.slice(doneJobs).map((j) => j.text).filter(Boolean).join("\n");
+      imp.remText = rem;
+      imp.warn = tcL(
+        `${doneJobs}/${jobs.length} parça işlendi; devamında durdu (${msg}). Hazır ${collected.length} kelimeyi kaydedebilirsin.`,
+        `${doneJobs}/${jobs.length} Teile verarbeitet; danach gestoppt (${msg}). Du kannst die ${collected.length} fertigen Wörter speichern.`,
+        `${doneJobs}/${jobs.length} batches processed; stopped (${msg}). You can save the ${collected.length} ready words.`
+      );
+      if (collected.some((x) => x.deck)) imp.list = "__anki__";
+      imp.items = collected; imp.phase = "pv"; render();
+      toast(imp.warn);
+    } else {
+      render();
+      toast(tcL("İçe aktarma başarısız: ", "Import fehlgeschlagen: ", "Import failed: ") + msg);
+    }
+  }
+}
+function impResolveTopic() {
+  if (imp.list === "__new__" || imp.list === "__sub__") {
+    const nm = cleanListName(imp.newName);
+    if (!nm) return { err: tx("listName") + "?" };
+    const full = imp.list === "__sub__" && imp.parent ? imp.parent + SEP + nm : nm;
+    const ensured = impEnsureTopicPath(full);
+    saveState();
+    return { topic: ensured };
+  }
+  return { topic: imp.list || "Genel" };
+}
+function impSave() {
+  const chosen = imp.items.filter((x) => x.sel);
+  if (!chosen.length) { toast(tcL("En az bir kelime seç.", "Wähle mindestens ein Wort.", "Select at least one word.")); return; }
+  const useMulti = imp.list === "__anki__" && chosen.some((x) => x.deck);
+  let singleTopic = "Genel";
+  if (!useMulti) {
+    const res = impResolveTopic();
+    if (res.err) { toast(res.err); return; }
+    singleTopic = res.topic;
+  }
+  const arr = readArr("lesen_trainer_v5_vocab"), now = Date.now(), dt = new Date().toLocaleDateString("tr-TR");
+  const touched = new Set();
+  chosen.slice().reverse().forEach((c, idx) => {
+    const topic = useMulti ? (c.deck ? impEnsureTopicPath(c.deck) : "Genel") : singleTopic;
+    touched.add(topic);
+    arr.unshift({
+      id: `v_${now}_${idx}`, word: c.word, grammarInfo: c.grammarInfo, turkishMeaning: c.turkishMeaning,
+      germanExplanation: c.germanExplanation, contextSentence: "", level: c.level, topic, status: "learning",
+      savedAt: dt, typeTags: c.typeTags, forms: c.forms, wordFamily: c.wordFamily, example: c.example,
+      exampleTr: c.exampleTr, enriched: true,
+    });
+  });
+  if (useMulti) saveState();
+  try { localStorage.setItem("lesen_trainer_v5_vocab", JSON.stringify(arr)); } catch (e) { try { window.parent.postMessage({ type: "dt-quota" }, "*"); } catch (e2) {} if (window.parent === window) toast(tx("quota")); return; }
+  const remLeft = imp.remText || "";
+  const remLines = remLeft ? remLeft.split(/\r?\n/).filter((x) => x.trim()).length : 0;
+  const destLabel = useMulti ? tcL(`${touched.size} liste`, `${touched.size} Listen`, `${touched.size} lists`) : pathLabel(singleTopic);
+  impStop(); postSync();
+  if (remLeft) {
+    imp = impFresh(useMulti ? "Genel" : singleTopic); impSetText(remLeft); sheet = "import"; render();
+    toast(tcL(`✓ ${chosen.length} kelime eklendi (${destLabel}) · Kalan ${remLines} satır aşağıda hazır.`, `✓ ${chosen.length} Wörter gespeichert (${destLabel}) · Rest (${remLines} Zeilen) bereit.`, `✓ Saved ${chosen.length} words (${destLabel}) · ${remLines} lines ready below.`));
+  } else {
+    sheet = null; imp = impFresh(useMulti ? "Genel" : singleTopic); render();
+    toast(tcL(`✓ ${chosen.length} kelime eklendi · ${destLabel}`, `✓ ${chosen.length} Wörter hinzugefügt · ${destLabel}`, `✓ Added ${chosen.length} words · ${destLabel}`));
+  }
+}
 /* ---- Özel çalışma + kartlara göz at ---- */
 function stateLabel(c) {
   if (S.susp[c.id]) return tx("stSusp");
@@ -4419,14 +5001,29 @@ function gPool(game) {
   if (game === "cloze") p = p.filter((c) => clozeInfo(c));
   return p;
 }
-/* Örnek cümlede kelimenin aynen geçtiği kartlar: boşluklu cümle oyunu */
+/* Örnek cümlede kelimenin (yalın veya çekimli/çoğul haliyle) geçtiği kartlar: boşluklu cümle oyunu */
 function clozeInfo(c) {
   if (!c) return null;
   const core = shortWord(c.word).replace(/^(der|die|das)\s+/i, "").replace(/^sich\s+/i, "").trim();
   if (core.length < 3 || /\s/.test(core)) return null;
   const sent = String(c.ex || "").trim(); if (!sent) return null;
   const parts = sent.split(/(\p{L}+)/u); let at = -1;
-  for (let i = 1; i < parts.length; i += 2) if (parts[i].toLowerCase() === core.toLowerCase()) { at = i; break; }
+  const loCore = core.toLowerCase();
+  for (let i = 1; i < parts.length; i += 2) if (parts[i].toLowerCase() === loCore) { at = i; break; }
+  if (at < 0) {
+    const fold = (s) => s.toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u");
+    const stem = loCore.replace(/(en|ern|eln|n|e)$/, "");
+    const fStem = fold(stem);
+    if (stem.length >= 4) {
+      for (let i = 1; i < parts.length; i += 2) {
+        const tok = parts[i].toLowerCase();
+        const fTok = fold(tok);
+        if (tok.length <= loCore.length + 6 && (tok.startsWith(stem) || fTok.startsWith(fStem) || (tok.startsWith("ge") && fTok.slice(2).startsWith(fStem)))) {
+          at = i; break;
+        }
+      }
+    }
+  }
   if (at < 0) return null;
   return { blank: parts[at], pre: parts.slice(0, at).join(""), post: parts.slice(at + 1).join(""), tr: String(c.exTr || "").trim() };
 }
@@ -4445,7 +5042,7 @@ function gStart(game, only) {
   stopSay();
   G = Object.assign(G, { run: (G.run || 0) + 1, game, queue: [], cur: null, done: 0, ok: 0, pts: 0, tries: 0, hint: 0, state: "ask", miss: 0, left: [], lslots: [], rslots: [], sel: null, fin: false, flash: null, wrong: [], wrong2: only || null });
   if (game === "match") {
-    const q = shuf(p); G.total = q.length; G.nWords = q.length; G.missSet = new Set(); G.replayed = new Set();
+    const q = shuf(p).slice(0, 10); G.total = q.length; G.nWords = q.length; G.missSet = new Set(); G.replayed = new Set();
     const first = q.splice(0, 5); G.left = q; G.lslots = first.slice(); G.rslots = shuf(first); gScramble();
   } else {
     const q = shuf(p).slice(0, 10); G.total = q.length; G.queue = q; gNextWord();
@@ -5270,6 +5867,7 @@ function dtStop(id) {
   dtLoadHide(id);
   if (/^pg/.test(id)) { pgStop(id); return; }
   if (id === "awgen") { awStop(); render(); return; }
+  if (id === "impgen") { impStop(); render(); return; }
   if (id === "enrich") { if (enrichCtl) enrichCtl.abort(); enrichCtl = null; enrich = { on: false, done: 0, total: 0 }; dtLoadHide("enrich"); render(); return; }
   if (id === "chgen") { if (C.gc) C.gc.abort(); chReset(); render(); return; }
   if (id === "exgen") { const pv = C.exPrev; if (C.gc) C.gc.abort(); if (C.run) exPreStop(C.run); if (pv) { exBack(pv); return; } if (C.run) C.run.dead = true; chReset(); render(); return; }
@@ -6203,7 +6801,7 @@ function dtwCardCheck(i) {
 }
 /* Kelime penceresinin bütün istekleri (kart, çekim, cümle çözümleme) kısa iştir: dtwAsk(istem, "word"|"conj"|"sentence", { signal, key, hold, temperature, parse(data)->obj, rounds, fatal }) */
 function dtwAsk(prompt, kind, o) {
-  if (kind === "word") return dtAi.card(prompt, { validate: dtwCardCheck, key: o.key, hold: o.hold });
+  if (kind === "word") return dtAi.card(prompt, { validate: dtwCardCheck, key: o.key, hold: o.hold, signal: o.signal });
   const parse = o.parse || dtAi.json, ok = kind === "conj" ? (x) => x.pos : (x) => x.translation || x.structure;
   return dtAi.short(prompt, Object.assign({}, o, { gen: { temperature: o.temperature, _dtLow: kind === "conj" }, accept: (d) => { let x = null; try { x = parse(d); } catch (e) {} return x && typeof x === "object" && ok(x) ? x : null; } }));
 }
@@ -6374,7 +6972,7 @@ function dtWordCardBind(root, o) {
 const dtWc = (() => {
   const STOP = new Set("der die das den dem des ein eine einen einem einer eines kein keine keinen keinem keiner keines zum zur vom beim ins ans aufs durchs fürs ums dieser diese dieses diesen diesem jener jene jenes jenen jenem jeder jede jedes jeden jedem alle aller allen allem alles solcher solche solches solchen solchem welcher welche welches welchen welchem mancher manche manches manchen manchem mein meine meinen meinem meiner meines dein deine deinen deinem deiner deines sein seine seinen seinem seiner seines ihr ihre ihren ihrem ihrer ihres unser unsere unseren unserem unserer unseres euer eure euren eurem eurer eures und in im zu von mit auf an am bei ist sind es er sie wir ich du nicht auch aber oder wie wenn dass nur noch schon als aus für um nach vor über".split(" "));
   const mem = new Map(), pend = new Map();
-  let seq = 0, sentCtl = null, want = "";
+  let seq = 0, sentCtl = null, wordCtl = null, wordKey = "", want = "";
   const key = (w) => String(w || "").toLowerCase().trim();
   const clean = (w) => String(w || "").replace(/\([^)]*\)/g, " ").replace(/,.*$/, "").replace(/[;/].*$/, "").replace(/\s+/g, " ").trim();
   /* kayıtlı kelime işaretleri: kesin eşleşme; der/die/das ve benzeri artikeller hiçbir zaman işaretlenmez; kök eşleşmesi yalnız uzun kelimelerde */
@@ -6414,14 +7012,16 @@ const dtWc = (() => {
   }
   function fetchInfo(word, sentence) {
     const k = key(word); if (pend.has(k)) return pend.get(k);
+    if (wordCtl && wordKey !== k) { try { wordCtl.abort(); } catch (e) {} wordCtl = null; wordKey = ""; }
+    const ctl = new AbortController(); wordCtl = ctl; wordKey = k;
     const p = (async () => {
-      const info = await dtwCfg.ai(dtwWordPrompt(word, sentence), "word", undefined, () => want !== k || !isOpen()); /* pencere kapalıyken yedek istek gitmez */
+      const info = await dtwCfg.ai(dtwWordPrompt(word, sentence), "word", ctl.signal, () => want !== k || !isOpen()); /* pencere kapanır/değişirse istek iptal edilir */
       if (!info || typeof info !== "object" || !String(info.turkishMeaning || "").trim()) throw new Error(dtwT("Yanıt eksik geldi.", "Die Antwort war unvollständig.", "The answer was incomplete."));
       info._v = 2; info._ctx = sentence;
       mem.set(k, info); try { window.dtWcSet && window.dtWcSet(word, info); } catch (e) {}
       return info;
     })();
-    pend.set(k, p); const done = () => pend.delete(k); p.then(done, done);
+    pend.set(k, p); const done = () => { pend.delete(k); if (wordCtl === ctl) { wordCtl = null; wordKey = ""; } }; p.then(done, done);
     return p;
   }
   function sheet() {
@@ -6439,7 +7039,7 @@ const dtWc = (() => {
   }
   function isOpen() { const p = document.getElementById("wordPop"); return !!(p && p.classList.contains("show")); }
   function close() {
-    seq++; if (sentCtl) { sentCtl.abort(); sentCtl = null; }
+    seq++; if (sentCtl) { sentCtl.abort(); sentCtl = null; } if (wordCtl) { try { wordCtl.abort(); } catch (e) {} wordCtl = null; wordKey = ""; }
     const pop = document.getElementById("wordPop");
     if (pop && pop.classList.contains("show")) {
       pop.classList.remove("show");
@@ -6494,7 +7094,7 @@ const dtWc = (() => {
   async function open(word, sentence) {
     word = String(word || "").trim(); if (!word) return;
     sentence = String(sentence || "").trim();
-    const my = ++seq, pop = sheet(), body = pop.querySelector("#wordPopBody");
+    const my = ++seq, pop = sheet(), body = pop.querySelector("#wordPopBody"); if (wordCtl && wordKey !== key(word)) { try { wordCtl.abort(); } catch (e) {} wordCtl = null; wordKey = ""; }
     try { dtStopSpeech(); } catch (e) {}
     pop.querySelector(".dtw-slot").innerHTML = ""; pop.querySelector(".word-pop-lvl").hidden = true;
     pop.classList.add("show"); want = key(word);
@@ -6962,15 +7562,27 @@ function statsHtml() {
     ${leech.length ? leech.map((x) => `<div class="ordrow"><span>${esc(shortWord(x.c.word) || x.c.word)}</span><b>${x.l}×</b></div>`).join("") : `<p class="warn">${esc(tx("sNone"))}</p>`}
     <button type="button" class="btn" id="closeSet" style="margin-top:14px">${esc(tx("close"))}</button>`;
 }
-async function doExport() {
-  const p = getPool().filter((c) => inList(c.topic, ctx.path));
+async function doExport(targetPath) {
+  const isAll = targetPath === "all";
+  const pathKey = isAll ? "all" : (targetPath || ctx.path);
+  const p = isAll ? getPool() : getPool().filter((c) => inList(c.topic, pathKey));
   if (!p.length) { toast(tx("noCards")); return; }
-  const q = (x) => '"' + String(x || "").replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
-  const rows = [["Almanca", "Türkçe", "Tür", "Çekimler", "Kelime ailesi", "Örnek", "Örnek Türkçe", "Açıklama", "Liste"].map(q).join(";")];
-  p.forEach((c) => rows.push([c.word, c.tr, c.tags, c.forms, c.fam, c.ex, c.exTr, c.expl, pathLabel(c.topic)].map(q).join(";")));
-  const text = "\ufeff" + rows.join("\r\n");
-  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
-  const name = "kelime-" + ctx.path.replace(/[^\wäöüÄÖÜß-]+/g, "_") + ".csv";
+  const clean = (x) => String(x || "").replace(/[\t\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+  const lines = [
+    "#dt-format:1",
+    "#separator:tab",
+    "#html:false",
+    "#deck column:1",
+    "#tags column:10",
+  ];
+  p.forEach((c) => {
+    const dk = impCleanDeckPath(c.topic || "Genel") || "Genel";
+    const lv = String(c.lvl || "").trim().replace(/\s+/g, "_");
+    lines.push([dk, c.word, c.tr, c.expl, c.forms, c.fam, c.ex, c.exTr, c.tags, lv].map(clean).join("\t"));
+  });
+  const text = "\ufeff" + lines.join("\r\n");
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const name = isAll ? "kelime-tum-kelimeler.txt" : "kelime-" + pathKey.replace(/[^\wäöüÄÖÜß-]+/g, "_") + ".txt";
   try {
     if (window.parent && typeof window.parent.smartSaveFile === "function") { const r = await window.parent.smartSaveFile(name, blob); toast(r === "documents" ? "Kaydedildi: " + (window.parent.__dtSavedPath || "İndirilenler") : tx("exported")); return; }
   } catch (e) {}
@@ -7063,15 +7675,48 @@ function say(c) {
 }
 function toast(m) { dtToast(m); }
 
-/* ===== Sesli tekrar: Almancası, bekleme, Türkçesi, örnek cümle, sonraki. Telefonun sesi, yapay zekâ isteği yok.
+/* ===== Sesli tekrar: soru, bekleme, cevap, sonraki. Telefonun sesi, yapay zekâ isteği yok.
+   Örnek cümle sesli okunmaz, yalnız cevap açıldığında ekranda gösterilir.
    Beklemeler sessiz ses dosyasıyla sayılır: ekran kapalıyken zamanlayıcılar kısılsa da sıra sürer. ===== */
 const KV_RATES = [0.8, 1, 1.2];
+const KV_WAITS = [2, 3.5, 5];
 let V = null, kvTok = 0;
 const kvHost = () => { try { const C = (window.parent !== window && window.parent.Capacitor) || window.Capacitor; return C && C.Plugins ? C.Plugins : {}; } catch (e) { return {}; } };
 const kvRate = () => { const r = Number(localStorage.getItem("dt_voice_rate")); return KV_RATES.includes(r) ? r : 1; };
-/* sözlük kısaltmaları: hâl bilgisi okunmaz, jdn./etw. açık okunur (ekrandaki yazı değişmez) */
+const kvWait = () => { const w = Number(localStorage.getItem("dt_voice_wait")); return KV_WAITS.includes(w) ? w : 3.5; };
+const kvDir = () => { const d = localStorage.getItem("dt_voice_dir"); if (d === "dt" || d === "td") return d; return (S && S.set && S.set.dir === "td") ? "td" : "dt"; };
+const kvList = () => { const p = localStorage.getItem("dt_voice_list") || "all"; return p; };
+const kvSecLabel = (w) => (LANG === "en" ? w : String(w).replace(".", ",")) + " " + tcL("sn", "Sek.", "s");
+function kvOptsHtml(dir, wait, rate, topGap) {
+  return `<div class="lbl" style="margin-top:${topGap || 16}px">${esc(tcL("Yön", "Richtung", "Direction"))}</div>
+    <div class="dt-seg kfull"><button type="button" data-kvdir="dt" class="${dir === "dt" ? "on" : ""}">DE → TR</button><button type="button" data-kvdir="td" class="${dir === "td" ? "on" : ""}">TR → DE</button></div>
+    <div class="lbl" style="margin-top:12px">${esc(tcL("Bekleme süresi", "Wartezeit", "Pause time"))}</div>
+    <div class="dt-seg kfull">${KV_WAITS.map((w) => `<button type="button" data-kvwait="${w}" class="${wait === w ? "on" : ""}">${esc(kvSecLabel(w))}</button>`).join("")}</div>
+    <div class="lbl" style="margin-top:12px">${esc(tcL("Okuma hızı", "Sprechtempo", "Speaking speed"))}</div>
+    <div class="dt-seg kfull">${KV_RATES.map((r) => `<button type="button" data-kvrate="${r}" class="${rate === r ? "on" : ""}">${LANG === "en" ? r : String(r).replace(".", ",")}x</button>`).join("")}</div>`;
+}
+function kvPickPaint() {
+  const paths = allListPaths(); if (!paths.includes("Genel")) paths.unshift("Genel");
+  const curRaw = kvList(), cur = curRaw === "all" || paths.includes(curRaw) ? curRaw : "all";
+  const allCnt = window.dtKelimeSira("all").length, curCnt = window.dtKelimeSira(cur).length;
+  const dir = kvDir(), wait = kvWait(), rate = kvRate();
+  root.innerHTML = `<div class="wrap ph-w">
+    ${kBar("kvPickBack", tcL("Sesli tekrar", "Hörwiederholung", "Audio review"), "", "in")}
+    <p class="note" style="margin:0 0 14px">${esc(tcL("Kelimeleri sırayla dinle. Ekran kapalıyken de sürer, yapay zekâ kotası kullanmaz. Örnek cümle sesli okunmaz.", "Wörter der Reihe nach anhören. Läuft auch bei gesperrtem Bildschirm, ohne KI-Kontingent. Beispielsätze werden nicht vorgelesen.", "Listen to words in order. Keeps playing with the screen off, with no AI quota. Example sentences are not read aloud."))}</p>
+    <div class="panel">
+      <label class="flbl" style="margin-top:0">${esc(tcL("Hangi listeyi dinleyeceksin?", "Welche Liste anhören?", "Which list?"))}</label>
+      <select id="kvPickPath" class="fsel">
+        <option value="all" ${cur === "all" ? "selected" : ""}>${esc(tx("allWords"))} · ${allCnt}</option>
+        ${paths.map((p) => `<option value="${esc(p)}" ${p === cur ? "selected" : ""}>${esc(pathLabel(p))} · ${window.dtKelimeSira(p).length}</option>`).join("")}
+      </select>
+      ${kvOptsHtml(dir, wait, rate, 14)}
+      <button type="button" class="btn" id="kvPickStart" style="margin-top:18px" ${curCnt ? "" : "disabled"}>${curCnt ? `🎧 ${esc(tcL("Sesli tekrarı başlat", "Hörwiederholung starten", "Start audio review"))} · ${curCnt}` : esc(tcL("Bu listede Türkçesi olan kelime yok.", "In dieser Liste gibt es keine Wörter mit Übersetzung.", "This list has no words with a translation."))}</button>
+    </div>
+  </div>`;
+}
+/* sözlük kısaltmaları: hâl bilgisi okunmaz, jdn./etw. açık okunur (ekrandaki yazı değişmez; yalnız Almanca metinde uygulanır) */
 const kvOku = (t) => window.dtKisaDegis(window.dtHalSil(t), (a) => a).replace(/\s+/g, " ").replace(/ ([.,!?])/g, "$1").trim();
-const kvSpeak = (text, lang) => window.dtTtsKonus(kvOku(text), lang, V ? V.rate : 1, null, kvSahip);
+const kvSpeak = (text, lang) => window.dtTtsKonus(lang === "de-DE" ? kvOku(text) : String(text || "").replace(/\s+/g, " ").trim(), lang, V ? V.rate : 1, null, kvSahip);
 const kvSahip = { dur: () => kvPause() }; /* tek ses kuralı */
 function kvHush() { kvTok++; dtBekle.iptal(); window.dtDevStop(); }
 const kvCtl = { play: () => kvPlay(), pause: () => kvPause(), next: () => kvStep(1), prev: () => kvStep(-1) };
@@ -7079,14 +7724,16 @@ const kvWord = (c) => (c.art ? c.art + " " : "") + c.w;
 async function kvRun() {
   const tok = kvTok, live = () => V && V.playing && tok === kvTok;
   while (live()) {
-    const c = V.q[V.i], de = kvWord(c); V.show = 0; V.err = ""; kvPaint();
-    if (window.dtMedya) dtMedya.play("voice", de, kvCtl, true);
+    const c = V.q[V.i], de = kvWord(c), td = V.dir === "td";
+    const qText = td ? c.tr : de, qLang = td ? "tr-TR" : "de-DE";
+    const aText = td ? de : c.tr, aLang = td ? "de-DE" : "tr-TR";
+    V.show = 0; V.err = ""; kvPaint();
+    if (window.dtMedya) dtMedya.play("voice", qText, kvCtl, true);
     try {
-      await kvSpeak(de, "de-DE"); if (!live()) return;
-      await dtBekle(3.5); if (!live()) return;
-      V.show = 1; kvPaint(); await kvSpeak(c.tr, "tr-TR"); if (!live()) return;
-      if (c.ex) { await dtBekle(0.8); if (!live()) return; V.show = 2; kvPaint(); await kvSpeak(c.ex, "de-DE"); if (!live()) return; }
-      await dtBekle(1.5); if (!live()) return;
+      await kvSpeak(qText, qLang); if (!live()) return;
+      await dtBekle(V.wait); if (!live()) return;
+      V.show = 1; kvPaint(); await kvSpeak(aText, aLang); if (!live()) return;
+      await dtBekle(1.2); if (!live()) return;
     } catch (e) {
       if (!live()) return;
       V.playing = false; V.err = String((e && e.message) || e); if (window.dtMedya) dtMedya.stop("voice"); kvPaint(); return;
@@ -7104,23 +7751,25 @@ function kvStep(d) {
 function kvStart(path) {
   const q = window.dtKelimeSira(path);
   if (!q.length) { toast(tcL("Bu listede Türkçesi olan kelime yok.", "In dieser Liste gibt es keine Wörter mit Übersetzung.", "This list has no words with a translation.")); return; }
-  stopSay(); V = { q, i: 0, playing: false, done: false, show: 0, err: "", rate: kvRate(), path, back: view };
+  stopSay(); V = { q, i: 0, playing: false, done: false, show: 0, err: "", rate: kvRate(), wait: kvWait(), dir: kvDir(), path, back: view };
   view = "voice"; sheet = null; render(); window.scrollTo(0, 0); kvPlay();
 }
 function kvClose() { if (!V) return; kvHush(); V = null; if (window.dtMedya) dtMedya.stop("voice"); }
-const kvBtnHtml = (path) => `<button type="button" class="btn ghost kv-start" data-kv="${esc(path)}">🎧 ${esc(tcL("Sesli tekrar başlat", "Wörter anhören", "Listen to the words"))}</button>`;
+const kvBtnHtml = (path) => `<button type="button" class="btn ghost kv-start" data-kv="${esc(path)}">🎧 ${esc(tcL("Bu listeyi sesli dinle", "Diese Liste anhören", "Listen to this list"))}</button>`;
 const KV_ICO = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
 function kvPaint() {
   if (!V || view !== "voice") return;
-  const c = V.q[V.i], name = V.path === "all" ? tx("allWords") : pathLabel(V.path);
+  const c = V.q[V.i], name = V.path === "all" ? tx("allWords") : pathLabel(V.path), td = V.dir === "td";
+  const de = kvWord(c), qText = td ? c.tr : de, qLang = td ? "tr" : "de";
+  const aText = td ? de : c.tr, aLang = td ? "de" : "tr";
   const main = V.playing ? tcL("Duraklat", "Pause", "Pause") : tcL("Oynat", "Abspielen", "Play");
   root.innerHTML = `<div class="wrap ph-w">
-    ${kBar("kvBack", tcL("Sesli tekrar", "Wörter anhören", "Listening review"), "", "in")}
+    ${kBar("kvBack", tcL("Sesli tekrar", "Hörwiederholung", "Audio review"), "", "in")}
     <div class="note">${esc(name)} · ${V.i + 1} / ${V.q.length}</div>
     <div class="panel kv-card" aria-live="off">
-      <div class="kv-w" lang="de">${esc(kvWord(c))}</div>
-      <div class="kv-tr" lang="tr">${V.show >= 1 ? esc(c.tr) : "&nbsp;"}</div>
-      <div class="kv-ex" lang="de">${V.show >= 2 ? esc(c.ex) : "&nbsp;"}</div>
+      <div class="kv-w" lang="${qLang}">${esc(qText)}</div>
+      <div class="kv-tr" lang="${aLang}">${V.show >= 1 ? esc(aText) : "&nbsp;"}</div>
+      <div class="kv-ex" lang="de">${V.show >= 1 && c.ex ? esc(c.ex) : "&nbsp;"}</div>
     </div>
     ${V.err ? `<div class="note kv-err" role="alert">${esc(V.err)}</div>` : ""}
     ${V.done ? `<div class="note">${esc(tcL("Liste bitti.", "Die Liste ist zu Ende.", "You reached the end of the list."))}</div>` : ""}
@@ -7129,8 +7778,7 @@ function kvPaint() {
       <button type="button" class="btn" id="kvToggle" aria-label="${esc(main)}">${KV_ICO(V.playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 5l12 7-12 7z")}</button>
       <button type="button" class="btn ghost" id="kvNext" aria-label="${esc(tcL("Sonraki kelime", "Nächstes Wort", "Next word"))}" ${V.i + 1 < V.q.length ? "" : "disabled"}>${KV_ICO("M16 5h2v14h-2zM4 5l11 7-11 7z")}</button>
     </div>
-    <div class="lbl" style="margin-top:18px">${esc(tcL("Okuma hızı", "Sprechtempo", "Speaking speed"))}</div>
-    <div class="dt-seg kfull">${KV_RATES.map((r) => `<button type="button" data-kvrate="${r}" class="${V.rate === r ? "on" : ""}">${LANG === "en" ? r : String(r).replace(".", ",")}x</button>`).join("")}</div>
+    ${kvOptsHtml(V.dir, V.wait, V.rate, 16)}
   </div>`;
 }
 /* Android bileşeni varsa: hangi listenin kelimeleri gösterilsin */
@@ -7143,13 +7791,21 @@ function wgRowHtml() {
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled) return;
   if (b.dataset.kv) kvStart(b.dataset.kv);
+  else if (b.id === "kvPickStart") kvStart(kvList());
+  else if (b.id === "kvPickBack") { try { window.parent.postMessage({ type: "kelime-home" }, "*"); } catch (e) {} view = "decks"; screen = "decks"; render(); }
   else if (b.id === "kvToggle") { if (V && V.playing) kvPause(); else kvPlay(); }
   else if (b.id === "kvPrev") kvStep(-1);
   else if (b.id === "kvNext") kvStep(1);
-  else if (b.id === "kvBack") { if (V) { view = V.back === "list" ? "list" : "decks"; screen = view; kvClose(); render(); } }
-  else if (b.dataset.kvrate && V) { V.rate = Number(b.dataset.kvrate); try { localStorage.setItem("dt_voice_rate", String(V.rate)); } catch (er) {} const on = V.playing; kvHush(); if (on) kvRun(); else kvPaint(); }
+  else if (b.id === "kvBack") { if (V) { const bk = V.back; kvClose(); view = bk === "voicePick" ? "voicePick" : bk === "list" ? "list" : "decks"; screen = view === "voicePick" ? "decks" : view; render(); } }
+  else if (b.dataset.kvdir) { const d = b.dataset.kvdir === "td" ? "td" : "dt"; try { localStorage.setItem("dt_voice_dir", d); } catch (er) {} if (V && view === "voice") { V.dir = d; const on = V.playing; kvHush(); V.show = 0; if (on) kvRun(); else kvPaint(); } else if (view === "voicePick") kvPickPaint(); }
+  else if (b.dataset.kvwait) { const w = Number(b.dataset.kvwait); if (KV_WAITS.includes(w)) { try { localStorage.setItem("dt_voice_wait", String(w)); } catch (er) {} if (V && view === "voice") { V.wait = w; const on = V.playing; kvHush(); if (on) kvRun(); else kvPaint(); } else if (view === "voicePick") kvPickPaint(); } }
+  else if (b.dataset.kvrate) { const r = Number(b.dataset.kvrate); if (KV_RATES.includes(r)) { try { localStorage.setItem("dt_voice_rate", String(r)); } catch (er) {} if (V && view === "voice") { V.rate = r; const on = V.playing; kvHush(); if (on) kvRun(); else kvPaint(); } else if (view === "voicePick") kvPickPaint(); } }
 });
-document.addEventListener("change", (e) => { if (e.target && e.target.id === "wgList") { try { localStorage.setItem("dt_widget_list", e.target.value); } catch (er) {} } });
+document.addEventListener("change", (e) => {
+  if (!e.target) return;
+  if (e.target.id === "wgList") { try { localStorage.setItem("dt_widget_list", e.target.value); } catch (er) {} }
+  else if (e.target.id === "kvPickPath") { try { localStorage.setItem("dt_voice_list", e.target.value); } catch (er) {} if (view === "voicePick") kvPickPaint(); }
+});
 
 /* ---- Görünüm ---- */
 const root = document.getElementById("app");
@@ -7169,8 +7825,15 @@ function dirSeg() {
 function renderDecks() {
   const pool = getPool(), tree = buildTree();
   if (deckSel == null && pool.length) { deckSel = "all"; S.set.topic = "all"; }
-  const all = { nw: 0, lrn: 0, due: 0, total: 0 };
-  tree.roots.forEach((n) => { const k = tree.cnt(n); all.nw += k.nw; all.lrn += k.lrn; all.due += k.due; all.total += k.total; });
+  const allRaw = { rawNw: 0, rawDue: 0, doneNew: 0, lrn: 0, total: 0 };
+  tree.roots.forEach((n) => { const k = tree.cnt(n); allRaw.rawNw += k.rawNw; allRaw.rawDue += k.rawDue; allRaw.doneNew += k.doneNew; allRaw.lrn += k.lrn; allRaw.total += k.total; });
+  const A = AN(), revRoom = Math.max(0, (A.revLimit || 0) - revDoneDir());
+  const all = {
+    nw: Math.min(allRaw.rawNw, Math.max(0, limitFor("all") + (S.day.extra || 0) - globalNewDoneDir())),
+    lrn: allRaw.lrn,
+    due: Math.min(allRaw.rawDue, revRoom),
+    total: allRaw.total,
+  };
   const num = (v, cls) => `<b class="${cls} ${v ? "" : "z"}">${v}</b>`;
   const rows = [];
   const walk = (arr) => arr.forEach((n) => {
@@ -7202,7 +7865,6 @@ function renderDecks() {
       return `<div class="fcbar"><button type="button" class="fcplus" id="fabBtn" aria-label="+">＋</button>
         ${deckSel == null ? `<button type="button" class="fcgo" id="fcStart" disabled><b>${esc(de ? "Liste wählen" : en ? "Pick a list" : "Önce bir liste seç")}</b><small>${esc(de ? "Tippe unten auf eine Liste" : en ? "Tap a list below" : "Aşağıdan bir listeye dokun")}</small></button>` : `<button type="button" class="fcgo" id="fcStart" ${tot ? "" : "disabled"}><b>${esc(tot ? go + " · " + tot : none)}</b><small>${esc(sh[0])} ${p.nw.length} · ${esc(sh[1])} ${p.lrn.length} · ${esc(sh[2])} ${p.due.length}</small></button>`}</div>`;
     })()}
-    ${pool.length ? kvBtnHtml(deckSel || "all") : ""}
     ${enrichBlock(pool)}
     ${pool.length ? `<div class="row" style="margin-top:20px"><div class="lbl grow">${esc(tx("decks"))}</div>
       <span class="lg"><i class="a">${esc(tx("lgNew"))}</i><i class="b">${esc(tx("lgLrn"))}</i><i class="c">${esc(tx("lgDue"))}</i></span></div>
@@ -7211,7 +7873,7 @@ function renderDecks() {
       ${rows.join("")}
     </div>
     <div class="note" style="margin-top:12px">${esc(tx("gDiff"))}</div>
-    <div class="note" style="margin-top:6px">${esc(tx("todayLine", { n: (S.stats.days[dayLabel(0)] || { n: 0 }).n }))}</div>` : ""}
+    <div class="note" style="margin-top:6px">${esc(tx("todayLine", { n: (S.stats.days[dayLabel(0)] || { n: 0 }).n }))} · ${esc(tcL(`Toplam ${all.total} kelime`, `Insgesamt ${all.total} Wörter`, `${all.total} words total`))}</div>` : ""}
     ${pool.length ? "" : dtEmptyHtml({ baslik: tx("emptyT"), metin: tx("emptyD") })}
     ${sheet ? renderSheet() : ""}
   </div>`;
@@ -7275,10 +7937,13 @@ function renderSheet() {
     <button type="button" class="btn" id="closeSet" style="margin-top:8px">${esc(tx("close"))}</button>`;
   } else if (sheet === "fab") {
     body = `<button type="button" class="menuitem" id="fabAddWord">📝 ${esc(tx("addWord"))}</button>
+      <button type="button" class="menuitem" id="fabImport">📥 ${esc(tcL("Fotoğraf / TXT / Anki içe aktar", "Foto / TXT / Anki importieren", "Import photo / TXT / Anki"))}</button>
+      <button type="button" class="menuitem" id="fabExportAll">📤 ${esc(tcL("Tüm kelimeleri dışa aktar (.txt)", "Alle Wörter exportieren (.txt)", "Export all words (.txt)"))}</button>
       <button type="button" class="menuitem" id="fabNewList">📁 ${esc(tx("newList"))}</button>`;
   } else if (sheet === "lmenu") {
     body = `<h3>${esc(pathLabel(ctx.path))}</h3>
       <button type="button" class="menuitem" id="mAdd">📝 ${esc(tx("addWord"))}</button>
+      <button type="button" class="menuitem" id="mImport">📥 ${esc(tcL("Fotoğraf / TXT / Anki içe aktar", "Foto / TXT / Anki importieren", "Import photo / TXT / Anki"))}</button>
       <button type="button" class="menuitem" id="mBrowse">🔎 ${esc(tx("browse"))}</button>
       <button type="button" class="menuitem" id="mCustom">${__dtIco("bolt")} ${esc(tx("custom"))}</button>
       <button type="button" class="menuitem" id="mLimit">🎚️ ${esc(tx("limList"))}</button>
@@ -7391,6 +8056,58 @@ function renderSheet() {
       <div class="lbl" style="margin-top:12px">${esc(tx("topic"))}: ${esc(aw.list === "__new__" ? (aw.newName || "…") : pathLabel(aw.list))}</div>
       <button type="button" class="btn" id="awSave" style="margin-top:12px">${esc(tx("saveCard"))}</button>
       <button type="button" class="btn ghost" id="awBack" style="margin-top:8px">${esc(tx("cancel"))}</button>`;
+    }
+  } else if (sheet === "import") {
+    const destBlock = `<label class="flbl">${esc(tcL("Nereye eklensin?", "Wohin speichern?", "Where to save?"))}</label>
+      <select id="impDest" class="fsel">${impDestOptions(imp.list, imp.items)}</select>
+      ${imp.list === "__sub__" ? `<label class="flbl">${esc(tcL("Üst liste", "Übergeordnete Liste", "Parent list"))}</label><select id="impParent" class="fsel">${impParentOptions(imp.parent)}</select>` : ""}
+      ${imp.list === "__new__" || imp.list === "__sub__" ? `<input type="text" id="impNew" maxlength="30" placeholder="${esc(imp.list === "__sub__" ? tcL("Alt liste adı", "Name der Unterliste", "Sub-list name") : tcL("Yeni liste adı", "Listenname", "New list name"))}" value="${esc(imp.newName)}" style="margin-top:8px" />` : ""}`;
+    if (imp.phase === "in" || !imp.items.length) {
+      const thumbs = imp.imgs.length ? `<div class="imp-thumbs">${imp.imgs.map((im, i) => `<div class="imp-thumb"><img src="${im.thumb}" alt="" /><button type="button" data-imprm="${i}" aria-label="${esc(tx("cancel"))}">×</button></div>`).join("")}</div>` : "";
+      const fchip = imp.fileName ? `<div class="imp-file"><span>📄 ${esc(imp.fileName)}${imp.ankiMeta ? ` · ${esc(tcL(`Anki temizlendi (${imp.ankiMeta.count} satır)`, `Anki bereinigt (${imp.ankiMeta.count} Zeilen)`, `Anki cleaned (${imp.ankiMeta.count} lines)`))}` : ""}</span><button type="button" id="impClrFile" aria-label="${esc(tx("cancel"))}">×</button></div>` : "";
+      const bigChip = imp.fullText ? `<div class="imp-note"><span>${esc(tcL(`Büyük dosya (${imp.fullLines} satır): önizleme kısaltıldı, tamamı parça parça işlenecek.`, `Große Datei (${imp.fullLines} Zeilen): Vorschau gekürzt, alles wird verarbeitet.`, `Large file (${imp.fullLines} lines): preview shortened, all lines will be processed.`))}</span></div>` : "";
+      const apkgBox = imp.apkgWarn ? `<div class="imp-note warn"><span>${esc(tcL(".apkg doğrudan okunamaz. Anki'de destenin ⋮ menüsü → Dışa aktar → Notları düz metin (.txt) seçip yükle (Deste ve etiket bilgisini dahil edebilirsin).", ".apkg nicht direkt lesbar. In Anki: Stapel-Menü → Exportieren → Notizen als Klartext (.txt).", ".apkg cannot be read directly. In Anki: deck menu → Export → Notes in Plain Text (.txt)."))}</span></div>` : "";
+      const ankiHint = imp.ankiMeta && imp.ankiMeta.hasMultiDeck && imp.ankiMeta.decks && imp.ankiMeta.decks.length > 1
+        ? `<div class="imp-note"><span>${esc(tcL(`Anki alt listeleri algılandı (${imp.ankiMeta.decks.length} deste). Önizlemede her kelime kendi alt listesine dağıtılır.`, `Anki-Unterlisten erkannt (${imp.ankiMeta.decks.length} Stapel). Wörter werden automatisch verteilt.`, `Anki sub-decks detected (${imp.ankiMeta.decks.length}). Words will be organized automatically.`))}</span></div>`
+        : (imp.ankiMeta && imp.ankiMeta.deck ? `<div class="imp-file"><span>${esc(tcL(`Anki destesi: ${pathLabel(imp.ankiMeta.deck)}`, `Anki-Stapel: ${pathLabel(imp.ankiMeta.deck)}`, `Anki deck: ${pathLabel(imp.ankiMeta.deck)}`))}</span><button type="button" id="impUseDeck" style="font-size:12px;color:var(--acc)">${esc(tcL("Kullan", "Nutzen", "Use"))}</button></div>` : "");
+      body = `<h3>${esc(tcL("Fotoğraf / TXT / Anki içe aktar", "Foto / TXT / Anki importieren", "Import photo / TXT / Anki"))}</h3>
+        <p class="warn" style="margin:0 0 10px">${esc(tcL("Anki dışa aktarımları dahil hangi formatta olursa olsun birebir kopyalanmaz; kök kelime alınıp kart formatımıza göre yeniden oluşturulur.", "Egal ob Anki-Export oder anderes Format: es wird nichts 1:1 kopiert, sondern das Grundwort in unser Kartenformat übertragen.", "Anki exports or any other format are never copied verbatim; root words are rebuilt in our card format."))}</p>
+        <div class="imp-pickers">
+          <label class="imp-pick">📷 ${esc(tcL("Fotoğraf seç", "Foto wählen", "Pick photo"))}<input type="file" id="impImgIn" accept="image/*" multiple hidden /></label>
+          <label class="imp-pick">📄 ${esc(tcL("TXT / Anki dosyası", "TXT / Anki-Datei", "TXT / Anki file"))}<input type="file" id="impTxtIn" accept=".txt,.tsv,.csv,.md,.apkg,text/plain" hidden /></label>
+        </div>
+        ${apkgBox}${thumbs}${fchip}${bigChip}${ankiHint}
+        <textarea id="impText" class="imp-area" placeholder="${esc(tcL("Veya kelimeleri buraya yapıştır (ör. der Tisch - masa, laufen, kitap listesi…)", "Oder Wörter hier einfügen (beliebiges Format)…", "Or paste words here in any format…"))}">${esc(imp.text)}</textarea>
+        ${destBlock}
+        ${imp.busy ? `<div style="margin-top:14px">${dtLoadShow("impgen", { text: tcL("Kelimeler düzenleniyor", "Wörter werden aufbereitet", "Formatting words"), step: imp.step, total: imp.total, action: dtStopBtn("impgen") })}</div>` : `<button type="button" class="btn" id="impRun" style="margin-top:14px">✨ ${esc(tcL("Yapay zekâ ile düzenle", "Mit KI aufbereiten", "Format with AI"))}</button>`}
+        <button type="button" class="btn ghost" id="closeSet" style="margin-top:8px">${esc(tx("cancel"))}</button>`;
+    } else {
+      const selN = imp.items.filter((x) => x.sel).length, dupN = imp.items.filter((x) => x.dup).length;
+      const dtNote = imp.fromDt ? `<div class="imp-note"><span>${esc(tcL("Deutsch Trainer .txt yedeği algılandı — yapay zekâ kullanılmadan hazırlandı.", "Deutsch-Trainer-.txt erkannt — ohne KI vorbereitet.", "Deutsch Trainer .txt detected — loaded without AI."))}</span></div>` : "";
+      const skipNote = imp.skippedDup ? `<div class="imp-note"><span>${esc(tcL(`${imp.skippedDup} mevcut kelime yapay zekâya gönderilmeden atlandı.`, `${imp.skippedDup} vorhandene Wörter ohne KI-Anfrage übersprungen.`, `${imp.skippedDup} existing words skipped before AI call.`))}</span></div>` : "";
+      const warnNote = imp.warn ? `<div class="imp-note warn"><span>${esc(imp.warn)}</span>${imp.remText ? `<button type="button" id="impUseRem">${esc(tcL("Kalanları aç", "Rest laden", "Load rest"))}</button>` : ""}</div>` : "";
+      const distNote = impDistHtml(imp.items);
+      const lvls = ["", "A1", "A2", "B1", "B2", "C1", "C2"];
+      const listHtml = imp.items.map((x, i) => {
+        const ed = imp.editIdx === i ? `<div class="imp-editor">
+          <input type="text" id="ieWord" value="${esc(x.word)}" placeholder="${esc(tx("fWord"))}" />
+          <input type="text" id="ieTr" value="${esc(x.turkishMeaning)}" placeholder="${esc(tx("fTr"))}" />
+          <div class="imp-ed-g">
+            <select id="ieLvl">${lvls.map((l) => `<option value="${l}" ${l === x.level ? "selected" : ""}>${l || "—"}</option>`).join("")}</select>
+            <input type="text" id="ieDeck" value="${esc(x.deck || "")}" placeholder="${esc(tcL("Liste (ör. Almanca::B2)", "Liste (z. B. Almanca::B2)", "List (e.g. German::B2)"))}" />
+          </div>
+          <div class="imp-ed-a"><button type="button" id="ieCancel">${esc(tx("cancel"))}</button><button type="button" class="pri" id="ieApply">${esc(tcL("Uygula", "Übernehmen", "Apply"))}</button></div>
+        </div>` : "";
+        return `<div class="imp-row-box"><div style="display:flex;align-items:flex-start"><label class="imp-row${x.dup ? " dup" : ""}" style="flex:1;min-width:0"><input type="checkbox" data-impchk="${i}" ${x.sel ? "checked" : ""} /><span class="imp-rm"><div class="imp-rw"><span>${esc(x.word)}</span>${x.level ? `<span class="imp-lvl">${esc(x.level)}</span>` : ""}${x.deck ? `<span class="imp-deck">📁 ${esc(pathLabel(x.deck))}</span>` : ""}${x.dup ? `<span class="imp-dup">${esc(tcL("Zaten var", "Vorhanden", "Exists"))}</span>` : ""}</div><div class="imp-rt">${esc(x.turkishMeaning)}</div>${x.example ? `<div class="imp-re">${esc(x.example)}</div>` : ""}</span></label><button type="button" class="imp-edit-btn" data-impedit="${i}" aria-label="${esc(tx("editCard"))}">✏️</button></div>${ed}</div>`;
+      }).join("");
+      body = `<h3>${esc(tcL(`${imp.items.length} kelime hazır`, `${imp.items.length} Wörter bereit`, `${imp.items.length} words ready`))}</h3>
+        ${warnNote}${dtNote}${skipNote}${distNote}
+        <div class="imp-bar"><span>${esc(dupN ? tcL(`${selN} seçili · ${dupN} zaten kayıtlı`, `${selN} gewählt · ${dupN} vorhanden`, `${selN} selected · ${dupN} existing`) : tcL(`${selN} kelime seçili`, `${selN} Wörter gewählt`, `${selN} words selected`))}</span>
+          <button type="button" id="impToggleAll">${esc(selN === imp.items.length ? tcL("Hiçbirini seçme", "Keine wählen", "Select none") : tcL("Tümünü seç", "Alle wählen", "Select all"))}</button></div>
+        <div class="imp-list">${listHtml}</div>
+        ${destBlock}
+        <button type="button" class="btn" id="impSave" style="margin-top:12px" ${selN ? "" : "disabled"}>✓ ${esc(tcL(`${selN} kelimeyi ekle`, `${selN} Wörter hinzufügen`, `Add ${selN} words`))}</button>
+        <button type="button" class="btn ghost" id="impBack" style="margin-top:8px">${esc(tx("back2"))}</button>`;
     }
   }
   return `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog">${body}</div></div>`;
@@ -7520,6 +8237,7 @@ function renderDone() {
 function render() {
   try { window.parent.postMessage({ type: "dt-view", view: (view === "chat" || view === "sprechen") ? "sprechen" : view }, "*"); } catch (e) {}
   if (view === "voice" && V) { kvPaint(); return; }
+  if (view === "voicePick") { if (V) kvClose(); kvPickPaint(); return; }
   if (V) kvClose();
   if (PG_VIEWS.includes(view)) { renderPg(); return; }
   if (view === "games") { renderGames(); return; }
@@ -7546,7 +8264,7 @@ root.addEventListener("click", (e) => {
   if (e.target.closest && e.target.closest("#typeIn")) return;
   const t = e.target.closest("button, #kcard, .sheet-bg");
   if (!t) return;
-  if (t.id === "sheetBg") { if (e.target === t) { if (sheet === "addword") awStop(); sheet = null; resetArm = false; render(); } return; }
+  if (t.id === "sheetBg") { if (e.target === t) { if (sheet === "addword") awStop(); if (sheet === "import") impStop(); sheet = null; resetArm = false; render(); } return; }
   if (t.dataset.menu) { if (Date.now() < suppressClick) return; openMenu(t.dataset.menu); return; }
   if (t.dataset.ord) { const [i, d] = t.dataset.ord.split(":").map(Number); doOrder(i, d); return; }
   if (t.dataset.open) { if (Date.now() < suppressClick) return; S.set.topic = t.dataset.open; saveState(); screen = "list"; view = "list"; render(); return; }
@@ -7570,6 +8288,8 @@ root.addEventListener("click", (e) => {
   if (t.dataset.card) { ctx.cardId = t.dataset.card; resetArm = false; sheet = "bcard"; render(); return; }
   if (t.dataset.sel) { if (Date.now() < suppressClick) return; if (deckSel === t.dataset.sel) { screen = "list"; view = "list"; render(); return; } deckSel = t.dataset.sel; S.set.topic = t.dataset.sel; saveState(); render(); return; }
   if (t.dataset.grp) { startSession(t.dataset.grp); return; }
+  if (t.dataset.imprm != null) { imp.imgs.splice(Number(t.dataset.imprm), 1); render(); return; }
+  if (t.dataset.impedit != null) { const idx = Number(t.dataset.impedit); imp.editIdx = imp.editIdx === idx ? -1 : idx; render(); return; }
   if (t.dataset.rate) { answer(t.dataset.rate); return; }
   switch (t.id) {
     case "exTopReset": exTopReset(); break;
@@ -7582,11 +8302,37 @@ root.addEventListener("click", (e) => {
     case "enrichBtn": runEnrich(); break;
     case "goExtra": case "doneExtra": extraNew(); break;
     case "openSet": sheet = "set"; render(); break;
-    case "closeSet": if (sheet === "addword") awStop(); sheet = null; resetArm = false; render(); break;
+    case "closeSet": if (sheet === "addword") awStop(); if (sheet === "import") impStop(); sheet = null; resetArm = false; render(); break;
     case "backDecks": screen = "decks"; view = "decks"; render(); break;
     case "fabBtn": sheet = "fab"; render(); break;
     case "fabNewList": nl = { name: "", parent: screen === "list" && S.set.topic !== "all" ? S.set.topic : "" }; sheet = "newlist"; render(); break;
     case "fabAddWord": case "addHere": aw = { phase: "in", word: "", mean: "", card: null, busy: false, list: screen === "list" && S.set.topic !== "all" ? S.set.topic : "Genel", newName: "" }; sheet = "addword"; render(); break;
+    case "fabImport": impOpen(); break;
+    case "mImport": impOpen(ctx.path); break;
+    case "impRun": impRun(); break;
+    case "impSave": impSave(); break;
+    case "impBack": imp.phase = "in"; imp.editIdx = -1; render(); break;
+    case "impUseRem": if (imp.remText) { const rt = imp.remText; imp.imgs = []; imp.remText = ""; imp.warn = ""; imp.items = []; imp.editIdx = -1; imp.fromDt = false; impSetText(rt); imp.phase = "in"; render(); } break;
+    case "impClrFile": imp.fileName = ""; imp.ankiMeta = null; imp.fullText = ""; imp.fullLines = 0; imp.apkgWarn = false; render(); break;
+    case "fabExportAll": sheet = null; render(); doExport("all"); break;
+    case "ieCancel": imp.editIdx = -1; render(); break;
+    case "ieApply": {
+      const it = imp.items[imp.editIdx];
+      if (it) {
+        const w = String((document.getElementById("ieWord") || {}).value || "").trim();
+        const tr = String((document.getElementById("ieTr") || {}).value || "").trim();
+        const lv = String((document.getElementById("ieLvl") || {}).value || "").trim();
+        const dk = impCleanDeckPath((document.getElementById("ieDeck") || {}).value || "");
+        if (w) it.word = w.slice(0, 120);
+        it.turkishMeaning = tr.slice(0, 200);
+        it.level = lv;
+        it.deck = dk;
+        if (dk && imp.list !== "__anki__") imp.list = "__anki__";
+      }
+      imp.editIdx = -1; render(); break;
+    }
+    case "impUseDeck": if (imp.ankiMeta && imp.ankiMeta.deck) { const p = imp.ankiMeta.deck.split(SEP).map((x) => cleanListName(x)).filter(Boolean); if (p.length === 1) { imp.list = "__new__"; imp.parent = ""; imp.newName = p[0]; } else if (p.length > 1) { imp.list = "__sub__"; imp.parent = p.slice(0, -1).join(SEP); imp.newName = p[p.length - 1]; } render(); } break;
+    case "impToggleAll": { const allOn = imp.items.every((x) => x.sel); imp.items.forEach((x) => { x.sel = !allOn; }); render(); break; }
     case "nlGo": createList(); break;
     case "mAdd": aw = { phase: "in", word: "", mean: "", card: null, busy: false, list: ctx.path, newName: "" }; sheet = "addword"; render(); break;
     case "lkCheck": lkCheck(); break;
@@ -7713,10 +8459,16 @@ root.addEventListener("change", (e) => {
   const id = e.target.id;
   if (id === "nlParent") nl.parent = e.target.value;
   else if (id === "awList") { aw.word = (document.getElementById("awWord") || {}).value || aw.word; aw.mean = (document.getElementById("awMean") || {}).value || aw.mean; aw.list = e.target.value; render(); }
+  else if (id === "impImgIn") { impPickImages(e.target.files); e.target.value = ""; }
+  else if (id === "impTxtIn") { impPickText(e.target.files && e.target.files[0]); e.target.value = ""; }
+  else if (id === "impDest") { const ta = document.getElementById("impText"); if (ta) imp.text = ta.value; imp.list = e.target.value; if (imp.list === "__sub__" && !imp.parent) { const ps = allListPaths().filter((p) => p !== "Genel"); imp.parent = ps[0] || ""; } render(); }
+  else if (id === "impParent") { imp.parent = e.target.value; }
+  else if (e.target.dataset && e.target.dataset.impchk != null) { const idx = Number(e.target.dataset.impchk); if (imp.items[idx]) { imp.items[idx].sel = !!e.target.checked; render(); } }
 });
 root.addEventListener("input", (e) => {
   const id = e.target.id;
   if (id === "nlName") nl.name = e.target.value; else if (id === "awWord") aw.word = e.target.value; else if (id === "awMean") aw.mean = e.target.value; else if (id === "awNew") aw.newName = e.target.value;
+  else if (id === "impText") { imp.text = e.target.value; imp.fullText = ""; imp.fullLines = 0; imp.apkgWarn = false; } else if (id === "impNew") imp.newName = e.target.value;
 });
 document.addEventListener("keydown", (e) => {
   if (view !== "study" || sheet) return;
@@ -7729,12 +8481,12 @@ let klHeld = "";
 function klHold() { if (view === "game" && !G.fin) klHeld = "game"; else if (view === "chat" && (C.role || C.sum || C.msgs.length)) klHeld = "chat"; }
 function klHome() {
   /* doldurulan bir form açıksa kapanmaz, arkasındaki ekran giriş olur */
-  if (sheet === "addword" && (aw.word || aw.mean || aw.card || aw.busy) || sheet === "newlist" && nl.name || sheet && [...document.querySelectorAll("#sheetBg input[type=text],#sheetBg input:not([type]),#sheetBg textarea")].some((x) => x.value.trim() && x.value !== x.defaultValue)) { if (!session) view = screen = "decks"; return; }
+  if (sheet === "addword" && (aw.word || aw.mean || aw.card || aw.busy) || sheet === "import" && (imp.imgs.length || imp.text || imp.items.length || imp.busy) || sheet === "newlist" && nl.name || sheet && [...document.querySelectorAll("#sheetBg input[type=text],#sheetBg input:not([type]),#sheetBg textarea")].some((x) => x.value.trim() && x.value !== x.defaultValue)) { if (!session) view = screen = "decks"; return; }
   if (view === "decks" && !session && !sheet) { dtWc.close(); window.scrollTo(0, 0); return; }
   klHold(); try { talkStop(); } catch (e) {} chStopRec(); dtWc.close();
   sheet = null; screen = "decks"; leave(); window.scrollTo(0, 0);
 }
-window.dtKelView = () => (view === "game" || view === "games" ? "games" : view === "chat" || view === "sprechen" ? "sprechen" : PG_VIEWS.includes(view) ? view : "decks");
+window.dtKelView = () => (view === "game" || view === "games" ? "games" : view === "chat" || view === "sprechen" ? "sprechen" : view === "voice" || view === "voicePick" ? "voice" : PG_VIEWS.includes(view) ? view : "decks");
 window.dtTelcLive = () => isTelcFrame() && !!(C.ex && C.ex.phase !== "load" && !C.ev || C.run && !C.run.dead && C.run.res.some((x) => typeof x !== "number"));
 window.addEventListener("message", (ev) => {
   const d = ev && ev.data; if (!d || typeof d !== "object") return;
@@ -7765,8 +8517,9 @@ window.addEventListener("message", (ev) => {
   else if (d.type === "kelime-view") {
     if (d.view === "sprechen") { if (klHeld === "chat") view = "chat"; klHeld = ""; const live = view === "chat" && C && (C.ex || C.role || C.sum || (C.msgs && C.msgs.length)); try { talkStop(); } catch (e) {} stopSay(); sheet = null; session = null; if (live) exPaused = false; else if (!isTelcFrame() && (chDraft() || {}).live) { spSec = "talk"; view = "chat"; chDraftOpen(); } else view = "sprechen"; render(); }
     else if (d.view === "games") { stopSay(); sheet = null; session = null; view = klHeld === "game" ? "game" : "games"; klHeld = ""; render(); }
+    else if (d.view === "voice") { try { talkStop(); } catch (e) {} stopSay(); sheet = null; session = null; if (!(V && view === "voice")) { view = "voicePick"; screen = "decks"; } render(); }
     else if (PG_VIEWS.includes(d.view)) { try { talkStop(); } catch (e) {} stopSay(); sheet = null; session = null; pgOpen(d.view); }
-    else if (PG_VIEWS.includes(view) || view === "games" || view === "game" || view === "chat" || view === "sprechen") { try { talkStop(); } catch (e) {} stopSay(); try { dtWc.close(); } catch (e) {} view = "decks"; screen = "decks"; render(); }
+    else if (PG_VIEWS.includes(view) || view === "games" || view === "game" || view === "chat" || view === "sprechen" || view === "voice" || view === "voicePick") { try { talkStop(); } catch (e) {} stopSay(); try { dtWc.close(); } catch (e) {} view = "decks"; screen = "decks"; render(); }
     if (view !== "chat" && klHeld !== "chat") chAbort(); /* sohbet bırakıldı */
   }
   else if (d.type === "dt-word-card") { window.__active = true; kvPause(); if (d.sentence) dtWc.openSentence(d.sentence); else dtWc.open(d.word, ""); } /* başka uygulamada seçilen kelime ya da cümle */
@@ -8121,8 +8874,8 @@ function pgOpen(v) {
   if (v === "leveltest") { const r = pgRun(); if (r.p1 && !r.p2 && !PG.lv.e2 && getKey()) pgLoad("lesen"); }
 }
 /* Android geri: alt ekranda bir geçmiş kaydı bulunur, geri tuşu bir seviye yukarı çıkar */
-function pgHist() { if (view === "errpool" || view === "leveltest") try { if (!(history.state && history.state.pg)) history.pushState({ pg: 1 }, ""); } catch (e) {} }
-window.addEventListener("popstate", () => { try { if (window.frameElement && !window.frameElement.classList.contains("active")) return; } catch (e) {} if (!PG_VIEWS.includes(view)) return; pgBack(); pgHist(); });
+function pgHist() { if (window.parent !== window) return; if (view === "errpool" || view === "leveltest") try { if (!(history.state && history.state.pg)) history.pushState({ pg: 1 }, ""); } catch (e) {} }
+window.addEventListener("popstate", () => { if (window.parent !== window) return; try { if (window.frameElement && !window.frameElement.classList.contains("active")) return; } catch (e) {} if (!PG_VIEWS.includes(view)) return; pgBack(); pgHist(); });
 function pgBack() {
   stopSay();
   if (view === "progress") { try { window.parent.postMessage({ type: "kelime-home" }, "*"); } catch (e) {} view = "decks"; screen = "decks"; render(); return; }
