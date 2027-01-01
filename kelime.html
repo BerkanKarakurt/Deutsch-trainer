@@ -346,7 +346,7 @@ Antworte NUR mit JSON:
 DTP.sikTemiz = (o, idx) => { const k = o.findIndex((x) => /^\s*plan\s*:/i.test(String(x))); return k < 0 ? [o, idx] : [o.filter((_, i) => i !== k), idx === k ? -1 : idx > k ? idx - 1 : idx]; };
 DTP.telcLow = (l) => /^(A1|A2|B1|B2)$/.test(String(l || ""));
 DTP.neu_sikNiv = function (l) {
-  const S = 'Jede Multiple-Choice-Aufgabe ist ein SATZANFANG ohne Fragezeichen, den jede Option grammatisch richtig zu Ende führt, keine W-Frage. Der Satzanfang ist genau (4 bis 12 Wörter) und enthält die Lösung nicht. Optionen im Schnitt 6 Wörter, keine unter 2 und keine über 10. ';
+  const S = 'Jede Multiple-Choice-Aufgabe ist ein SATZANFANG ohne Fragezeichen, den jede Option grammatisch richtig zu Ende führt, keine W-Frage. Der Satzanfang ist genau (4 bis 12 Wörter) und enthält die Lösung nicht. Optionen im Schnitt 6 Wörter, keine unter 2 und keine über 10. Richtig/Falsch-Aufgaben sind dagegen immer VOLLSTÄNDIGE Aussagesätze mit Punkt am Ende. ';
   const T = {
     A2: 'kurze Fragen mit Wer, Was, Wann, Wo, Wohin, Wie lange oder Wie viel (höchstens EINE mit Warum). Optionen sehr kurz, 1 bis 5 Wörter, und immer drei Dinge derselben Art: drei Personen, drei Orte, drei Zeiten, drei Gegenstände oder drei kurze Gründe. Möglichst alle drei kommen im Text vor, aber nur eines passt zur Frage; die richtige darf wörtlich im Text stehen. Beispiel: "Wer bringt den Kuchen mit?" - "Evas Bruder" / "Evas Nachbarin" / "Evas Chef".',
     B1: S + 'Geprüft werden konkrete Tatsachen: wer was tut, wozu, warum, mit welchem Ergebnis. Beispiel: "Der neue Besitzer der Bäckerei" - "möchte am Sonntag länger öffnen." / "hat früher in einem Hotel gekocht." / "sucht für den Morgen noch Personal."',
