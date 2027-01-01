@@ -3734,7 +3734,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const nap = (ms, sig) => new Promise((r) => { const end = () => { clearTimeout(t); r(); }, t = setTimeout(end, ms); if (sig.aborted) end(); else sig.addEventListener("abort", end, { once: true }); });
     function abortErr() { const e = new Error(cfg.abortMsg || "abort"); e.name = "AbortError"; e.aborted = true; return e; }
 
-    /* Kısa sözlük işleri, mesaj çevirisi ve Yardım (gen._dtLow): düşünme "low" (Berkan 25.12.). Lite modellerin varsayılanı zaten en düşük, onlara ayar gönderilmez. */
+    /* Kısa sözlük işleri, mesaj çevirisi ve Yardım (gen._dtLow): düşünme "low" (Berkan 25.12.). Lite modellerin varsayılanı zaten en düşük: kısa işte onlara ayar gönderilmez, sınav/yazma gibi işlerde görevin seviyesi gönderilir. */
     const LOW_OK = CARD.filter((m) => !/lite/.test(m));
     const MIN_OK = new Set(["gemini-helium", "gemini-3.6-flash"]);
     const NO_TEMP = new Set(["gemini-helium", "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-argon", "gemini-4-carbon"]);
@@ -3856,7 +3856,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const gen = Object.assign({}, gen0), nv = !!(window.dtNvOnly && window.dtNvOnly()), isAudio = !!(gen && gen.responseModalities);
       const rawThink = !isAudio && !nv && !gen.thinkingConfig ? (gen._dtLow ? "minimal" : (o.think || "")) : "";
       const wantThink = rawThink === "minimal" && (!MIN_OK.has(model) || off.has("min:" + model)) ? "low" : rawThink;
-      const thinkLvl = wantThink && LOW_OK.includes(model) && !off.has("think:" + model) ? wantThink : "";
+      const thinkLvl = wantThink && (LOW_OK.includes(model) || rawThink !== "minimal" && /lite/.test(model)) && !off.has("think:" + model) ? wantThink : "";
       if (!isAudio && !nv && (NO_TEMP.has(model) || off.has("temp:" + model))) TEMP.forEach((k) => delete gen[k]);
       delete gen._dtLow;
       if (thinkLvl) {
