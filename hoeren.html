@@ -891,9 +891,9 @@ ${items}`;
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um }; }
   /* 01.01.2027 gerçek anahtarla ölçüldü: cevap vermeyenler (Bolt, MiniMax, Kimi) ve Türkçe yerine Almanca yazan Lightning çıkarıldı */
-  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super", "glm-5.3-flash", "inkling-2-small"];
-  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* uzun işte GLM, Inkling ve Qwen 90 sn sustu: sorulmaz */
-  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "z-ai/glm-5.3-flash", "thinkingmachines/inkling-2-small"];
+  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super"];
+  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* GLM, Inkling ve Qwen hiç cevap vermedi: sorulmaz */
+  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var badM = {};
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (Math.abs(nw - bm[k]) < 864e5) badM[k] = 1; }); } catch (e) {}
@@ -1059,6 +1059,7 @@ ${items}`;
     if (s.length < 600) return false;
     var t = s.slice(-240), p, k, n = 0, at = -1;
     for (p = 1; p <= 48; p++) { for (k = p; k < 240 && t[k] === t[k - p]; k++); if (k === 240) return true; }
+    s = s.replace(/\s+/g, " "); /* girintili JSON'da tekrar eden boşluklar döngü değildir */
     t = s.slice(-90); while ((at = s.indexOf(t, at + 1)) >= 0) if (++n >= 5) return true;
     return false;
   };
@@ -1151,13 +1152,17 @@ ${items}`;
     t = t.replace(/"(merksatz|why|problem|tagline|read|tip|warn|sub|reasonTr)":\s*"[^"\n]{0,160}"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
     if (t.indexOf('"merksatz"') >= 0) t = t.replace(/"(paras|steps|bullets)":\s*\["[^"\n]{0,160}"\]/g, function (m, k) { return '"' + k + '":["' + TRL[k] + '"]'; }).replace(/("kind":"[^"\n]*",\s*"title":)"[^"\n]*"/g, '$1"Türkçe bölüm başlığı"');
     t = t.replace(/"(ruleNoteTr|explanationTr|whyTr|commentTr|noteTr)":\s*"(?:\.\.\.)?"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
+    t = t.replace(/\{"answer":"\.\.\."\}/g, '{"answer":"Türkçe açıklama (en çok 5 kısa cümle)"}');
     return t.replace(/"Nach deshalb muss das Verb vor das Subjekt\."/g, '"deshalb kelimesinden sonra fiil özneden önce gelmeli."');
   }
   /* Dil denetimi: Türkçe istenip Almanca gelen açıklamalar bulunur. Cevap atılmaz (Ultra'nın dili yarı yarıya rastgele, içeriği öteki modelden doğru):
      yalnız o cümleler hızlı modele çevirtilip yerine konur, 1-3 sn sürer. Almanca alıntılar sayılmaz */
   var DE_RX = /(?:^|\s)(?:der|die|das|den|dem|ist|sind|und|oder|wird|werden|steht|stehen|verlangt|braucht|nicht|mit|bei|nach|vor|weil|daher|deshalb|immer|ein|eine|einen|einem|im|zum|zur|auf|für|von)(?=[\s.,;:]|$)/i;
+  /* tek açıklamalı kısa cevaplar: "Bunu sor" (answer) ve sohbet düzeltmesi (note) */
+  function soloKey(o) { return !o || Array.isArray(o) ? "" : typeof o.answer === "string" && Object.keys(o).every(function (k) { return k === "answer" || k === "heard"; }) ? "answer" : typeof o.note === "string" && typeof o.reply === "string" && "fix" in o ? "note" : ""; }
   function germans(obj) {
-    var L = [];
+    var L = [], one = soloKey(obj);
+    if (one) { L = germans([{ why: obj[one] }]); L.forEach(function (x) { x.o = obj; x.k = one; }); return L; }
     (function go(x, k, par, at) {
       if (typeof x === "string") {
         if (!(TRF[k] || TRL[k]) || x.length < 18) return;
@@ -1168,7 +1173,7 @@ ${items}`;
     return L;
   }
   async function toTurkish(text, opt) {
-    var obj = JSON.parse(text), L = germans(obj); if (L.length < 2) return text;
+    var obj = JSON.parse(text), L = germans(obj); if (L.length < (soloKey(obj) ? 1 : 2)) return text;
     var out = await nvOne([{ role: "user", content: "Bu dilbilgisi açıklamalarını sade ve doğru Türkçeye çevir. Kuralı ve anlamı değiştirme. Tırnak ya da ** içindeki Almanca kelimeler ve Almanca örnekler aynen Almanca kalır; Akkusativ, Dativ gibi terimler kalabilir. Cevap yalnız JSON: {\"tr\":[...]}, aynı sırada tam " + L.length + " cümle.\n" + JSON.stringify(L.map(function (x) { return x.t; })) }],
       { model: opt.trModel, temperature: 0.2, maxTokens: 8000, timeout: 12000, json: true, signal: opt.signal, alive: opt.alive });
     var tr = JSON.parse(out).tr; if (!Array.isArray(tr) || tr.length !== L.length) throw new Error("nvtr");
@@ -5436,13 +5441,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      NVIDIA yönlendirmesi nv.js içindeki fetch sarmalayıcıdadır; burada yalnızca Gemini adresine normal fetch yapılır. */
   const dtAi = (function (cfg) {
     /* 3 katmanlı kota-duyarlı yönlendirme:
-       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (3 Flash önce: ölçümde hep cevap verdi; Hydrogen sık sık 50 sn boyunca sustuğu için sonda)
+       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (3 Flash önce, günlük 20 hakkı bitince 3.5 Lite; Hydrogen ölçümde 5 istekte hiç cevap vermediği için çıkarıldı, Helium 9 istekte 4 cevap verdiği için yedek)
        MID:   günlük okuma/dinleme/diyalog, gramer dersi/notu/alıştırması, örnek metin, soru-cevap (Lite önce, düşünme low; 01.01.2027 ölçümünde büyük modeller susuyor ya da 503 veriyordu)
        FAST:  kelime kartı, çekim, kalıp, kısa yardımcı işler, bağlantı testi (Lite önce: en hızlı ve günlük hakkı en yüksek; cevap kalitesizse ya da gecikirse büyük modeller) */
     /* 3.8 ve 3.6 Flash 01.01.2027 ölçümünde çıkarıldı (503 ya da 35 sn üstü); yerine 3 Flash: 5/5 cevap, 4-13 sn */
-    const HEAVY = ["gemini-3-flash-preview", "gemini-helium", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
-    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
+    const HEAVY = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-helium", "gemini-3.1-flash-lite"];
+    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-helium"];
+    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-helium"];
     const LITE = FAST;
     const CARD = FAST;
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
@@ -5935,7 +5940,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      dtKey.disputed({ part, data, by, signal }) -> tartışmalı soru nesneleri */
   const dtKey = (function () {
     /* Lite modeller kontrol yapmaz: zayıf çözücü sahte uyuşmazlık çıkarır */
-    const MODELS = ["gemini-3-flash-preview", "gemini-helium", "gemini-4-hydrogen"], TRIES = 2, MS = 45000, HOLD = 50000;
+    /* Lite ölçümü (01.01.2027): 63 soruluk anahtarı 1-5 sn'de %98 doğru çözdü; büyük modeller susunca yedek */
+    const MODELS = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-helium"], TRIES = 2, MS = 45000, HOLD = 50000;
     const TELC = "telc Deutsch C1 Hochschule", EINST = "Einstufungstest A2 bis C2";
     const str = (v) => String(v == null ? "" : v).trim(), arr = (v) => (Array.isArray(v) ? v : []), J = JSON.stringify;
     const bare = (s) => str(s).replace(/\[\d+\]/g, " "), copy = (d) => JSON.parse(J(d));
@@ -6029,7 +6035,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         let model = L[0];
         try {
           const prompt = DTP[name](Object.assign({ id: `${o.part}-${Date.now().toString(36)}${++seq}` }, args)); /* kimlik her istekte farklı: nv.js aynı başlangıçlı isteği 20 sn reddeder */
-          const r = await dtAi.call([{ text: prompt }], { responseMimeType: "application/json" }, { task: "exam", models: L, maxModels: 1, rounds: 1, timeoutMs: MS, budgetMs: MS + 5000, signal: o.signal, silent: true, not: used, ctx });
+          const r = await dtAi.call([{ text: prompt }], { responseMimeType: "application/json" }, { task: "exam", models: L, maxModels: nvOnly() ? 1 : 3, rounds: 1, timeoutMs: MS, budgetMs: MS + 5000, signal: o.signal, silent: true, not: used, ctx });
           model = r.by || model; live(o);
           const v = take(dtAi.json(r.data)); /* kesik cevabı (MAX_TOKENS) ai.js hata sayar */
           if (v) return { v, by: model };
@@ -7159,7 +7165,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     return { questions, dictation, shadowing };
   }
 
-  /* Transcription: Automatic Fallback Chain (hydrogen -> 3.5-flash-lite -> 3.1-flash-lite -> 3-flash) */
+  /* Transcription: Automatic Fallback Chain (sıra: TASKS.flash) */
   async function transcribeAudioWithGemini(file, signal) {
     if (!getApiKey() || !file) return { text: "", error: "" };
     try {
@@ -12604,7 +12610,7 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
       }
       const text = String(d.text || "").trim();
       if (c1Words(text) < 250) return { err: "Vortrag unter 450 Wörtern" };
-      const items = (d.items || []).slice(0, 10).map(it => ({ label: String(it && it.label || "").trim(), answers: (Array.isArray(it && it.answers) ? it.answers : [it && it.answers]).map(a => String(a || "").trim()).filter(Boolean) }));
+      const items = (d.items || []).slice(0, 10).map(it => ({ label: String(it && it.label || "").trim(), answers: (Array.isArray(it && it.answers) ? it.answers : [it && it.answers]).map(a => String(a || "").trim()).filter(a => a && c1Words(a) <= 6) })); /* uzun eş anlamlı yalnız kendisi düşer, bölüm değil */
       if (items.length !== 10) return { err: `Notizen: ${items.length} statt 10` };
       if (items.some(it => !it.label || !it.answers.length || it.answers.some(a => c1Words(a) > 6))) return { err: "Notiz oder Antwort ungültig" };
       const nt = c1Norm(text);
@@ -12616,7 +12622,7 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
   }
   async function c1MakePart(teil, signal) {
     let hint = "", lastErr = "";
-    for (let a = 0; a < 2; a++) { /* 1 Versuch + höchstens 1 Wiederholung, nur bei ungültiger Antwort; Serverfehler gehen sofort mit echter Ursache weiter */
+    for (let a = 0, n = window.dtNvOnly && window.dtNvOnly() ? 3 : 2; a < n; a++) { /* 1 Versuch + höchstens 1 Wiederholung (NVIDIA 2), nur bei ungültiger Antwort; Serverfehler gehen sofort mit echter Ursache weiter */
       const res = await callGeminiTextWithFallback([{ text: c1Prompt(teil) + hint }], { task: "hxexam", signal, generationConfig: { responseMimeType: "application/json" } });
       try {
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");

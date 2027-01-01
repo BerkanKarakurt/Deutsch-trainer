@@ -428,6 +428,19 @@ REGELN:
 - Keine echten Personen, keine realen Studien, Institutionen oder Statistiken, keine Prozentzahlen. Sprachlich fehlerfrei, Nomen großschreiben.
 Antworte NUR mit JSON: {"title":"...","text":"Text mit [0], [1] ... [6]","example":"Beispielsatz für [0]","sentences":[{"id":"a","text":"..."}],"solution":["c","a","f","b","h","d"],"reasons":["..."]}`;
 };
+/* NVIDIA için Teil 1: model metni cümle cümle tam yazar, boşlukları tcFromParas kurar. Ölçüm: eski istemde metin 110-160 kelime kalıyordu, böyle 6/6 denemede yapı eksiksiz */
+DTP.lesen_8n = function ({ topic }) {
+  return `[[TELC-T1]]
+Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 1 "Textrekonstruktion".
+Schreibe einen zusammenhängenden akademischen Informationstext (C1, Stil Wissenschaftsmagazin) zum Thema: ${topic}.
+Gib den Text Satz für Satz aus: "absaetze" enthält genau 5 Absätze, jeder Absatz ist eine Liste von genau 7 vollständigen Sätzen. Jeder Satz hat 14 bis 22 Wörter und meist einen Nebensatz. Kein Satz wird weggelassen.
+- Die Sätze bauen aufeinander auf: Bezugswörter (dieser, dadurch, solche, hierbei), Konnektoren (dennoch, folglich, zudem) und ein klarer Gedankengang.
+- "luecken": genau 6 Sätze, die Prüflinge später einsetzen, als [Absatz, Satz] mit Zählung ab 1. Nimm nur Sätze mit einem deutlichen Bezug auf den Satz davor; nie den ersten Satz eines Absatzes, nie zwei Sätze direkt hintereinander, höchstens 2 pro Absatz, im ersten Absatz erst ab Satz 4.
+- "zusatz": 2 weitere Sätze (14 bis 22 Wörter), thematisch nah, die an keiner dieser 6 Stellen passen.
+- "gruende": zu jeder Lücke eine kurze Begründung auf Deutsch (höchstens 20 Wörter), welches Bezugswort oder welcher Konnektor den Satz dort festlegt.
+- Keine echten Personen, Studien, Institutionen, Statistiken oder Prozentzahlen. Sprachlich fehlerfrei.
+Antworte NUR mit JSON: {"title":"...","absaetze":[["Satz 1","Satz 2"]],"luecken":[[1,4]],"zusatz":["...","..."],"gruende":["..."]}`;
+};
 /* 21_sek_telc_deutsch_c1_hochschule_lesever.part:143 - [[TELC-T2]] Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseversteh */
 DTP.lesen_9 = function ({ topic }) {
   return `[[TELC-T2]]
@@ -973,9 +986,9 @@ ${items}`;
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um }; }
   /* 01.01.2027 gerçek anahtarla ölçüldü: cevap vermeyenler (Bolt, MiniMax, Kimi) ve Türkçe yerine Almanca yazan Lightning çıkarıldı */
-  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super", "glm-5.3-flash", "inkling-2-small"];
-  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* uzun işte GLM, Inkling ve Qwen 90 sn sustu: sorulmaz */
-  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "z-ai/glm-5.3-flash", "thinkingmachines/inkling-2-small"];
+  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super"];
+  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* GLM, Inkling ve Qwen hiç cevap vermedi: sorulmaz */
+  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var badM = {};
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (Math.abs(nw - bm[k]) < 864e5) badM[k] = 1; }); } catch (e) {}
@@ -1141,6 +1154,7 @@ ${items}`;
     if (s.length < 600) return false;
     var t = s.slice(-240), p, k, n = 0, at = -1;
     for (p = 1; p <= 48; p++) { for (k = p; k < 240 && t[k] === t[k - p]; k++); if (k === 240) return true; }
+    s = s.replace(/\s+/g, " "); /* girintili JSON'da tekrar eden boşluklar döngü değildir */
     t = s.slice(-90); while ((at = s.indexOf(t, at + 1)) >= 0) if (++n >= 5) return true;
     return false;
   };
@@ -1233,13 +1247,17 @@ ${items}`;
     t = t.replace(/"(merksatz|why|problem|tagline|read|tip|warn|sub|reasonTr)":\s*"[^"\n]{0,160}"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
     if (t.indexOf('"merksatz"') >= 0) t = t.replace(/"(paras|steps|bullets)":\s*\["[^"\n]{0,160}"\]/g, function (m, k) { return '"' + k + '":["' + TRL[k] + '"]'; }).replace(/("kind":"[^"\n]*",\s*"title":)"[^"\n]*"/g, '$1"Türkçe bölüm başlığı"');
     t = t.replace(/"(ruleNoteTr|explanationTr|whyTr|commentTr|noteTr)":\s*"(?:\.\.\.)?"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
+    t = t.replace(/\{"answer":"\.\.\."\}/g, '{"answer":"Türkçe açıklama (en çok 5 kısa cümle)"}');
     return t.replace(/"Nach deshalb muss das Verb vor das Subjekt\."/g, '"deshalb kelimesinden sonra fiil özneden önce gelmeli."');
   }
   /* Dil denetimi: Türkçe istenip Almanca gelen açıklamalar bulunur. Cevap atılmaz (Ultra'nın dili yarı yarıya rastgele, içeriği öteki modelden doğru):
      yalnız o cümleler hızlı modele çevirtilip yerine konur, 1-3 sn sürer. Almanca alıntılar sayılmaz */
   var DE_RX = /(?:^|\s)(?:der|die|das|den|dem|ist|sind|und|oder|wird|werden|steht|stehen|verlangt|braucht|nicht|mit|bei|nach|vor|weil|daher|deshalb|immer|ein|eine|einen|einem|im|zum|zur|auf|für|von)(?=[\s.,;:]|$)/i;
+  /* tek açıklamalı kısa cevaplar: "Bunu sor" (answer) ve sohbet düzeltmesi (note) */
+  function soloKey(o) { return !o || Array.isArray(o) ? "" : typeof o.answer === "string" && Object.keys(o).every(function (k) { return k === "answer" || k === "heard"; }) ? "answer" : typeof o.note === "string" && typeof o.reply === "string" && "fix" in o ? "note" : ""; }
   function germans(obj) {
-    var L = [];
+    var L = [], one = soloKey(obj);
+    if (one) { L = germans([{ why: obj[one] }]); L.forEach(function (x) { x.o = obj; x.k = one; }); return L; }
     (function go(x, k, par, at) {
       if (typeof x === "string") {
         if (!(TRF[k] || TRL[k]) || x.length < 18) return;
@@ -1250,7 +1268,7 @@ ${items}`;
     return L;
   }
   async function toTurkish(text, opt) {
-    var obj = JSON.parse(text), L = germans(obj); if (L.length < 2) return text;
+    var obj = JSON.parse(text), L = germans(obj); if (L.length < (soloKey(obj) ? 1 : 2)) return text;
     var out = await nvOne([{ role: "user", content: "Bu dilbilgisi açıklamalarını sade ve doğru Türkçeye çevir. Kuralı ve anlamı değiştirme. Tırnak ya da ** içindeki Almanca kelimeler ve Almanca örnekler aynen Almanca kalır; Akkusativ, Dativ gibi terimler kalabilir. Cevap yalnız JSON: {\"tr\":[...]}, aynı sırada tam " + L.length + " cümle.\n" + JSON.stringify(L.map(function (x) { return x.t; })) }],
       { model: opt.trModel, temperature: 0.2, maxTokens: 8000, timeout: 12000, json: true, signal: opt.signal, alive: opt.alive });
     var tr = JSON.parse(out).tr; if (!Array.isArray(tr) || tr.length !== L.length) throw new Error("nvtr");
@@ -3265,7 +3283,6 @@ html .dt-opt .text-slate-800{color:var(--dt-ink)!important}
             <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">gemini-3.1-flash-lite</code> &rarr;
             <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3.5-flash-lite</code> &rarr;
             <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">3-flash</code> &rarr;
-            <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">4-hydrogen</code> &rarr;
             <code class="bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-700">helium</code>
           </div>
           <div>
@@ -3839,13 +3856,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      NVIDIA yönlendirmesi nv.js içindeki fetch sarmalayıcıdadır; burada yalnızca Gemini adresine normal fetch yapılır. */
   const dtAi = (function (cfg) {
     /* 3 katmanlı kota-duyarlı yönlendirme:
-       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (3 Flash önce: ölçümde hep cevap verdi; Hydrogen sık sık 50 sn boyunca sustuğu için sonda)
+       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (3 Flash önce, günlük 20 hakkı bitince 3.5 Lite; Hydrogen ölçümde 5 istekte hiç cevap vermediği için çıkarıldı, Helium 9 istekte 4 cevap verdiği için yedek)
        MID:   günlük okuma/dinleme/diyalog, gramer dersi/notu/alıştırması, örnek metin, soru-cevap (Lite önce, düşünme low; 01.01.2027 ölçümünde büyük modeller susuyor ya da 503 veriyordu)
        FAST:  kelime kartı, çekim, kalıp, kısa yardımcı işler, bağlantı testi (Lite önce: en hızlı ve günlük hakkı en yüksek; cevap kalitesizse ya da gecikirse büyük modeller) */
     /* 3.8 ve 3.6 Flash 01.01.2027 ölçümünde çıkarıldı (503 ya da 35 sn üstü); yerine 3 Flash: 5/5 cevap, 4-13 sn */
-    const HEAVY = ["gemini-3-flash-preview", "gemini-helium", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
-    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
+    const HEAVY = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-helium", "gemini-3.1-flash-lite"];
+    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-helium"];
+    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-helium"];
     const LITE = FAST;
     const CARD = FAST;
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
@@ -4338,7 +4355,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      dtKey.disputed({ part, data, by, signal }) -> tartışmalı soru nesneleri */
   const dtKey = (function () {
     /* Lite modeller kontrol yapmaz: zayıf çözücü sahte uyuşmazlık çıkarır */
-    const MODELS = ["gemini-3-flash-preview", "gemini-helium", "gemini-4-hydrogen"], TRIES = 2, MS = 45000, HOLD = 50000;
+    /* Lite ölçümü (01.01.2027): 63 soruluk anahtarı 1-5 sn'de %98 doğru çözdü; büyük modeller susunca yedek */
+    const MODELS = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-helium"], TRIES = 2, MS = 45000, HOLD = 50000;
     const TELC = "telc Deutsch C1 Hochschule", EINST = "Einstufungstest A2 bis C2";
     const str = (v) => String(v == null ? "" : v).trim(), arr = (v) => (Array.isArray(v) ? v : []), J = JSON.stringify;
     const bare = (s) => str(s).replace(/\[\d+\]/g, " "), copy = (d) => JSON.parse(J(d));
@@ -4432,7 +4450,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         let model = L[0];
         try {
           const prompt = DTP[name](Object.assign({ id: `${o.part}-${Date.now().toString(36)}${++seq}` }, args)); /* kimlik her istekte farklı: nv.js aynı başlangıçlı isteği 20 sn reddeder */
-          const r = await dtAi.call([{ text: prompt }], { responseMimeType: "application/json" }, { task: "exam", models: L, maxModels: 1, rounds: 1, timeoutMs: MS, budgetMs: MS + 5000, signal: o.signal, silent: true, not: used, ctx });
+          const r = await dtAi.call([{ text: prompt }], { responseMimeType: "application/json" }, { task: "exam", models: L, maxModels: nvOnly() ? 1 : 3, rounds: 1, timeoutMs: MS, budgetMs: MS + 5000, signal: o.signal, silent: true, not: used, ctx });
           model = r.by || model; live(o);
           const v = take(dtAi.json(r.data)); /* kesik cevabı (MAX_TOKENS) ai.js hata sayar */
           if (v) return { v, by: model };
@@ -7736,7 +7754,21 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
   const tcNoZero = (t) => String(t).replace(/(^|\n)[ \t]*\[0\][ \t]*/g, "$1").replace(/[ \t]*\[0\]/g, "").trim();
 
+  /* DTP.lesen_8n cevabını olağan biçime çevirir: metin, karışık a-h cümleleri ve anahtar; yapı tutmuyorsa boş döner, doğrulayıcı yeniden ister */
+  function tcFromParas(d) {
+    const A = d.absaetze.map(a => (Array.isArray(a) ? a : []).map(x => String(x || "").trim()).filter(Boolean)), why = Array.isArray(d.gruende) ? d.gruende : [];
+    const G = (Array.isArray(d.luecken) ? d.luecken : []).map((g, i) => ({ p: Number(g && g[0]) - 1, s: Number(g && g[1]) - 1, why: why[i] })).sort((a, b) => a.p - b.p || a.s - b.s);
+    const extra = (Array.isArray(d.zusatz) ? d.zusatz : []).map(x => String(x || "").trim()).filter(Boolean).slice(0, 2);
+    if (G.length !== 6 || extra.length !== 2 || G.some((g, i) => !A[g.p] || g.s < 1 || !A[g.p][g.s] || (i && G[i - 1].p === g.p && g.s - G[i - 1].s < 2))) return {};
+    const all = G.map((g, i) => ({ t: A[g.p][g.s], i })).concat(extra.map(t => ({ t, i: -1 })));
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    const ex = A[0].length > 3 && !G.some(g => g.p === 0 && g.s < 3) ? A[0][1] : "";
+    G.forEach((g, i) => { A[g.p][g.s] = `[${i + 1}]`; }); if (ex) A[0][1] = "[0]";
+    return { title: d.title, text: A.map(a => a.join(" ")).join("\n\n"), ...(ex ? { example: ex } : {}), sentences: all.map((x, k) => ({ id: "abcdefgh"[k], text: x.t })), solution: G.map((g, i) => "abcdefgh"[all.findIndex(x => x.i === i)]), reasons: G.map(g => g.why) };
+  }
+
   function tcValidateT1(d) {
+    if (d && Array.isArray(d.absaetze)) d = tcFromParas(d);
     const errs = [];
     const ids = "abcdefgh".split("");
     const text = String((d && d.text) || "").trim();
@@ -7841,7 +7873,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
   }
 
   function tcPromptT1(topic) {
-    return DTP.lesen_8({ topic });
+    return window.dtNvOnly && window.dtNvOnly() ? DTP.lesen_8n({ topic }) : DTP.lesen_8({ topic });
   }
   function tcPromptT2(topic) {
     return DTP.lesen_9({ topic });

@@ -222,7 +222,7 @@ Görevin: Kullanıcının gönderdiği örnek Übung veya komple sınav modelini
 
 KRİTİK SINAV YAZIM KURALLARI:
 1. Örnek materyaldeki cümleleri KOPYALAMA; aynı gramer kuralını ve zorluğu ölçen yepyeni, doğal, güncel Almanca cümleler yaz.
-2. Gerçek telc / DSH gramer sınavlarında olduğu gibi boşluk doldurma ve cümle dönüştürme sorularında parantez içinde YALNIZCA yalın kök kelime veya bağlaç ipucu ver (örn. "(werden / gestern)", "(obwohl)", "(neu)"). Asla ekstra gramer açıklaması veya Türkçe ipucu yazma! İpucu hiçbir zaman cevabın aynısı olamaz: edat ya da bağlaç soruluyorsa boşluğun yanına ipucu yazma. Almanca cümlede boşluğu ______ ile göster; "answer" yalnız boşluğa giren kelimelerdir, cümlenin devamı değil.
+2. Gerçek telc / DSH gramer sınavlarında olduğu gibi boşluk doldurma ve cümle dönüştürme sorularında parantez içinde YALNIZCA yalın kök kelime veya bağlaç ipucu ver (örn. "(werden / gestern)", "(obwohl)", "(neu)"). Asla ekstra gramer açıklaması veya Türkçe ipucu yazma! İpucu hiçbir zaman cevabın aynısı olamaz: edat ya da bağlaç soruluyorsa boşluğun yanına ipucu yazma. Parantezdeki kelime de cevabın parçasıdır ve "answer" içinde doğru çekimiyle yer alır: "Ich lege das Buch ______ (der Tisch)." için cevap "auf den Tisch" olur, yalnız "auf" yanlıştır. Almanca cümlede boşluğu ______ ile göster; "answer" yalnız boşluğa giren kelimelerdir, cümlenin devamı değil.
 3. Çoktan seçmeli sorularda tam 4 şık ("a) ...", "b) ...", "c) ...", "d) ...") sun; bu sorularda "answer" alanı YALNIZCA doğru şıkkın harfi olsun (a, b, c veya d).
 4. ${countRule}
 5. Ek istek varsa mutlaka uygula: ${hasCriteria ? state.extraCriteria.trim() : "Yok"}
@@ -1089,9 +1089,9 @@ const EXACT_COMMON = {
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um }; }
   /* 01.01.2027 gerçek anahtarla ölçüldü: cevap vermeyenler (Bolt, MiniMax, Kimi) ve Türkçe yerine Almanca yazan Lightning çıkarıldı */
-  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super", "glm-5.3-flash", "inkling-2-small"];
-  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* uzun işte GLM, Inkling ve Qwen 90 sn sustu: sorulmaz */
-  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "z-ai/glm-5.3-flash", "thinkingmachines/inkling-2-small"];
+  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super"];
+  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* GLM, Inkling ve Qwen hiç cevap vermedi: sorulmaz */
+  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var badM = {};
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (Math.abs(nw - bm[k]) < 864e5) badM[k] = 1; }); } catch (e) {}
@@ -1257,6 +1257,7 @@ const EXACT_COMMON = {
     if (s.length < 600) return false;
     var t = s.slice(-240), p, k, n = 0, at = -1;
     for (p = 1; p <= 48; p++) { for (k = p; k < 240 && t[k] === t[k - p]; k++); if (k === 240) return true; }
+    s = s.replace(/\s+/g, " "); /* girintili JSON'da tekrar eden boşluklar döngü değildir */
     t = s.slice(-90); while ((at = s.indexOf(t, at + 1)) >= 0) if (++n >= 5) return true;
     return false;
   };
@@ -1349,13 +1350,17 @@ const EXACT_COMMON = {
     t = t.replace(/"(merksatz|why|problem|tagline|read|tip|warn|sub|reasonTr)":\s*"[^"\n]{0,160}"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
     if (t.indexOf('"merksatz"') >= 0) t = t.replace(/"(paras|steps|bullets)":\s*\["[^"\n]{0,160}"\]/g, function (m, k) { return '"' + k + '":["' + TRL[k] + '"]'; }).replace(/("kind":"[^"\n]*",\s*"title":)"[^"\n]*"/g, '$1"Türkçe bölüm başlığı"');
     t = t.replace(/"(ruleNoteTr|explanationTr|whyTr|commentTr|noteTr)":\s*"(?:\.\.\.)?"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
+    t = t.replace(/\{"answer":"\.\.\."\}/g, '{"answer":"Türkçe açıklama (en çok 5 kısa cümle)"}');
     return t.replace(/"Nach deshalb muss das Verb vor das Subjekt\."/g, '"deshalb kelimesinden sonra fiil özneden önce gelmeli."');
   }
   /* Dil denetimi: Türkçe istenip Almanca gelen açıklamalar bulunur. Cevap atılmaz (Ultra'nın dili yarı yarıya rastgele, içeriği öteki modelden doğru):
      yalnız o cümleler hızlı modele çevirtilip yerine konur, 1-3 sn sürer. Almanca alıntılar sayılmaz */
   var DE_RX = /(?:^|\s)(?:der|die|das|den|dem|ist|sind|und|oder|wird|werden|steht|stehen|verlangt|braucht|nicht|mit|bei|nach|vor|weil|daher|deshalb|immer|ein|eine|einen|einem|im|zum|zur|auf|für|von)(?=[\s.,;:]|$)/i;
+  /* tek açıklamalı kısa cevaplar: "Bunu sor" (answer) ve sohbet düzeltmesi (note) */
+  function soloKey(o) { return !o || Array.isArray(o) ? "" : typeof o.answer === "string" && Object.keys(o).every(function (k) { return k === "answer" || k === "heard"; }) ? "answer" : typeof o.note === "string" && typeof o.reply === "string" && "fix" in o ? "note" : ""; }
   function germans(obj) {
-    var L = [];
+    var L = [], one = soloKey(obj);
+    if (one) { L = germans([{ why: obj[one] }]); L.forEach(function (x) { x.o = obj; x.k = one; }); return L; }
     (function go(x, k, par, at) {
       if (typeof x === "string") {
         if (!(TRF[k] || TRL[k]) || x.length < 18) return;
@@ -1366,7 +1371,7 @@ const EXACT_COMMON = {
     return L;
   }
   async function toTurkish(text, opt) {
-    var obj = JSON.parse(text), L = germans(obj); if (L.length < 2) return text;
+    var obj = JSON.parse(text), L = germans(obj); if (L.length < (soloKey(obj) ? 1 : 2)) return text;
     var out = await nvOne([{ role: "user", content: "Bu dilbilgisi açıklamalarını sade ve doğru Türkçeye çevir. Kuralı ve anlamı değiştirme. Tırnak ya da ** içindeki Almanca kelimeler ve Almanca örnekler aynen Almanca kalır; Akkusativ, Dativ gibi terimler kalabilir. Cevap yalnız JSON: {\"tr\":[...]}, aynı sırada tam " + L.length + " cümle.\n" + JSON.stringify(L.map(function (x) { return x.t; })) }],
       { model: opt.trModel, temperature: 0.2, maxTokens: 8000, timeout: 12000, json: true, signal: opt.signal, alive: opt.alive });
     var tr = JSON.parse(out).tr; if (!Array.isArray(tr) || tr.length !== L.length) throw new Error("nvtr");
@@ -4197,13 +4202,13 @@ async function smartSaveFile(filename, blob) {
      NVIDIA yönlendirmesi nv.js içindeki fetch sarmalayıcıdadır; burada yalnızca Gemini adresine normal fetch yapılır. */
   const dtAi = (function (cfg) {
     /* 3 katmanlı kota-duyarlı yönlendirme:
-       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (3 Flash önce: ölçümde hep cevap verdi; Hydrogen sık sık 50 sn boyunca sustuğu için sonda)
+       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (3 Flash önce, günlük 20 hakkı bitince 3.5 Lite; Hydrogen ölçümde 5 istekte hiç cevap vermediği için çıkarıldı, Helium 9 istekte 4 cevap verdiği için yedek)
        MID:   günlük okuma/dinleme/diyalog, gramer dersi/notu/alıştırması, örnek metin, soru-cevap (Lite önce, düşünme low; 01.01.2027 ölçümünde büyük modeller susuyor ya da 503 veriyordu)
        FAST:  kelime kartı, çekim, kalıp, kısa yardımcı işler, bağlantı testi (Lite önce: en hızlı ve günlük hakkı en yüksek; cevap kalitesizse ya da gecikirse büyük modeller) */
     /* 3.8 ve 3.6 Flash 01.01.2027 ölçümünde çıkarıldı (503 ya da 35 sn üstü); yerine 3 Flash: 5/5 cevap, 4-13 sn */
-    const HEAVY = ["gemini-3-flash-preview", "gemini-helium", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
-    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
+    const HEAVY = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-helium", "gemini-3.1-flash-lite"];
+    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-helium"];
+    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-helium"];
     const LITE = FAST;
     const CARD = FAST;
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
@@ -5052,7 +5057,7 @@ async function smartSaveFile(filename, blob) {
     try {
       return await dtAi.call(parts, Object.assign({ temperature: 0.35 }, generationConfig), {
         task: opts.task || "write", models: opts.models, rounds: opts.rounds, maxModels: opts.maxModels, signal: opts.signal,
-        timeoutMs: opts.timeoutMs, budgetMs: opts.budgetMs, not: opts.not, ctx: opts.ctx,
+        timeoutMs: opts.timeoutMs, budgetMs: opts.budgetMs, not: opts.not, ctx: opts.ctx, accept: opts.accept,
         fatal: /API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i
       }).then((r) => { if (opts.onMeta) try { opts.onMeta(r); } catch (e) {} return r.data; });
     } catch (err) {
@@ -5235,8 +5240,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     if (!list.length) return 0;
     let sols;
     try {
-      const strong = dtAi.models("exam").filter(m => !/lite/.test(m) && m !== genBy);
-      const res = await callGeminiWithFallback([{ text: `Löse jede Aufgabe selbstständig und sorgfältig. Bei multiple_choice nennst du nur den Buchstaben (a, b, c oder d), bei gap_fill nur das einzusetzende Wort bzw. die einzusetzenden Wörter. Gib NUR JSON zurück: {"solutions":[{"itemLabel":"1.1","answer":"..."}]}\nAufgaben:\n${JSON.stringify(list)}` }], { temperature: 0.1 }, { signal: sg, models: strong.length ? strong : undefined, not: genBy ? [genBy] : undefined, maxModels: 2, rounds: 1, timeoutMs: 45000, budgetMs: 50000, ctx: "verify" });
+      const strong = dtAi.models("exam").filter(m => m !== genBy); /* Lite'lar da sorulur: ölçümde anahtarların %98'ini doğru çözdü */
+      const res = await callGeminiWithFallback([{ text: `Löse jede Aufgabe selbstständig und sorgfältig. Bei multiple_choice nennst du nur den Buchstaben (a, b, c oder d), bei gap_fill nur das einzusetzende Wort bzw. die einzusetzenden Wörter. Gib NUR JSON zurück: {"solutions":[{"itemLabel":"1.1","answer":"..."}]}\nAufgaben:\n${JSON.stringify(list)}` }], { temperature: 0.1 }, { signal: sg, models: strong.length ? strong : undefined, not: genBy ? [genBy] : undefined, maxModels: 3, rounds: 1, timeoutMs: 45000, budgetMs: 50000, ctx: "verify" });
       sols = extractJsonFromResponse(res).solutions;
     } catch (e) { if (e && (e.name === "AbortError" || e.aborted)) throw e; return 0; }
     finally { try { dtAi.stage && dtAi.stage("prep", ""); } catch (e) {} }
@@ -5254,6 +5259,9 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         const acc = [it.answer].concat(Array.isArray(it.answers) ? it.answers : []).map(exNorm).filter(Boolean);
         /* çözen model boşluğun ardındaki kelimeleri de yazmış olabilir: "in" yerine "in die Bibliothek" */
         const g = exNorm(so.answer), pr = exNorm(String(it.prompt || "").replace(/_{2,}|\([^)]*\)/g, " "));
+        /* anahtar parantezdeki kelimeyi unutmuş: "____ (der Boden)" için "auf" yerine "auf den Boden" */
+        const hint = (/\(([^)]*)\)/.exec(String(it.prompt || "")) || [])[1], noun = exNorm(hint).split(" ").pop();
+        if (noun && !acc.includes(g) && acc.some(a => g.startsWith(a + " ") && !a.split(" ").includes(noun)) && g.split(" ").some(w => w.slice(0, Math.max(3, noun.length - 2)) === noun.slice(0, Math.max(3, noun.length - 2)))) { it.answer = String(so.answer).trim(); it.answers = [it.answer]; return; }
         ok = acc.includes(g) || acc.some(a => g.startsWith(a + " ") && pr.includes(g.slice(a.length + 1)));
       }
       if (!ok) bad.add(it);
@@ -5416,7 +5424,7 @@ GÖREVİN VE DÜZELTME FORMATI KURALLARI:
 6. "topic" alanı kısa bir Almanca gramer konusu adı olsun (örn. "Konjunktiv II", "Relativsätze", "Wechselpräpositionen"); uygulama bunu "Bu konuyu çalış" düğmesinde ders konusu olarak kullanır.
 
 [Aktif Sınav ve Cevap Anahtarı]
-${JSON.stringify(state.activeExam, null, 2)}
+${JSON.stringify({ title: state.activeExam.title, sections: state.activeExam.sections })}
 
 SADECE aşağıdaki JSON şemasında yanıt ver:
 {
@@ -5448,10 +5456,12 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         parts.push({ text: `[Öğrencinin Yazdığı Cevaplar]\n${state.answerText.trim()}` });
       }
 
-      const res = await callGeminiWithFallback(parts, { temperature: 0.2 }, { signal: ctl.signal });
+      const expectedLabels = (state.activeExam.sections || []).flatMap(section => (section.items || []).map(item => String(item.itemLabel || "").trim())).filter(Boolean);
+      parts.push({ text: `"items" dizisinde sınavdaki ${expectedLabels.length} maddenin HEPSİ tam bir kez olsun: ${expectedLabels.join(", ")}. Cevabı yazılmamış madde de listede yer alır: "isCorrect": false, "studentAnswer": "".` });
+      /* soru atlayan cevap kullanılmaz, hata göstermeden önce sıradaki modele sorulur */
+      const res = await callGeminiWithFallback(parts, { temperature: 0.2 }, { signal: ctl.signal, accept: (d) => { const g = ((extractJsonFromResponse(d) || {}).items || []).map(it => String((it && it.itemLabel) || "").trim()); return g.length === expectedLabels.length && expectedLabels.every(x => g.includes(x)); } });
       const data = extractJsonFromResponse(res);
 
-      const expectedLabels = (state.activeExam.sections || []).flatMap(section => (section.items || []).map(item => String(item.itemLabel || "").trim())).filter(Boolean);
       const rawItems = data && Array.isArray(data.items) ? data.items : [];
       const returnedLabels = rawItems.map(it => String(it?.itemLabel || "").trim());
       if (!expectedLabels.length || rawItems.length !== expectedLabels.length || returnedLabels.some(label => !label || !expectedLabels.includes(label)) || new Set(returnedLabels).size !== returnedLabels.length || expectedLabels.some(label => !returnedLabels.includes(label))) {
@@ -7024,7 +7034,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   const tcOn = () => document.documentElement.classList.contains("tc-on");
   const SB3_N0 = 24, SB3_MIN = 25;
   const spNorm = (o) => str(o).toLowerCase().replace(/ß/g, "ss").replace(/[\s\-]+/g, "");
-  const SB3_FAST = { rounds: 1, maxModels: 2 };
+  const SB3_FAST = { rounds: 1, maxModels: 3 };
   function sb3Problem(ex) {
     if (!ex || ex.type !== "cloze") return "type";
     if (ex.items.length !== 22) return "gaps";
@@ -7042,7 +7052,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   async function verifySb3(ex, sg, genBy) {
     try {
       let verBy = "";
-      const strong = dtAi.models("exam").filter(m => !/lite/.test(m) && m !== genBy);
+      const strong = dtAi.models("exam").filter(m => m !== genBy);
       const p = `Löse diesen Lückentext (telc C1 Hochschule, Sprachbausteine) selbst. Für jede Lücke gibt es genau eine richtige Option; achte auf Wortschatz, Grammatik und Rechtschreibung. Die Lücke {0} ist ein gelöstes Beispiel (Antwort: ${ex.example ? ex.example.options[ex.example.answer] : "-"}). Text:\n${ex.passage}\nOptionen pro Lücke 1-22 (Index 0-3): ${JSON.stringify(ex.items.map((it) => it.options))}\nGib NUR JSON: {"answers":[Index der besten Option für Lücke 1, 2, ... 22],"second":[Index einer zweiten, ebenfalls vertretbaren Option, sonst -1, für Lücke 1, 2, ... 22]}`;
       const j = G.json(await G.call([{ text: p }], { temperature: 0.1, maxOutputTokens: 8000 }, Object.assign({}, SB3_FAST, sg, { models: strong.length ? strong : undefined, not: genBy ? [genBy] : undefined, timeoutMs: 45000, budgetMs: 50000, ctx: "verify", onMeta: (r) => { verBy = r.by || r.model || ""; } })));
       const a = arr(j && j.answers).map(Number); if (a.length !== ex.items.length) return null;
@@ -7053,7 +7063,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   /* Yalnız uyuşmazlık çıkan boşlukları 3. güçlü modele çözdürür; sağlam metni ve kalan soruları korur */
   async function repairSb3Gaps(ex, badIdxs, verAns, sg, exclude) {
     try {
-      const strong = dtAi.models("exam").filter(m => !/lite/.test(m) && !exclude.includes(m));
+      const strong = dtAi.models("exam").filter(m => !exclude.includes(m));
       const items = badIdxs.map((i) => {
         const it = ex.items[i], flip = Math.random() < 0.5;
         return { i, flip, send: { n: i + 1, options: it.options, A: flip ? verAns[i] : it.answer, B: flip ? it.answer : verAns[i] } };
@@ -7075,6 +7085,8 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   }
   const isFmtErr = (e) => /unexpected token|unexpected end|json|beklenen/i.test(String((e && e.message) || e));
   async function genSb3(rec, vr, extra, sg) {
+    /* Ölçüm (01.01.2027): NVIDIA modelleri bu bölümde 10 denemede yalnız 1 kusursuz sınav verdi (kayan cevaplar, aynı dört şık); iki adımlı yöntemde de 22 yerine 12-18 sağlam soru çıktı */
+    if (window.dtNvOnly && window.dtNvOnly()) { const e = new Error(L("NVIDIA modelleri bu bölümü güvenilir hazırlayamıyor. Sprachbausteine için ayarlardan Gemini'yi seç.", "NVIDIA-Modelle erstellen diesen Teil nicht zuverlässig. Wähle für Sprachbausteine in den Einstellungen Gemini.", "NVIDIA models can't create this part reliably. Choose Gemini in settings for Sprachbausteine.")); e.app = true; throw e; }
     let best = null, bestBad = 99, bestSoft = 99;
     try {
       for (let t = 0; t < 2; t++) {
@@ -7110,6 +7122,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
         if (bestBad <= 1) break;
       }
       if (!best) throw new Error(L("Alıştırmalar beklenen biçimde gelmedi.", "Übungen hatten kein erwartetes Format.", "Exercises came back in an unexpected format."));
+      if (bestBad > 6) { const e = new Error(L("Hazırlanan sınavın cevap anahtarı güvenilir değildi. Yeniden dene.", "Der Lösungsschlüssel war nicht zuverlässig. Versuch es noch einmal.", "The answer key wasn't reliable. Please try again.")); e.app = true; throw e; }
       return [best];
     } finally { try { dtAi.stage && dtAi.stage("prep", ""); } catch (e) {} }
   }
