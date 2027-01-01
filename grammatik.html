@@ -1123,13 +1123,14 @@ const EXACT_COMMON = {
     }).catch(function () { return null; }).then(function (v) { availP = null; return v; });
     return availP;
   }
-  var GEN = /(instruct|chat|flash|nemotron|qwen|llama|deepseek|mistral|gemma|glm|kimi)/i, NOT = /(embed|rerank|vision|vlm|guard|safety|reward|parse|clip|ocr|asr|tts|image|diffusion|retriev|-vl|bge)/i;
+  var SAFE = [/nemotron-3[-\d]*-super/, /kimi-k\d/, /glm-\d/, /deepseek-v\d/, /minimax-m\d/, /mistral-large/, /gpt-oss-120b/, /llama-3-3-70b/], NOT = /(code|embed|rerank|vision|vlm|guard|safety|reward|parse|clip|ocr|asr|tts|image|diffusion|retriev|-vl|bge)/i;
   function nrm(x) { return String(x).toLowerCase().replace(/[._]/g, "-"); }
   function pick(pref, ids, full) {
     if (!ids) return full;
     var out = [];
     pref.forEach(function (k) { var n = nrm(k); for (var i = 0; i < ids.length; i++) if (nrm(ids[i]).indexOf(n) >= 0 && out.indexOf(ids[i]) < 0) { out.push(ids[i]); break; } });
-    if (out.length < 3) ids.filter(function (m) { return GEN.test(m) && !NOT.test(m) && out.indexOf(m) < 0; }).slice(0, 3 - out.length).forEach(function (m) { out.push(m); });
+    /* tercih listesi yetmezse yalnız bilinen güçlü aileler eklenir; listedeki rastgele (küçük, eski, kod) modeller tuhaf cevap verdiği için sorulmaz */
+    SAFE.forEach(function (rx) { if (out.length >= 6) return; for (var i = 0; i < ids.length; i++) if (rx.test(nrm(ids[i])) && !NOT.test(ids[i]) && out.indexOf(ids[i]) < 0) { out.push(ids[i]); break; } });
     return out;
   }
 
@@ -1172,14 +1173,15 @@ const EXACT_COMMON = {
     if (status < 200 || status >= 300 || !data) { var e = new Error("nv" + status); e.status = status; throw e; }
     var mg = ((data.choices || [])[0] || {}).message || {}, t = mg.content;
     if (typeof t !== "string") throw new Error("nvempty");
-    t = t.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    t = t.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, "").replace(/<think>[\s\S]*$/i, "").trim(); /* açılışı ya da kapanışı eksik düşünme metni de cevap sayılmaz */
     var fr = data.choices[0].finish_reason;
     if (fr === "length" || fr === "content_filter") throw new Error(fr === "length" ? "MAX_TOKENS" : "BLOCKED content_filter");
     if (!t) throw new Error("nvempty");
     return t;
   }
   /* Az önce düşen istek aynı modele 20 sn yeniden gitmez (çift dokunuş); öteki modellere gidebilir: "istek|model" -> { t, e } */
-  var fails = {};
+  var fails = {}, slow = {};
+  function isSlow(m) { return !!slow[m] && Math.abs(Date.now() - slow[m]) < 600000; } /* 8 sn susup kesilen model 10 dk sona alınır */
   function failOf(k) { var f = fails[k]; return f && Math.abs(Date.now() - f.t) < 20000 ? f.e : null; }
   function failSet(k, e) { Object.keys(fails).forEach(function (x) { if (!failOf(x)) delete fails[x]; }); fails[k] = { t: Date.now(), e: e }; }
   /* Önlem: komut Türkçe çıktı istiyorsa NVIDIA modeline dil kuralını sonda tekrar hatırlat (Almanca komutta kuralı kaçırabiliyor) */
@@ -1224,20 +1226,24 @@ const EXACT_COMMON = {
     if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
     if (opt.not) list = list.filter(function (m) { return opt.not.indexOf(m) < 0; });
     var good = list.filter(function (m) { return !badM[m]; }); if (good.length) list = good; /* hepsi elenmişse liste yok sayılır */
+    var fresh = list.filter(function (m) { return !isSlow(m); }); list = fresh.concat(list.filter(isSlow)); /* az önce susan model sona */
     if (opt.skip) { var sk = opt.skip % (list.length || 1); list = list.slice(sk).concat(list.slice(0, sk)); } /* yedek istek başka modelle başlar */
-    var t0 = Date.now(), tries = 0, maxTries = opt.heavy ? 2 : 2, dl = opt.heavy ? 1200000 : 22000;
+    var run = "", runAt = 0;
+    if (opt.signal) opt.signal.addEventListener("abort", function () { if (run && Date.now() - runAt >= 8000) slow[run] = Date.now(); }, { once: true });
+    var t0 = Date.now(), tries = 0, maxTries = 2, dl = opt.heavy ? 1200000 : 22000;
     for (var i = 0; i < list.length && tries < maxTries && Date.now() - t0 < dl; i++) {
       if (opt.signal && opt.signal.aborted) throw abortErrNv();
       var fk = key0 + "|" + list[i], old = failOf(fk);
-      if (old) { last = last || old; if (old.status === 401 || old.status === 403) throw old; continue; }
-      tries++; if (opt.tried) opt.tried.push(list[i]);
-      try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
+      if (old) { last = last || old; if (old.status === 401) throw old; continue; }
+      tries++; if (opt.tried) opt.tried.push(list[i]); run = list[i]; runAt = Date.now();
+      try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); run = ""; delete slow[list[i]]; stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
       catch (e) { if (opt.signal && opt.signal.aborted) throw abortErrNv(); /* iptal modelin suçu değil */
-        last = e; failSet(fk, e); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 0, e: String(e && (e.status || e.message)) })); } catch (e3) {}
-        if (e && (e.status === 404 || e.status === 410)) { markBad(list[i]); continue; }
+        run = ""; last = e; failSet(fk, e); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 0, e: String(e && (e.status || e.message)) })); } catch (e3) {}
+        if (e && (e.status === 404 || e.status === 410)) { markBad(list[i]); tries--; continue; } /* hesaba kapalı model deneme hakkı yemez */
         if (e && (e.status === 400 || e.status === 422 || /^(MAX_TOKENS|BLOCKED)/.test(e.message))) continue; /* isteğe özgü: model elenmez, sıradaki denenir */
         if (e && (e.timeout || e.name === "AbortError")) { badM[list[i]] = Date.now(); continue; }
-        throw e; }
+        if (e && e.status === 401) throw e; /* anahtar geçersiz */
+        if (e && e.status && Date.now() - runAt < 5000) tries--; /* hemen gelen 403/429/5xx yalnız bu modelindir: sıradaki sorulur */ }
     }
     throw last || new Error("nvnone");
   }
