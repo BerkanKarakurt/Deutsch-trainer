@@ -890,10 +890,11 @@ ${items}`;
   var OF = window.fetch.bind(window);
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um }; }
-  var FAST = ["nemotron-3.5-lightning", "nemotron-3.5-bolt", "minimax-m3.1-flash"];
-  var HEAVY = ["nemotron-3.5-lightning", "nemotron-3-ultra", "mistral-large-4", "kimi-k3.1", "minimax-m3.1-flash"];
-  var FAST_IDS = ["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3.5-bolt-e4b", "minimaxai/minimax-m3.1-flash"];
-  var HEAVY_IDS = ["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3-ultra-550b-a55b", "mistralai/mistral-large-4-1t-a52b", "moonshotai/kimi-k3.1-pro", "minimaxai/minimax-m3.1-flash"];
+  /* 01.01.2027 gerçek anahtarla ölçüldü: cevap vermeyenler (Bolt, MiniMax, Kimi) ve Türkçe yerine Almanca yazan Lightning çıkarıldı */
+  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super", "glm-5.3-flash", "inkling-2-small"];
+  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super", "glm-5.3-flash", "inkling-2-small"];
+  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "z-ai/glm-5.3-flash", "thinkingmachines/inkling-2-small"];
+  var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "z-ai/glm-5.3-flash", "thinkingmachines/inkling-2-small"];
   var badM = {};
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (Math.abs(nw - bm[k]) < 864e5) badM[k] = 1; }); } catch (e) {}
   function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
@@ -925,7 +926,7 @@ ${items}`;
     }).catch(function () { return null; }).then(function (v) { availP = null; return v; });
     return availP;
   }
-  var SAFE = [/nemotron-3[-\d]*-super/, /kimi-k\d/, /glm-\d/, /deepseek-v\d/, /minimax-m\d/, /mistral-large/, /gpt-oss-120b/, /llama-3-3-70b/], NOT = /(code|embed|rerank|vision|vlm|guard|safety|reward|parse|clip|ocr|asr|tts|image|diffusion|retriev|-vl|bge)/i;
+  var SAFE = [/nemotron-[\d-]+-super/, /glm-\d/, /qwen\d-35b/, /deepseek-v\d/, /gpt-oss-120b/, /llama-3-3-70b/], NOT = /(code|embed|rerank|vision|vlm|guard|safety|reward|parse|clip|ocr|asr|tts|image|diffusion|retriev|-vl|bge)/i;
   function nrm(x) { return String(x).toLowerCase().replace(/[._]/g, "-"); }
   function pick(pref, ids, full) {
     if (!ids) return full;
@@ -1065,7 +1066,7 @@ ${items}`;
     if (!ms) return Promise.resolve(reply(400, { error: { code: 400, message: "NVIDIA: no media (local)" } })); /* fotoğraf, PDF, ses kaydı: Gemini'ye de gitmez */
     if (/json/i.test(gc.responseMimeType || "")) ms.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
     var tried = []; /* gerçek model adları */
-    return nvChat(ms, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, heavy: true, timeout: 90000, skip: init.dtTry, not: init.dtNot, tried: tried, signal: init.signal }).then(function (t) {
+    return nvChat(ms, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, heavy: !init.dtFast, /* kısa işte FAST listesi ve kısa süre sınırı */ timeout: 90000, skip: init.dtTry, not: init.dtNot, tried: tried, signal: init.signal }).then(function (t) {
       return reply(200, { candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: tried[tried.length - 1] });
     }).catch(function (e) {
       if (e && e.aborted) { e.tried = tried; throw e; }
@@ -5475,7 +5476,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const onAlive = () => { if (!timedOut && !ctl.signal.aborted) arm(Math.min(timeoutMs, 15000)); };
       const t0 = performance.now(), took = () => Math.round(performance.now() - t0);
       try {
-        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not }, ctl.signal, o.ctx, useSse, onAlive);
+        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not, dtFast: !!(gen0 && gen0._dtLow) || o.think === "minimal" }, ctl.signal, o.ctx, useSse, onAlive);
         if (!res.ok) {
           const raw = got;
           let detail = raw.slice(0, 150), tried = null;
