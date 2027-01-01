@@ -284,12 +284,12 @@ DTP.grammatik_3 = function ({ tr, G, sc3, variant, why }) {
   return `${tr ? "WICHTIG: \"why\" schreibst du auf TÜRKISCH (Türkçe); der Text selbst bleibt Deutsch. Fachbegriffe auf Türkisch: " + G.gloss + ".\n" : ""}Du erstellst die telc Deutsch C1 Hochschule, Prüfungsteil Sprachbausteine, im Originalformat: EIN zusammenhängender Text, 22 Lücken (Aufgaben 25-46) plus eine Beispiellücke (0), pro Lücke VIER Antworten (a-d), genau eine ist richtig. Thema: ${sc3} (Zeitschriftenartikel, Bericht oder Kommentar).${variant ? " Variationscode " + variant + ": ganz neuer Text." : ""}
 TEXT: 320-350 Wörter (18 bis 20 vollständige Sätze mit je 16 bis 20 Wörtern, in jedem Satz ein bis zwei Lücken), zusammenhängend, im Stil eines Presseberichts (wie in SZ oder FAZ), in vier bis fünf Absätzen (Absätze mit \\n\\n), Niveau C1; mindestens ein Satz steht in indirekter Rede. Die Beispiellücke steht im ersten Satz als [0]; danach stehen die Lücken als [1], [2], ... [22] (exakt dieses Format, in dieser Reihenfolge, genau 22 Stück). Erfinde keine realen Personen, Zitate, Studien, Institute oder konkreten Zahlen und Prozentwerte; formuliere allgemein.
 Die 22 Lücken prüfen Wortschatz, Grammatik und Rechtschreibung gemeinsam. Jede Lücke hat ein Feld "typ" (wortschatz, grammatik oder rechtschreibung). Verteilung:
-- höchstens 10 wortschatz: Kollokationen, Nomen-Verb-Verbindungen, abstrakte Verben, Adjektive und Präpositionalwendungen; die vier Wörter sind bedeutungsähnlich und nur durch Kontext oder feste Verbindung unterscheidbar.
-- mindestens 6 grammatik: Konnektoren (zumal, wohingegen, insofern, dennoch, indem, damit/um zu), Modalverben und ihre Bedeutung, Präpositionen mit Genitiv, Konjunktiv I und II, Passiv und Passiversatz, Partizipialattribute, Nominalisierung, Adjektivdeklination, Relativpronomen, Artikel und Pronomen auch in Wendungen wie "einer der / eines der", Wortstellung im Nebensatz.
-- 4 bis 6 rechtschreibung: Bei den Rechtschreib-Lücken sind alle vier Optionen dieselbe Wortfolge in vier Schreibweisen (Groß-/Kleinschreibung, getrennt/zusammen, ss/ß, Bindestrich); nur eine ist korrekt.
+- 12 bis 16 grammatik (der Schwerpunkt): Konnektoren (zumal, wohingegen, insofern, indem), Modalverben, Präpositionen mit Kasus, Konjunktiv I und II, Passiv, Partizipialattribute, Adjektivdeklination, Relativpronomen, Temporaladverbien, Wortstellung. Mindestens 5 davon sind Wortgruppen aus 2 bis 4 Wörtern, bei denen dieselben Wörter anders geordnet oder gebeugt sind, z. B. "um fast das Doppelte / fast das Doppelte um / das Doppelte um fast / um das fast Doppelte" oder "der im Mai / des im Mai / der in Mai / des Mai". Einzelne Lücken dürfen "–" (kein Wort) als Option haben.
+- 4 bis 8 wortschatz: Kollokationen, Nomen-Verb-Verbindungen und Wörter, die ähnlich aussehen oder klingen, aber anderes bedeuten, z. B. "beachtlich / beachtet / beobachtet / beträchtlich".
+- 1 bis 4 rechtschreibung: Alle vier Optionen sind dieselbe Wortfolge in vier Schreibweisen (Groß-/Kleinschreibung, getrennt/zusammen, ss/ß, Bindestrich); nur eine ist korrekt.
 Die Beispiellücke (0) ist eine leichte Grammatiklücke (z. B. Modalverb); gib sie im Feld "example" an.
 Die Optionen a-d stehen in alphabetischer oder logischer Reihenfolge, nicht zufällig; die richtige Antwort ist gleichmäßig auf a, b, c und d verteilt (je 4-7 Mal).
-Die falschen Antworten sind echte Ablenker: formal ähnlich, aber im Kontext eindeutig falsch. Es darf keine zweite vertretbare Antwort geben. Prüfe jede Lösung noch einmal.
+Die falschen Antworten sind echte Ablenker: Alle vier Optionen einer Lücke gehören zur selben Wortart (z. B. vier Infinitive, vier Präpositionen, vier Konnektoren, vier Artikel) oder sind Varianten derselben Wortgruppe; jede ergibt auf den ersten Blick einen Satz, aber nur eine passt zu Kollokation, Logik oder Kasus. Erfundene Wörter und Tippfehler sind verboten (außer den vier Schreibweisen bei rechtschreibung). Es darf keine zweite vertretbare Antwort geben. Prüfe jede Lösung noch einmal.
 ${why}: (1) die Regel oder Kollokation in einem Satz mit Fachwort, (2) warum die drei anderen falsch sind. "answer" ist der Index (0-3) der richtigen Option.
 Gib genau EINE Übung als NUR JSON (kompakt, kein Markdown): {"exercises":[{"type":"cloze","title":"Sprachbausteine","instruction":"","passage":"Text mit [0] und [1] ... [22]","example":{"options":["...","...","...","..."],"answer":0},"items":[{"typ":"wortschatz","options":["...","...","...","..."],"answer":0,"why":"..."}]}]}`;
 };
@@ -7250,7 +7250,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     const up = (x) => x[0].toUpperCase() + x.slice(1), lo = (x) => x[0].toLowerCase() + x.slice(1), one = ok.replace(/[\s-]+/g, "");
     const mid = Math.ceil(one.length / 2), cut = [mid, mid + 1, mid - 1, mid + 2].find((k) => /[aeiouäöü]/i.test(one[k - 1] || "") && /[^aeiouäöü]/i.test(one[k] || "")) || mid, a = one.slice(0, cut), b = one.slice(cut);
     const pool = [/^\p{Lu}/u.test(ok) ? lo(ok) : up(ok), lo(one), up(one), ok.replace(/[\s-]+/g, "-"), a + "-" + b, a + " " + b, a + "-" + up(b)];
-    it.options.forEach((o, i) => { if (i === it.answer || it.options.findIndex((x) => x.trim() === o.trim()) === i && o.trim() !== ok) return; const n = pool.find((x) => !it.options.some((y) => y.trim() === x)); if (n) it.options[i] = n; });
+    it.options.forEach((o, i) => { if (i === it.answer || it.options.findIndex((x) => x.trim() === o.trim()) === i && o.trim() !== ok && spNorm(o) === spNorm(ok)) return; /* harf hatası ya da başka kelime de yazım şıkkı değildir */ const n = pool.find((x) => !it.options.some((y) => y.trim() === x)); if (n) it.options[i] = n; });
   }
   function sb3Read(raw) {
     const rx = arr(raw && raw.exercises)[0]; if (!rx) return null;
@@ -7273,7 +7273,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
           K.gst = { step: 1, text: t ? L("Sınav yeniden hazırlanıyor", "Prüfung wird neu erstellt", "Exam is being recreated") : L("Sınav hazırlanıyor", "Prüfung wird erstellt", "Exam is being created") }; if (K.rec === rec) render();
           const raw = await aiJson(sbPrompt("C1", 3, vr || (t ? "r" + t : "")), 32000, extra || t ? 0.8 : 0.5, Object.assign({}, SB3_FAST, sg, { tries: 1, ctx: t ? "regen" : "", accept: (d) => !sb3Problem(sb3Read(G.json(d))), onMeta: (r) => { genBy = r.by || r.model || ""; } }));
           ex = sb3Read(raw);
-        } catch (e) { if (e.errs || !isFmtErr(e)) throw e; if (t === 1 && !best) throw e; continue; }
+        } catch (e) { if (best && bestBad <= 1 && e.name !== "AbortError" && !e.aborted) break; if (e.errs || !isFmtErr(e)) throw e; if (t === 1 && !best) throw e; continue; }
         if (sb3Problem(ex)) continue;
         K.gst = { step: 2, text: L("Cevaplar kontrol ediliyor", "Lösungen werden geprüft", "Answers are being checked") }; if (K.rec === rec) render();
         const v = await verifySb3(ex, sg, genBy); let bad = 0, soft = 0; const badIdxs = [];
@@ -7288,10 +7288,12 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
         if (v && badIdxs.length >= 2 && badIdxs.length <= 6) {
           K.gst = { step: 2, text: L("Tartışmalı sorular düzeltiliyor", "Strittige Fragen werden korrigiert", "Fixing disputed questions") }; if (K.rec === rec) render();
           const fixed = await repairSb3Gaps(ex, badIdxs, v.a, sg, [genBy, v.by].filter(Boolean));
-          if (fixed) { best = ex; bestBad = 0; bestSoft = soft; break; }
+          if (fixed) bad = 0;
         }
-        if (bad < bestBad || (bad === bestBad && soft < bestSoft)) { best = ex; bestBad = bad; bestSoft = soft; }
-        if (bestBad <= 1) break;
+        /* kısa metin (280 altı) kusur değil ama bir kez daha denenir; anahtarı sağlam olan iki sınavdan uzunu kalır */
+        const w = wordsOf(ex.passage), sol = bad <= 1, had = bestBad <= 1;
+        if (!best || (sol && had ? w > wordsOf(best.passage) : bad < bestBad || (bad === bestBad && soft < bestSoft))) { best = ex; bestBad = bad; bestSoft = soft; }
+        if (bestBad <= 1 && wordsOf(best.passage) >= 280) break;
       }
       if (!best) throw new Error(L("Alıştırmalar beklenen biçimde gelmedi.", "Übungen hatten kein erwartetes Format.", "Exercises came back in an unexpected format."));
       if (bestBad > 6) { const e = new Error(L("Hazırlanan sınavın cevap anahtarı güvenilir değildi. Yeniden dene.", "Der Lösungsschlüssel war nicht zuverlässig. Versuch es noch einmal.", "The answer key wasn't reliable. Please try again.")); e.app = true; throw e; }
@@ -8295,9 +8297,10 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   {"words":[{"n":1,"items":[{"de":"eine Entscheidung treffen","tr":"karar vermek","ex":"Wir müssen heute eine Entscheidung treffen.","exTr":"Bugün bir karar vermeliyiz."}]}]}`;
   };
   /* Çoktan seçmeli şık kuralı (tek kaynak): ölçümde yanlış şıklar metinle ilgisizdi (kelimelerinin %6-19'u metinde), doğru şık metinden kopyaydı; soru kelime eşleştirerek çözülüyordu. w: "Text" | "Gespräch" */
+/* telc C1 Hochschule Übungstest 1 ve Handbuch incelendi: yanlış şık aynı yerde duyulan/okunan kelimeleri alır, aralarındaki ilişkiyi bozar. telc'in 2-5 kelimelik soru kökü denendi: modeller iki doğru şıklı soru yazdı (10 soruda 10), kök açık kalmalı */
 DTP.neu_sik = function (w) {
   return `ANTWORTOPTIONEN WIE IN EINER ECHTEN PRÜFUNG (gilt für jede Frage mit inhaltlichen Optionen): Die Optionen liegen eng beieinander, nur wer die Stelle wirklich versteht, findet die richtige.
-- So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht.
+- So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht. Am besten stammen die Wörter aus derselben Passage und nur ihre Beziehung ist falsch. Beispiel: Im ${w} steht "Der Chor klang beinahe so laut wie ein startendes Flugzeug." Falsche Optionen: "trat in der Nähe eines Flughafens auf", "wurde vom Fluglärm gestört"; richtig: "sang mit beeindruckender Lautstärke".
 - Probe für jede falsche Option: Setze sie in die Frage ein. Der ganze Satz muss nach dem ${w} FALSCH sein. Eine wahre Aussage aus dem ${w} ist keine falsche Option, auch wenn sie an anderer Stelle steht; ebenso wenig ein Synonym der richtigen Option oder etwas, das "auch ein bisschen" stimmt. Schreibe dafür in jeder Frage VOR den Optionen das Feld "plan": je falsche Option höchstens 12 Wörter, was der ${w} stattdessen sagt.
 - Die Frage selbst ist so genau (wer, wann, in welchem Zusammenhang), dass nur eine Antwort möglich ist. Frage nicht nach "am besten", "besonders wichtig" oder "hilfreich", wenn der ${w} mehrere Dinge nennt.
 - Verboten sind Optionen, die mit dem ${w} nichts zu tun haben, die man mit Allgemeinwissen ausschließt oder die durch "nur", "immer", "nie", "alle", "vollständig" auffallen. Alle Optionen klingen gleich vernünftig; die richtige klingt nicht klüger, freundlicher oder moderner.

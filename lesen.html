@@ -427,7 +427,7 @@ REGELN:
 - Textlänge 400 bis 500 Wörter (inklusive der entfernten Sätze), gegliedert in 3 bis 5 Absätze (mit \n\n getrennt).
 - Aus dem Text sind genau 6 vollständige Sätze entfernt. An ihrer Stelle steht die Markierung [1] bis [6] (in dieser Reihenfolge, jede genau einmal, als eigener Satzplatz, nie mitten im Satz).
 - Beispiel wie im Original: Zusätzlich fehlt im ersten Absatz ein leichter Satz an der Stelle [0] (genau einmal, vor [1]); er steht NUR in "example", nie in "sentences".
-- Die Lücken stehen meist mitten im Absatz, nie vor dem ersten Satz des Textes. Die Sätze a bis h haben je 12 bis 22 Wörter.
+- Die Lücken stehen meist mitten im Absatz, nie vor dem ersten Satz des Textes. Die Sätze a bis h haben je 9 bis 16 Wörter.
 - "sentences": genau 8 Sätze mit den Ids a bis h in gemischter Reihenfolge: die 6 entfernten Sätze plus 2 Zusatzsätze, die thematisch nah sind, aber an keiner Stelle passen (inhaltlich oder wegen Bezugswörtern, Konnektoren, Artikeln).
 - Jeder entfernte Satz ist nur über Textlogik zuordenbar: Bezugswörter, Konnektoren, Gedankengang.
 - "solution": 6 verschiedene Ids; Eintrag i ist die Id des Satzes für Lücke i+1. Nicht alphabetisch sortiert.
@@ -467,8 +467,8 @@ DTP.lesen_10 = function ({ topic }) {
   return `[[TELC-T3]]
 Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 3 "Detailverstehen" (11 Aussagen) mit anschließendem "Globalverstehen" (1 Überschrift) zum selben Text.
 Schreibe zum Thema "${topic}" einen NEUEN, zusammenhängenden, hochschulbezogenen Text (Essay, Kommentar oder Fachartikel, C1) von 1000 bis 1200 Wörtern in genau 8 Absätzen (Absätze mit \n\n getrennt). So erreichst du die Länge: Jeder Absatz hat 7 bis 8 vollständige Sätze mit je 16 bis 22 Wörtern, also 130 bis 150 Wörter, und entwickelt einen eigenen Gedanken mit Begründung, Beispiel und Einschränkung. Ein kürzerer Text ist unbrauchbar. Dazu:
-- "statements": genau 11 Aussagen in der Reihenfolge des Textes, je ein Satz mit 10 bis 15 Wörtern, stark paraphrasiert; bei "falsch" ist nur ein Detail oder ein Zusammenhang aus dem Text verändert (Ursache statt Folge, früher statt heute, andere Gruppe, Einschränkung weggelassen), die Aussage klingt so vernünftig wie eine richtige und fällt nie durch "ausschließlich", "nur", "kaum", "strikt", "vollständig" oder "nie" auf. Auch wer sich im Thema auskennt, kann ohne den Text nicht entscheiden, welche Aussage stimmt. "answer" ist "richtig", "falsch" oder "nicht im Text". Verteilung: 4 bis 5 richtig, 3 bis 4 falsch, 2 bis 3 nicht im Text. "falsch" widerspricht dem Text eindeutig; "nicht im Text" wird im Text weder bestätigt noch widerlegt, ist aber thematisch plausibel. "evidence" ist der wörtliche Belegsatz (bei "nicht im Text" leer).
-- "headline": eine Globalfrage "Welche Überschrift passt am besten zum Text?" mit genau 3 Optionen a bis c (je 5 bis 10 Wörter; nur eine trifft den ganzen Text; eine ist zu eng und nennt nur einen Einzelaspekt, eine übertreibt oder behauptet etwas, was der Text einschränkt) und "answer" als Id sowie "reason" (ein kurzer Satz, warum diese Überschrift passt).
+- "statements": genau 11 Aussagen in der Reihenfolge des Textes, je ein Satz mit 8 bis 16 Wörtern, stark paraphrasiert; bei "falsch" ist nur ein Detail oder ein Zusammenhang aus dem Text verändert (Ursache statt Folge, früher statt heute, andere Gruppe, Einschränkung weggelassen), die Aussage klingt so vernünftig wie eine richtige und fällt nie durch "ausschließlich", "nur", "kaum", "strikt", "vollständig" oder "nie" auf. Auch wer sich im Thema auskennt, kann ohne den Text nicht entscheiden, welche Aussage stimmt. "answer" ist "richtig", "falsch" oder "nicht im Text". Verteilung: 4 bis 5 richtig, 3 bis 4 falsch, 2 bis 3 nicht im Text, unregelmäßig gemischt. "falsch" widerspricht dem Text eindeutig; "nicht im Text" wird im Text weder bestätigt noch widerlegt, ist aber thematisch plausibel. "evidence" ist der wörtliche Belegsatz (bei "nicht im Text" leer).
+- "headline": eine Globalfrage "Welche Überschrift passt am besten zum Text?" mit genau 3 Optionen a bis c (je 3 bis 8 Wörter, alle nah am Thema des Textes; nur eine trifft den ganzen Text; eine ist zu eng und nennt nur einen Einzelaspekt, eine übertreibt oder behauptet etwas, was der Text einschränkt) und "answer" als Id sowie "reason" (ein kurzer Satz, warum diese Überschrift passt).
 - Keine echten Personen, keine realen Studien, Institutionen oder Statistiken, keine Prozentzahlen. Sprachlich fehlerfrei, Nomen großschreiben.
 Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","answer":"richtig","evidence":"..."}],"headline":{"question":"Welche Überschrift passt am besten zum Text?","options":[{"id":"a","text":"..."}],"answer":"b","reason":"..."}}`;
 };
@@ -513,9 +513,10 @@ Antworte NUR mit JSON:
 {"words":[{"n":1,"items":[{"de":"eine Entscheidung treffen","tr":"karar vermek","ex":"Wir müssen heute eine Entscheidung treffen.","exTr":"Bugün bir karar vermeliyiz."}]}]}`;
 };
 /* Çoktan seçmeli şık kuralı (tek kaynak): ölçümde yanlış şıklar metinle ilgisizdi (kelimelerinin %6-19'u metinde), doğru şık metinden kopyaydı; soru kelime eşleştirerek çözülüyordu. w: "Text" | "Gespräch" */
+/* telc C1 Hochschule Übungstest 1 ve Handbuch incelendi: yanlış şık aynı yerde duyulan/okunan kelimeleri alır, aralarındaki ilişkiyi bozar. telc'in 2-5 kelimelik soru kökü denendi: modeller iki doğru şıklı soru yazdı (10 soruda 10), kök açık kalmalı */
 DTP.neu_sik = function (w) {
   return `ANTWORTOPTIONEN WIE IN EINER ECHTEN PRÜFUNG (gilt für jede Frage mit inhaltlichen Optionen): Die Optionen liegen eng beieinander, nur wer die Stelle wirklich versteht, findet die richtige.
-- So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht.
+- So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht. Am besten stammen die Wörter aus derselben Passage und nur ihre Beziehung ist falsch. Beispiel: Im ${w} steht "Der Chor klang beinahe so laut wie ein startendes Flugzeug." Falsche Optionen: "trat in der Nähe eines Flughafens auf", "wurde vom Fluglärm gestört"; richtig: "sang mit beeindruckender Lautstärke".
 - Probe für jede falsche Option: Setze sie in die Frage ein. Der ganze Satz muss nach dem ${w} FALSCH sein. Eine wahre Aussage aus dem ${w} ist keine falsche Option, auch wenn sie an anderer Stelle steht; ebenso wenig ein Synonym der richtigen Option oder etwas, das "auch ein bisschen" stimmt. Schreibe dafür in jeder Frage VOR den Optionen das Feld "plan": je falsche Option höchstens 12 Wörter, was der ${w} stattdessen sagt.
 - Die Frage selbst ist so genau (wer, wann, in welchem Zusammenhang), dass nur eine Antwort möglich ist. Frage nicht nach "am besten", "besonders wichtig" oder "hilfreich", wenn der ${w} mehrere Dinge nennt.
 - Verboten sind Optionen, die mit dem ${w} nichts zu tun haben, die man mit Allgemeinwissen ausschließt oder die durch "nur", "immer", "nie", "alle", "vollständig" auffallen. Alle Optionen klingen gleich vernünftig; die richtige klingt nicht klüger, freundlicher oder moderner.
@@ -8082,16 +8083,28 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     }
   }
   /* Üretim: her bölüm doğrulanır, hatalıysa 1 kez yeniden denenir */
+  /* küçük modeller metni yarım uzunlukta yazabiliyor: kusur değil, bir kez daha denenir ve uzun olan kalır */
+  const TC_SHORT = { lv1: 330, lv2: 560, lv3: 850 };
+  const tcLen = (c) => tcWc(c.t3 ? c.t3.text : c.paragraphs ? c.paragraphs.map(p => p.text).join(" ") : c.text);
   async function tcMakePart(prompt, validate, cfg) {
-    let note = "", lastErrs = [];
+    let note = "", lastErrs = [], best = null;
+    const min = TC_SHORT[validate === tcValidateT1 ? "lv1" : validate === tcValidateT2 ? "lv2" : "lv3"];
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await callGeminiWithFallback([{ text: prompt + note }], cfg, "exam");
+      let res;
+      try { res = await callGeminiWithFallback([{ text: prompt + note }], cfg, "exam"); } catch (e) { if (best && !(e && e.name === "AbortError")) return best; throw e; }
       let errs;
       try {
         const v = validate(tcParse(res));
-        if (!v.errors.length) return { data: v.clean, by: res.by };
+        if (!v.errors.length) {
+          const n = tcLen(v.clean);
+          if (!best || n > best.n) best = { data: v.clean, by: res.by, n };
+          if (best.n >= min || attempt) return best;
+          note = `\n\nKORREKTUR: Der Text der vorherigen Antwort hatte nur ${n} Wörter und ist damit viel zu kurz. Schreibe mehr Sätze pro Absatz (mit Begründung, Beispiel, Einschränkung), bis die geforderte Länge erreicht ist. Alle anderen Regeln gelten weiter.`;
+          continue;
+        }
         errs = v.errors;
       } catch (e) { errs = ["JSON ungültig"]; }
+      if (best) return best;
       lastErrs = errs;
       note = `\n\nKORREKTUR: Die vorherige Antwort war ungültig (${errs.join("; ")}). Erzeuge den Teil komplett neu und halte alle Regeln exakt ein.`;
     }
