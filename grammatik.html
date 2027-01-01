@@ -222,7 +222,7 @@ Görevin: Kullanıcının gönderdiği örnek Übung veya komple sınav modelini
 
 KRİTİK SINAV YAZIM KURALLARI:
 1. Örnek materyaldeki cümleleri KOPYALAMA; aynı gramer kuralını ve zorluğu ölçen yepyeni, doğal, güncel Almanca cümleler yaz.
-2. Gerçek telc / DSH gramer sınavlarında olduğu gibi boşluk doldurma ve cümle dönüştürme sorularında parantez içinde YALNIZCA yalın kök kelime veya bağlaç ipucu ver (örn. "(werden / gestern)", "(obwohl)", "(neu)"). Asla ekstra gramer açıklaması veya Türkçe ipucu yazma!
+2. Gerçek telc / DSH gramer sınavlarında olduğu gibi boşluk doldurma ve cümle dönüştürme sorularında parantez içinde YALNIZCA yalın kök kelime veya bağlaç ipucu ver (örn. "(werden / gestern)", "(obwohl)", "(neu)"). Asla ekstra gramer açıklaması veya Türkçe ipucu yazma! İpucu hiçbir zaman cevabın aynısı olamaz: edat ya da bağlaç soruluyorsa boşluğun yanına ipucu yazma. Almanca cümlede boşluğu ______ ile göster; "answer" yalnız boşluğa giren kelimelerdir, cümlenin devamı değil.
 3. Çoktan seçmeli sorularda tam 4 şık ("a) ...", "b) ...", "c) ...", "d) ...") sun; bu sorularda "answer" alanı YALNIZCA doğru şıkkın harfi olsun (a, b, c veya d).
 4. ${countRule}
 5. Ek istek varsa mutlaka uygula: ${hasCriteria ? state.extraCriteria.trim() : "Yok"}
@@ -252,7 +252,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
           "options": [],
           "answer": "... (çoktan seçmelide yalnızca a|b|c|d)",
           "answers": ["... (gap_fill için tüm kabul edilen cevaplar)"],
-          "ruleNoteTr": "..."
+          "ruleNoteTr": "1-2 kısa TÜRKÇE cümle: kural + neden"
         }
       ]
     }
@@ -1227,6 +1227,8 @@ const EXACT_COMMON = {
     /* Gramer dersinde ve alıştırmasında Ultra düşünür: düşünmeden hazırladığı 6 "hatayı bul" sorusunun 6'sı yanlıştı, düşününce 10'da 10 doğru (ders de kısalıp hızlanıyor).
        Öteki işlerde kapalı: yazı analizi düşünmeden de 8/8 buluyor ve 3 kat hızlı */
     if (/nemotron/i.test(body.model)) body.chat_template_kwargs = { enable_thinking: !!(flow && opt.heavy && opt.json && /nemotron-3-ultra/i.test(body.model) && /\/grammatik\.html/i.test(location.pathname)) };
+    /* üst sınır yalnız bitmeyen düşünme içindir (aynı soru 12 sn de 90 sn de sürebiliyor); 600'e indirince hızlanıyor ama yanlış sorular geri geliyor */
+    if (body.chat_template_kwargs && body.chat_template_kwargs.enable_thinking) body.reasoning_budget = 2500;
     if (typeof opt.temperature === "number") body.temperature = Math.min(1.5, Math.max(0, opt.temperature));
     if (opt.maxTokens) body.max_tokens = Math.min(16384, opt.maxTokens);
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
@@ -1246,10 +1248,19 @@ const EXACT_COMMON = {
   /* Akış: kabuktaki dtNvStream (APK'da yerel eklenti, tarayıcıda fetch) cevabı parça parça verir. Süre sınırı toplam değil sessizliktir:
      ilk parçaya kadar opt.timeout, sonra iki parça arası en çok 20 sn. Ölçüm: en uzun doğal boşluk 1,3 sn */
   function streamer() { try { var w = window; for (var i = 0; i < 3; i++) { if (w.dtNvStream) return w.dtNvStreamOk && !w.dtNvStreamOk() ? null : w.dtNvStream; if (w.parent === w) break; w = w.parent; } } catch (e) {} return null; }
+  /* Kısır döngü: model aynı parçayı durmadan yazar ("____ ____ ____ …"), akış sürdüğü için susmuş görünmez. Son 240 harf en çok 48 harflik bir kalıbın tekrarıysa
+     ya da son 90 harf metinde 5 kez geçiyorsa cevap bitmeyecek demektir. Ölçüm: yazı analizinde 4 istekten 1'i, dakikalarca */
+  window.dtLoop = function (s) {
+    if (s.length < 600) return false;
+    var t = s.slice(-240), p, k, n = 0, at = -1;
+    for (p = 1; p <= 48; p++) { for (k = p; k < 240 && t[k] === t[k - p]; k++); if (k === 240) return true; }
+    t = s.slice(-90); while ((at = s.indexOf(t, at + 1)) >= 0) if (++n >= 5) return true;
+    return false;
+  };
   window.dtNvFlow = function () { return !!streamer(); };
   function flowOnce(flow, url, hd, body, opt) {
     return new Promise(function (res, rej) {
-      var buf = "", text = "", fr = "", other = "", over = false, tm = 0, h = null, sig = opt.signal;
+      var buf = "", text = "", fr = "", other = "", over = false, tm = 0, h = null, sig = opt.signal, seen = 0;
       function end(f, v) { if (over) return; over = true; clearTimeout(tm); if (sig) sig.removeEventListener("abort", onAbort); f(v); }
       function kill() { try { if (h) h.stop(); } catch (e) {} }
       function onAbort() { end(rej, abortErrNv()); kill(); }
@@ -1262,6 +1273,7 @@ const EXACT_COMMON = {
         ch = (j.choices || [])[0]; if (!ch) return; d = ch.delta || {};
         if (typeof d.content === "string") text += d.content;
         if (ch.finish_reason) fr = ch.finish_reason;
+        if (text.length - seen > 200) { seen = text.length; if (window.dtLoop(text)) { end(rej, new Error("nvloop")); kill(); return; } }
         arm(20000); if (opt.alive) opt.alive(!!text);
       }
       if (sig && sig.aborted) return end(rej, abortErrNv());
@@ -1290,7 +1302,6 @@ const EXACT_COMMON = {
     if (!t) throw new Error("nvempty");
     if (opt.json) {
       var fx; try { fx = JSON.parse(t); } catch (e) { fx = jsonFix(t); if (!fx) throw new Error("nvjson"); t = JSON.stringify(fx); }
-      if (opt.tr && wrongLang(fx)) { var le = new Error("nvlang"); le.text = t; throw le; }
     }
     return t;
   }
@@ -1325,29 +1336,44 @@ const EXACT_COMMON = {
   /* Ultra, alan tarifi Almanca olunca (ilk düz yazı alanı Almanca başlayınca hepsi) Almanca açıklıyor; tarif Türkçe yazılınca Türkçe açıklıyor.
      Ölçüm: yazı hataları 0/16 yerine 16/17, ders 0/35 yerine 24/35. Yalnız açıklama alanları; soru, cevap ve örnek cümle alanlarına dokunulmaz */
   var TRF = { merksatz: "Kuralı tek kısa Türkçe cümleyle yaz", why: "Nedenini 1-2 Türkçe cümleyle açıkla", problem: "Neyin yanlış olduğunu tek Türkçe cümleyle yaz", tagline: "Bölümün ne öğrettiğini tek Türkçe cümleyle yaz",
-    read: "Tablonun nasıl okunduğunu Türkçe yaz", tip: "Türkçe ipucu", warn: "Türkçe uyarı", sub: "Türkçe kısa açıklama", reasonTr: "Türkçe gerekçe" };
+    read: "Tablonun nasıl okunduğunu Türkçe yaz", tip: "Türkçe ipucu", warn: "Türkçe uyarı", sub: "Türkçe kısa açıklama", reasonTr: "Türkçe gerekçe",
+    ruleNoteTr: "Kuralı ve bu cevabın nedenini 1-2 kısa Türkçe cümleyle yaz", explanationTr: "Türkçe açıklama", whyTr: "Türkçe neden", commentTr: "Türkçe kısa yorum", noteTr: "Türkçe not" };
   var TRL = { paras: "Türkçe paragraf (2-3 cümle)", steps: "Türkçe adım", bullets: "Türkçe madde" };
-  var TR_RX = /auf\s+T(?:Ü|ü)RKISCH|Türkçe\s*\(T(?:Ü|ü)rkisch\)/i;
+  var TR_RX = /auf\s+T(?:Ü|ü)RKISCH|Türkçe\s+(?:cümle|yaz|açıkla)|Türkçe\s*\(T(?:Ü|ü)rkisch\)/i;
   var TR_NOTE = '\n\nDİL: Bu cevabı okuyan kişi Almanca açıklamayı ANLAMAZ. Almanca olması istenen cümle ve kelimeler dışında yazdığın her açıklama Türkçe olacak. Örnek: "weil bağlacı yan cümle kurar, bu yüzden çekimli fiil cümlenin sonuna gider."';
   function trOnly(all) { return TR_RX.test(all) && !/in einfachem Deutsch|in Deutsch \(einfach/i.test(all); }
   function trFields(t) {
     t = t.replace(/"(merksatz|why|problem|tagline|read|tip|warn|sub|reasonTr)":\s*"[^"\n]{0,160}"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
     if (t.indexOf('"merksatz"') >= 0) t = t.replace(/"(paras|steps|bullets)":\s*\["[^"\n]{0,160}"\]/g, function (m, k) { return '"' + k + '":["' + TRL[k] + '"]'; }).replace(/("kind":"[^"\n]*",\s*"title":)"[^"\n]*"/g, '$1"Türkçe bölüm başlığı"');
+    t = t.replace(/"(ruleNoteTr|explanationTr|whyTr|commentTr|noteTr)":\s*"(?:\.\.\.)?"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
     return t.replace(/"Nach deshalb muss das Verb vor das Subjekt\."/g, '"deshalb kelimesinden sonra fiil özneden önce gelmeli."');
   }
-  /* Kalite kapısı: Türkçe istenen açıklamaların çoğu Almanca geldiyse cevap kabul edilmez (Almanca alıntılar sayılmaz) */
-  function wrongLang(obj) {
-    var n = 0, t = 0;
-    (function go(x, k) {
-      if (typeof x === "string") { if (TRF[k] && x.length > 24) { n++; x = x.replace(/\*\*[^*]*\*\*|["„“'‘’«»(][^"„“'‘’«»()]*["“”'‘’«»)]/g, " "); if (/[ışğİŞĞ]|(?:^|\s)(?:ve|bir|bu|ile|için|olan|ister|olur)(?=[\s.,;]|$)/.test(x)) t++; } }
-      else if (x && typeof x === "object") for (var q in x) go(x[q], Array.isArray(x) ? k : q);
-    })(obj, "");
-    return n >= 4 && t / n < 0.5;
+  /* Dil denetimi: Türkçe istenip Almanca gelen açıklamalar bulunur. Cevap atılmaz (Ultra'nın dili yarı yarıya rastgele, içeriği öteki modelden doğru):
+     yalnız o cümleler hızlı modele çevirtilip yerine konur, 1-3 sn sürer. Almanca alıntılar sayılmaz */
+  var DE_RX = /(?:^|\s)(?:der|die|das|den|dem|ist|sind|und|oder|wird|werden|steht|stehen|verlangt|braucht|nicht|mit|bei|nach|vor|weil|daher|deshalb|immer|ein|eine|einen|einem|im|zum|zur|auf|für|von)(?=[\s.,;:]|$)/i;
+  function germans(obj) {
+    var L = [];
+    (function go(x, k, par, at) {
+      if (typeof x === "string") {
+        if (!(TRF[k] || TRL[k]) || x.length < 18) return;
+        var y = x.replace(/\*\*[^*]*\*\*|["„“'‘’«»(][^"„“'‘’«»()]*["“”'‘’«»)]/g, " ");
+        if (!/[ışğİŞĞ]|(?:^|\s)(?:ve|bir|bu|ile|için|olan|ister|olur)(?=[\s.,;]|$)/.test(y) && DE_RX.test(y)) L.push({ o: par, k: at, t: x });
+      } else if (x && typeof x === "object") for (var q in x) go(x[q], Array.isArray(x) ? k : q, x, q);
+    })(obj, "", null, "");
+    return L;
+  }
+  async function toTurkish(text, opt) {
+    var obj = JSON.parse(text), L = germans(obj); if (L.length < 2) return text;
+    var out = await nvOne([{ role: "user", content: "Bu dilbilgisi açıklamalarını sade ve doğru Türkçeye çevir. Kuralı ve anlamı değiştirme. Tırnak ya da ** içindeki Almanca kelimeler ve Almanca örnekler aynen Almanca kalır; Akkusativ, Dativ gibi terimler kalabilir. Cevap yalnız JSON: {\"tr\":[...]}, aynı sırada tam " + L.length + " cümle.\n" + JSON.stringify(L.map(function (x) { return x.t; })) }],
+      { model: opt.trModel, temperature: 0.2, maxTokens: 8000, timeout: 12000, json: true, signal: opt.signal, alive: opt.alive });
+    var tr = JSON.parse(out).tr; if (!Array.isArray(tr) || tr.length !== L.length) throw new Error("nvtr");
+    L.forEach(function (x, i) { if (typeof tr[i] === "string" && tr[i].trim()) x.o[x.k] = tr[i]; });
+    return JSON.stringify(obj);
   }
   function withLang(messages) {
     try {
       var all = messages.map(function (m) { return String(m.content || ""); }).join("\n");
-      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0) return messages;
+      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0) return messages;
       var out = messages.map(function (m) { return { role: m.role, content: m.content }; });
       /* kural alanın hemen yanında durunca tutuluyor (ölçüm: 0/13 yerine 13/13 Türkçe) */
       for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content).replace(/auf\s+Türkisch(?!\s*\(T)/gi, "$& (TÜRKÇE yaz)") + LANG_NOTE; if (trOnly(all)) out[i].content = trFields(out[i].content) + TR_NOTE; break; }
@@ -1360,13 +1386,13 @@ const EXACT_COMMON = {
   }
   /* opt.not: sorulmayacak modeller · opt.tried: sorulan modeller buraya yazılır (sonuncusu cevap verendir) */
   async function nvChat0(messages, opt, key0) {
-    var c = cfg(), last, list, spare = "";
+    var c = cfg(), last, list;
     if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
     if (opt.not) list = list.filter(function (m) { return opt.not.indexOf(m) < 0; });
     var good = list.filter(function (m) { return !badM[m]; }); if (good.length) list = good; /* hepsi elenmişse liste yok sayılır */
     var fresh = list.filter(function (m) { return !isSlow(m); }); list = fresh.concat(list.filter(isSlow)); /* az önce susan model sona */
     if (opt.skip) { var sk = opt.skip % (list.length || 1); list = list.slice(sk).concat(list.slice(0, sk)); } /* yedek istek başka modelle başlar */
-    var run = "", runAt = 0;
+    var run = "", runAt = 0, looped = false;
     if (opt.signal) opt.signal.addEventListener("abort", function () { if (run && Date.now() - runAt >= 8000) slow[run] = Date.now(); }, { once: true });
     var al = opt.alive; opt = Object.assign({}, opt, { alive: function (x) { runAt = Date.now(); if (al) al(x); } }); /* akan model susmuş sayılmaz */
     var t0 = Date.now(), tries = 0, maxTries = 2, dl = opt.heavy ? 1200000 : 22000;
@@ -1375,16 +1401,19 @@ const EXACT_COMMON = {
       var fk = key0 + "|" + list[i], old = failOf(fk);
       if (old) { last = last || old; if (old.status === 401) throw old; continue; }
       tries++; if (opt.tried) opt.tried.push(list[i]); run = list[i]; runAt = Date.now();
-      try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); run = ""; delete slow[list[i]]; stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
+      try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] }));
+        if (opt.tr && opt.json) { try { t = await toTurkish(t, { trModel: list[i], signal: opt.signal, alive: opt.alive }); } catch (e4) { if (opt.signal && opt.signal.aborted) throw e4; } } /* çeviri olmazsa cevap olduğu gibi kullanılır */
+        run = ""; delete slow[list[i]]; stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
       catch (e) { if (opt.signal && opt.signal.aborted) throw abortErrNv(); /* iptal modelin suçu değil */
-        run = ""; last = e; if (e && e.text) spare = e.text; failSet(fk, e); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 0, e: String(e && (e.status || e.message)) })); } catch (e3) {}
+        run = ""; last = e;
+        if (e && e.message === "nvloop" && !looped) { looped = true; opt.temperature = Math.max(0.5, opt.temperature || 0); i--; tries--; continue; } /* döngü rastlantıdır: aynı model biraz değişik sorulunca bitirir */
+        failSet(fk, e); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 0, e: String(e && (e.status || e.message)) })); } catch (e3) {}
         if (e && (e.status === 404 || e.status === 410)) { markBad(list[i]); tries--; continue; } /* hesaba kapalı model deneme hakkı yemez */
-        if (e && (e.status === 400 || e.status === 422 || /^(MAX_TOKENS|BLOCKED|nvjson|nvlang)/.test(e.message))) continue; /* isteğe özgü: model elenmez, sıradaki denenir */
+        if (e && (e.status === 400 || e.status === 422 || /^(MAX_TOKENS|BLOCKED|nvjson|nvloop)/.test(e.message))) continue; /* isteğe özgü: model elenmez, sıradaki denenir */
         if (e && (e.timeout || e.name === "AbortError")) { slow[list[i]] = Date.now(); continue; } /* susan model 10 dk sona alınır */
         if (e && e.status === 401) throw e; /* anahtar geçersiz */
         if (e && e.status && Date.now() - runAt < 5000) tries--; /* hemen gelen 403/429/5xx yalnız bu modelindir: sıradaki sorulur */ }
     }
-    if (spare) return spare; /* başka model kalmadıysa Almanca açıklama hiç cevap olmamasından iyidir */
     throw last || new Error("nvnone");
   }
   window.dtNvChat = nvChat;
@@ -4259,7 +4288,7 @@ async function smartSaveFile(filename, blob) {
     /* Gemini SSE akışını tek generateContent yanıtına birleştirir; ilk parça gelir gelmez "recv" aşamasına geçer */
     async function readSse(res, ctx, onAlive) {
       const reader = res.body.getReader(), dec = new TextDecoder("utf-8");
-      let buf = "", text = "", finishReason = "", promptFeedback = null, modelVersion = "", gotAny = false, recvSent = false;
+      let seen = 0, buf = "", text = "", finishReason = "", promptFeedback = null, modelVersion = "", gotAny = false, recvSent = false;
       const takeEvent = (rawEv) => {
         const lines = rawEv.split(/\r?\n/);
         for (const ln of lines) {
@@ -4276,6 +4305,7 @@ async function smartSaveFile(filename, blob) {
           if (c0.finishReason) finishReason = c0.finishReason;
           const ps = (c0.content && c0.content.parts) || [];
           for (const p of ps) { if (p && !p.thought && typeof p.text === "string") text += p.text; }
+          if (text.length - seen > 200 && window.dtLoop) { seen = text.length; if (window.dtLoop(text)) { reader.cancel().catch(() => {}); throw Object.assign(new Error("MAX_TOKENS (döngü)"), { maxTokens: true }); } }
           if (onAlive) onAlive(!!text);
         }
       };
@@ -5193,8 +5223,10 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   /* Cevap anahtarını ikinci bir çağrıyla doğrular; tutmayan çoktan seçmeli ve boşluk sorularını çıkarır */
   async function verifyExamKey(sections, sg, genBy) {
     const list = [];
+    /* karışık bölümde tür soruya göre belirlenir: 4 şıklıysa çoktan seçmeli, boşluk varsa boşluk doldurma */
+    const typ = (sec, it) => /^(multiple_choice|gap_fill)$/.test(sec.taskType) ? sec.taskType : /^(transformation|error_correction|sentence_combine)$/.test(sec.taskType) ? "" : Array.isArray(it.options) && it.options.length === 4 ? "multiple_choice" : /_{2,}|…|\.{4,}/.test(it.prompt) ? "gap_fill" : "";
     sections.forEach(sec => (sec.items || []).forEach(it => {
-      if (sec.taskType === "multiple_choice" || sec.taskType === "gap_fill") list.push({ itemLabel: String(it.itemLabel), taskType: sec.taskType, prompt: it.prompt, options: Array.isArray(it.options) ? it.options : [] });
+      if (typ(sec, it)) list.push({ itemLabel: String(it.itemLabel), taskType: typ(sec, it), prompt: it.prompt, options: Array.isArray(it.options) ? it.options : [] });
     }));
     if (!list.length) return 0;
     let sols;
@@ -5207,16 +5239,18 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     if (!Array.isArray(sols)) return 0;
     const bad = new Set();
     sections.forEach(sec => (sec.items || []).forEach(it => {
-      if (sec.taskType !== "multiple_choice" && sec.taskType !== "gap_fill") return;
+      if (!typ(sec, it)) return;
       const so = sols.find(x => x && String(x.itemLabel).trim() === String(it.itemLabel).trim());
       if (!so) return;
       let ok;
-      if (sec.taskType === "multiple_choice") {
+      if (typ(sec, it) === "multiple_choice") {
         const k = String(it.answer || "").trim().toLowerCase().match(/^[a-d]/), g = String(so.answer || "").trim().toLowerCase().match(/^[a-d]/);
         ok = !!k && !!g && k[0] === g[0];
       } else {
         const acc = [it.answer].concat(Array.isArray(it.answers) ? it.answers : []).map(exNorm).filter(Boolean);
-        ok = acc.includes(exNorm(so.answer));
+        /* çözen model boşluğun ardındaki kelimeleri de yazmış olabilir: "in" yerine "in die Bibliothek" */
+        const g = exNorm(so.answer), pr = exNorm(String(it.prompt || "").replace(/_{2,}|\([^)]*\)/g, " "));
+        ok = acc.includes(g) || acc.some(a => g.startsWith(a + " ") && pr.includes(g.slice(a.length + 1)));
       }
       if (!ok) bad.add(it);
     }));
@@ -5285,6 +5319,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         const labels = section.items.map(item => String(item.itemLabel || "").trim()).filter(Boolean);
         if (labels.length !== section.items.length || new Set(labels).size !== labels.length) throw appErr(trMsg("Yapay zekâ yanıtında soru numaraları eksik veya tekrarlı. Tekrar dene.", "In der KI-Antwort fehlen Aufgabennummern oder sie wiederholen sich. Bitte erneut versuchen.", "The AI reply has missing or repeated question numbers. Please try again."));
       }
+      /* ipucu cevabın aynısıysa soru soru olmaktan çıkar: ipucu silinir */
+      resolvedSections.forEach(sec => { (sec.items || []).forEach(it => { const a = exNorm(it.answer); it.prompt = String(it.prompt).replace(/\s*\(([^)]*)\)/g, (m, h) => a && exNorm(h) === a && /_{2,}/.test(it.prompt) ? "" : m); }); });
       const droppedN = await verifyExamKey(resolvedSections, ctl.signal, genBy);
       if (ctl.signal.aborted) return;
       if (!resolvedSections.length) throw appErr(trMsg("Cevap anahtarı doğrulanamadı. Tekrar dene.", "Der Lösungsschlüssel konnte nicht bestätigt werden. Bitte erneut versuchen.", "The answer key could not be verified. Please try again."));
@@ -6810,7 +6846,7 @@ ${part === 1 ? "Dies ist TEIL 1 von 2 eines Übungssets: Wähle genau 3 Übungen
 - match (Zuordnen, 4-6): {"type":"match","title":"","instruction":"","left":["..."],"right":["... (gemischte Reihenfolge)"],"answers":[index in right für jedes left],"whys":[""]}
 - sort (Sortieren in Kategorien, 8-12 Wörter): {"type":"sort","title":"","instruction":"","categories":["der","die","das"],"items":[{"word":"Schönheit","cat":1,"why":"Endung -heit"}]}
 - order (Wörter zum Satz ordnen, 4-5): {"type":"order","title":"","instruction":"","items":[{"words":["gemischte","Wörter","..."],"answer":"Der korrekte Satz.","why":""}]} — "words" enthält GENAU die Wörter des Antwortsatzes (Satzzeichen am Wort lassen), nur gemischt.
-- error (Fehler finden, 5-6): {"type":"error","title":"","instruction":"","items":[{"tokens":["Ich","helfe","den","Mann","."],"wrong":2,"fix":"dem","correct":"Ich helfe dem Mann.","why":""}]} — Satz in Wörtern mit genau EINEM Fehler. Pro Item genau EIN falsches Wort; "wrong" = Index dieses Wortes (im Beispiel steht "den" an Index 2, obwohl "helfen" den Dativ verlangt); "fix" = nur das richtige Wort für genau diese Stelle, keine Erklärung (steht das Wort nur an der falschen Position, dasselbe Wort); "correct" = der ganze Satz vollständig richtig, bei falscher Position in der richtigen Reihenfolge; alle anderen Wörter müssen richtig sein.
+- error (Fehler finden, 5-6): {"type":"error","title":"","instruction":"","items":[{"tokens":["Ich","helfe","den","Mann","."],"wrong":2,"fix":"dem","correct":"Ich helfe dem Mann.","why":""}]} — Satz in Wörtern mit genau EINEM Fehler: "tokens" ist immer der FALSCHE Satz, "fix" ist nie gleich dem falschen Wort, und die Regel in "why" widerspricht "fix" nicht. Ein richtiger Satz ist hier verboten. Pro Item genau EIN falsches Wort; "wrong" = Index dieses Wortes (im Beispiel steht "den" an Index 2, obwohl "helfen" den Dativ verlangt); "fix" = nur das richtige Wort für genau diese Stelle, keine Erklärung (steht das Wort nur an der falschen Position, dasselbe Wort); "correct" = der ganze Satz vollständig richtig, bei falscher Position in der richtigen Reihenfolge; alle anderen Wörter müssen richtig sein.
 - write (Sätze schreiben/umformen, 3-4): {"type":"write","title":"","instruction":"","items":[{"prompt":"Stichwörter oder Satz zum Umformen","sample":"Musterlösung","focus":"was geprüft wird"}]}
 Alle Sätze müssen grammatisch korrekt und die Lösungen eindeutig sein.
 ${isTr() ? "Fachbegriffe auf Türkisch: " + G.gloss + ".\n" : ""}ERKLÄRUNG ("why", pro Item, 1-2 kurze Sätze in ${explLang()}): (1) die Regel in einem Satz, mit dem Fachwort und seinem Gegenstück in der Muttersprache wenn nötig; (2) bei choice/gap/error: warum die typische falsche Antwort falsch ist bzw. welche Denkfalle aus dem Türkischen dahintersteckt. Kein leeres "why", kein bloßes "richtig".
