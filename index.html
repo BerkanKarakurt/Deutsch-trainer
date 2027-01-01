@@ -1279,7 +1279,7 @@ html.dt-dark .sy-cam{background-color:var(--c-1b1f2b)}
     .menu-panel .guide-head { flex: none; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-right: calc(16px + env(safe-area-inset-right, 0px)); }
     .menu-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px calc(8px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) 8px; }
     .menu-veil { display: none; position: fixed; inset: 0; z-index: 8999; background: var(--dt-modal-bg); }
-    @media (min-width: 560px) {
+    @media (min-width: 480px), (min-width: 400px) and (min-aspect-ratio: 3/5) {
       .menu-panel { top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); bottom: auto; width: min(400px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))); max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); border: 1px solid var(--c-slate200); border-radius: var(--dt-r-7); overflow: hidden; box-shadow: 0 24px 60px var(--dt-modal-bg); } /* tablet (dikey ve yatay): içeriği kadar, köşesi yuvarlak küçük kart */
       .menu-panel .guide-head { padding-top: 14px; padding-right: 16px; }
       .menu-body { padding: 8px 8px 12px; }
@@ -3373,13 +3373,15 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const hx = (x) => (currentLang !== "tr" && HUBX[currentLang] && HUBX[currentLang][x]) || x;
     let hubMod = null;
     /* GERİ TUŞU: her ekran geçmişte bir basamaktır. 0 ana ekran, 1 modül girişi, 2 bölüm; kayıt {lv, s}. s ekranı anlatır, geri gelince navShow onu açar */
-    var navLv = 0, navCur = "home", navHold = 0, navBusy = false, navWant = null, navTry = 0, navTm = 0;
+    var navLv = 0, navCur = "home", navHold = 0, navBusy = false, navWant = null, navTry = 0, navTm = 0, navLate = false;
     function navHash(x) { var a = x.split(":"); return a[0] === "home" ? location.pathname + location.search : a[0] === "lib" ? "#library" : a[0] === "telc" ? "#telc" : a[0] === "kel" ? "#kelime" : "#" + a[1]; }
     function navUp(x) { var a = x.split(":"); return a[0] === "telc" ? "telc" : HUBS[a[1]] ? "hub:" + a[1] : "home"; }
     function navPut(push, lv, x) { try { history[push ? "pushState" : "replaceState"]({ lv: lv, s: x }, "", navHash(x)); } catch (e) {} navLv = lv; navCur = x; }
     function navSet(lv, x) {
       if (navHold) return;
       navWant = { lv: lv, s: x }; if (navBusy) return;
+      /* menü kaydı geri alınırken basamak yazılmaz, bitince yazılır; yoksa geri tuşu uygulamadan çıkar */
+      if (menuSkipPop) { if (!navLate) { navLate = true; navIdle(function () { navLate = false; navSet(navWant.lv, navWant.s); }); } return; }
       if (lv < navLv) { navBusy = true; navTry = 0; navDown(); return; }
       if (lv === navLv) navPut(false, lv, x);
       else { while (navLv < lv - 1) navPut(true, navLv + 1, navUp(x)); navPut(true, lv, x); }
@@ -5013,6 +5015,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             </div>
           </div>
           <div class="lib-top-actions">
+            ${window.dtSync && dtSync.can() ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="lib-json-export" id="hubSyncBtn">↻ ${escHtml(dtSync.label())}</button><span id="hubSyncStat" role="status" aria-live="polite" style="font-size:var(--dt-text-3);color:var(--c-slate500)">${escHtml(dtSync.text())}</span></div>` : ""}
             <div class="lib-json-group">
               <button type="button" class="lib-json-export" id="hubExportJsonBtn">${escHtml(t("jsonExport"))}</button>
               <button type="button" class="lib-json-export" id="hubAutoBkBtn">${escHtml(t("autoBk"))}</button>
@@ -5291,6 +5294,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
       // Bindings
       document.getElementById("hubBackHomeBtn")?.addEventListener("click", () => { if (navLv && navCur === "lib") history.back(); else showHome(); });
+
+      document.getElementById("hubSyncBtn")?.addEventListener("click", () => dtSync.now());
 
       container.querySelectorAll("[data-toggle-sec]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -6372,6 +6377,16 @@ window.dtQr=dtQr;
   function changed() { if (!S.link || LS.getItem(ON) !== "1") return; clearTimeout(chg); chg = setTimeout(function () { if (S.busy) return soon(8000); try { if (scan().length) { save().catch(function () {}); soon(8000); } } catch (e) {} }, 1200); }
   window.addEventListener("storage", function (e) { if (e.key && (KEYS[e.key] || WATCH.indexOf(e.key) >= 0)) changed(); });
   setInterval(function () { if (S.link && !S.busy && !document.hidden && NAMES.some(function (K) { return cache[K] && cache[K].raw !== LS.getItem(K); })) changed(); }, 10000);
+  /* öteki cihazın yazdığı: uygulama açıkken 15 saniyede bir yalnız sıra numarasına bakılır, değiştiyse eşitlenir */
+  var looking = false;
+  async function look() {
+    if (looking || !S.link || S.busy || S.err || S.wiping || document.hidden || navigator.onLine === false || LS.getItem(ON) !== "1") return;
+    looking = true; var me = S.link;
+    try { var d = await api("/v1/al?since=" + S.cur); if (me === S.link && !S.busy) { if (d.seq !== S.cur) run(); else { S.last = Date.now(); draw(); } } }
+    catch (e) { if (me === S.link && !S.busy && e && (e.c === "gone" || e.c === "closed")) run(); }
+    finally { looking = false; }
+  }
+  setInterval(look, 15000);
   window.addEventListener("online", function () { wait = 0; soon(1000); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) { camStop(); try { if (S.link && !S.busy && scan().length) run(); } catch (e) {} } else { wait = 0; soon(600); } });
 
@@ -6426,7 +6441,9 @@ window.dtQr=dtQr;
   }
   function others() { return !S.dev ? "" : S.dev.length ? L("Diğer cihaz: ", "Anderes Gerät: ", "Other device: ") + ago(Math.min(Date.now(), Math.max.apply(null, S.dev) - S.off)) : L("Henüz başka cihaz bağlı değil.", "Noch kein anderes Gerät verbunden.", "No other device connected yet."); }
   function menu() { var b = $("mSyncBtn"); if (!b) return; b.style.display = url() && window.crypto && crypto.subtle ? "" : "none"; $("mSyncItem").textContent = L("Cihazları eşitle", "Geräte abgleichen", "Sync devices"); draw(true); }
+  function text() { return S.link ? status() : L("Bu cihaz eşitlemeye bağlı değil.", "Dieses Gerät ist nicht verbunden.", "This device is not connected."); }
   function draw(all) {
+    if ($("hubSyncStat")) $("hubSyncStat").textContent = text();
     if (!$("syncModal") || !$("syncModal").classList.contains("open")) return;
     if (!all && view !== "home") { if ($("syStat") && view === "qr") $("syStat").textContent = status(); return; }
     var B = $("syBody"), h = ""; $("syTitle").textContent = L("Cihazları eşitle", "Geräte abgleichen", "Sync devices");
@@ -6480,9 +6497,12 @@ window.dtQr=dtQr;
   });
   function open() { window.closeMenu(); ready.then(function () { window.mdlOpen("syncModal", camStop); go("home"); }); }
   function close() { camStop(); window.mdlClose("syncModal"); }
-  setInterval(function () { if (view === "home" && S.link && !S.busy) { stat(status()); if ($("syDev")) $("syDev").textContent = others(); } }, 30000);
+  setInterval(function () { if ($("hubSyncStat")) $("hubSyncStat").textContent = text(); if (view === "home" && S.link && !S.busy) { stat(status()); if ($("syDev")) $("syDev").textContent = others(); } }, 30000);
 
-  window.dtSync = { open: open, close: close, menu: menu, run: run, work: work, take: take, fill: fill,
+  window.dtSync = { open: open, close: close, menu: menu, run: run, work: work, take: take, fill: fill, text: text,
+    can: function () { return !!url() && !!window.crypto && !!crypto.subtle; },
+    label: function () { return L("Güncelle", "Aktualisieren", "Refresh"); },
+    now: function () { ready.then(function () { if (!S.link) return open(); wait = 0; run(); }); },
     /* yedek yazılmadan ÖNCE çağrılır: buradaki son hâl not edilir, yedek yazıldıktan hemen sonra birleştirilir; silme gönderilmez */
     restored: function () {
       if (S.link) try { scan(); } catch (e) {}
