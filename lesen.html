@@ -210,7 +210,7 @@ ${DTP.levelRule(state.textLevel)}${DTP.wortRule(state.vocabLevel)}- Textlänge: 
 - Erfinde keine echten Personen, Studien oder Statistiken. Nenne Zahlen nur, wenn sie allgemein bekannt sind oder als Beispiel gekennzeichnet werden. Kein Verweis auf reale Institutionen als Quelle.
 - ${themeInstruction}
 
-REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 3 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
+REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 4 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
 ${DTP.neu_sik("Text", state.textLevel, true)}
 - Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
 
@@ -228,7 +228,7 @@ ${dtSch.jsonOnly}
       "type": "mc | rf",
       "question": "Verständnisfrage (mc) oder Textaussage (rf) auf Deutsch",
       "plan": "nur bei mc: warum jede falsche Option falsch ist",
-      "options": ["Antwort A", "Antwort B", "Antwort C"],
+      "options": ["Antwort A", "Antwort B", "Antwort C", "Antwort D"],
       "correctIndex": 0,
       "textEvidence": "Exakter Satz aus dem Text, der die Antwort belegt; leer bei Nicht im Text",
       "explanationTr": "Kurze Begründung auf Türkisch"
@@ -248,11 +248,11 @@ BISHERIGE FRAGEN (nicht wiederholen):
 ${old}
 
 ${dtSch.jsonOnly}
-Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] ${n === 1 ? "" : "(mindestens 2 von jedem Typ)."}
+Typen: "mc" = Multiple Choice mit genau 4 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] ${n === 1 ? "" : "(mindestens 2 von jedem Typ)."}
 Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
 ${DTP.neu_sik("Text", p.textLevel, true)}
 - Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
-{ "questions": [ { "type": "mc | rf", "question": "Frage oder Aussage auf DEUTSCH, nie auf Türkisch", "plan": "nur bei mc: warum jede falsche Option falsch ist", "options": ["Antwort auf Deutsch", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
+{ "questions": [ { "type": "mc | rf", "question": "Frage oder Aussage auf DEUTSCH, nie auf Türkisch", "plan": "nur bei mc: warum jede falsche Option falsch ist", "options": ["Antwort auf Deutsch", "...", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:301 - Du bist ein DaF-Lehrer. Ein türkischsprachiger Lerner (Niveau ${p.textLevel}) h */
 DTP.lesen_4 = function ({ p, text, r, LN }) {
@@ -7273,7 +7273,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
   /* rf: feste Optionen; mc: Optionen mischen, richtige Antwort gleichmäßig auf die Positionen verteilen */
   function dtNormQuestions(qs) {
     const rfIdx = (t) => /^\s*richtig/i.test(t) ? 0 : /^\s*falsch/i.test(t) ? 1 : /nicht\s+im\s+text/i.test(t) ? 2 : -1;
-    const slots = [0, 1, 2].sort(() => Math.random() - 0.5); let k = 0;
+    const slots = [0, 1, 2, 3].sort(() => Math.random() - 0.5); let k = 0;
     const RF = ["Richtig", "Falsch", "Nicht im Text"];
     qs.forEach(q => {
       const opts = q.options.map(String), ci = Number(q.correctIndex);
@@ -7283,7 +7283,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
         q.type = "rf"; q.options = RF.slice(); q.correctIndex = c; return;
       }
       const right = opts[ci], rest = opts.filter((_, i) => i !== ci).sort(() => Math.random() - 0.5);
-      const pos = Math.min(slots[k++ % 3], opts.length - 1);
+      const pos = Math.min(slots[k++ % 4], opts.length - 1);
       rest.splice(pos, 0, right);
       q.type = "mc"; q.options = rest; q.correctIndex = pos;
     });
