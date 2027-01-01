@@ -130,7 +130,7 @@ html body #konuContainer .kc-btn.tc-sec{background:transparent!important;color:v
   if (window.DTQ || !window.fetch) return;
   var KEY = "dt_quota_v2";
   var LIM = { "gemini-3.8-flash-lite-tts": [3, 10], "gemini-3.8-flash-tts": [3, 10], "gemini-3.1-flash-tts-preview": [3, 10],
-    "gemini-helium": [5, 20], "gemini-4-hydrogen": [5, 20], "gemini-3.8-flash": [5, 20], "gemini-3.6-flash": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
+    "gemini-helium": [5, 20], "gemini-4-hydrogen": [5, 20], "gemini-3-flash-preview": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
   function pac(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
   function rd() {
     var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
@@ -4029,9 +4029,10 @@ async function smartSaveFile(filename, blob) {
        HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (hydrogen önce: uzun işte en kararlı büyük model)
        MID:   günlük okuma/dinleme/diyalog, gramer dersi/notu/alıştırması, örnek metin, soru-cevap (Lite önce, düşünme low; 01.01.2027 ölçümünde büyük modeller susuyor ya da 503 veriyordu)
        FAST:  kelime kartı, çekim, kalıp, kısa yardımcı işler, bağlantı testi (Lite önce: en hızlı ve günlük hakkı en yüksek; cevap kalitesizse ya da gecikirse büyük modeller) */
-    const HEAVY = ["gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"];
-    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash"];
-    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-helium"];
+    /* 3.8 ve 3.6 Flash 01.01.2027 ölçümünde çıkarıldı (503 ya da 35 sn üstü); yerine 3 Flash: 5/5 cevap, 4-13 sn */
+    const HEAVY = ["gemini-4-hydrogen", "gemini-3-flash-preview", "gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
+    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
     const LITE = FAST;
     const CARD = FAST;
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
@@ -4088,7 +4089,7 @@ async function smartSaveFile(filename, blob) {
 
     /* Kısa sözlük işleri, mesaj çevirisi ve Yardım (gen._dtLow): düşünme "low" (Berkan 25.12.). Lite modellerin varsayılanı zaten en düşük: kısa işte onlara ayar gönderilmez, sınav/yazma gibi işlerde görevin seviyesi gönderilir. */
     const LOW_OK = CARD.filter((m) => !/lite/.test(m));
-    const MIN_OK = new Set(["gemini-helium", "gemini-3.6-flash"]);
+    const MIN_OK = new Set(["gemini-helium", "gemini-3-flash-preview"]);
     const NO_TEMP = new Set(["gemini-helium", "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-argon", "gemini-4-carbon"]);
     /* 400 ile reddedilen ayar o modele bir daha gönderilmez (yenilemede de korunur): "think:model", "temp:model" */
     const OFF_KEY = "dt_ai_off_v1";

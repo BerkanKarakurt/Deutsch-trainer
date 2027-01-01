@@ -115,7 +115,7 @@ html.dt-dark{--t-api-note-color:var(--c-94a3b8);--t-api-state-tag-background:rgb
   if (window.DTQ || !window.fetch) return;
   var KEY = "dt_quota_v2";
   var LIM = { "gemini-3.8-flash-lite-tts": [3, 10], "gemini-3.8-flash-tts": [3, 10], "gemini-3.1-flash-tts-preview": [3, 10],
-    "gemini-helium": [5, 20], "gemini-4-hydrogen": [5, 20], "gemini-3.8-flash": [5, 20], "gemini-3.6-flash": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
+    "gemini-helium": [5, 20], "gemini-4-hydrogen": [5, 20], "gemini-3-flash-preview": [5, 20], "gemini-3.5-flash-lite": [15, 500], "gemini-3.1-flash-lite": [15, 500] };
   function pac(t) { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
   function rd() {
     var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
@@ -3780,7 +3780,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const key = (input?.value || "").trim().replace(/^["']|["']$/g, "");
       if (!key) { apiBox("err", t("empty")); return; }
       if (key.length < 20 || /\s/.test(key)) { apiBox("err", t("apiShort")); return; }
-      const models = ["gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"];
+      const models = ["gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen"];
       apiBox("info", t("apiTestingText"));
       if (btn) btn.disabled = true;
       let bad = false; const net = { errs: [] };
