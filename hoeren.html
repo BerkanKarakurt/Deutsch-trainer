@@ -991,6 +991,17 @@ ${items}`;
       }
     }
     function isO(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+    /* dizide süslü ayraçları unutulmuş öğe: [{"word":"A"}, "word":"B", {"word":"C"}]; önceki öğede aynı alan yoksa ve ardı diziye uymuyorsa dizi bitmiştir */
+    function bare(prev) {
+      var at = i, o = {}, k;
+      while (KEY.test(t.slice(i, i + 80))) {
+        var j = i; k = str("k"); ws(); if (t[i] !== ":" || !isO(prev) || !(k in prev) || k in o) { i = j; break; }
+        i++; o[k] = val("o"); ws(); if (t[i] === "," && KEY.test(t.slice(i + 1, i + 81))) { i++; ws(); }
+      }
+      if (t[i] === "}") i++; ws();
+      if (Object.keys(o).length && /^(\]|,?\s*["'{\]])/.test(t.slice(i, i + 20))) return o;
+      i = at; return null;
+    }
     function list() {
       var a = []; i++;
       for (;;) {
@@ -998,7 +1009,7 @@ ${items}`;
         if (c === ",") { i++; continue; }
         if (c === "]") { i++; return a; }
         if (c === "}") { if (/^\}[\s}]*,\s*[{\[]/.test(t.slice(i, i + 60))) { i++; continue; } return a; } /* fazladan } ya da kapanışı unutulmuş dizi */
-        if (KEY.test(t.slice(i, i + 80))) return a;
+        if (KEY.test(t.slice(i, i + 80))) { var b = bare(a[a.length - 1]); if (!b) return a; a.push(b); continue; }
         a.push(val("a"));
       }
     }
@@ -5786,10 +5797,14 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       });
       inflight.add(master);
       try {
-        for (let round = 0; round < rounds; round++) {
-          if (round > 0) { if (baseModels.every((m) => skip.has(m))) break; await nap(1500, master.signal); if (master.signal.aborted) throw abortErr(); }
+        /* Hepsi bir anda "yoğun" (503) derse 3 ve 7 sn sonra yeniden sorulur: yoğunluk çoğunlukla birkaç saniyelik */
+        let busy = 0; const begun = Date.now();
+        for (let round = 0; round < rounds + busy; round++) {
+          if (round > 0 && round >= rounds) { await nap(busy > 1 ? 7000 : 3000, master.signal); if (master.signal.aborted) throw abortErr(); }
+          else if (round > 0) { if (baseModels.every((m) => skip.has(m))) break; await nap(1500, master.signal); if (master.signal.aborted) throw abortErr(); }
           const won = await relay(order(baseModels.filter((m) => !skip.has(m))).slice(0, o.maxModels || 99));
           if (won) return won;
+          if (!nvOn && !noCool && round === rounds + busy - 1 && busy < 2 && Date.now() - begun < 25000 && errors.slice(-baseModels.length).some((e) => /\b50[0234]\b/.test(String((e && e.message) || "")) && !/\(local\)/.test(String(e.message)))) busy++;
         }
         throw mk(joinErr(errors));
       } catch (err) {
