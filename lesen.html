@@ -217,7 +217,7 @@ ${DTP.neu_sik("Text", state.textLevel)}
 ${dtSch.jsonOnly}
 {
   "title": "Deutscher Artikeltitel",
-  "topic": "Kurzes Themenetikett",
+  "topic": "Kurzes Themenetikett",${window.dtTopicAreaAsk ? "\n  " + dtTopicAreaAsk() : ""}
   "paragraphs": [
     "Absatz 1...",
     "Absatz 2...",
@@ -342,7 +342,7 @@ ${blueprint.some((b) => b && b.type === "multiple_choice") ? DTP.neu_sik("Text",
 ${dtSch.jsonOnly}
 {
   "examHeaderTag": "Übungsprüfung ${state.textLevel} · Leseverstehen",
-  "examTitle": "${topicTitle}",
+  "examTitle": "${topicTitle}",${window.dtTopicAreaAsk ? "\n  " + dtTopicAreaAsk() : ""}
   "totalPointsLabel": "${totalPointsLabel}",
   "letteredParagraphs": ${hasLetteredLabels},
   "paragraphs": [
@@ -1450,7 +1450,7 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
 /*DTC:dtstore:end*/</script>
 <script id="dt-prog">/*DTC:dtprog:begin*/
 /* GELISIM KAYDI + ORTAK HATA HAVUZU (tek kaynak, tum moduller)
-   dtProg.add({skill, pct, kind, title, level, id})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
+   dtProg.add({skill, pct, kind, title, level, id, area ya da topic})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
    dtProg.list() / dtProg.summary(skill)
    dtErr.add([{wrong, correct, cat, note, src}])   src: modul adi
    dtErr.all() -> tum kaynaklar birlesik (yazma, konusma, gramer sinavi, konu alistirmasi)
@@ -1504,8 +1504,9 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
         var L = get(PK, [], { objects: true }), now = Date.now(), id = r.id ? String(r.skill + "|" + r.id) : "";
         /* ayni alistirma ayni gun yeniden kontrol edilirse yeni satir acilmaz, sonuc guncellenir */
         var old = id && L.find(function (x) { return x.id === id && (r.once || new Date(x.t).toDateString() === new Date(now).toDateString()); });
+        var ar = r.area || (window.dtTopicAreaOf ? window.dtTopicAreaOf(r.topic) : "");
         if (old) { old.p = p; old.t = now; }
-        else L.push({ t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id });
+        else { var row = { t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id }; if (ar) row.a = ar; L.push(row); }
         set(PK, L.slice(-600));
       } catch (e) { try { window.dtErrLog(e, "Gelişim"); } catch (x) {} }
     },
@@ -1789,7 +1790,7 @@ window.dtSolve = window.dtSolve || (function () {
     });
     return '<div class="ds">' + h + (chk ? window.dtRedoHtml({ wrong: bad ? 'data-ds-act="wrong"' : "", all: 'data-ds-act="reset"' }) : '<div class="ds-acts"><button type="button" class="dt-btn pri" data-ds-act="check">' + esc(L("Cevapları kontrol et", "Antworten prüfen", "Check answers")) + "</button></div>") + "</div>";
   }
-  function log(ex, o, list, s) { var r = sum(list, s); if (r.n) window.dtProg.first(s.redo, { skill: o.skill, pct: r.pct, kind: "pruefung", title: ex.title, level: ex.textLevel || ex.detectedLevel || ex.level, id: ex.id || ex.title }); }
+  function log(ex, o, list, s) { var r = sum(list, s); if (r.n) window.dtProg.first(s.redo, { skill: o.skill, pct: r.pct, kind: "pruefung", title: ex.title, level: ex.textLevel || ex.detectedLevel || ex.level, id: ex.id || ex.title, area: ex.area }); }
   function bind(root, ex, o) {
     var box = root.querySelector(".ds"); if (!box) return; var list = items(ex);
     function put(e) { var t = e.target, id = t.getAttribute && t.getAttribute("data-ds"); if (id == null) return; var s = load(ex, o); if (s.c) return; s.a[id] = t.type === "radio" ? Number(t.value) : t.value; save(ex, o, s);
@@ -2124,6 +2125,9 @@ window.dtSolve = window.dtSolve || (function () {
   function cols(l) { l = String(l || "B2").toUpperCase().slice(0, 2); return l === "A1" || l === "A2" ? [3] : l === "B1" ? [3, 4] : l.charAt(0) === "C" ? [4, 5] : [4]; }
   function gen(o) { var c = cols(o.level), all = []; G.forEach(function (g) { if (!o.cat || g[0] === o.cat) c.forEach(function (k) { g[k].split(";").forEach(function (t) { all.push({ a: g[1], t: t }); }); }); }); return all; }
   window.dtTopicAreas = G.map(function (g) { return { id: g[0], de: g[1], tr: g[2] }; });
+  /* konu ya da alan kimligi -> alan kimligi ("" = bilinmiyor); dtTopicAreaAsk: yapay zekadan alan isteyen JSON satiri */
+  window.dtTopicAreaOf = function (x) { x = String(x || "").trim(); if (!x) return ""; for (var i = 0; i < G.length; i++) if (G[i][0] === x || [3, 4, 5].some(function (k) { return (";" + G[i][k] + ";").indexOf(";" + x + ";") >= 0; })) return G[i][0]; return ""; };
+  window.dtTopicAreaAsk = function () { return '"area": "Themenbereich, genau eine ID: ' + G.map(function (g) { return g[0] + " (" + g[1] + ")"; }).join(", ") + '",'; };
   /* dtTopic({level, cat, ban}) -> {t: konu, a: alan}: genel uretimler (metin, dinleme, yazi) */
   window.dtTopic = function (o) { o = o || {}; var all = gen(o); return choose("gen", all.length ? all : gen({ level: o.level }), o.ban); };
   /* n farkli alandan oneri; kullanilmis sayilmaz */
@@ -7051,7 +7055,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     renderApp();
 
     const lenCfg = DAILY_LENGTHS.find(l => l.id === state.dailyLength) || DAILY_LENGTHS[1];
-    let themeInstruction = "";
+    let themeInstruction = "", area = "";
     let usedCategory = false;
 
     if (deepen && prev) {
@@ -7062,7 +7066,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       const useCat = TOPIC_CATEGORIES.find(c => c.id === category);
       const pick = useCat && useCat.subs ? { t: useCat.subs[Math.floor(Math.random() * useCat.subs.length)], a: useCat.de } : dtTopic({ level: state.textLevel, cat: useCat ? useCat.id : "", ban: prev ? [prev.title, prev.topic] : [] });
       themeInstruction = `Thema: "${pick.t}" (Themenbereich: ${pick.a}). Schreibe genau zu diesem Thema einen lehrreichen Text mit einem konkreten Blickwinkel, so wie Texte in Deutschprüfungen auf diesem Niveau; weiche nicht auf ein anderes Thema aus. Der Text soll sich von früheren Texten deutlich unterscheiden.`;
-      usedCategory = true;
+      usedCategory = true; area = dtTopicAreaOf(pick.t);
     } else {
       themeInstruction = `Thema: "${state.dailyTopic.trim()}" (vom Lernenden eingegeben, oft TÜRKISCH; bestimme zuerst die deutsche Bedeutung, lies türkische Wörter nicht als deutsche: „trende“ = „im Zug“, und bleib genau bei diesem Thema). Schreibe dazu einen informativen, lehrreichen deutschen Sachtext.`;
     }
@@ -7071,12 +7075,14 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
 
     const dueW = window.__telc ? [] : dtDue.pick();
     try {
+      const pOk = (d) => !!d && Array.isArray(d.paragraphs) && d.paragraphs.length >= 2 && d.paragraphs.every(p => typeof p === "string" && p.trim());
       const wantDiverse = (isRandom || regenerate) && !deepen;
       const divTxt = wantDiverse ? diversityBlock("lesen", { random: (isRandom || !state.dailyTopic.trim()) && !usedCategory, extraBan: (regenerate && prev) ? [prev.title, prev.topic] : [] }) : "";
       const res = await callGeminiWithFallback([{ text: prompt + divTxt + dtDue.promptPart(dueW) }], wantDiverse ? DIVERSE_CFG : {});
       dtStopChk(gtok);
-      const data = extractJsonFromResponse(res);
-      if (!data || !Array.isArray(data.paragraphs) || data.paragraphs.length < 2 || data.paragraphs.some(p => typeof p !== "string" || !p.trim())) throw new Error("Yapay zekâ yanıtında okuma metni paragrafları eksik.");
+      let data = extractJsonFromResponse(res);
+      if (pOk(data)) data = await fitReading(data, lenCfg.words, prompt + dtDue.promptPart(dueW), {}, undefined, gtok, pOk);
+      if (!pOk(data)) throw new Error("Yapay zekâ yanıtında okuma metni paragrafları eksik.");
       /* az soru gelirse metin durur: gelenler korunur, eksik kadarı "Soru ekle" yoluyla istenir; o da olmazsa gelenlerle açılır */
       const got = dtNormQuestions(dailyQOk(data.questions).slice(0, 5), state.textLevel);
       const cleanQuestions = got.concat(await dailyQMore({ textLevel: state.textLevel, paragraphs: data.paragraphs, questions: got }, 5 - got.length, gtok));
@@ -7095,6 +7101,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
         id: `daily_${Date.now()}`,
         title: String(data.title || "Lesetext"),
         topic: String(data.topic || state.dailyTopic || "Aktuelles Thema"),
+        area: area || dtTopicAreaOf(data.area),
         textLevel: state.textLevel,
         vocabLevel: state.vocabLevel,
         paragraphs: Array.isArray(data.paragraphs) ? data.paragraphs : [],
@@ -7117,6 +7124,19 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       state.isGeneratingDaily = false;
       renderApp();
     }
+  }
+
+  /* İstenen uzunluğun %80'ine ulaşmayan metin bir kez uzattırılır; ikinci yanıt bozuksa ya da daha kısaysa eldeki kalır */
+  const readWords = (d) => (d.paragraphs || []).reduce((n, p) => n + String(typeof p === "string" ? p : (p && p.text) || "").split(/\s+/).filter(Boolean).length, 0);
+  async function fitReading(data, target, prompt, cfg, task, gtok, ok) {
+    const n = readWords(data); if (n >= target * 0.8) return data;
+    try {
+      const old = data.paragraphs.map(p => typeof p === "string" ? p : (p && p.text) || "").join("\n\n");
+      const res = await callGeminiWithFallback([{ text: prompt + `\n\nKORREKTUR: Der vorherige Entwurf hatte nur ${n} Wörter, verlangt sind ${target}. Schreibe ihn ausführlicher: gleiches Thema, gleiche Zahl der Absätze und gleiches Niveau, aber in jedem Absatz weitere Beispiele, Gründe und Details, ohne Wiederholungen. Gib das vollständige JSON mit neuen, zum längeren Text passenden Fragen aus.\nVORHERIGER ENTWURF:\n${old}` }], cfg, task);
+      dtStopChk(gtok);
+      const d = extractJsonFromResponse(res);
+      return ok(d) && readWords(d) > n ? d : data;
+    } catch (e) { if (e && (e.aborted || e.name === "AbortError")) throw e; dtStopChk(gtok); return data; }
   }
 
   /* Kaydedilmemiş metin varken yeni üretimden önce sorar */
@@ -7307,7 +7327,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       passed: pct >= PASS_THRESHOLD,
       details
     };
-    dtProg.first(p.redo, { skill: "lesen", pct, kind: "quiz", title: p.title, level: p.textLevel, id: p.id });
+    dtProg.first(p.redo, { skill: "lesen", pct, kind: "quiz", title: p.title, level: p.textLevel, id: p.id, area: p.area });
     dtQErr.add(p.questions.filter((q, i) => !details[i].ok && state.dailyAnswers[i] != null).map(q => ({ q: q.question, opts: q.options, a: q.correctIndex, ev: q.textEvidence, note: q.explanationTr, text: dtSrcText(p), src: "lesen", title: p.title })));
     delete p.retry;
     state.dailyStep = "result";
@@ -7939,7 +7959,9 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       const examDiv = regenerate ? diversityBlock("lesenexam", { extraBan: state.activeExam ? [state.activeExam.title, state.activeExam.topic] : [] }) : "";
       const res = await callGeminiWithFallback([{ text: prompt + examDiv }], regenerate ? DIVERSE_CFG : {}, "exam");
       dtStopChk(gtok);
-      const data = extractJsonFromResponse(res) || {};
+      let data = extractJsonFromResponse(res) || {};
+      const exOk = (d) => { const u = d && dtExamClean({ paragraphs: d.paragraphs, tasks: d.tasks }); return !!u && u.tasks.length > 0 && u.paragraphs.length > 0; };
+      if (exOk(data)) data = await fitReading(data, targetWords, prompt, {}, "exam", gtok, d => exOk(d) && d.tasks.length >= data.tasks.length);
       const usable = dtExamClean({ paragraphs: data.paragraphs, tasks: data.tasks });
       if (!usable.tasks.length || !usable.paragraphs.length) dtAiNeed(false);
       recentTopicsAdd("lesenexam", data.examTitle, topicTitle);
@@ -7948,7 +7970,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
         id: `exam_${Date.now()}`,
         examHeaderTag: String(data.examHeaderTag || `Übungsprüfung ${state.textLevel} · Leseverstehen`),
         title: String(data.examTitle || topicTitle),
-        topic: topicTitle,
+        topic: topicTitle, area: dtTopicAreaOf(topicTitle) || dtTopicAreaOf(data.area),
         totalPointsLabel: String(data.totalPointsLabel || totalPointsLabel),
         textLevel: state.textLevel,
         vocabLevel: state.vocabLevel,

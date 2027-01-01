@@ -193,7 +193,9 @@ window.__dtQW = function (e) { try { if (e && (e.name === "QuotaExceededError" |
 window.DTP = window.DTP || {};
 /* 18_sek_deterministic_inline_red_teacher_c.part:261 - Du bist ein präziser Deutschlehrer und Korrektor. Prüfe den folgenden Textabsch */
 /* telc: telc sonucunun kullanmadigi alanlar (kind, exampleDe/Tr, practiceDe/Answer) istenmez; normal yazida metin degismez */
-DTP.schreiben_1 = function ({ i, chunks, AL, glossBlock, chunk, level, telc }) {
+/* Mektup ve e-posta: du/Sie, selam ve kapanış kuralları */
+DTP.istMail = (t) => t === "E-Mail" || t === "Formeller Brief";
+DTP.schreiben_1 = function ({ i, chunks, AL, glossBlock, chunk, level, telc, mail }) {
   return `Du bist ein präziser Deutschlehrer und Korrektor. Prüfe den folgenden Textabschnitt (Abschnitt ${i + 1} von ${chunks.length} eines Schülertextes) SATZ FÜR SATZ und melde JEDEN echten Fehler – auch kleine (Kommas, Adjektivendungen, Artikel, Groß-/Kleinschreibung).
 
 VORGEHEN (zwei Durchgänge, beide sind Pflicht):
@@ -202,7 +204,9 @@ Durchgang 2 (gezielte Kontrolle): (a) Genus jedes Nomens ↔ Artikel UND Adjekti
 
 WAS KEIN FEHLER IST: korrekte, aber umgangssprachliche oder weniger elegante Formulierungen (z. B. "gucken" statt "nachschauen") und reine Natürlichkeits-Präferenzen. Ebenso kein Fehler: ein fehlendes oder gesetztes Komma bei einem nicht erweiterten Infinitiv außerhalb dieser Fälle ("Er versprach zu kommen.") und bei Infinitivgruppen nach versuchen, erlauben, beabsichtigen oder wagen; zulässige Varianten der Rechtschreibung und Grammatik. Nach sein, haben, brauchen, pflegen und scheinen steht kein Komma ("Er scheint krank zu sein."). All das gehört NIEMALS in "errors", sondern höchstens (nur wenn wirklich hilfreich, max. 3 pro Abschnitt) in "suggestions".
 
-SICHERHEIT VOR MENGE: Melde eine Stelle nur, wenn du die verletzte Regel nennen kannst und sicher bist. Prüfe vor der Ausgabe jeden Eintrag noch einmal: Ist die Originalstelle in diesem Satz wirklich falsch und die Korrektur richtig? Im Zweifel KEIN Eintrag. Ein fehlerfreier Abschnitt ergibt "errors": [].
+${mail ? `DER TEXT IST EIN${mail === "E-Mail" ? "E E-MAIL" : " FORMELLER BRIEF"}: Nach der Anrede mit Komma geht es klein weiter ("Liebe Anna, danke für ..." ist richtig, auch in einer neuen Zeile). Nach der Grußformel ("Viele Grüße", "Mit freundlichen Grüßen") steht weder Komma noch Punkt; Anrede, Gruß, Name, Datum und Betreff sind keine unvollständigen Sätze. "du/dein" und "Du/Dein" sind beide richtig, "Sie/Ihnen/Ihr" in der Höflichkeitsform immer groß. Ein Wechsel zwischen du und Sie ist ein Fehler (rule "other").
+
+` : ""}SICHERHEIT VOR MENGE: Melde eine Stelle nur, wenn du die verletzte Regel nennen kannst und sicher bist. Prüfe vor der Ausgabe jeden Eintrag noch einmal: Ist die Originalstelle in diesem Satz wirklich falsch und die Korrektur richtig? Im Zweifel KEIN Eintrag. Ein fehlerfreier Abschnitt ergibt "errors": [].
 
 REGELN:
 - Gib NIEMALS HTML-Tags aus. Alle Felder sind Klartext.
@@ -241,14 +245,15 @@ WICHTIGE ANWEISUNGEN FÜR DIE AUSGABE:
 2. Die Fehleranalyse wurde bereits separat und vollständig durchgeführt. Gib KEIN "errors"-Feld aus. Zielniveau des Textes: ${state.level}. Miss alle Kriterien an diesem Niveau, nicht an einem höheren. Berücksichtige die folgende Fehlerliste bei der Bewertung von Grammatik, Rechtschreibung und Zeichensetzung (gleiche Fehler führen immer zu gleichen Punktabzügen):
 ${knownErrorsBlock}
 3. Detaillierte Punktetabelle ("scoring"):
-   - Zerlege die Kriterien in ALLE Hauptkategorien und ALLE im Korrekturschlüssel genannten Unterpunkte ("subCriteria", z. B. Einleitung/Schluss, Argumente wiederholt, Eigene Argumente + Erklärung, Heimatland + Begründung + Beispiel, Groß-/Kleinschreibung, Rechtschreibung, Zeichensetzung).
+   - Zerlege die Kriterien in ALLE Hauptkategorien und ALLE im Korrekturschlüssel genannten Unterpunkte ("subCriteria", z. B. ${DTP.istMail(state.textType) ? "jeder Leitpunkt der Aufgabe einzeln, Anrede und Gruß, Einleitung/Schluss, Register (du oder Sie)" : "Einleitung/Schluss, Argumente wiederholt, Eigene Argumente + Erklärung, Heimatland + Begründung + Beispiel"}, Groß-/Kleinschreibung, Rechtschreibung, Zeichensetzung).
    - Vergib realistische Punktzahlen (inkl. Dezimalwerte wie 1.5, 3.5, 4.5 falls im Schlüssel vorgesehen) und schreibe bei JEDEM Haupt- und Unterkriterium glasklar auf ${AL}, WARUM Punkte gegeben oder abgezogen wurden und WAS konkret im Schülertext fehlt.
    - Punktstufen für jedes Kriterium, gemessen am Zielniveau: volle Punktzahl = in jeder Hinsicht erreicht, höchstens vereinzelte Schwächen; etwa zwei Drittel = überwiegend erreicht; etwa ein Drittel = überwiegend nicht erreicht; 0 = nicht erreicht oder nicht vorhanden. Zwischenwerte sind erlaubt, wenn du sie begründest. Enthält der Korrekturschlüssel eigene Punkt- oder Abzugsregeln, gelten ausschließlich diese.
    - Korrekte, aber stilistisch nicht ideale Formulierungen senken KEINE Punktzahl. Dieselbe Schwäche wird nur in EINEM Kriterium abgezogen: Fehler unter Korrektheit, fehlende Vielfalt unter Wortschatz bzw. Repertoire.
 3b. Inhaltlich-logische Hinweise ("logicNotes"): Melde NUR Sätze, die grammatisch korrekt sind, aber inhaltlich ein Problem haben: Widerspruch zur eigenen Position oder zu einem früheren Satz, Abweichung von der Aufgabenstellung, unlogische Begründung oder unsinnige Aussage. Höchstens 4 Einträge; wenn es keine gibt, gib ein leeres Array aus. Das sind KEINE Grammatikfehler und dürfen die Grammatik-/Rechtschreibbewertung nicht beeinflussen. "naturalnessSuggestions" enthält nur korrekte, aber verbesserungswürdige Formulierungen (max. 4) und ebenfalls keine Fehler.
 4. Gliederung & Strukturprüfung ("gliederungCheck"):
-   - Prüfe alle strukturellen Bausteine (Einleitung, These/Fragestellung, Argumente mit Begründung & Beispiel, Gegenargument/Einschränkung, Schlussfolgerung) und erkläre konkret auf ${AL}: "whatIsPresentTr" (was im Text vorhanden ist) und "missingOrFixTr" (was genau fehlt oder wie es konkret verbessert wird).
-
+   - Prüfe alle strukturellen Bausteine (${!DTP.istMail(state.textType) ? "Einleitung, These/Fragestellung, Argumente mit Begründung & Beispiel, Gegenargument/Einschränkung, Schlussfolgerung" : (state.textType === "E-Mail" ? "" : "Betreff, ") + "Anrede, Einleitungssatz mit Anlass, JEDEN Leitpunkt der Aufgabe als eigenen Eintrag, Schlusssatz, Grußformel mit Name"}) und erkläre konkret auf ${AL}: "whatIsPresentTr" (was im Text vorhanden ist) und "missingOrFixTr" (was genau fehlt oder wie es konkret verbessert wird).
+${DTP.istMail(state.textType) ? `   - Bewerte wie in der telc-Prüfung: Ein Leitpunkt zählt nur, wenn er verständlich und mit mehr als einem Stichwort behandelt ist. Die Reihenfolge ist frei. Verlangt die Aufgabe nur drei der Punkte, ist ein ausgelassener vierter kein Mangel. Verbinde mit der Bewertung, ob Anrede, Ton und Gruß zum Empfänger passen; ein Wechsel zwischen du und Sie kostet nur unter "Kommunikative Gestaltung" Punkte, nicht zusätzlich beim Inhalt. Verlange KEINE These, KEIN Gegenargument und KEIN Beispiel aus dem Heimatland, wenn die Aufgabe es nicht nennt.
+` : ""}
 5. ${glossBlock(AL)}Regeln für die Rückmeldung an eine Lernerin bzw. einen Lerner (${state.level}, türkische Muttersprache):
    - Bei JEDEM Kriterium und Unterpunkt mindestens eine konkrete Stelle oder ein Stichwort aus dem Schülertext nennen, damit die Punktzahl nachvollziehbar ist.
    - Bei Punktabzug immer sagen, was genau zum nächsten Punkt fehlt (z. B. "Für +1 Punkt: ein Beispiel mit Zahl oder persönlicher Erfahrung ergänzen").
@@ -352,7 +357,7 @@ ${essay}`;
 };
 /* 19_sek_multi_page_ocr_queue_component_ren.part:745 - Du bist ein erfahrener telc-Prüfer und Deutschlehrer. Schreibe einen Mustertext */
 DTP.schreiben_5 = function ({ res, level, targetWords, task, AL }) {
-  return `Du bist ein erfahrener telc-Prüfer und Deutschlehrer. Schreibe einen Mustertext zur folgenden Aufgabe: Textsorte "${res.textType}", Niveau ${level}, ca. ${targetWords(level)} Wörter. Der Text muss gut gegliedert sein (Einleitung, Argumente mit Begründung und Beispiel, Gegenargument, Schluss), nutze passende Konnektoren und Redemittel, bleibe sprachlich erreichbar für eine ${level}-Lernerin bzw. einen ${level}-Lerner.
+  return `Du bist ein erfahrener telc-Prüfer und Deutschlehrer. Schreibe einen Mustertext zur folgenden Aufgabe: Textsorte "${res.textType}", Niveau ${level}, ca. ${targetWords(level, res.textType)} Wörter. Der Text muss gut gegliedert sein (${DTP.istMail(res.textType) ? "Anrede, Einleitungssatz, alle Leitpunkte der Aufgabe in sinnvoller Reihenfolge, Schlusssatz, Grußformel; durchgehend das passende Register, du oder Sie; jeder Teil in einem eigenen Absatz" : "Einleitung, Argumente mit Begründung und Beispiel, Gegenargument, Schluss"}), nutze passende Konnektoren und Redemittel, bleibe sprachlich erreichbar für eine ${level}-Lernerin bzw. einen ${level}-Lerner.
 
 Aufgabe:
 ${task}
@@ -1306,7 +1311,7 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
 /*DTC:dtstore:end*/</script>
 <script id="dt-prog">/*DTC:dtprog:begin*/
 /* GELISIM KAYDI + ORTAK HATA HAVUZU (tek kaynak, tum moduller)
-   dtProg.add({skill, pct, kind, title, level, id})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
+   dtProg.add({skill, pct, kind, title, level, id, area ya da topic})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
    dtProg.list() / dtProg.summary(skill)
    dtErr.add([{wrong, correct, cat, note, src}])   src: modul adi
    dtErr.all() -> tum kaynaklar birlesik (yazma, konusma, gramer sinavi, konu alistirmasi)
@@ -1360,8 +1365,9 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
         var L = get(PK, [], { objects: true }), now = Date.now(), id = r.id ? String(r.skill + "|" + r.id) : "";
         /* ayni alistirma ayni gun yeniden kontrol edilirse yeni satir acilmaz, sonuc guncellenir */
         var old = id && L.find(function (x) { return x.id === id && (r.once || new Date(x.t).toDateString() === new Date(now).toDateString()); });
+        var ar = r.area || (window.dtTopicAreaOf ? window.dtTopicAreaOf(r.topic) : "");
         if (old) { old.p = p; old.t = now; }
-        else L.push({ t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id });
+        else { var row = { t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id }; if (ar) row.a = ar; L.push(row); }
         set(PK, L.slice(-600));
       } catch (e) { try { window.dtErrLog(e, "Gelişim"); } catch (x) {} }
     },
@@ -2236,6 +2242,9 @@ window.dtGramCat = function normalizeGrammarCategory(raw) {
   function cols(l) { l = String(l || "B2").toUpperCase().slice(0, 2); return l === "A1" || l === "A2" ? [3] : l === "B1" ? [3, 4] : l.charAt(0) === "C" ? [4, 5] : [4]; }
   function gen(o) { var c = cols(o.level), all = []; G.forEach(function (g) { if (!o.cat || g[0] === o.cat) c.forEach(function (k) { g[k].split(";").forEach(function (t) { all.push({ a: g[1], t: t }); }); }); }); return all; }
   window.dtTopicAreas = G.map(function (g) { return { id: g[0], de: g[1], tr: g[2] }; });
+  /* konu ya da alan kimligi -> alan kimligi ("" = bilinmiyor); dtTopicAreaAsk: yapay zekadan alan isteyen JSON satiri */
+  window.dtTopicAreaOf = function (x) { x = String(x || "").trim(); if (!x) return ""; for (var i = 0; i < G.length; i++) if (G[i][0] === x || [3, 4, 5].some(function (k) { return (";" + G[i][k] + ";").indexOf(";" + x + ";") >= 0; })) return G[i][0]; return ""; };
+  window.dtTopicAreaAsk = function () { return '"area": "Themenbereich, genau eine ID: ' + G.map(function (g) { return g[0] + " (" + g[1] + ")"; }).join(", ") + '",'; };
   /* dtTopic({level, cat, ban}) -> {t: konu, a: alan}: genel uretimler (metin, dinleme, yazi) */
   window.dtTopic = function (o) { o = o || {}; var all = gen(o); return choose("gen", all.length ? all : gen({ level: o.level }), o.ban); };
   /* n farkli alandan oneri; kullanilmis sayilmaz */
@@ -4410,7 +4419,10 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
   function getOfficialTelcRubric(level, textType) {
     const isHigher = level === "B2+" || level === "C1";
     const isMid = level === "B1" || level === "B2";
-    const typeFocus = textType === "Erörterung"
+    const mail = DTP.istMail(textType);
+    const typeFocus = mail
+      ? `Görevde istenen noktaların her birine birkaç cümleyle değinme; ${textType === "E-Mail" ? "alıcıya uygun samimi ya da kibar dil (du / Sie)" : "amacı baştan belli eden resmî dil (Sie)"}`
+      : textType === "Erörterung"
       ? "Pro ve Contra argümanların dengeli karşılaştırılması ve mantıklı sonuç çıkarımı"
       : "Net kişisel pozisyon, gerekçeli savunma ve karşı görüşe değinme";
 
@@ -4421,7 +4433,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
         totalMax: 48,
         criteria: [
           { name: "I. Aufgabenbewältigung & Inhalt", maxPoints: 12, desc: `Soru metnine tam sadakat, derinlikli argümantasyon: ${typeFocus}.` },
-          { name: "II. Kommunikative Gestaltung & Textaufbau", maxPoints: 12, desc: "Akademik giriş–gelişme–sonuç düzeni, paragraf geçişleri ve üst düzey Konnektoren." },
+          { name: "II. Kommunikative Gestaltung & Textaufbau", maxPoints: 12, desc: mail ? "Uygun hitap, giriş ve kapanış cümlesi, selam; noktaların mantıklı sırası ve Konnektoren." : "Akademik giriş–gelişme–sonuç düzeni, paragraf geçişleri ve üst düzey Konnektoren." },
           { name: "III. Korrektheit (Grammatik & Orthografie)", maxPoints: 12, desc: "Cümle yapısı, çekim, Kasus, imla ve virgülün doğruluğu; yalnız gerçek hatalar puan düşürür." },
           { name: "IV. Repertoire / Wortschatz & Register", maxPoints: 12, desc: `Hedef seviyeye uygun geniş kelime hazinesi, nesnel üslup ve yapı çeşitliliği: yan cümleler, Passiv, Konjunktiv, Nominalisierung.` }
         ]
@@ -4435,7 +4447,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
         totalMax: 20,
         criteria: [
           { name: "I. Aufgabenbewältigung / Inhalt", maxPoints: 5, desc: `Verilen konunun ve tüm alt noktaların anlaşılır biçimde işlenmesi: ${typeFocus}.` },
-          { name: "II. Kommunikative Gestaltung / Aufbau", maxPoints: 5, desc: "Mantıklı paragraf mimarisi, uygun giriş/kapanış ve cümleler arası bağlayıcı akış." },
+          { name: "II. Kommunikative Gestaltung / Aufbau", maxPoints: 5, desc: mail ? "Uygun hitap, giriş ve kapanış cümlesi, selam; noktaların mantıklı sırası ve cümleler arası bağlantı." : "Mantıklı paragraf mimarisi, uygun giriş/kapanış ve cümleler arası bağlayıcı akış." },
           { name: "III. Korrektheit (Grammatik & Orthografie)", maxPoints: 5, desc: "Cümle dizilimi, fiil çekimi, Kasus/Präpositionen ve büyük-küçük harf doğruluğu." },
           { name: "IV. Wortschatz & Ausdruck", maxPoints: 5, desc: `hedef seviyeye uygun yeterli kelime çeşitliliği ve açık anlatım.` }
         ]
@@ -4511,6 +4523,54 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   };
   const DEFAULT_REDEMITTEL = {
     C1Hochschule: C1_HS_REDEMITTEL,
+    "E-Mail": [
+      { id: "em_anfang", title: "1. Anrede & Einleitung / Hitap ve Giriş", items: [
+        { id: "em_anfang1", de: "Liebe Anna, / Lieber Max,", tr: "Sevgili Anna, / Sevgili Max," },
+        { id: "em_anfang2", de: "Vielen Dank für deine E-Mail, ich habe mich sehr gefreut.", tr: "E-postan için çok teşekkürler, çok sevindim." },
+        { id: "em_anfang3", de: "Wie geht es dir? Mir geht es gut.", tr: "Nasılsın? Ben iyiyim." },
+        { id: "em_anfang4", de: "Entschuldige bitte, dass ich erst jetzt antworte.", tr: "Ancak şimdi yazabildiğim için kusura bakma." },
+        { id: "em_anfang5", de: "Ich schreibe dir, weil …", tr: "Sana yazıyorum, çünkü …" } ] },
+      { id: "em_punkte", title: "2. Auf die Punkte eingehen / Noktalara Değinme", items: [
+        { id: "em_punkte1", de: "Du hast gefragt, ob …", tr: "… olup olmadığını sormuştun." },
+        { id: "em_punkte2", de: "Was … angeht, kann ich dir Folgendes sagen: …", tr: "… konusunda sana şunu söyleyebilirim: …" },
+        { id: "em_punkte3", de: "Am besten nimmst du … mit, denn …", tr: "En iyisi yanına … al, çünkü …" },
+        { id: "em_punkte4", de: "Außerdem möchte ich dir noch erzählen, dass …", tr: "Ayrıca sana şunu da anlatmak istiyorum: …" },
+        { id: "em_punkte5", de: "Ich finde das eine gute Idee, weil …", tr: "Bunu iyi bir fikir buluyorum, çünkü …" } ] },
+      { id: "em_bitte", title: "3. Vorschlag & Bitte / Öneri ve Rica", items: [
+        { id: "em_bitte1", de: "Wie wäre es, wenn wir … ?", tr: "… yapsak nasıl olur?" },
+        { id: "em_bitte2", de: "Hast du Lust, am Wochenende … zu … ?", tr: "Hafta sonu … yapmak ister misin?" },
+        { id: "em_bitte3", de: "Könntest du mir bitte sagen, wann …?", tr: "Bana lütfen … ne zaman olduğunu söyler misin?" },
+        { id: "em_bitte4", de: "Leider kann ich am … nicht kommen, weil …", tr: "Maalesef … günü gelemiyorum, çünkü …" } ] },
+      { id: "em_schluss", title: "4. Schluss & Gruß / Kapanış ve Selam", items: [
+        { id: "em_schluss1", de: "Ich freue mich schon auf deine Antwort.", tr: "Cevabını şimdiden sabırsızlıkla bekliyorum." },
+        { id: "em_schluss2", de: "Melde dich, wenn du noch Fragen hast.", tr: "Başka soruların olursa haber ver." },
+        { id: "em_schluss3", de: "Bis bald und liebe Grüße", tr: "Yakında görüşmek üzere, sevgiler" },
+        { id: "em_schluss4", de: "Viele Grüße", tr: "Selamlar" } ] }
+    ],
+    "Formeller Brief": [
+      { id: "fb_anfang", title: "1. Betreff & Anrede / Konu ve Hitap", items: [
+        { id: "fb_anfang1", de: "Betreff: Beschwerde über … / Anfrage zu …", tr: "Konu: … hakkında şikâyet / … ile ilgili bilgi talebi" },
+        { id: "fb_anfang2", de: "Sehr geehrte Damen und Herren,", tr: "Sayın yetkililer," },
+        { id: "fb_anfang3", de: "Sehr geehrte Frau …, / Sehr geehrter Herr …,", tr: "Sayın … Hanım, / Sayın … Bey," },
+        { id: "fb_anfang4", de: "ich habe Ihre Anzeige gelesen und interessiere mich für …", tr: "ilanınızı okudum ve … ile ilgileniyorum." },
+        { id: "fb_anfang5", de: "ich wende mich an Sie, weil …", tr: "size başvurmamın nedeni şudur: …" } ] },
+      { id: "fb_beschwerde", title: "2. Sich beschweren / Şikâyet", items: [
+        { id: "fb_beschwerde1", de: "Leider musste ich feststellen, dass …", tr: "Maalesef … olduğunu fark ettim." },
+        { id: "fb_beschwerde2", de: "In Ihrer Anzeige hieß es, dass … . In Wirklichkeit …", tr: "İlanınızda … deniyordu. Gerçekte ise …" },
+        { id: "fb_beschwerde3", de: "Damit bin ich nicht einverstanden.", tr: "Bunu kabul etmiyorum." },
+        { id: "fb_beschwerde4", de: "Ich bitte Sie deshalb, mir den Betrag bis zum … zu erstatten.", tr: "Bu nedenle tutarı … tarihine kadar iade etmenizi rica ediyorum." },
+        { id: "fb_beschwerde5", de: "Sollte ich bis dahin nichts von Ihnen hören, werde ich …", tr: "O zamana kadar sizden haber alamazsam … yapacağım." } ] },
+      { id: "fb_anfrage", title: "3. Informationen erbitten / Bilgi İsteme", items: [
+        { id: "fb_anfrage1", de: "Könnten Sie mir bitte mitteilen, ob …?", tr: "Bana … olup olmadığını bildirir misiniz?" },
+        { id: "fb_anfrage2", de: "Außerdem würde mich interessieren, wie hoch … ist.", tr: "Ayrıca … ne kadar olduğunu öğrenmek isterim." },
+        { id: "fb_anfrage3", de: "Ich wäre Ihnen dankbar, wenn Sie mir weitere Unterlagen schicken könnten.", tr: "Bana ek belge gönderebilirseniz minnettar olurum." },
+        { id: "fb_anfrage4", de: "Ich bringe Erfahrung in … mit und könnte ab … beginnen.", tr: "… alanında deneyimim var ve … itibarıyla başlayabilirim." } ] },
+      { id: "fb_schluss", title: "4. Schluss & Gruß / Kapanış ve Selam", items: [
+        { id: "fb_schluss1", de: "Für Ihre Mühe bedanke ich mich im Voraus.", tr: "Emeğiniz için şimdiden teşekkür ederim." },
+        { id: "fb_schluss2", de: "Bei Rückfragen erreichen Sie mich unter …", tr: "Sorularınız için bana … üzerinden ulaşabilirsiniz." },
+        { id: "fb_schluss3", de: "Ich freue mich auf Ihre baldige Antwort.", tr: "Yakında cevabınızı almayı bekliyorum." },
+        { id: "fb_schluss4", de: "Mit freundlichen Grüßen", tr: "Saygılarımla" } ] }
+    ],
     Stellungnahme: [
       {
         id: "st_einleitung",
@@ -4713,6 +4773,8 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     renamingArchiveId: null
   };
 
+  /* sonradan eklenen yazı türlerinin kalıpları eski kayıtta yoktur: hazır olanlar konur */
+  function rmFill(d) { let n = 0; Object.keys(DEFAULT_REDEMITTEL).forEach(k => { if (!Array.isArray(d[k])) { d[k] = JSON.parse(JSON.stringify(DEFAULT_REDEMITTEL[k])); n++; } }); return n; }
   function loadRedemittel() {
   let redemittelData = loadJsonStorage(STORAGE_KEYS.REDEMITTEL, DEFAULT_REDEMITTEL);
   if (!redemittelData || !redemittelData.Stellungnahme || !redemittelData["Erörterung"]) {
@@ -4723,7 +4785,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
     const old = it && RM_OLD[it.id]; if (!old || (it.de + "|" + it.tr) !== old) return;
     DEFAULT_REDEMITTEL[k].forEach(s => s.items.forEach(x => { if (x.id === it.id) { it.de = x.de; it.tr = x.tr; } }));
   })));
-  if (!Array.isArray(redemittelData.C1Hochschule)) redemittelData.C1Hochschule = JSON.parse(JSON.stringify(C1_HS_REDEMITTEL));
+  rmFill(redemittelData);
   return redemittelData;
   }
   let redemittelData = loadRedemittel();
@@ -4795,7 +4857,7 @@ Zusammenfassend lässt sich festhalten, dass eine Kombination aus beiden Formate
   const waitingPhotos = () => ["criteria", "question", "essay"].some(k => (state.ocrQueues[k] || []).length);
 
   function wordCount(t) { return (String(t || "").match(/[A-Za-zÀ-ÿĞğİıŞşÇç0-9][A-Za-zÀ-ÿĞğİıŞşÇç0-9'’-]*/g) || []).length; }
-  function targetWords(lv) { const l = lv || state.level; return l === "C1" ? 250 : (l === "B2+" || l === "B2") ? 150 : l === "B1" ? 100 : 60; }
+  function targetWords(lv, ty) { const l = lv || state.level; if (DTP.istMail(ty || state.textType)) return l === "C1" ? 200 : (l === "B2+" || l === "B2") ? 150 : l === "B1" ? 100 : 40; return l === "C1" ? 250 : (l === "B2+" || l === "B2") ? 150 : l === "B1" ? 100 : 60; }
   function friendlyAiError(err) { return dtAiErr(err); }
   function scaleLabelOf(l) { l = String(l || "telc"); const m = l.match(/^Offizielle telc Schriftlicher Ausdruck Skala \((.+)\)$/); return m ? `telc tarzı ölçek · ${m[1]}` : l; }
   function textType_label() { return state.textType; }
@@ -5621,32 +5683,34 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
      COMPREHENSIVE AI TEACHER EVALUATION & GRADING
      ========================================================================= */
   /* Metni cümle sınırlarından ~1100 karakterlik parçalara böler (her parça ayrı ve eksiksiz taranır) */
-  function splitEssayIntoChunks(text, maxLen = 1100) {
+  function splitEssayIntoChunks(text, maxLen = 1100, join) {
     const paras = String(text || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
     const chunks = [];
     let cur = "";
     const flush = () => { if (cur.trim()) chunks.push(cur.trim()); cur = ""; };
     for (const para of paras) {
       const sents = para.split(/(?<=[.!?])\s+/);
+      let nl = !!cur;
       for (const sent of sents) {
         if (cur && (cur.length + sent.length + 1) > maxLen) flush();
-        cur += (cur ? " " : "") + sent;
+        cur += (cur ? nl ? "\n\n" : " " : "") + sent; nl = false;
       }
-      flush();
+      if (!join) flush(); /* mektupta kısa paragraflar bir arada gider: selam ile metin birlikte okunur, istek azalır */
     }
+    flush();
     return chunks.length ? chunks : [String(text || "").trim()];
   }
 
-  async function collectErrorsChunked(essay, sig, level, telc) {
+  async function collectErrorsChunked(essay, sig, level, telc, mail) {
     if (!getApiKey()) throw new Error("Yapay zekâ anahtarı kayıtlı değil");
-    const chunks = splitEssayIntoChunks(essay);
+    const chunks = splitEssayIntoChunks(essay, 1100, !!mail);
     const all = [];
     const allSugg = [];
     let okChunks = 0;
     let lastErr = null;
     const AL = aiLang();
     const runChunk = async (chunk, i, sig) => {
-      const prompt = DTP.schreiben_1({ i, chunks, AL, glossBlock, chunk, level, telc });
+      const prompt = DTP.schreiben_1({ i, chunks, AL, glossBlock, chunk, level, telc, mail });
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           if (attempt > 0) await new Promise(r => setTimeout(r, 2500));
@@ -5654,7 +5718,10 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
           const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim()
             .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
           const parsed = JSON.parse(raw) || {};
-          const list = dtAiNeed(dtAiList(Array.isArray(parsed) ? parsed : parsed.errors, ["wrong", "correct"]));
+          let list = dtAiNeed(dtAiList(Array.isArray(parsed) ? parsed : parsed.errors, ["wrong", "correct"]));
+          /* hitaptan sonra küçük harfle başlamak doğrudur ("Liebe Anna,\n ich ..."): model yine de hata derse atılır */
+          const bd = mail ? (/^[^\n]{3,80},\s*\n\s*([a-zäöü]\S*)/.exec(essay.trim()) || [])[1] : "";
+          if (bd) list = list.filter(e => !(String(e.wrong).split(/\s+/)[0] === bd && String(e.wrong).toLowerCase() === String(e.correct).toLowerCase()));
           okChunks += 1;
           return { list, sugg: Array.isArray(parsed.suggestions) ? parsed.suggestions : [], model: res.model };
         } catch (err) {
@@ -5776,7 +5843,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
 
     let collected;
     try {
-      collected = await collectErrorsChunked(essay, sig, state.level);
+      collected = await collectErrorsChunked(essay, sig, state.level, false, DTP.istMail(state.textType) ? state.textType : "");
     } catch (err) {
       if (myTok !== anaTok || (err && err.name === "AbortError")) return;
       if (!anaNoteSeen()) showToast(friendlyAiError(err), 5500, "err"); /* neden ekranda yazıyor */
@@ -6111,50 +6178,114 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
   }
 
   /* ---- Konu önerileri ---- */
+  /* [başlık, görev, seviyeler (1 = A1/A2, 2 = B1, 3 = B2, 4 = B2+/C1), mektup ve e-postada değinilecek noktalar] */
   const TOPIC_BANK = {
     Stellungnahme: [
-      ["Homeoffice", "Immer mehr Unternehmen erlauben ihren Mitarbeitern, von zu Hause aus zu arbeiten. Nehmen Sie Stellung: Ist Homeoffice für Arbeitnehmer und Unternehmen vorteilhaft?"],
-      ["Soziale Medien und Jugendliche", "Viele Jugendliche verbringen mehrere Stunden am Tag in sozialen Netzwerken. Sollte die Nutzungszeit für unter 16-Jährige begrenzt werden?"],
-      ["Handyverbot an Schulen", "In einigen Ländern sind Smartphones im Unterricht verboten. Sind Sie für ein generelles Handyverbot an Schulen?"],
-      ["Online-Vorlesungen", "Immer mehr Universitäten bieten Online-Vorlesungen an. Sollten Studierende selbst entscheiden dürfen, ob sie digital oder in Präsenz teilnehmen?"],
-      ["Autofreie Innenstädte", "Mehrere Städte planen, Autos aus den Innenstädten zu verbannen. Wie stehen Sie zu diesem Vorschlag?"],
-      ["Pflichtjahr für junge Menschen", "Manche Politiker fordern ein soziales Pflichtjahr für alle jungen Erwachsenen. Nehmen Sie dazu Stellung."],
-      ["Fleischkonsum", "Immer mehr Menschen essen weniger Fleisch. Sollten Kantinen und Mensen nur noch vegetarisches Essen anbieten?"],
-      ["Studiengebühren", "In manchen Ländern müssen Studierende hohe Studiengebühren zahlen. Sollte ein Studium für alle kostenlos sein?"],
-      ["Nutzung künstlicher Intelligenz beim Lernen", "Viele Lernende lassen sich von künstlicher Intelligenz helfen. Sollten Schulen und Hochschulen das erlauben?"],
-      ["Anwesenheitspflicht", "Einige Hochschulen verlangen, dass Studierende an allen Seminaren teilnehmen. Halten Sie eine Anwesenheitspflicht für sinnvoll?"],
-      ["Gruppenarbeit", "In vielen Kursen werden Aufgaben in der Gruppe gelöst. Nehmen Sie Stellung: Lernt man in der Gruppe besser als allein?"],
-      ["Kostenloser Nahverkehr", "Manche Städte bieten Busse und Bahnen kostenlos an. Sollte der Nahverkehr überall kostenlos sein?"],
-      ["Öffnung der Geschäfte am Sonntag", "In Deutschland sind die meisten Geschäfte sonntags geschlossen. Sollten sie auch am Sonntag öffnen dürfen?"],
-      ["Wählen ab sechzehn", "In einigen Bundesländern darf man bei bestimmten Wahlen schon mit sechzehn Jahren abstimmen. Sollte das für alle Wahlen gelten?"],
-      ["Noten in der Schule", "Es wird diskutiert, ob Schulen auf Noten verzichten sollten. Wie ist Ihre Meinung dazu?"],
-      ["Zoos", "Zoos schützen bedrohte Tierarten, halten Tiere aber in Gefangenschaft. Sind Zoos heute noch zeitgemäß?"],
-      ["Ärztliche Beratung per Video", "Immer mehr Praxen beraten ihre Patientinnen und Patienten am Bildschirm. Kann das den Besuch in der Praxis ersetzen?"],
-      ["Öffentliches Geld für Kultur", "Theater und Museen werden oft mit Steuergeld bezahlt. Ist das gerechtfertigt?"],
-      ["Überwachung durch Kameras", "Auf vielen öffentlichen Plätzen hängen Kameras. Sollte es mehr davon geben?"],
-      ["Anonyme Bewerbungen", "Bei anonymen Bewerbungen fehlen Name, Alter und Foto. Sollten alle Unternehmen so auswählen?"]
+      ["Homeoffice", "Immer mehr Unternehmen erlauben ihren Mitarbeitern, von zu Hause aus zu arbeiten. Nehmen Sie Stellung: Ist Homeoffice für Arbeitnehmer und Unternehmen vorteilhaft?", "23"],
+      ["Soziale Medien und Jugendliche", "Viele Jugendliche verbringen mehrere Stunden am Tag in sozialen Netzwerken. Sollte die Nutzungszeit für unter 16-Jährige begrenzt werden?", "23"],
+      ["Handyverbot an Schulen", "In einigen Ländern sind Smartphones im Unterricht verboten. Sind Sie für ein generelles Handyverbot an Schulen?", "23"],
+      ["Online-Vorlesungen", "Immer mehr Universitäten bieten Online-Vorlesungen an. Sollten Studierende selbst entscheiden dürfen, ob sie digital oder in Präsenz teilnehmen?", "34"],
+      ["Autofreie Innenstädte", "Mehrere Städte planen, Autos aus den Innenstädten zu verbannen. Wie stehen Sie zu diesem Vorschlag?", "3"],
+      ["Pflichtjahr für junge Menschen", "Manche Politiker fordern ein soziales Pflichtjahr für alle jungen Erwachsenen. Nehmen Sie dazu Stellung.", "34"],
+      ["Fleischkonsum", "Immer mehr Menschen essen weniger Fleisch. Sollten Kantinen und Mensen nur noch vegetarisches Essen anbieten?", "23"],
+      ["Studiengebühren", "In manchen Ländern müssen Studierende hohe Studiengebühren zahlen. Sollte ein Studium für alle kostenlos sein?", "4"],
+      ["Nutzung künstlicher Intelligenz beim Lernen", "Viele Lernende lassen sich von künstlicher Intelligenz helfen. Sollten Schulen und Hochschulen das erlauben?", "34"],
+      ["Anwesenheitspflicht", "Einige Hochschulen verlangen, dass Studierende an allen Seminaren teilnehmen. Halten Sie eine Anwesenheitspflicht für sinnvoll?", "4"],
+      ["Gruppenarbeit", "In vielen Kursen werden Aufgaben in der Gruppe gelöst. Nehmen Sie Stellung: Lernt man in der Gruppe besser als allein?", "3"],
+      ["Kostenloser Nahverkehr", "Manche Städte bieten Busse und Bahnen kostenlos an. Sollte der Nahverkehr überall kostenlos sein?", "23"],
+      ["Öffnung der Geschäfte am Sonntag", "In Deutschland sind die meisten Geschäfte sonntags geschlossen. Sollten sie auch am Sonntag öffnen dürfen?", "23"],
+      ["Wählen ab sechzehn", "In einigen Bundesländern darf man bei bestimmten Wahlen schon mit sechzehn Jahren abstimmen. Sollte das für alle Wahlen gelten?", "34"],
+      ["Noten in der Schule", "Es wird diskutiert, ob Schulen auf Noten verzichten sollten. Wie ist Ihre Meinung dazu?", "23"],
+      ["Zoos", "Zoos schützen bedrohte Tierarten, halten Tiere aber in Gefangenschaft. Sind Zoos heute noch zeitgemäß?", "23"],
+      ["Ärztliche Beratung per Video", "Immer mehr Praxen beraten ihre Patientinnen und Patienten am Bildschirm. Kann das den Besuch in der Praxis ersetzen?", "34"],
+      ["Öffentliches Geld für Kultur", "Theater und Museen werden oft mit Steuergeld bezahlt. Ist das gerechtfertigt?", "4"],
+      ["Überwachung durch Kameras", "Auf vielen öffentlichen Plätzen hängen Kameras. Sollte es mehr davon geben?", "34"],
+      ["Anonyme Bewerbungen", "Bei anonymen Bewerbungen fehlen Name, Alter und Foto. Sollten alle Unternehmen so auswählen?", "4"],
+      ["Haustiere", "Viele Familien haben einen Hund oder eine Katze. Ist ein Haustier eine gute Idee? Was denken Sie?", "1"],
+      ["Frühstück", "Manche Menschen frühstücken viel, andere trinken nur Kaffee. Ist das Frühstück wichtig? Was denken Sie?", "1"],
+      ["Fahrrad oder Auto", "Viele Leute fahren mit dem Auto zur Arbeit. Ist das Fahrrad besser? Was denken Sie?", "1"],
+      ["Handy für Kinder", "Viele Kinder haben schon mit acht Jahren ein Handy. Finden Sie das gut?", "1"],
+      ["Selbst kochen", "Manche Menschen kochen jeden Tag, andere essen oft im Restaurant. Was finden Sie besser?", "1"],
+      ["Deutsch lernen", "Man kann Deutsch in einem Kurs oder allein mit einer App lernen. Was finden Sie besser?", "1"],
+      ["Urlaub zu Hause", "Nicht alle Menschen fahren im Urlaub weg. Ist Urlaub zu Hause auch schön? Was denken Sie?", "12"],
+      ["Hausaufgaben", "In manchen Schulen gibt es keine Hausaufgaben mehr. Was ist Ihre Meinung dazu?", "2"],
+      ["Gebrauchte Kleidung", "Immer mehr Menschen kaufen gebrauchte Kleidung. Was halten Sie davon?", "2"],
+      ["Schuluniform", "In einigen Ländern tragen alle Kinder in der Schule die gleiche Kleidung. Finden Sie das richtig?", "2"],
+      ["Sport im Verein", "Viele Menschen machen Sport lieber in einem Verein als allein. Was ist Ihre Meinung?", "2"]
     ],
     Erörterung: [
-      ["Studium im Ausland", "Erörtern Sie Vor- und Nachteile eines Studiums im Ausland und kommen Sie zu einem begründeten Fazit."],
-      ["Künstliche Intelligenz im Alltag", "Erörtern Sie, welche Chancen und Risiken der Einsatz von künstlicher Intelligenz im Alltag mit sich bringt."],
-      ["Online-Shopping", "Immer mehr Menschen kaufen im Internet ein. Erörtern Sie Vor- und Nachteile des Online-Shoppings für Kunden und Innenstädte."],
-      ["Stadt oder Land", "Erörtern Sie, ob das Leben in der Großstadt oder auf dem Land für junge Familien besser geeignet ist."],
-      ["Viertagewoche", "Einige Firmen testen eine Viertagewoche bei vollem Gehalt. Erörtern Sie Vor- und Nachteile für Beschäftigte und Betriebe."],
-      ["Bargeldloses Bezahlen", "Immer häufiger wird bargeldlos bezahlt. Erörtern Sie Vor- und Nachteile dieser Entwicklung."],
-      ["Massentourismus", "Beliebte Reiseziele leiden unter dem Massentourismus. Erörtern Sie Vor- und Nachteile des Tourismus für eine Region."],
-      ["Computerspiele", "Viele Jugendliche spielen regelmäßig Computerspiele. Erörtern Sie positive und negative Auswirkungen."],
-      ["Duales Studium", "Erörtern Sie Vor- und Nachteile eines Studiums, das mit der Arbeit in einem Betrieb verbunden ist."],
-      ["Mehrsprachig aufwachsen", "Viele Kinder wachsen mit zwei oder mehr Sprachen auf. Erörtern Sie Chancen und Schwierigkeiten."],
-      ["Mehrere Generationen unter einem Dach", "Erörtern Sie Vor- und Nachteile des Zusammenlebens mehrerer Generationen in einem Haus."],
-      ["Selbstfahrende Fahrzeuge", "Erörtern Sie, welche Chancen und Risiken selbstfahrende Fahrzeuge mit sich bringen."],
-      ["Gedrucktes Buch oder Bildschirm", "Erörtern Sie Vor- und Nachteile des Lesens am Bildschirm im Vergleich zum gedruckten Buch."],
-      ["Teilen statt besitzen", "Autos, Werkzeuge und Kleidung lassen sich gemeinsam nutzen. Erörtern Sie Vor- und Nachteile."],
-      ["Ehrenamt", "Erörtern Sie, welche Bedeutung freiwillige Arbeit für die Gesellschaft und für die Freiwilligen selbst hat."],
-      ["Nachrichten aus sozialen Netzwerken", "Viele Menschen informieren sich nur noch in sozialen Netzwerken. Erörtern Sie Vor- und Nachteile."],
-      ["Ernährung ohne Fleisch", "Erörtern Sie Vor- und Nachteile einer Ernährung ohne Fleisch für den Menschen und die Umwelt."],
-      ["Große Sportereignisse", "Erörtern Sie Vor- und Nachteile großer Sportereignisse für das Land, das sie ausrichtet."],
-      ["Roboter in der Pflege", "Erörtern Sie, welche Chancen und Risiken der Einsatz von Robotern in der Pflege mit sich bringt."],
-      ["Wohngemeinschaften", "Erörtern Sie Vor- und Nachteile des Lebens in einer Wohngemeinschaft für Studierende und Berufstätige."]
+      ["Studium im Ausland", "Erörtern Sie Vor- und Nachteile eines Studiums im Ausland und kommen Sie zu einem begründeten Fazit.", "34"],
+      ["Künstliche Intelligenz im Alltag", "Erörtern Sie, welche Chancen und Risiken der Einsatz von künstlicher Intelligenz im Alltag mit sich bringt.", "34"],
+      ["Online-Shopping", "Immer mehr Menschen kaufen im Internet ein. Erörtern Sie Vor- und Nachteile des Online-Shoppings für Kunden und Innenstädte.", "23"],
+      ["Stadt oder Land", "Erörtern Sie, ob das Leben in der Großstadt oder auf dem Land für junge Familien besser geeignet ist.", "23"],
+      ["Viertagewoche", "Einige Firmen testen eine Viertagewoche bei vollem Gehalt. Erörtern Sie Vor- und Nachteile für Beschäftigte und Betriebe.", "34"],
+      ["Bargeldloses Bezahlen", "Immer häufiger wird bargeldlos bezahlt. Erörtern Sie Vor- und Nachteile dieser Entwicklung.", "34"],
+      ["Massentourismus", "Beliebte Reiseziele leiden unter dem Massentourismus. Erörtern Sie Vor- und Nachteile des Tourismus für eine Region.", "34"],
+      ["Computerspiele", "Viele Jugendliche spielen regelmäßig Computerspiele. Erörtern Sie positive und negative Auswirkungen.", "23"],
+      ["Duales Studium", "Erörtern Sie Vor- und Nachteile eines Studiums, das mit der Arbeit in einem Betrieb verbunden ist.", "34"],
+      ["Mehrsprachig aufwachsen", "Viele Kinder wachsen mit zwei oder mehr Sprachen auf. Erörtern Sie Chancen und Schwierigkeiten.", "34"],
+      ["Mehrere Generationen unter einem Dach", "Erörtern Sie Vor- und Nachteile des Zusammenlebens mehrerer Generationen in einem Haus.", "23"],
+      ["Selbstfahrende Fahrzeuge", "Erörtern Sie, welche Chancen und Risiken selbstfahrende Fahrzeuge mit sich bringen.", "4"],
+      ["Gedrucktes Buch oder Bildschirm", "Erörtern Sie Vor- und Nachteile des Lesens am Bildschirm im Vergleich zum gedruckten Buch.", "23"],
+      ["Teilen statt besitzen", "Autos, Werkzeuge und Kleidung lassen sich gemeinsam nutzen. Erörtern Sie Vor- und Nachteile.", "34"],
+      ["Ehrenamt", "Erörtern Sie, welche Bedeutung freiwillige Arbeit für die Gesellschaft und für die Freiwilligen selbst hat.", "34"],
+      ["Nachrichten aus sozialen Netzwerken", "Viele Menschen informieren sich nur noch in sozialen Netzwerken. Erörtern Sie Vor- und Nachteile.", "34"],
+      ["Ernährung ohne Fleisch", "Erörtern Sie Vor- und Nachteile einer Ernährung ohne Fleisch für den Menschen und die Umwelt.", "23"],
+      ["Große Sportereignisse", "Erörtern Sie Vor- und Nachteile großer Sportereignisse für das Land, das sie ausrichtet.", "4"],
+      ["Roboter in der Pflege", "Erörtern Sie, welche Chancen und Risiken der Einsatz von Robotern in der Pflege mit sich bringt.", "4"],
+      ["Wohngemeinschaften", "Erörtern Sie Vor- und Nachteile des Lebens in einer Wohngemeinschaft für Studierende und Berufstätige.", "23"],
+      ["Wohnen in der Stadt", "Wie ist das Leben in einer großen Stadt? Was ist gut, und was ist nicht gut?", "1"],
+      ["Einkaufen im Internet", "Viele Menschen kaufen im Internet ein. Was ist gut daran, und was ist nicht gut?", "1"],
+      ["Reisen mit dem Zug", "Sie machen eine Reise mit dem Zug. Was ist gut daran, und was ist nicht gut?", "1"],
+      ["Ein Handy haben", "Fast alle Menschen haben ein Handy. Was ist gut daran, und was ist nicht gut?", "1"],
+      ["Allein oder zusammen wohnen", "Manche Menschen wohnen allein, andere mit Familie oder Freunden. Was ist gut, und was ist nicht gut?", "1"],
+      ["Arbeiten am Wochenende", "Manche Menschen arbeiten auch am Samstag und Sonntag. Was ist gut daran, und was ist nicht gut?", "12"],
+      ["Fertiggerichte", "Viele Menschen essen Fertiggerichte, weil sie wenig Zeit haben. Welche Vorteile und Nachteile hat das?", "2"],
+      ["Urlaub auf dem Campingplatz", "Manche Familien machen lieber Camping als Urlaub im Hotel. Welche Vorteile und Nachteile hat das?", "2"],
+      ["Nebenjob für Jugendliche", "Viele Jugendliche arbeiten neben der Schule. Welche Vorteile und Nachteile hat das?", "2"],
+      ["Ein eigenes Auto", "Manche Menschen können sich ein Leben ohne Auto nicht vorstellen. Welche Vorteile und Nachteile hat ein eigenes Auto?", "2"]
+    ],
+    "E-Mail": [
+      ["Einladung zum Geburtstag", "Sie haben am Samstag Geburtstag und möchten eine Freundin einladen. Schreiben Sie ihr eine E-Mail.", "1", ["wann und wo Sie feiern", "was es zu essen gibt", "was sie mitbringen soll"]],
+      ["Treffen absagen", "Sie wollten sich heute mit einem Freund treffen, aber Sie haben keine Zeit. Schreiben Sie ihm eine E-Mail.", "1", ["warum Sie nicht kommen können", "dass es Ihnen leidtut", "ein neuer Termin"]],
+      ["Krank im Deutschkurs", "Sie sind krank und können nicht zum Deutschkurs kommen. Schreiben Sie Ihrer Lehrerin, Frau Berger.", "1", ["warum Sie schreiben", "wie lange Sie fehlen", "Frage nach den Hausaufgaben"]],
+      ["Hilfe beim Umzug", "Sie ziehen am Wochenende um und brauchen Hilfe. Schreiben Sie einem Freund.", "1", ["wann der Umzug ist", "was er machen soll", "Essen und Trinken"]],
+      ["Besuch aus der Heimat", "Ihre Schwester möchte Sie in Deutschland besuchen. Schreiben Sie ihr eine E-Mail.", "1", ["wann sie kommen kann", "wie das Wetter ist", "was Sie zusammen machen möchten"]],
+      ["Ein Dankeschön", "Eine Bekannte hat Ihnen ein Geschenk geschickt. Schreiben Sie ihr eine E-Mail.", "1", ["Danke sagen", "was Ihnen gefällt", "eine Einladung zum Kaffee"]],
+      ["Meine neue Wohnung", "Sie haben eine neue Wohnung. Schreiben Sie einer Freundin davon.", "12", ["wo die Wohnung liegt", "wie viele Zimmer sie hat", "was noch fehlt", "wann sie zu Besuch kommen kann"]],
+      ["Ein Freund möchte Deutsch lernen", "Ein Freund möchte mit dem Deutschlernen anfangen und fragt Sie nach Ihren Erfahrungen. Antworten Sie ihm.", "2", ["wie Sie selbst angefangen haben", "was für Sie schwierig war", "welche Tipps Sie ihm geben", "wie Sie ihm helfen können"]],
+      ["Der neue Arbeitsplatz", "Sie haben vor zwei Wochen eine neue Arbeit begonnen. Eine Freundin möchte wissen, wie es Ihnen geht. Antworten Sie ihr.", "2", ["welche Aufgaben Sie haben", "wie die Kolleginnen und Kollegen sind", "was Ihnen nicht so gut gefällt", "wann Sie sich treffen können"]],
+      ["Gemeinsamer Urlaub", "Ein Freund schlägt vor, im Sommer zusammen Urlaub zu machen. Antworten Sie ihm.", "2", ["wohin Sie gern fahren möchten", "wie lange Sie Zeit haben", "wo Sie übernachten wollen", "wie viel der Urlaub kosten darf"]],
+      ["Auf die Wohnung aufpassen", "Sie sind drei Wochen verreist. Bitten Sie eine Nachbarin, sich um Ihre Wohnung zu kümmern.", "2", ["wann Sie weg sind", "was sie tun soll", "wo sie den Schlüssel bekommt", "wie Sie sich bedanken möchten"]],
+      ["Ein Fest im Kurs", "Ihr Deutschkurs ist bald zu Ende. Sie möchten ein Abschiedsfest organisieren und schreiben an einen Kursteilnehmer.", "2", ["warum Sie feiern möchten", "Ort und Zeit", "wer was mitbringt", "ein Geschenk für die Lehrerin"]],
+      ["Gesünder leben", "Eine Freundin fühlt sich oft müde und fragt Sie um Rat. Antworten Sie ihr.", "2", ["was Sie selbst für Ihre Gesundheit tun", "Tipps zum Essen", "Tipps zu Sport und Schlaf", "ein gemeinsamer Plan"]],
+      ["Leben in Deutschland", "Eine Freundin aus Ihrer Heimat überlegt, nach Deutschland zu ziehen, und bittet Sie um Ihre ehrliche Meinung. Antworten Sie ihr.", "23", ["was Ihnen hier gefällt", "was am Anfang schwierig war", "wie man eine Arbeit findet", "was sie vor dem Umzug vorbereiten sollte"]],
+      ["Streit in der Wohngemeinschaft", "In Ihrer Wohngemeinschaft gibt es seit Wochen Streit über Ordnung und Lärm. Schreiben Sie Ihren Mitbewohnern.", "34", ["welche Probleme Sie sehen", "wie Sie sich dabei fühlen", "welche Regeln Sie vorschlagen", "wann Sie gemeinsam darüber sprechen können"]],
+      ["Studium oder Ausbildung", "Ein jüngerer Verwandter weiß nicht, ob er studieren oder eine Ausbildung machen soll, und bittet Sie um Rat. Antworten Sie ihm.", "34", ["welche Vorteile eine Ausbildung hat", "welche Vorteile ein Studium hat", "was Sie an seiner Stelle täten", "wo er sich beraten lassen kann"]],
+      ["Ein Jahr im Ausland", "Eine Freundin hat ein Angebot, ein Jahr im Ausland zu arbeiten, und zögert. Schreiben Sie ihr Ihre Meinung.", "34", ["was für das Angebot spricht", "welche Schwierigkeiten sie erwarten", "welche Erfahrungen Sie selbst gemacht haben", "was sie vor der Entscheidung klären sollte"]],
+      ["Zu viel Arbeit", "Ein Freund arbeitet fast jedes Wochenende und hat kaum noch Zeit für Sie. Schreiben Sie ihm.", "34", ["was Ihnen aufgefallen ist", "warum Sie sich Sorgen machen", "wie er seine Arbeit anders organisieren könnte", "was Sie gemeinsam unternehmen möchten"]],
+      ["Referat in der Gruppe", "Sie halten in zwei Wochen mit einer Kommilitonin ein Referat. Ihr Teil ist fast fertig, von ihr haben Sie noch nichts gehört. Schreiben Sie ihr.", "4", ["wie weit Sie mit Ihrem Teil sind", "warum Sie beunruhigt sind", "wie Sie die restliche Arbeit aufteilen möchten", "ein Termin für die gemeinsame Probe"]]
+    ],
+    "Formeller Brief": [
+      ["Termin beim Arzt", "Sie brauchen einen Termin bei Ihrer Ärztin, Frau Dr. Keller. Schreiben Sie an die Praxis.", "1", ["warum Sie einen Termin brauchen", "wann Sie Zeit haben", "Ihre Telefonnummer"]],
+      ["Frage an die Sprachschule", "Sie möchten einen Deutschkurs machen. Schreiben Sie an die Sprachschule.", "1", ["welcher Kurs Sie interessiert", "Frage nach dem Preis", "Frage nach den Kurszeiten"]],
+      ["Die Heizung ist kaputt", "In Ihrer Wohnung ist die Heizung kaputt. Schreiben Sie Ihrem Vermieter, Herrn Vogt.", "1", ["was das Problem ist", "seit wann es so ist", "was er tun soll"]],
+      ["Zimmer im Hotel", "Sie möchten ein Zimmer in einem Hotel reservieren. Schreiben Sie an das Hotel.", "1", ["wann Sie kommen und wie lange Sie bleiben", "für wie viele Personen", "Frage nach dem Frühstück"]],
+      ["Ein Tag frei", "Sie brauchen nächste Woche einen Tag frei. Schreiben Sie Ihrer Chefin, Frau Lindner.", "12", ["an welchem Tag", "warum Sie frei brauchen", "wer Ihre Arbeit übernimmt"]],
+      ["Verlorene Tasche", "Sie haben gestern im Zug Ihre Tasche vergessen. Schreiben Sie an das Fundbüro der Bahn.", "2", ["wann und wo Sie die Tasche verloren haben", "wie sie aussieht", "was darin war", "wie man Sie erreichen kann"]],
+      ["Falsche Lieferung", "Sie haben im Internet Schuhe bestellt, aber die falsche Größe bekommen. Schreiben Sie an den Kundenservice.", "2", ["was Sie wann bestellt haben", "was nicht stimmt", "was Sie erwarten", "eine Frage zur Rücksendung"]],
+      ["Praktikum im Kindergarten", "Sie möchten ein Praktikum in einem Kindergarten machen. Schreiben Sie an die Leiterin, Frau Sommer.", "2", ["wer Sie sind", "warum Sie das Praktikum machen möchten", "wann Sie Zeit haben", "eine Frage zu den Arbeitszeiten"]],
+      ["Lärm im Haus", "Ihre Nachbarn sind jede Nacht sehr laut. Schreiben Sie an die Hausverwaltung.", "2", ["seit wann es laut ist", "was Sie schon versucht haben", "welche Folgen der Lärm für Sie hat", "was die Hausverwaltung tun soll"]],
+      ["Anmeldung zum Sportkurs", "Ein Sportverein bietet einen Kurs für Anfänger an. Schreiben Sie an den Verein.", "2", ["warum Sie den Kurs machen möchten", "welche Erfahrung Sie haben", "Frage nach Kosten und Kleidung", "ob eine Probestunde möglich ist"]],
+      ["Enttäuschende Reise", "Sie haben eine Woche Urlaub mit Hotel und Ausflügen gebucht. Vor Ort war vieles anders als im Prospekt. Beschweren Sie sich beim Reiseveranstalter.", "34", ["was im Prospekt versprochen wurde", "was Sie tatsächlich vorgefunden haben", "wie Ihre Gespräche mit dem Personal vor Ort verliefen", "welche Entschädigung Sie fordern"]],
+      ["Mangelhafter Sprachkurs", "Ein Intensivkurs hat Ihre Erwartungen nicht erfüllt: Die Gruppe war zu groß und mehrere Stunden fielen aus. Beschweren Sie sich bei der Kursleitung.", "34", ["was in der Werbung stand", "welche Mängel es gab", "welche Folgen das für Ihre Prüfung hat", "was Sie von der Schule verlangen"]],
+      ["Defekte Waschmaschine", "Ihre neue Waschmaschine ist nach zwei Monaten kaputt, und der Kundendienst kommt nicht. Schreiben Sie an den Händler.", "34", ["welches Gerät Sie wann gekauft haben", "welcher Fehler auftritt", "was mit dem Kundendienst passiert ist", "bis wann Sie welche Lösung erwarten"]],
+      ["Seminar zur Weiterbildung", "Eine Akademie bietet ein Wochenendseminar zum Thema „Sicher präsentieren“ an. Bitten Sie um genauere Informationen.", "34", ["Ihr beruflicher Hintergrund", "was Sie lernen möchten", "Fragen zu Inhalt und Gruppengröße", "Fragen zu Kosten und Bescheinigung"]],
+      ["Freiwillige Arbeit im Tierheim", "Ein Tierheim sucht Freiwillige. Sie haben Interesse, aber noch Fragen. Schreiben Sie an das Tierheim.", "34", ["warum Sie sich engagieren möchten", "welche Erfahrungen Sie mit Tieren haben", "wie viel Zeit Sie haben", "Fragen zu Aufgaben und Einarbeitung"]],
+      ["Bewerbung als Werkstudent", "Eine Firma sucht Studierende für die Betreuung ihrer Kundschaft. Bewerben Sie sich.", "34", ["warum Sie die Stelle interessiert", "welche Kenntnisse Sie mitbringen", "wie sich die Arbeit mit dem Studium verbinden lässt", "ab wann Sie beginnen können"]],
+      ["Gebühr im Fitnessstudio", "Ihr Fitnessstudio hat Ihre Kündigung nicht akzeptiert und bucht weiter Geld ab. Schreiben Sie an die Leitung.", "34", ["wann und wie Sie gekündigt haben", "welche Beträge abgebucht wurden", "warum Sie nicht einverstanden sind", "was Sie fordern und bis wann"]],
+      ["Weniger Busse im Stadtteil", "Die Stadt möchte die Buslinie in Ihrem Stadtteil am Abend einstellen. Schreiben Sie an die Stadtverwaltung.", "4", ["wer die Linie nutzt", "welche Folgen die Entscheidung hätte", "welche Alternative Sie vorschlagen", "eine Bitte um ein Gespräch mit den Anwohnern"]],
+      ["Fristverlängerung für die Hausarbeit", "Sie können Ihre Hausarbeit nicht rechtzeitig abgeben. Schreiben Sie an Ihre Dozentin, Frau Professor Albrecht.", "4", ["den Grund der Verzögerung", "wie weit die Arbeit ist", "welchen neuen Termin Sie vorschlagen", "ob Sie vorab eine Gliederung zur Besprechung schicken dürfen"]]
     ]
   };
   /* ---- telc Deutsch C1 Hochschule: Schriftlicher Ausdruck (eigener Prüfungsbildschirm) ---- */
@@ -7733,16 +7864,21 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     if (e.source === window.parent && e.origin === window.location.origin && e.data && e.data.type === "deutsch-lang") setTimeout(() => { if (window.__telc === "schreiben") renderApp(); }, 0);
   });
 
+  const topicLv = () => ({ A1: "1", A2: "1", B1: "2", B2: "3" })[state.level] || "4";
   function topicSuggestions() {
-    const bank = TOPIC_BANK[state.textType] || TOPIC_BANK.Stellungnahme;
+    const g = topicLv(), bank = (TOPIC_BANK[state.textType] || TOPIC_BANK.Stellungnahme).filter(t => t[2].includes(g));
     const off = (state.topicOffset || 0) % bank.length;
     return [0, 1, 2].map(i => bank[(off + i) % bank.length]);
   }
+  /* görev metni seviyeye göre: A1/A2 basit sorular, B1 örnek ister, B2 ve üstü karşı görüş de ister */
   function topicTaskText(t) {
-    const tail = state.textType === "Erörterung"
-      ? "\nGehen Sie auf folgende Punkte ein: Vorteile, Nachteile, Ihr Fazit mit Begründung und ein Beispiel aus Ihrem Heimatland."
-      : "\nGehen Sie auf folgende Punkte ein: Ihre Meinung mit Begründung, ein Beispiel aus Ihrem Heimatland und ein Gegenargument.";
-    return t[1] + tail;
+    const g = topicLv(), list = a => a.map(x => "• " + x).join("\n");
+    if (t[3]) return t[1] + "\n" + (g >= "3" ? "Behandeln Sie mindestens drei der folgenden Punkte:" : `Schreiben Sie etwas zu allen ${t[3].length === 3 ? "drei" : "vier"} Punkten:`) + "\n" + list(t[3]) +
+      (g === "1" ? "\nVergessen Sie Anrede und Gruß nicht." : "\nDenken Sie an eine passende Anrede, eine Einleitung, einen Schluss und den Gruß.");
+    const er = state.textType === "Erörterung";
+    if (g === "1") return t[1] + "\nSchreiben Sie:\n" + list(er ? ["was gut ist", "was nicht gut ist", "was Sie selbst machen"] : ["Was denken Sie?", "Warum denken Sie das?", "Was machen Sie selbst?"]);
+    if (g === "2") return t[1] + "\nGehen Sie auf folgende Punkte ein: " + (er ? "zwei Vorteile, zwei Nachteile, ein Beispiel aus Ihrem Alltag und Ihre eigene Meinung." : "Ihre Meinung mit Begründung, ein Beispiel aus Ihrem Alltag und wie es in Ihrem Heimatland ist.");
+    return t[1] + "\nGehen Sie auf folgende Punkte ein: " + (er ? "Vorteile, Nachteile, Ihr Fazit mit Begründung und ein Beispiel aus Ihrem Heimatland." : "Ihre Meinung mit Begründung, ein Beispiel aus Ihrem Heimatland und ein Gegenargument.");
   }
 
   function updateEssayCount() {
@@ -7840,6 +7976,8 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
         <div class="grid grid-cols-2 gap-2.5">
           ${typeBtn("Stellungnahme", "Tez, gerekçe, görüş")}
           ${typeBtn("Erörterung", "Artı–eksi ve sonuç")}
+          ${typeBtn("E-Mail", esc(tl("Arkadaşa ya da tanıdığa", "An Freunde oder Bekannte", "To a friend or acquaintance")))}
+          ${typeBtn("Formeller Brief", esc(tl("Şikâyet, bilgi isteme, başvuru", "Beschwerde, Anfrage, Bewerbung", "Complaint, enquiry, application")))}
         </div>
       `)}
 
@@ -7869,14 +8007,14 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       ${renderSecCard("task", "Konu veya Soru", "", `
         <div>
           <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="sc-h" style="margin:0">Konu seç</div>
+            <div class="sc-h" style="margin:0">Konu seç <span class="dt-tag" data-dt-noi18n>${esc(state.level)}</span></div>
             <button type="button" id="moreTopicsBtn" class="dt-btn sec" style="min-height:44px">Başka konular</button>
           </div>
           <div class="sc-topics">
             ${topicSuggestions().map((t, i) => `<button type="button" class="sc-topic" data-pick-topic="${i}"><strong>${esc(t[0])}</strong><small>${esc(t[1].slice(0, 92))}${t[1].length > 92 ? "…" : ""}</small></button>`).join("")}
           </div>
         </div>
-        <textarea id="taskPromptTextarea" rows="4"
+        <textarea id="taskPromptTextarea" rows="${Math.min(12, Math.max(4, String(state.taskPrompt || "").split("\n").reduce((n, x) => n + Math.ceil((x.length || 1) / 42), 0)))}"
                   placeholder="Soruyu veya konuyu yaz"
                   class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm leading-relaxed resize-y focus:outline-none focus:border-indigo-600">${esc(state.taskPrompt)}</textarea>
         ${renderOcrQueueBlock("question", "Fotoğraf ekle")}
@@ -8439,7 +8577,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
      VIEW 2: REDEMITTEL LIBRARY (CLEAN FULL-WIDTH, NO COPY/INSERT BUTTONS)
      ========================================================================= */
   function renderRedemittelView(root) {
-    if (!Array.isArray(redemittelData.C1Hochschule)) { redemittelData.C1Hochschule = JSON.parse(JSON.stringify(C1_HS_REDEMITTEL)); saveJsonStorage(STORAGE_KEYS.REDEMITTEL, redemittelData); }
+    if (rmFill(redemittelData)) saveJsonStorage(STORAGE_KEYS.REDEMITTEL, redemittelData);
     if (!window.__telc && state.redemittelType === "C1Hochschule") state.redemittelType = "Stellungnahme";
     const activeType = state.redemittelType || "Stellungnahme";
     const sections = redemittelData[activeType] || [];
@@ -8451,6 +8589,8 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
         <div class="dt-seg dt-wrap" role="group">
           ${segBtn("Stellungnahme", "Stellungnahme")}
           ${segBtn("Erörterung", "Erörterung")}
+          ${segBtn("E-Mail", "E-Mail")}
+          ${segBtn("Formeller Brief", "Formeller Brief")}
           ${window.__telc ? segBtn("C1Hochschule", "C1 Hochschule") : ""}
         </div>
         <span class="dt-grow"></span>
@@ -10528,6 +10668,42 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Indirilenler:": "Downloads:",
       "Kalem": "Stift",
       "Kalıbı ekle": "Wendung hinzufügen",
+      "Sevgili Anna, / Sevgili Max,": "Vertraute Anrede",
+      "E-postan için çok teşekkürler, çok sevindim.": "Für eine Nachricht danken",
+      "Nasılsın? Ben iyiyim.": "Nach dem Befinden fragen",
+      "Ancak şimdi yazabildiğim için kusura bakma.": "Sich für die späte Antwort entschuldigen",
+      "Sana yazıyorum, çünkü …": "Den Grund nennen",
+      "… olup olmadığını sormuştun.": "Eine Frage aufgreifen",
+      "… konusunda sana şunu söyleyebilirim: …": "Zu einem Punkt überleiten",
+      "En iyisi yanına … al, çünkü …": "Einen Rat mit Grund geben",
+      "Ayrıca sana şunu da anlatmak istiyorum: …": "Etwas hinzufügen",
+      "Bunu iyi bir fikir buluyorum, çünkü …": "Zustimmen und begründen",
+      "… yapsak nasıl olur?": "Etwas vorschlagen",
+      "Hafta sonu … yapmak ister misin?": "Zu etwas einladen",
+      "Bana lütfen … ne zaman olduğunu söyler misin?": "Höflich nachfragen",
+      "Maalesef … günü gelemiyorum, çünkü …": "Mit Grund absagen",
+      "Cevabını şimdiden sabırsızlıkla bekliyorum.": "Um Antwort bitten",
+      "Başka soruların olursa haber ver.": "Hilfe anbieten",
+      "Yakında görüşmek üzere, sevgiler": "Vertrauter Gruß",
+      "Selamlar": "Neutraler Gruß",
+      "Konu: … hakkında şikâyet / … ile ilgili bilgi talebi": "Betreffzeile",
+      "Sayın yetkililer,": "Anrede ohne bekannten Namen",
+      "Sayın … Hanım, / Sayın … Bey,": "Anrede mit Namen",
+      "ilanınızı okudum ve … ile ilgileniyorum.": "Interesse nennen",
+      "size başvurmamın nedeni şudur: …": "Den Anlass nennen",
+      "Maalesef … olduğunu fark ettim.": "Ein Problem schildern",
+      "İlanınızda … deniyordu. Gerçekte ise …": "Versprechen und Wirklichkeit vergleichen",
+      "Bunu kabul etmiyorum.": "Etwas ablehnen",
+      "Bu nedenle tutarı … tarihine kadar iade etmenizi rica ediyorum.": "Geld zurückverlangen",
+      "O zamana kadar sizden haber alamazsam … yapacağım.": "Folgen ankündigen",
+      "Bana … olup olmadığını bildirir misiniz?": "Höflich fragen",
+      "Ayrıca … ne kadar olduğunu öğrenmek isterim.": "Nach Kosten fragen",
+      "Bana ek belge gönderebilirseniz minnettar olurum.": "Unterlagen erbitten",
+      "… alanında deneyimim var ve … itibarıyla başlayabilirim.": "Sich vorstellen (Bewerbung)",
+      "Emeğiniz için şimdiden teşekkür ederim.": "Im Voraus danken",
+      "Sorularınız için bana … üzerinden ulaşabilirsiniz.": "Kontakt nennen",
+      "Yakında cevabınızı almayı bekliyorum.": "Um Antwort bitten",
+      "Saygılarımla": "Förmlicher Gruß",
       "Kalınlık": "Stärke",
       "Kalıp silindi.": "Wendung gelöscht.",
       "Kalıpları incele, düzenle ya da kendi kalıplarını ekle.": "Sieh dir die Redemittel an, bearbeite sie oder füge eigene hinzu.",
@@ -10967,6 +11143,42 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       "Indirilenler:": "Downloads:",
       "Kalem": "Pen",
       "Kalıbı ekle": "Add phrase",
+      "Sevgili Anna, / Sevgili Max,": "Dear Anna, / Dear Max,",
+      "E-postan için çok teşekkürler, çok sevindim.": "Thanks a lot for your email, I was very happy.",
+      "Nasılsın? Ben iyiyim.": "How are you? I am fine.",
+      "Ancak şimdi yazabildiğim için kusura bakma.": "Sorry for only replying now.",
+      "Sana yazıyorum, çünkü …": "I am writing to you because …",
+      "… olup olmadığını sormuştun.": "You asked whether …",
+      "… konusunda sana şunu söyleyebilirim: …": "As for …, I can tell you this: …",
+      "En iyisi yanına … al, çünkü …": "It is best to bring …, because …",
+      "Ayrıca sana şunu da anlatmak istiyorum: …": "I would also like to tell you that …",
+      "Bunu iyi bir fikir buluyorum, çünkü …": "I think that is a good idea because …",
+      "… yapsak nasıl olur?": "How about if we … ?",
+      "Hafta sonu … yapmak ister misin?": "Would you like to … at the weekend?",
+      "Bana lütfen … ne zaman olduğunu söyler misin?": "Could you please tell me when …?",
+      "Maalesef … günü gelemiyorum, çünkü …": "Unfortunately I cannot come on … because …",
+      "Cevabını şimdiden sabırsızlıkla bekliyorum.": "I am looking forward to your reply.",
+      "Başka soruların olursa haber ver.": "Let me know if you have any more questions.",
+      "Yakında görüşmek üzere, sevgiler": "See you soon and best wishes",
+      "Selamlar": "Kind regards",
+      "Konu: … hakkında şikâyet / … ile ilgili bilgi talebi": "Subject: Complaint about … / Enquiry about …",
+      "Sayın yetkililer,": "Dear Sir or Madam,",
+      "Sayın … Hanım, / Sayın … Bey,": "Dear Ms …, / Dear Mr …,",
+      "ilanınızı okudum ve … ile ilgileniyorum.": "I have read your advertisement and am interested in …",
+      "size başvurmamın nedeni şudur: …": "I am contacting you because …",
+      "Maalesef … olduğunu fark ettim.": "Unfortunately I found that …",
+      "İlanınızda … deniyordu. Gerçekte ise …": "Your advertisement said that … . In reality …",
+      "Bunu kabul etmiyorum.": "I do not agree with this.",
+      "Bu nedenle tutarı … tarihine kadar iade etmenizi rica ediyorum.": "I therefore ask you to refund the amount by …",
+      "O zamana kadar sizden haber alamazsam … yapacağım.": "If I do not hear from you by then, I will …",
+      "Bana … olup olmadığını bildirir misiniz?": "Could you please let me know whether …?",
+      "Ayrıca … ne kadar olduğunu öğrenmek isterim.": "I would also be interested to know how high … is.",
+      "Bana ek belge gönderebilirseniz minnettar olurum.": "I would be grateful if you could send me further documents.",
+      "… alanında deneyimim var ve … itibarıyla başlayabilirim.": "I have experience in … and could start from …",
+      "Emeğiniz için şimdiden teşekkür ederim.": "Thank you in advance for your trouble.",
+      "Sorularınız için bana … üzerinden ulaşabilirsiniz.": "If you have any questions, you can reach me at …",
+      "Yakında cevabınızı almayı bekliyorum.": "I look forward to your prompt reply.",
+      "Saygılarımla": "Yours sincerely",
       "Kalınlık": "Thickness",
       "Kalıp silindi.": "Phrase deleted.",
       "Kalıpları incele, düzenle ya da kendi kalıplarını ekle.": "You can browse Redemittel directly without running an analysis, edit, delete, or add new ones.",

@@ -1517,7 +1517,7 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
 /*DTC:dtstore:end*/</script>
 <script id="dt-prog">/*DTC:dtprog:begin*/
 /* GELISIM KAYDI + ORTAK HATA HAVUZU (tek kaynak, tum moduller)
-   dtProg.add({skill, pct, kind, title, level, id})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
+   dtProg.add({skill, pct, kind, title, level, id, area ya da topic})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
    dtProg.list() / dtProg.summary(skill)
    dtErr.add([{wrong, correct, cat, note, src}])   src: modul adi
    dtErr.all() -> tum kaynaklar birlesik (yazma, konusma, gramer sinavi, konu alistirmasi)
@@ -1571,8 +1571,9 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
         var L = get(PK, [], { objects: true }), now = Date.now(), id = r.id ? String(r.skill + "|" + r.id) : "";
         /* ayni alistirma ayni gun yeniden kontrol edilirse yeni satir acilmaz, sonuc guncellenir */
         var old = id && L.find(function (x) { return x.id === id && (r.once || new Date(x.t).toDateString() === new Date(now).toDateString()); });
+        var ar = r.area || (window.dtTopicAreaOf ? window.dtTopicAreaOf(r.topic) : "");
         if (old) { old.p = p; old.t = now; }
-        else L.push({ t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id });
+        else { var row = { t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id }; if (ar) row.a = ar; L.push(row); }
         set(PK, L.slice(-600));
       } catch (e) { try { window.dtErrLog(e, "Gelişim"); } catch (x) {} }
     },
@@ -2067,6 +2068,9 @@ window.dtGramCat = function normalizeGrammarCategory(raw) {
   function cols(l) { l = String(l || "B2").toUpperCase().slice(0, 2); return l === "A1" || l === "A2" ? [3] : l === "B1" ? [3, 4] : l.charAt(0) === "C" ? [4, 5] : [4]; }
   function gen(o) { var c = cols(o.level), all = []; G.forEach(function (g) { if (!o.cat || g[0] === o.cat) c.forEach(function (k) { g[k].split(";").forEach(function (t) { all.push({ a: g[1], t: t }); }); }); }); return all; }
   window.dtTopicAreas = G.map(function (g) { return { id: g[0], de: g[1], tr: g[2] }; });
+  /* konu ya da alan kimligi -> alan kimligi ("" = bilinmiyor); dtTopicAreaAsk: yapay zekadan alan isteyen JSON satiri */
+  window.dtTopicAreaOf = function (x) { x = String(x || "").trim(); if (!x) return ""; for (var i = 0; i < G.length; i++) if (G[i][0] === x || [3, 4, 5].some(function (k) { return (";" + G[i][k] + ";").indexOf(";" + x + ";") >= 0; })) return G[i][0]; return ""; };
+  window.dtTopicAreaAsk = function () { return '"area": "Themenbereich, genau eine ID: ' + G.map(function (g) { return g[0] + " (" + g[1] + ")"; }).join(", ") + '",'; };
   /* dtTopic({level, cat, ban}) -> {t: konu, a: alan}: genel uretimler (metin, dinleme, yazi) */
   window.dtTopic = function (o) { o = o || {}; var all = gen(o); return choose("gen", all.length ? all : gen({ level: o.level }), o.ban); };
   /* n farkli alandan oneri; kullanilmis sayilmaz */

@@ -354,7 +354,7 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
 <script id="dt-prog">
 /*DTC:dtprog:begin*/
 /* GELISIM KAYDI + ORTAK HATA HAVUZU (tek kaynak, tum moduller)
-   dtProg.add({skill, pct, kind, title, level, id})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
+   dtProg.add({skill, pct, kind, title, level, id, area ya da topic})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
    dtProg.list() / dtProg.summary(skill)
    dtErr.add([{wrong, correct, cat, note, src}])   src: modul adi
    dtErr.all() -> tum kaynaklar birlesik (yazma, konusma, gramer sinavi, konu alistirmasi)
@@ -408,8 +408,9 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
         var L = get(PK, [], { objects: true }), now = Date.now(), id = r.id ? String(r.skill + "|" + r.id) : "";
         /* ayni alistirma ayni gun yeniden kontrol edilirse yeni satir acilmaz, sonuc guncellenir */
         var old = id && L.find(function (x) { return x.id === id && (r.once || new Date(x.t).toDateString() === new Date(now).toDateString()); });
+        var ar = r.area || (window.dtTopicAreaOf ? window.dtTopicAreaOf(r.topic) : "");
         if (old) { old.p = p; old.t = now; }
-        else L.push({ t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id });
+        else { var row = { t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id }; if (ar) row.a = ar; L.push(row); }
         set(PK, L.slice(-600));
       } catch (e) { try { window.dtErrLog(e, "Gelişim"); } catch (x) {} }
     },

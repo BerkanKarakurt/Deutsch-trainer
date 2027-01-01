@@ -1303,7 +1303,7 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
 /*DTC:dtstore:end*/</script>
 <script id="dt-prog">/*DTC:dtprog:begin*/
 /* GELISIM KAYDI + ORTAK HATA HAVUZU (tek kaynak, tum moduller)
-   dtProg.add({skill, pct, kind, title, level, id})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
+   dtProg.add({skill, pct, kind, title, level, id, area ya da topic})  skill: lesen|hoeren|schreiben|grammatik|sprechen|wortschatz
    dtProg.list() / dtProg.summary(skill)
    dtErr.add([{wrong, correct, cat, note, src}])   src: modul adi
    dtErr.all() -> tum kaynaklar birlesik (yazma, konusma, gramer sinavi, konu alistirmasi)
@@ -1357,8 +1357,9 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
         var L = get(PK, [], { objects: true }), now = Date.now(), id = r.id ? String(r.skill + "|" + r.id) : "";
         /* ayni alistirma ayni gun yeniden kontrol edilirse yeni satir acilmaz, sonuc guncellenir */
         var old = id && L.find(function (x) { return x.id === id && (r.once || new Date(x.t).toDateString() === new Date(now).toDateString()); });
+        var ar = r.area || (window.dtTopicAreaOf ? window.dtTopicAreaOf(r.topic) : "");
         if (old) { old.p = p; old.t = now; }
-        else L.push({ t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id });
+        else { var row = { t: now, s: r.skill, p: p, k: r.kind || "", n: norm(r.title).slice(0, 80), l: r.level || "", id: id }; if (ar) row.a = ar; L.push(row); }
         set(PK, L.slice(-600));
       } catch (e) { try { window.dtErrLog(e, "Gelişim"); } catch (x) {} }
     },
@@ -1840,6 +1841,9 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
   function cols(l) { l = String(l || "B2").toUpperCase().slice(0, 2); return l === "A1" || l === "A2" ? [3] : l === "B1" ? [3, 4] : l.charAt(0) === "C" ? [4, 5] : [4]; }
   function gen(o) { var c = cols(o.level), all = []; G.forEach(function (g) { if (!o.cat || g[0] === o.cat) c.forEach(function (k) { g[k].split(";").forEach(function (t) { all.push({ a: g[1], t: t }); }); }); }); return all; }
   window.dtTopicAreas = G.map(function (g) { return { id: g[0], de: g[1], tr: g[2] }; });
+  /* konu ya da alan kimligi -> alan kimligi ("" = bilinmiyor); dtTopicAreaAsk: yapay zekadan alan isteyen JSON satiri */
+  window.dtTopicAreaOf = function (x) { x = String(x || "").trim(); if (!x) return ""; for (var i = 0; i < G.length; i++) if (G[i][0] === x || [3, 4, 5].some(function (k) { return (";" + G[i][k] + ";").indexOf(";" + x + ";") >= 0; })) return G[i][0]; return ""; };
+  window.dtTopicAreaAsk = function () { return '"area": "Themenbereich, genau eine ID: ' + G.map(function (g) { return g[0] + " (" + g[1] + ")"; }).join(", ") + '",'; };
   /* dtTopic({level, cat, ban}) -> {t: konu, a: alan}: genel uretimler (metin, dinleme, yazi) */
   window.dtTopic = function (o) { o = o || {}; var all = gen(o); return choose("gen", all.length ? all : gen({ level: o.level }), o.ban); };
   /* n farkli alandan oneri; kullanilmis sayilmaz */
@@ -9051,7 +9055,7 @@ window.addEventListener("storage", (ev) => { if (ev.key === "deutsch_portal_lang
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (view !== "voice") stopSay(); } else if (isMenuView() && !sheet) { S = loadState(); render(); } });
 /* ===== Gelişimim, Hatalarım, Seviye testi ===== */
 const PGT = {
-  tr: { pg_title: "Gelişimim", pg_errs: "Hatalarım", pg_level: "Seviye testi", pg_skills: "Beceriler", pg_none: "Henüz sonuç yok", pg_count: "{n} alıştırma", pg_up: "{n} puan arttı", pg_down: "{n} puan düştü", pg_same: "aynı",
+  tr: { pg_title: "Gelişimim", pg_errs: "Hatalarım", pg_level: "Seviye testi", pg_skills: "Beceriler", pg_ar: "Konu alanların", pg_arNone: "Okuma ve dinleme sorularını çözdükçe burada hangi konuda güçlü, hangisinde zayıf olduğun görünür.", pg_arOff: "Henüz çalışmadıkların", pg_none: "Henüz sonuç yok", pg_count: "{n} alıştırma", pg_up: "{n} puan arttı", pg_down: "{n} puan düştü", pg_same: "aynı",
     pg_week: "Son 7 gün", pg_weekSub: "Sonuçlar ve kelime tekrarları", pg_streak: "{n} gün üst üste", pg_hard: "En çok zorlandığın konular", pg_noErr: "Henüz hata yok", pg_e_schreiben: "Yazma hataları", pg_e_grammatik: "Gramer hataları", pg_e_sprechen: "Konuşma hataları", pg_work: "Hatalarımı çalış", pg_due: "Tekrar bekleyen: {n}",
     pg_mylv: "Seviyem", pg_noLv: "Henüz test yapmadın", pg_startLv: "Seviye testini başlat", pg_contLv: "Teste devam et",
     pg_all: "Tümü", pg_schreiben: "Yazma", pg_sprechen: "Konuşma", pg_grammatik: "Gramer", pg_lesen: "Okuma", pg_hoeren: "Dinleme", pg_qlesen: "Okuma soruları", pg_qhoeren: "Dinleme soruları", pg_times: "{n} kez", pg_rep: "Hatalarımı tekrar et", pg_gen: "Yeni alıştırma oluştur", pg_last: "Son alıştırmayı aç",
@@ -9060,7 +9064,7 @@ const PGT = {
     pg_intro: "Yaklaşık 20 dakika, 32 soru. Dil bilgisi, kelime ve okuma düzeyini tahmin eder.", pg_begin: "Teste başla", pg_p1: "Gramer ve kelime", pg_p2: "Okuma", pg_making1: "Sorular hazırlanıyor", pg_making2: "Okuma bölümü hazırlanıyor",
     pg_finish: "Testi bitir", pg_left: "{n} soru cevapsız. Yine de bitirilsin mi?", pg_restart: "Baştan başla", pg_restartQ: "Test silinsin mi?", pg_note: "Bu bir tahmindir, resmi sınav sonucu değildir.", pg_overall: "Genel seviye", pg_area_g: "Gramer", pg_area_w: "Kelime", pg_area_l: "Okuma", pg_mist: "Yanlış cevaplar", pg_use: "Seviyemi {l} yap", pg_used: "Seviyen artık {l}.", pg_toPg: "Gelişimime dön",
     pg_k_srs: "Kelime tekrarı", pg_k_fehler: "Hata alıştırması", pg_k_x: "Alıştırma" },
-  de: { pg_title: "Mein Fortschritt", pg_errs: "Meine Fehler", pg_level: "Einstufungstest", pg_skills: "Fertigkeiten", pg_none: "Noch keine Ergebnisse", pg_count: "{n} Übungen", pg_up: "{n} Punkte besser", pg_down: "{n} Punkte schlechter", pg_same: "unverändert",
+  de: { pg_title: "Mein Fortschritt", pg_errs: "Meine Fehler", pg_level: "Einstufungstest", pg_skills: "Fertigkeiten", pg_ar: "Deine Themenbereiche", pg_arNone: "Löse Aufgaben zum Lesen und Hören, dann siehst du hier deine starken und schwachen Themen.", pg_arOff: "Noch nicht geübt", pg_none: "Noch keine Ergebnisse", pg_count: "{n} Übungen", pg_up: "{n} Punkte besser", pg_down: "{n} Punkte schlechter", pg_same: "unverändert",
     pg_week: "Letzte 7 Tage", pg_weekSub: "Ergebnisse und Wortwiederholungen", pg_streak: "{n} Tage in Folge", pg_hard: "Deine schwierigsten Themen", pg_noErr: "Noch keine Fehler", pg_e_schreiben: "Fehler beim Schreiben", pg_e_grammatik: "Grammatikfehler", pg_e_sprechen: "Fehler beim Sprechen", pg_work: "Fehler üben", pg_due: "Zur Wiederholung: {n}",
     pg_mylv: "Mein Niveau", pg_noLv: "Noch kein Test gemacht", pg_startLv: "Einstufungstest starten", pg_contLv: "Test fortsetzen",
     pg_all: "Alle", pg_schreiben: "Schreiben", pg_sprechen: "Sprechen", pg_grammatik: "Grammatik", pg_lesen: "Lesen", pg_hoeren: "Hören", pg_qlesen: "Fragen zum Lesen", pg_qhoeren: "Fragen zum Hören", pg_times: "{n} mal", pg_rep: "Fehler wiederholen", pg_gen: "Neue Übung erstellen", pg_last: "Letzte Übung öffnen",
@@ -9069,7 +9073,7 @@ const PGT = {
     pg_intro: "Etwa 20 Minuten, 32 Fragen. Der Test schätzt dein Niveau in Grammatik, Wortschatz und Lesen.", pg_begin: "Test beginnen", pg_p1: "Grammatik und Wortschatz", pg_p2: "Lesen", pg_making1: "Fragen werden erstellt", pg_making2: "Leseteil wird erstellt",
     pg_finish: "Test beenden", pg_left: "{n} Fragen sind offen. Trotzdem beenden?", pg_restart: "Neu beginnen", pg_restartQ: "Test löschen?", pg_note: "Das ist eine Schätzung, kein offizielles Prüfungsergebnis.", pg_overall: "Gesamtniveau", pg_area_g: "Grammatik", pg_area_w: "Wortschatz", pg_area_l: "Lesen", pg_mist: "Falsche Antworten", pg_use: "Mein Niveau auf {l} setzen", pg_used: "Dein Niveau ist jetzt {l}.", pg_toPg: "Zurück zum Fortschritt",
     pg_k_srs: "Wortwiederholung", pg_k_fehler: "Fehlerübung", pg_k_x: "Übung" },
-  en: { pg_title: "My progress", pg_errs: "My mistakes", pg_level: "Level test", pg_skills: "Skills", pg_none: "No results yet", pg_count: "{n} exercises", pg_up: "up {n} points", pg_down: "down {n} points", pg_same: "unchanged",
+  en: { pg_title: "My progress", pg_errs: "My mistakes", pg_level: "Level test", pg_skills: "Skills", pg_ar: "Your topic areas", pg_arNone: "Answer reading and listening questions to see your strong and weak topics here.", pg_arOff: "Not practised yet", pg_none: "No results yet", pg_count: "{n} exercises", pg_up: "up {n} points", pg_down: "down {n} points", pg_same: "unchanged",
     pg_week: "Last 7 days", pg_weekSub: "Results and word reviews", pg_streak: "{n} days in a row", pg_hard: "Your hardest topics", pg_noErr: "No mistakes yet", pg_e_schreiben: "Writing mistakes", pg_e_grammatik: "Grammar mistakes", pg_e_sprechen: "Speaking mistakes", pg_work: "Practise my mistakes", pg_due: "Waiting for review: {n}",
     pg_mylv: "My level", pg_noLv: "You have not taken a test yet", pg_startLv: "Start the level test", pg_contLv: "Continue the test",
     pg_all: "All", pg_schreiben: "Writing", pg_sprechen: "Speaking", pg_grammatik: "Grammar", pg_lesen: "Reading", pg_hoeren: "Listening", pg_qlesen: "Reading questions", pg_qhoeren: "Listening questions", pg_times: "{n} times", pg_rep: "Review my mistakes", pg_gen: "Create a new exercise", pg_last: "Open last exercise",
@@ -9109,6 +9113,15 @@ const pgDue = (src) => dtErr.due().filter((m) => !src || m.src === src);
 const pgDueAll = (src) => { const a = pgDue(src), b = dtQErr.due(src), out = []; while (a.length || b.length) { if (a.length) out.push(a.shift()); if (b.length) out.push(b.shift()); } return out; };
 
 function pgDayKey(t) { const d = new Date(t - 4 * 36e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+/* konu alanları: alan başına son 10 sonucun ortalaması, en zayıf olan üstte; altında henüz çalışılmamış alanlar */
+const PG_AREA_EN = { job: "Work & Career", life: "Daily Life", psych: "People & Relationships", health: "Health & Nutrition", env: "Environment & Energy", tech: "Technology & AI", media: "Media & Information", edu: "Education & University", lang: "Language & Cultures", society: "Society & Politics", econ: "Economy & Consumption", travel: "Travel & Cities", sport: "Sports & Leisure", history: "History", science: "Science", culture: "Culture & Art" };
+function pgAreaHtml(list) {
+  const nm = (g) => tcL(g.tr, g.de, PG_AREA_EN[g.id] || g.de), on = [], off = [];
+  dtTopicAreas.forEach((g) => { const a = list.filter((x) => x.a === g.id).sort((x, y) => x.t - y.t), l = a.slice(-10); if (a.length) on.push({ g, n: a.length, p: Math.round(l.reduce((s, x) => s + x.p, 0) / l.length) }); else off.push(nm(g)); });
+  if (!on.length) return `<p class="pg-sub">${esc(tx("pg_arNone"))}</p>`;
+  on.sort((a, b) => a.p - b.p);
+  return on.map((x) => `<div class="pg-sk"><div class="pg-row"><span class="pg-line"><b>${esc(nm(x.g))}</b><em>${dtPct(x.p)}</em></span><span class="pg-bar"><i style="width:${x.p}%"></i></span><small>${esc(tx("pg_count", { n: x.n }))}</small></div></div>`).join("") + (off.length ? `<p class="pg-sub">${esc(tx("pg_arOff"))}: ${esc(off.join(", "))}</p>` : "");
+}
 function pgHomeHtml() {
   const list = dtProg.list();
   const skills = PG_SKILLS.map(([k, tr, de, en]) => {
@@ -9129,7 +9142,7 @@ function pgHomeHtml() {
   const lv = pgLevels().slice().sort((a, b) => b.t - a.t);
   const level = (lv.length ? `<div class="pg-big">${esc(lv[0].overall)}</div><p class="pg-sub">${esc(pgDate(lv[0].t))} · ${esc(pgAreas(lv[0]))}</p>${lv.length > 1 ? `<ul class="pg-list">${lv.slice(1, 6).map((x) => `<li><span class="pg-d">${esc(pgDate(x.t))}</span><span class="pg-t">${esc(pgAreas(x))}</span><b>${esc(x.overall)}</b></li>`).join("")}</ul>` : ""}` : `<p class="pg-sub">${esc(tx("pg_noLv"))}</p>`)
     + pgBtn("toLv", tx(pgRun().p1 ? "pg_contLv" : "pg_startLv"), lv.length ? "" : "pri");
-  return pgHead(tx("pg_title")) + pgCard(tx("pg_mylv"), level) + pgCard(tx("pg_skills"), skills) + pgCard(tx("pg_week"), week) + pgCard(tx("pg_hard"), hard);
+  return pgHead(tx("pg_title")) + pgCard(tx("pg_mylv"), level) + pgCard(tx("pg_skills"), skills) + pgCard(tx("pg_ar"), pgAreaHtml(list)) + pgCard(tx("pg_week"), week) + pgCard(tx("pg_hard"), hard);
 }
 const pgAreas = (x) => `${tx("pg_area_g")} ${x.g} · ${tx("pg_area_w")} ${x.w} · ${tx("pg_area_l")} ${x.l}`;
 
