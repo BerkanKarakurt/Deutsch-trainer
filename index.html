@@ -596,7 +596,11 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
+    el.style.display = "block"; el.style.pointerEvents = "none"; /* altındaki düğmeye dokunmayı engellemez; yalnız "Geri al" düğmesi dokunuş alır */
+    if (!window.__dtToastTap) { window.__dtToastTap = 1; document.addEventListener("pointerdown", function (e) { /* üstüne dokununca yine kapanır */
+      var t = document.getElementById("dtToast"); if (!t || t.style.display === "none" || t.contains(e.target)) return;
+      var r = t.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { clearTimeout(timer); t.style.display = "none"; }
+    }, true); }
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -6849,6 +6853,8 @@ window.dtKelimeSira = function (list) {
     var msg = String((err && typeof err === "object" ? err.message : err) || "");
     if (!list.length) list = / (\||->) /.test(msg) ? msg.split(/ (?:\||->) /) : [err];
     else if (err.slow || err.timeout) list.push({ slow: err.slow, timeout: err.timeout });
+    /* hiç gönderilmeden elenen model (yerel kota kapısı) neden sayılmaz: gerçekten sorulan modelin hatası söylenir */
+    var sent = list.filter(function (x) { return !/\(local\)/.test(String((x && x.message) || x || "")); }); if (sent.length) list = sent;
     var net = err && err.net || (Date.now() - lastAt < 5000 ? lastNet : ""), got = list.map(function (x) { return one(x, net); });
     if (got.indexOf("needGem") >= 0) return "needGem";
     if (got.indexOf("keyBad") >= 0) return "keyBad";

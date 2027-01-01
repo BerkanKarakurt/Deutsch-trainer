@@ -270,7 +270,7 @@ ${hist}
 Sprachaufnahme genutzt: ${voice ? "ja" : "nein"}. Gesprächsdauer: ca. ${mins} Minute(n).${X.lvl === "c1" ? " Vorgesehen sind in Teil 1A etwa 3 Minuten Präsentation, in Teil 1B etwa 2 Minuten, in Teil 2 etwa 6 Minuten. Beurteile die Länge nach den Beiträgen des Prüflings im Transkript, nicht nach der Gesprächsdauer. Sind sie deutlich zu kurz (weniger als die Hälfte), bewerte die Aufgabengerechtheit höchstens mit 2 und nenne das in \"improve\"." : ""}
 Bewerte jedes Kriterium mit 4 (in jeder Hinsicht auf dem Niveau), 3 (vorwiegend auf dem Niveau), 2 (vorwiegend nicht auf dem Niveau) oder 1 (überhaupt nicht auf dem Niveau): ${crit}. ${voice ? "" : "Setze aus = 0, weil nur geschrieben wurde."} Gib außerdem auf Türkisch: "strong" = 2 kurze Stärken, "improve" = 3 konkrete Verbesserungspunkte mit je einem deutschen Beispielsatz, "tip" = ein kurzer Rat für die nächste Übung.
 ${X.lvl === "c1" ? `\nBewerte nur tatsächliche Fehler und echte Abweichungen vom C1-Niveau. Rein stilistische Natürlichkeitspräferenzen fließen nicht in die Wertung ein; nenne sie in "improve" getrennt und beginne sie mit "Üslup:".${voice ? ` Ergebnis der Sprachanalyse: ${(() => { const w = [].concat(...C.msgs.map((m) => m.weak || [])); return w.length ? "hörbar falsch ausgesprochen: " + w.join(", ") : "keine auffälligen Aussprachefehler erkannt"; })()}. Berücksichtige für "aus" nur diese Analyse.` : ""}` : ""}
-Antworte NUR als JSON: {${keys},"strong":[""],"improve":[""],"tip":""}`;
+Antworte NUR als JSON: {${keys},"strong":["<Türkçe cümle>"],"improve":["<Türkçe açıklama: 'deutscher Beispielsatz'>"],"tip":"<Türkçe cümle>"}`;
 };
 /* 12_script.part:1264 - Du bewertest die mündliche Leistung eines Deutschlernenden im Stil der telc-Spr */
 DTP.kelime_13 = function ({ lvl, sc, hist }) {
@@ -278,7 +278,7 @@ DTP.kelime_13 = function ({ lvl, sc, hist }) {
 Gespräch (Transkript; Zögern und Wiederholungen wurden bereits entfernt und dürfen nicht bewertet werden):
 ${hist}
 Bewerte streng, aber fair nach diesen Kriterien jeweils mit einer ganzen Zahl von 1 (schwach) bis 5 (sehr gut): task = Aufgabenerfüllung und Struktur, vocab = Wortschatz und Redemittel, grammar = Grammatik und Satzbau, fluency = Flüssigkeit und Zusammenhang (Konnektoren), interact = Eingehen auf Fragen und Gegenargumente. Gib außerdem auf Türkisch: "strong" = 2 kurze Stärken, "improve" = 3 konkrete Verbesserungspunkte mit je einem deutschen Beispielsatz, "tip" = ein kurzer Rat für die nächste Übung, und "reached" = true, wenn insgesamt ${lvl}-Niveau erreicht wurde.
-Antworte NUR als JSON: {"task":0,"vocab":0,"grammar":0,"fluency":0,"interact":0,"strong":[""],"improve":[""],"tip":"","reached":false}`;
+Antworte NUR als JSON: {"task":0,"vocab":0,"grammar":0,"fluency":0,"interact":0,"strong":["<Türkçe cümle>"],"improve":["<Türkçe açıklama: 'deutscher Beispielsatz'>"],"tip":"<Türkçe cümle>","reached":false}`;
 };
 /* 12_script.part:1323 - Du bist ein freundlicher Gesprächspartner für Deutschlernende (Niveau ${C.ex ?  */
 DTP.kelime_14 = function ({ C, spSet, sc, hasU, audio, hist, chSumPrompt, chFocusPrompt }) {
@@ -289,7 +289,7 @@ Gespräch bisher:
 ${hist || "(noch leer)"}
 ${C.sum ? chSumPrompt() : C.focus ? chFocusPrompt() : ""}
 Wenn die Nachricht des Lernenden korrekt ist, gib in "better" eine natürlichere oder gehobenere Formulierung (Konnektor oder Redemittel, ein Satz), sonst leer. Gib in "cat" das betroffene Grammatikthema als kurzes deutsches Stichwort (z. B. Perfekt, Artikel, Wortstellung), wenn es einen Fehler gibt.
-Antworte NUR als JSON: {"heard":"","reply":"","fix":"","note":"","better":"","cat":""${audio ? ",\"weak\":[]" : ""}${C.focus || C.sum ? ',"used":[],"hint":""' : ""}}`;
+Antworte NUR als JSON: {"heard":"","reply":"","fix":"","note":"<Türkçe açıklama, en fazla 12 kelime>","better":"","cat":""${audio ? ",\"weak\":[]" : ""}${C.focus || C.sum ? ',"used":[],"hint":""' : ""}}`;
 };
 /* 12_script.part:1516 - telc Deutsch C1, Teil 1A (Präsentation, ca. 3 Minuten). Gewähltes Thema: "${top */
 DTP.kelime_15 = function ({ topic }) {
@@ -538,7 +538,11 @@ ${items}`;
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
+    el.style.display = "block"; el.style.pointerEvents = "none"; /* altındaki düğmeye dokunmayı engellemez; yalnız "Geri al" düğmesi dokunuş alır */
+    if (!window.__dtToastTap) { window.__dtToastTap = 1; document.addEventListener("pointerdown", function (e) { /* üstüne dokununca yine kapanır */
+      var t = document.getElementById("dtToast"); if (!t || t.style.display === "none" || t.contains(e.target)) return;
+      var r = t.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { clearTimeout(timer); t.style.display = "none"; }
+    }, true); }
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -1019,8 +1023,13 @@ window.dtKelimeSira = function (list) {
     var t = s.slice(-240), p, k, n = 0, at = -1;
     for (p = 1; p <= 48; p++) { for (k = p; k < 240 && t[k] === t[k - p]; k++); if (k === 240) return true; }
     s = s.replace(/\s+/g, " "); /* girintili JSON'da tekrar eden boşluklar döngü değildir */
-    t = s.slice(-90); while ((at = s.indexOf(t, at + 1)) >= 0) if (++n >= 5) return true;
-    return false;
+    t = s.slice(-90); while ((at = s.indexOf(t, at + 1)) >= 0) if (++n >= 5) break;
+    if (n < 5) return false;
+    if (!/"\s*:/.test(t)) return true;
+    /* madde madde gelen JSON'da alan adları her maddede aynıdır: döngü ancak maddelerin içeriği de aynıysa (son 4 tur birebir) */
+    p = s.length - 90 - s.lastIndexOf(t, s.length - 91); if (s.length < p * 4) return false;
+    for (k = s.length - 1, n = s.length - p * 3; k >= n; k--) if (s[k] !== s[k - p]) return false;
+    return true;
   };
   window.dtNvFlow = function () { return !!streamer(); };
   function flowOnce(flow, url, hd, body, opt) {
@@ -1794,6 +1803,8 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
     var msg = String((err && typeof err === "object" ? err.message : err) || "");
     if (!list.length) list = / (\||->) /.test(msg) ? msg.split(/ (?:\||->) /) : [err];
     else if (err.slow || err.timeout) list.push({ slow: err.slow, timeout: err.timeout });
+    /* hiç gönderilmeden elenen model (yerel kota kapısı) neden sayılmaz: gerçekten sorulan modelin hatası söylenir */
+    var sent = list.filter(function (x) { return !/\(local\)/.test(String((x && x.message) || x || "")); }); if (sent.length) list = sent;
     var net = err && err.net || (Date.now() - lastAt < 5000 ? lastNet : ""), got = list.map(function (x) { return one(x, net); });
     if (got.indexOf("needGem") >= 0) return "needGem";
     if (got.indexOf("keyBad") >= 0) return "keyBad";
@@ -3026,12 +3037,15 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
        (ara verilince öne dönmez), son 24 saatte sık hata veren en sona gider; slowMs yalnız hızlı işlerde sayılır */
     function order(models, slowMs) {
       const m = coolMap(), now = Date.now(), quick = /lite/.test(models[0] || ""), s = stGet();
-      const avail = models.filter((x) => !(m[x] > now && m[x] - now <= 864e5)); /* en uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
-      return (avail.length ? avail : models).map((x, i) => {
+      /* Az önce yoğun olan ya da susan model (en çok 5 dk) listeden çıkmaz, en sona geçer: ötekiler de düşerse yine ona sorulur.
+         Kapalı model ve günlük hakkı biten model, başka seçenek varken hiç sorulmaz. En uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
+      const cool = (x) => m[x] > now && m[x] - now <= 864e5 ? m[x] - now : 0, shut = (x) => cool(x) > 300e3 || !!(window.DTQ && DTQ.wait(x) > 3600e3);
+      const open = models.filter((x) => !shut(x));
+      return (open.length ? open : models).map((x, i) => {
         const e = stNew(s[x]), t = e.filter((r) => r[1] != null).map((r) => r[1]), z = e[e.length - 1];
         const slow = quick && t.length >= 3 && med(t.slice(-3)) > (slowMs || 14000);
         const bad = e.length >= 4 && e.reduce((a, r) => a + r[2], 0) / e.length > 0.4, last = !!z && !!z[2] && now - z[0] < 36e5;
-        return { x, k: (quick && !/lite/.test(x) ? 100 : 0) + (slow || bad ? 40 : 0) + (last ? 20 : 0) + i };
+        return { x, k: (cool(x) ? 1000 + cool(x) / 1000 : 0) + (quick && !/lite/.test(x) ? 100 : 0) + (slow || bad ? 40 : 0) + (last ? 20 : 0) + i };
       }).sort((a, b) => a.k - b.k).map((o) => o.x);
     }
     /* key: isteğin anahtarı; bu arada anahtar değiştiyse sonuç yeni anahtara yazılmaz */
@@ -3170,6 +3184,17 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
       if (!pr) return ask(model, parts, gen0, o);
       try { const r = await ask(model, parts, gen0, o); pr.end(); return r; } catch (e) { pr.end(e); throw e; }
     }
+    /* Cevap denetimi, bütün bölümler için tek yer. Bozuk JSON (kaçışsız tırnak, unutulmuş ayraç) burada onarılır ve modüle sağlam gider;
+       boş ya da yarıda kalmış cevap false döner: hata gösterilmeden sıradaki modele sorulur */
+    function tidy(data) {
+      const tx = textOf(data).trim(), b = tx.replace(/^```\w*\s*/, "").replace(/\s*```$/, "").trim();
+      if (!b) return false;
+      if (!/^(\{\s*["}]|\[\s*[\[{"\]])/.test(b)) return !/^[{}\[\]"',:\s]*$/.test(b);
+      try { JSON.parse(b); return true; } catch (e) {}
+      if (!/[}\]]$/.test(b)) { const ok = parseJson(b); return !!ok && /[}\]][^"{}\[\]]*$/.test(b); }
+      const v = window.dtJsonFix ? window.dtJsonFix(b) : null; if (!v) return !!parseJson(b);
+      data.candidates[0].content.parts = [{ text: JSON.stringify(v) }]; return true;
+    }
     /* o: { ms, sig, key, quiet, noCool, nth (yedek sırası, NVIDIA başka modele sorar), not (NVIDIA'da sorulmayacak gerçek model adları) } */
     async function ask(model, parts, gen0, o) {
       const { ms: timeoutMs, sig, key, quiet, noCool } = o;
@@ -3233,6 +3258,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
         if (cfg.requireText && !(gen && gen.responseModalities)) { /* ses yanıtında metin aranmaz */
           if (!textOf(data).trim()) { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
         }
+        if (!isAudio && !tidy(data)) { if (!nv && key === cfg.key()) stRec(model, null, true); throw new Error("boş yanıt"); }
         if (nv) nvOk = true;
         if (!nv && !isAudio && key === cfg.key()) stRec(model, ms, false);
         if (!quiet) status({ kind: "ok", model, ms });
@@ -3400,15 +3426,17 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
       const master = linked(o.signal), sig = master.signal, rounds = o.rounds || t.rounds;
       /* NVIDIA'da tek model seçiliyse yedek istek aynı modele gider, gereksiz */
       const hedgeMs = window.dtNvFixed && window.dtNvFixed() ? 0 : o.hedgeMs != null ? o.hedgeMs : t.hedgeMs;
-      const gen = Object.assign({ responseMimeType: "application/json" }, o.gen || {});
+      const gen = Object.assign({ responseMimeType: "application/json" }, o.gen || {}), begun = Date.now();
       inflight.add(master);
       try {
         for (let i = 1; ; i++) {
-          try { return await race(o.models || (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "minimal" : (t.think || "")) }); }
+          try { return await race(o.models ? (i === 1 ? o.models : order(o.models)) : (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "minimal" : (t.think || "")) }); }
           catch (err) {
             if (err.aborted) throw err;
-            if (err.fatal || i >= rounds || err.errs.some((e) => e && e.timeout) || err.errs.every(hopeless)) return await why(err, sig);
-            await nap(1500, sig);
+            /* hepsi bir anda yoğun (5xx): 2 ve 4 sn sonra yeniden sorulur */
+            const busy = !(window.dtNvOnly && window.dtNvOnly()) && i < rounds + 2 && Date.now() - begun < 15000 && err.errs.some((e) => e && e.status >= 500);
+            if (err.fatal || i >= rounds && !busy || err.errs.some((e) => e && e.timeout) || err.errs.every(hopeless)) return await why(err, sig);
+            await nap(busy ? i * 2000 : 1500, sig); if (sig.aborted) throw abortErr();
           }
         }
       } finally { inflight.delete(master); }
@@ -6479,8 +6507,9 @@ const chSaid = () => C.msgs.filter((m) => m.r === "u" && m.t !== "…").map((m) 
 function chUseHtml() { return chUseOn() ? dtUse.html("sprechen", chSaid()) : ""; }
 /* değerlendirmenin altındaki düz satırlar: kullanılan kelimeler ve bu ay tekrar eden hata */
 function chEvNotes() { return C.ex ? "" : dtUse.sumHtml(C.ev && C.ev.useWords) + dtErr.monthHtml("sprechen", C.msgs.filter((m) => m.fix && m.cat).map((m) => m.cat)); }
+function warmList() { const p = C.role && C.role.ph; return p && p.length ? { items: p.map((x) => x.de), tr: p.map((x) => x.tr) } : { items: C.focus.items, tr: C.focus.tr || [] }; }
 function renderWarm() {
-  const f = C.focus, R = C.role;
+  const f = warmList(), R = C.role;
   const head = `<div class="row" style="padding:12px 14px 0"><button type="button" class="iconbtn" id="gBack" aria-label="${esc(tx("back"))}">←</button><div class="grow"><b style="font-size:var(--dt-text-6)">${esc(tx("spRole"))}</b></div></div>`;
   const done = C.warmDone || [];
   root.innerHTML = `<div class="gwrap exwrap" style="padding-bottom:110px">${head}<div style="padding:12px 14px 0"><div class="chsum"><div class="cft"><b>${esc(R.title)}</b></div><p class="chsumt">${esc(R.situation)}</p><p class="rolemeta"><b>${esc(tx("spYou"))}:</b> ${esc(R.you)}<br><b>${esc(tx("spPartner"))}:</b> ${esc(R.partner)}</p></div>
@@ -6495,7 +6524,7 @@ function renderWarm() {
 }
 function chAddCardsRun() {
   if (!C.focus || !C.focus.items.length) return;
-  const lv = C.ex ? C.ex.lvl.toUpperCase() : spSet().lvl; const n = phrasesToCards(C.focus.items, C.focus.tr || [], lv);
+  const lv = C.ex ? C.ex.lvl.toUpperCase() : spSet().lvl; const w = C.warm && C.role ? warmList() : C.focus, n = phrasesToCards(w.items, w.tr || [], lv);
   C.cardsAdded = true; toast(n ? tx("cAddedN", { n }) : tx("cAddedNone")); if (C.warm) renderWarm(); else renderChat();
 }
 
@@ -6549,6 +6578,8 @@ async function roleStart(raw, fo0) {
   if (ph.length < 3) { C.sc = null; renderChat(); toast(aiMsg(new Error("boş yanıt"))); return; }
   C.role = { title: String(o.title || "").trim(), situation: String(o.situation || "").trim(), you: String(o.you || "").replace(/^\s*(Sen|Du|You)\s*:\s*/i, "").trim(), partner: String(o.partner || "").replace(/^\s*(Karşı taraf|Gegenüber|Other person)\s*:\s*/i, "").trim() };
   C.focus = fo0 ? Object.assign({ tr: [] }, fo0) : { label: tx("cPhrases"), items: ph.map((x) => String(x.de)), tr: ph.map((x) => String(x.tr || "")), custom: false };
+  /* odak bir dilbilgisi konusuysa (ör. "Konjunktiv II") ısınmada konu adı değil, rolün kendi cümleleri söylenir */
+  C.role.ph = ph.map((x) => ({ de: String(x.de), tr: String(x.tr || "") }));
   C.role.opener = String(o.opener).trim(); C.warm = true; C.warmDone = [];
   renderChat();
 }

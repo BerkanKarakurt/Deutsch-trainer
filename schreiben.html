@@ -208,6 +208,7 @@ REGELN:
 - Gib NIEMALS HTML-Tags aus. Alle Felder sind Klartext.
 - "wrong" MUSS eine exakte, zusammenhängende Zeichenfolge aus dem Abschnitt sein, so kurz wie möglich (bei Formfehlern nur das betroffene Wort bzw. die betroffene Wortgruppe, z. B. "eine alte Gebäude"). Bei fehlendem Komma die Wörter um die Stelle angeben (z. B. "Ich glaube dass er kommt" -> "Ich glaube, dass er kommt"). Vor und/oder nur dann ein Komma melden, wenn ein Nebensatz oder eine Infinitivgruppe davor endet; ein fehlendes Komma zwischen zwei Hauptsätzen mit und/oder ist KEIN Fehler.
 - "correct" ist die korrigierte Form genau dieser Stelle.
+- EINDEUTIGE STELLE: Kommt die Zeichenfolge mehrmals im Abschnitt vor, nimm das Nachbarwort dazu, bis sie nur einmal vorkommt (nicht "ein Hund", sondern "haben ein Hund" -> "haben einen Hund"). Derselbe Fehler an zwei Stellen = zwei Einträge. Gehe Satz für Satz vor und überspringe keinen Satz.
 - "category" exakt eine von: "Satzbau & Verbstellung", "Kasus & Präpositionen", "Verben & Konjugation", "Artikel, Genus & Adjektivdeklination", "Rechtschreibung & Groß-/Kleinschreibung", "Zeichensetzung", "Wortschatz & Ausdruck"
 - "rule": exakt eine ID aus dieser Liste: artikel_genus (falsches Genus bzw. falscher Artikel), kasus_artikel (falscher Kasus bei Artikel/Pronomen/Possessivwort), adj_ending (Adjektivendung), dativ_plural_n (fehlendes oder überflüssiges -n im Dativ Plural), plural_form (falsche Pluralform), subj_verb (Subjekt-Verb-Kongruenz, Singular/Plural), modal_conj (Modalverb-Konjugation, z. B. "Ich kannst kommen" -> "Ich kann kommen"), verb_conj (sonstige Konjugation), verb_position (Verbstellung), prep_case (falsche Präposition oder falscher Kasus nach Präposition), verb_prep (feste Verb-Präposition-Verbindung), tense_form (Partizip/Tempus/Hilfsverb), passiv_konj (Passiv/Konjunktiv), negation (kein/nicht), caps (Groß-/Kleinschreibung), compound (Zusammensetzung/Komposita), spelling (Rechtschreibung), comma (Komma), word_choice (Wort, das in diesem Zusammenhang eindeutig falsch ist; ein nur weniger treffendes Wort ist kein Fehler), other. Passt keine ID, schreibe "neu:<kurzer Name auf ${AL}>".
 ${telc ? "" : `- "kind": "small" wenn die Korrektur ein rein lokaler Eingriff ist: nur EIN Wort ändert sich (Form, Endung, Artikel, Kasus, Plural, Konjugation, Schreibung, Groß-/Kleinschreibung ODER Austausch durch ein anderes einzelnes Wort, eine Präposition oder Konjunktion) bzw. ein Satzzeichen, und Satzbau, Wortstellung und Satzlänge bleiben unverändert. "structure" nur wenn die Wortstellung geändert, mehrere Wörter ergänzt/gestrichen/ersetzt, ein Satz oder Nebensatz neu gebildet werden muss oder der Satz unverständlich ist. Im Zweifel "small".
@@ -416,7 +417,11 @@ Gib KEINE HTML-Tags aus. ${dtSch.jsonOnly} {"text":"Mustertext mit Absätzen (\\
       el.appendChild(bt);
     }
     el.className = "bg-" + (tone === "err" ? "red-700" : tone === "warn" ? "amber-700" : tone === "ok" ? "emerald-700" : "slate-800");
-    el.style.display = "block"; el.onclick = function (e) { if (e.target === el) { clearTimeout(timer); el.style.display = "none"; } }; /* dokununca kapanır */
+    el.style.display = "block"; el.style.pointerEvents = "none"; /* altındaki düğmeye dokunmayı engellemez; yalnız "Geri al" düğmesi dokunuş alır */
+    if (!window.__dtToastTap) { window.__dtToastTap = 1; document.addEventListener("pointerdown", function (e) { /* üstüne dokununca yine kapanır */
+      var t = document.getElementById("dtToast"); if (!t || t.style.display === "none" || t.contains(e.target)) return;
+      var r = t.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { clearTimeout(timer); t.style.display = "none"; }
+    }, true); }
     try { if (window.__dtToastPost) window.__dtToastPost(el); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { el.style.display = "none"; }, ms);
   };
@@ -1021,8 +1026,13 @@ ${items}`;
     var t = s.slice(-240), p, k, n = 0, at = -1;
     for (p = 1; p <= 48; p++) { for (k = p; k < 240 && t[k] === t[k - p]; k++); if (k === 240) return true; }
     s = s.replace(/\s+/g, " "); /* girintili JSON'da tekrar eden boşluklar döngü değildir */
-    t = s.slice(-90); while ((at = s.indexOf(t, at + 1)) >= 0) if (++n >= 5) return true;
-    return false;
+    t = s.slice(-90); while ((at = s.indexOf(t, at + 1)) >= 0) if (++n >= 5) break;
+    if (n < 5) return false;
+    if (!/"\s*:/.test(t)) return true;
+    /* madde madde gelen JSON'da alan adları her maddede aynıdır: döngü ancak maddelerin içeriği de aynıysa (son 4 tur birebir) */
+    p = s.length - 90 - s.lastIndexOf(t, s.length - 91); if (s.length < p * 4) return false;
+    for (k = s.length - 1, n = s.length - p * 3; k >= n; k--) if (s[k] !== s[k - p]) return false;
+    return true;
   };
   window.dtNvFlow = function () { return !!streamer(); };
   function flowOnce(flow, url, hd, body, opt) {
@@ -2189,6 +2199,8 @@ window.dtGramCat = function normalizeGrammarCategory(raw) {
     var msg = String((err && typeof err === "object" ? err.message : err) || "");
     if (!list.length) list = / (\||->) /.test(msg) ? msg.split(/ (?:\||->) /) : [err];
     else if (err.slow || err.timeout) list.push({ slow: err.slow, timeout: err.timeout });
+    /* hiç gönderilmeden elenen model (yerel kota kapısı) neden sayılmaz: gerçekten sorulan modelin hatası söylenir */
+    var sent = list.filter(function (x) { return !/\(local\)/.test(String((x && x.message) || x || "")); }); if (sent.length) list = sent;
     var net = err && err.net || (Date.now() - lastAt < 5000 ? lastNet : ""), got = list.map(function (x) { return one(x, net); });
     if (got.indexOf("needGem") >= 0) return "needGem";
     if (got.indexOf("keyBad") >= 0) return "keyBad";
@@ -3637,12 +3649,15 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
        (ara verilince öne dönmez), son 24 saatte sık hata veren en sona gider; slowMs yalnız hızlı işlerde sayılır */
     function order(models, slowMs) {
       const m = coolMap(), now = Date.now(), quick = /lite/.test(models[0] || ""), s = stGet();
-      const avail = models.filter((x) => !(m[x] > now && m[x] - now <= 864e5)); /* en uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
-      return (avail.length ? avail : models).map((x, i) => {
+      /* Az önce yoğun olan ya da susan model (en çok 5 dk) listeden çıkmaz, en sona geçer: ötekiler de düşerse yine ona sorulur.
+         Kapalı model ve günlük hakkı biten model, başka seçenek varken hiç sorulmaz. En uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
+      const cool = (x) => m[x] > now && m[x] - now <= 864e5 ? m[x] - now : 0, shut = (x) => cool(x) > 300e3 || !!(window.DTQ && DTQ.wait(x) > 3600e3);
+      const open = models.filter((x) => !shut(x));
+      return (open.length ? open : models).map((x, i) => {
         const e = stNew(s[x]), t = e.filter((r) => r[1] != null).map((r) => r[1]), z = e[e.length - 1];
         const slow = quick && t.length >= 3 && med(t.slice(-3)) > (slowMs || 14000);
         const bad = e.length >= 4 && e.reduce((a, r) => a + r[2], 0) / e.length > 0.4, last = !!z && !!z[2] && now - z[0] < 36e5;
-        return { x, k: (quick && !/lite/.test(x) ? 100 : 0) + (slow || bad ? 40 : 0) + (last ? 20 : 0) + i };
+        return { x, k: (cool(x) ? 1000 + cool(x) / 1000 : 0) + (quick && !/lite/.test(x) ? 100 : 0) + (slow || bad ? 40 : 0) + (last ? 20 : 0) + i };
       }).sort((a, b) => a.k - b.k).map((o) => o.x);
     }
     /* key: isteğin anahtarı; bu arada anahtar değiştiyse sonuç yeni anahtara yazılmaz */
@@ -3781,6 +3796,17 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (!pr) return ask(model, parts, gen0, o);
       try { const r = await ask(model, parts, gen0, o); pr.end(); return r; } catch (e) { pr.end(e); throw e; }
     }
+    /* Cevap denetimi, bütün bölümler için tek yer. Bozuk JSON (kaçışsız tırnak, unutulmuş ayraç) burada onarılır ve modüle sağlam gider;
+       boş ya da yarıda kalmış cevap false döner: hata gösterilmeden sıradaki modele sorulur */
+    function tidy(data) {
+      const tx = textOf(data).trim(), b = tx.replace(/^```\w*\s*/, "").replace(/\s*```$/, "").trim();
+      if (!b) return false;
+      if (!/^(\{\s*["}]|\[\s*[\[{"\]])/.test(b)) return !/^[{}\[\]"',:\s]*$/.test(b);
+      try { JSON.parse(b); return true; } catch (e) {}
+      if (!/[}\]]$/.test(b)) { const ok = parseJson(b); return !!ok && /[}\]][^"{}\[\]]*$/.test(b); }
+      const v = window.dtJsonFix ? window.dtJsonFix(b) : null; if (!v) return !!parseJson(b);
+      data.candidates[0].content.parts = [{ text: JSON.stringify(v) }]; return true;
+    }
     /* o: { ms, sig, key, quiet, noCool, nth (yedek sırası, NVIDIA başka modele sorar), not (NVIDIA'da sorulmayacak gerçek model adları) } */
     async function ask(model, parts, gen0, o) {
       const { ms: timeoutMs, sig, key, quiet, noCool } = o;
@@ -3844,6 +3870,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         if (cfg.requireText && !(gen && gen.responseModalities)) { /* ses yanıtında metin aranmaz */
           if (!textOf(data).trim()) { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); if (!quiet) status({ kind: "empty", model }); throw new Error("Yanıt alınamadı"); }
         }
+        if (!isAudio && !tidy(data)) { if (!nv && key === cfg.key()) stRec(model, null, true); throw new Error("boş yanıt"); }
         if (nv) nvOk = true;
         if (!nv && !isAudio && key === cfg.key()) stRec(model, ms, false);
         if (!quiet) status({ kind: "ok", model, ms });
@@ -4011,15 +4038,17 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const master = linked(o.signal), sig = master.signal, rounds = o.rounds || t.rounds;
       /* NVIDIA'da tek model seçiliyse yedek istek aynı modele gider, gereksiz */
       const hedgeMs = window.dtNvFixed && window.dtNvFixed() ? 0 : o.hedgeMs != null ? o.hedgeMs : t.hedgeMs;
-      const gen = Object.assign({ responseMimeType: "application/json" }, o.gen || {});
+      const gen = Object.assign({ responseMimeType: "application/json" }, o.gen || {}), begun = Date.now();
       inflight.add(master);
       try {
         for (let i = 1; ; i++) {
-          try { return await race(o.models || (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "minimal" : (t.think || "")) }); }
+          try { return await race(o.models ? (i === 1 ? o.models : order(o.models)) : (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "minimal" : (t.think || "")) }); }
           catch (err) {
             if (err.aborted) throw err;
-            if (err.fatal || i >= rounds || err.errs.some((e) => e && e.timeout) || err.errs.every(hopeless)) return await why(err, sig);
-            await nap(1500, sig);
+            /* hepsi bir anda yoğun (5xx): 2 ve 4 sn sonra yeniden sorulur */
+            const busy = !(window.dtNvOnly && window.dtNvOnly()) && i < rounds + 2 && Date.now() - begun < 15000 && err.errs.some((e) => e && e.status >= 500);
+            if (err.fatal || i >= rounds && !busy || err.errs.some((e) => e && e.timeout) || err.errs.every(hopeless)) return await why(err, sig);
+            await nap(busy ? i * 2000 : 1500, sig); if (sig.aborted) throw abortErr();
           }
         }
       } finally { inflight.delete(master); }
@@ -4901,6 +4930,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
      Tek yer öne çıkmazsa hiçbir yer verilmez: yanlış cümle düzeltilmiş olmaz. */
   const SP_DAT = /^(mit|von|bei|aus|zu|nach|seit|gegenüber|außer|ab)$/, SP_AKK = /^(für|durch|gegen|ohne|um)$/;
   const SP_DATV = /^(helf|hilf|half|geholf|dank|gedankt|gefall|gefäll|gefiel|gehör|folg|gefolg|antwort|geantwort|vertrau|fehl|gefehl|schad|geschad|nütz|begegn|widersp|gratulier|schmeck|ähnel|zustimm|zugestimm)/;
+  const SP_AKKV = /^(habe?|hast|hat|haben|habt|hatten?|hattest|hätten?|hättest|brauch(e|st|t|en|te|ten)|kauf(e|st|t|en|te|ten)|möchten?)$/; /* nesnesi Akkusativ olan sık fiiller */
   const SP_PAIR = /^(das|dass|den|denn|wen|wenn|in|ihn|im|ihm|seit|seid|man|mann|wider|wieder|war|wahr|viel|fiel|ist|isst|hast|hasst|lass|las|bis|biss|statt|stadt|wird|wirt)$/i;
   const SP_STOP = /^(hier|steht|stehen|wird|werden|muss|musst|müssen|kann|kannst|können|nach|diese[nmrs]?|nicht|auch|immer|weil|dass|wenn|aber|oder|sind|haben|hast|hatte|mehr|sehr|dein|deine|eine[nmrs]?|kein|keine|nur|also|statt|zwischen|deshalb|richtig|falsch|braucht|brauchst|gehört|kommt|schreibt|heißt|word|verb|form|satz|wort|this|that|with|here|must|after|before)$/i;
   const spWords = s => String(s || "").match(/\p{L}+/gu) || [];
@@ -4931,7 +4961,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     }
     const want = spWant(lx, ly);
     if (want) {
-      const dat = SP_DAT.test(lp) || (!SP_AKK.test(lp) && clause.some(k => SP_DATV.test(k))) ? 1 : SP_AKK.test(lp) ? -1 : 0;
+      const dat = SP_DAT.test(lp) || (!SP_AKK.test(lp) && clause.some(k => SP_DATV.test(k))) ? 1 : SP_AKK.test(lp) || clause.some(k => SP_AKKV.test(k)) ? -1 : 0;
       return want === "dat" ? dat : -dat;
     }
     const p = PR.test(lp) ? lp : PR.test(nx) ? nx : ""; if (!p) return 0;
@@ -4943,7 +4973,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
     const strongW = [...txt.matchAll(/(?:^|[\s(])["'„“‚‘«](\p{L}+(?: \p{L}+){0,2})["'“”‘’»]/gu)].flatMap(m => spWords(m[1])).concat([...txt.matchAll(/(\p{L}+)\s*\+\s*(?:Dat|Akk|Gen|Nom)/gu)].map(m => m[1]));
     return [uniq(strongW), uniq(spWords(txt).filter(x => x.length > 3 && !SP_STOP.test(x)))];
   }
-  function bestSpot(source, spots, e, w, c) {
+  function bestSpot(source, spots, e, w, c, n = 1) { /* n: aynı kayıttan kalan sayı; dilbilgisi tam o kadar yeri gösteriyorsa sırayla alınır */
     const a = spWords(w), b = spWords(c), k = a.length === b.length ? a.findIndex((x, i) => x !== b[i]) : -1, hints = spHints(e, w, c);
     const has = (list, s) => { const t = spWords(s).map(x => x.toLowerCase()); return list.filter(h => t.includes(h.toLowerCase()) || (h.length > 4 && dtDue.found([h], s).length)); };
     const info = spots.map(p => {
@@ -4954,7 +4984,7 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       return { p, g, h: hints.map(l => { const n = has(l, cl); return n.length * 2 + has(l.filter(x => !n.includes(x)), sen).length; }) };
     });
     const top = (list, f) => { const m = Math.max(...list.map(f)), t = list.filter(x => f(x) === m); return t; };
-    let l = top(info, x => x.g); if (l.length === 1) return l[0].p;
+    let l = top(info, x => x.g); if (l.length === 1 || (l[0].g > 0 && l.length <= n)) return l[0].p;
     for (const i of [0, 1]) { l = top(l, x => x.h[i]); if (l.length === 1) return l[0].p; }
     return undefined;
   }
@@ -4971,7 +5001,9 @@ Extrahiere und verbinde ALLE Hauptkategorien, Unterkategorien, Spiegelstriche un
       if (s.length < 2 || count[k] >= x.all.length || spFree(w, c, e.rule || antNormRule("", e.category))) return s;
       const free = s.filter(p => !(used[k] || []).includes(p)); if (!free.length) return [];
       const same = free.filter(p => L.some(o => o.w.length > w.length && o.all.length === 1 && o.all[0] <= p && o.all[0] + o.w.length >= p + w.length && (big => fixEdits(w, c, p).every(y => big.some(z => sameEdit(y, z))))(fixEdits(o.w, o.c, o.all[0]))));
-      const p = same.length === 1 ? same[0] : free.length === 1 && !used[k] ? free[0] : bestSpot(source, free, e, w, c);
+      /* aynı düzeltme geniş bir alıntıda zaten varsa bu kayıt çoğunlukla öteki yeri anlatır ("haben ein Hund" + "Wenn ich ein Hund …, ich würde …"): dilbilgisi orayı açıkça gösteriyorsa orası alınır */
+      const rest = same.length === 1 ? free.filter(p => p !== same[0]) : [], alt = rest.length > 1 ? bestSpot(source, rest, e, w, c) : undefined;
+      const p = alt !== undefined ? alt : same.length === 1 ? same[0] : free.length === 1 && !used[k] ? free[0] : bestSpot(source, free, e, w, c, count[k] - (used[k] || []).length);
       if (p === undefined) return [];
       (used[k] = used[k] || []).push(p); return [p];
     });
