@@ -201,7 +201,7 @@ DTP.wortRule = (l) => { l = String(l || "").toUpperCase().slice(0, 2);
     : l.charAt(0) === "C" ? "- Wortschatz wie in C1-Prüfungen: anspruchsvoller Zeitungs- und Wissenschaftsjournalismus für ein breites Publikum, kein Fachaufsatz. In jedem Absatz 4 bis 5 gehobene C1-Wörter (präzise Verben, abstrakte Nomen, feste Verbindungen), der übrige Wortschatz ist geläufig. Steht ein häufigeres Wort zur Wahl, das dasselbe sagt, nimm das häufigere. Keine selbst erfundenen langen Zusammensetzungen (nicht „Leistungsverdichtung“), keine Ketten aus Nomen. Sätze im Schnitt 17 bis 20 Wörter, kurze und längere gemischt.\n" : ""; };
 DTP.levelRule = (l) => ({ A1: "- A1 streng einhalten: nur Präsens (und war/hatte), Hauptsätze mit höchstens 9 Wörtern, nur und/aber/oder/denn; kein Passiv, kein Genitiv, keine Partizipien als Adjektiv.\n", A2: "- A2 streng einhalten: Sätze mit höchstens 13 Wörtern, Perfekt und einfaches Präteritum, Nebensätze nur mit weil, dass, wenn, als; kein Genitiv, kein Passiv, keine Nominalisierungen, keine Partizipialattribute. Schwere Fachwörter in einem eigenen kurzen Satz erklären.\n", B1: "- B1 streng einhalten: Sätze mit höchstens 18 Wörtern, einfache Relativsätze, Passiv nur vereinzelt; keine Partizipialattribute, kein Nominalstil.\n" })[l] || "";
 DTP.lesen_2 = function ({ state, lenCfg, themeInstruction }) {
-  return `Du bist ein erfahrener DaF-Autor. Erstelle einen gut lesbaren deutschen Lesetext und dazu 5 Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch${DTP.telcLow(state.textLevel) ? "" : " / Nicht im Text"}).
+  return `Du bist ein erfahrener DaF-Autor. Erstelle einen gut lesbaren deutschen Lesetext und dazu 5 Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch / Nicht im Text).
 
 VORGABEN:
 - Grammatikalische & syntaktische Textkomplexität: Niveau ${state.textLevel}
@@ -210,8 +210,8 @@ ${DTP.levelRule(state.textLevel)}${DTP.wortRule(state.vocabLevel)}- Textlänge: 
 - Erfinde keine echten Personen, Studien oder Statistiken. Nenne Zahlen nur, wenn sie allgemein bekannt sind oder als Beispiel gekennzeichnet werden. Kein Verweis auf reale Institutionen als Quelle.
 - ${themeInstruction}
 
-REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 3 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ${DTP.telcLow(state.textLevel) ? '["Richtig", "Falsch"] und correctIndex zeigt darauf (0 oder 1)' : '["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2)'}. Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. ${DTP.telcLow(state.textLevel) ? "Jede Aussage lässt sich mit dem Text klar entscheiden." : '"Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String.'} Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
-${DTP.neu_sik("Text", state.textLevel)}
+REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 3 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
+${DTP.neu_sik("Text", state.textLevel, true)}
 - Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
 
 ${dtSch.jsonOnly}
@@ -226,7 +226,7 @@ ${dtSch.jsonOnly}
   "questions": [
     {
       "type": "mc | rf",
-      "question": "Frage oder Satzanfang (mc) oder Textaussage (rf) auf Deutsch",
+      "question": "Verständnisfrage (mc) oder Textaussage (rf) auf Deutsch",
       "plan": "nur bei mc: warum jede falsche Option falsch ist",
       "options": ["Antwort A", "Antwort B", "Antwort C"],
       "correctIndex": 0,
@@ -238,7 +238,7 @@ ${dtSch.jsonOnly}
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:171 - Erstelle ${n === 1 ? "1 NEUE Leseverständnisfrage (Multiple Choice oder Richtig */
 DTP.lesen_3 = function ({ n, p, old }) {
-  return `Erstelle ${n === 1 ? "1 NEUE Leseverständnisfrage (Multiple Choice oder Richtig / Falsch" + (DTP.telcLow(p.textLevel) ? "" : " / Nicht im Text") + ")" : "5 NEUE Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch" + (DTP.telcLow(p.textLevel) ? "" : " / Nicht im Text") + ")"} zu diesem deutschen Text. Die Fragen müssen sich klar von den bisherigen unterscheiden und andere Textstellen prüfen.
+  return `Erstelle ${n === 1 ? "1 NEUE Leseverständnisfrage (Multiple Choice oder Richtig / Falsch / Nicht im Text)" : "5 NEUE Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch / Nicht im Text)"} zu diesem deutschen Text. Die Fragen müssen sich klar von den bisherigen unterscheiden und andere Textstellen prüfen.
 Niveau der Fragen: ${p.textLevel}
 
 TEXT:
@@ -248,11 +248,11 @@ BISHERIGE FRAGEN (nicht wiederholen):
 ${old}
 
 ${dtSch.jsonOnly}
-Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ${DTP.telcLow(p.textLevel) ? '["Richtig", "Falsch"]' : '["Richtig", "Falsch", "Nicht im Text"]'} ${n === 1 ? "" : "(mindestens 2 von jedem Typ)."}
-Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. ${DTP.telcLow(p.textLevel) ? "Jede Aussage lässt sich mit dem Text klar entscheiden." : '"Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String.'} Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
-${DTP.neu_sik("Text", p.textLevel)}
+Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] ${n === 1 ? "" : "(mindestens 2 von jedem Typ)."}
+Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
+${DTP.neu_sik("Text", p.textLevel, true)}
 - Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
-{ "questions": [ { "type": "mc | rf", "question": "Frage, Satzanfang oder Aussage auf DEUTSCH, nie auf Türkisch", "plan": "nur bei mc: warum jede falsche Option falsch ist", "options": ["Antwort auf Deutsch", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
+{ "questions": [ { "type": "mc | rf", "question": "Frage oder Aussage auf DEUTSCH, nie auf Türkisch", "plan": "nur bei mc: warum jede falsche Option falsch ist", "options": ["Antwort auf Deutsch", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:301 - Du bist ein DaF-Lehrer. Ein türkischsprachiger Lerner (Niveau ${p.textLevel}) h */
 DTP.lesen_4 = function ({ p, text, r, LN }) {
@@ -510,7 +510,8 @@ Antworte NUR mit JSON:
    şıklar onu tamamlar (ortalama 6, çoğu 3-10 kelime). A2 genelde kısa W sorusu, 1-4 kelimelik şık. A2-B2'de doğru/yanlış iki seçenekli, "Nicht im Text" yalnız C1'de. */
 /* model kendi notunu ("plan: ...") şıkların arasına yazdıysa ayıklanır; idx notu da sayar. Dönen: [şıklar, sıra] */
 DTP.sikTemiz = (o, idx) => { const k = o.findIndex((x) => /^\s*plan\s*:/i.test(String(x))); return k < 0 ? [o, idx] : [o.filter((_, i) => i !== k), idx === k ? -1 : idx > k ? idx - 1 : idx]; };
-DTP.telcLow = (l) => /^(A1|A2|B1|B2)$/.test(String(l || ""));
+/* günlük çalışma (Günlük Okuma, Günlük Dinleme, Diyalog) sınav değildir: soru işaretli normal sorular. telc biçimi (cümle başı) yalnız sınavlarda: neu_sikNiv */
+DTP.neu_sikFrage = (l) => `\n- Form: Jede Aufgabe mit inhaltlichen Optionen ist eine VOLLSTÄNDIGE FRAGE mit Fragezeichen, NIE ein Satzanfang, den die Optionen ergänzen. Wechsle die Fragewörter ab (Wer, Was, Wann, Wo, Warum, Wie, Wozu, Welche, Womit ...), höchstens zwei Fragen mit demselben Fragewort. Die Optionen sind direkte Antworten auf die Frage, ${/^A[12]$/.test(String(l || "")) ? "sehr kurz (1 bis 6 Wörter)" : "kurze Antworten oder ein kurzer Satz (2 bis 12 Wörter)"}. Beispiel: "Warum nimmt Jana heute den Bus?" - "Weil ihr Fahrrad kaputt ist." / "Weil es den ganzen Tag regnet." / "Weil sie spät aufgestanden ist."`;
 DTP.neu_sikNiv = function (l) {
   const S = 'Jede Multiple-Choice-Aufgabe ist ein SATZANFANG ohne Fragezeichen, den jede Option grammatisch richtig zu Ende führt, keine W-Frage. Der Satzanfang ist genau (4 bis 12 Wörter) und enthält die Lösung nicht. Optionen im Schnitt 6 Wörter, keine unter 2 und keine über 10. Richtig/Falsch-Aufgaben sind dagegen immer VOLLSTÄNDIGE Aussagesätze mit Punkt am Ende. ';
   const T = {
@@ -525,14 +526,14 @@ DTP.neu_sikNiv = function (l) {
   return `\n- Form wie in der telc-Prüfung, je nach Niveau des Textes:\n  A2: ${T.A2}\n  B1: ${T.B1}\n  B2: ${T.B2}\n  C1: ${T.C}`;
 };
 /* telc C1 Hochschule Übungstest 1 ve Handbuch incelendi: yanlış şık aynı yerde duyulan/okunan kelimeleri alır, aralarındaki ilişkiyi bozar. telc'in 2-5 kelimelik soru kökü denendi: modeller iki doğru şıklı soru yazdı (10 soruda 10), kök açık kalmalı */
-DTP.neu_sik = function (w, l) {
+DTP.neu_sik = function (w, l, taeglich) {
   return `ANTWORTOPTIONEN WIE IN EINER ECHTEN PRÜFUNG (gilt für jede Frage mit inhaltlichen Optionen): Die Optionen liegen eng beieinander, nur wer die Stelle wirklich versteht, findet die richtige.
 - So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht. Am besten stammen die Wörter aus derselben Passage und nur ihre Beziehung ist falsch. Beispiel: Im ${w} steht "Der Chor klang beinahe so laut wie ein startendes Flugzeug." Falsche Optionen: "trat in der Nähe eines Flughafens auf", "wurde vom Fluglärm gestört"; richtig: "sang mit beeindruckender Lautstärke".
 - Probe für jede falsche Option: Setze sie in die Frage ein. Der ganze Satz muss nach dem ${w} FALSCH sein. Eine wahre Aussage aus dem ${w} ist keine falsche Option, auch wenn sie an anderer Stelle steht; ebenso wenig ein Synonym der richtigen Option oder etwas, das "auch ein bisschen" stimmt. Schreibe dafür in jeder Frage VOR den Optionen das eigene Feld "plan" (ein String, nie Teil von "options"): je falsche Option höchstens 12 Wörter, was der ${w} stattdessen sagt.
 - Die Frage selbst ist so genau (wer, wann, in welchem Zusammenhang), dass nur eine Antwort möglich ist. Frage nicht nach "am besten", "besonders wichtig" oder "hilfreich", wenn der ${w} mehrere Dinge nennt.
 - Verboten sind Optionen, die mit dem ${w} nichts zu tun haben, die man mit Allgemeinwissen ausschließt oder die durch "nur", "immer", "nie", "alle", "vollständig", "völlig", "automatisch", "sofort", "jegliche", "überhaupt nicht" auffallen. Alle Optionen klingen gleich vernünftig; die richtige klingt nicht klüger, freundlicher oder moderner.
 - Die richtige Option sagt den Inhalt mit anderen Wörtern; sie übernimmt keine auffälligen Wörter aus der Belegstelle.
-- Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.${DTP.neu_sikNiv(l)}`;
+- Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.${taeglich ? DTP.neu_sikFrage(l) : DTP.neu_sikNiv(l)}`;
 };
 /* Seviye testi, tek istekte bir beceri paketi. part: "lesen" | "sprache" */
 DTP.neu_einstufung = function ({ part }) {
@@ -7084,7 +7085,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       if (pOk(data)) data = await fitReading(data, lenCfg.words, prompt + dtDue.promptPart(dueW), {}, undefined, gtok, pOk);
       if (!pOk(data)) throw new Error("Yapay zekâ yanıtında okuma metni paragrafları eksik.");
       /* az soru gelirse metin durur: gelenler korunur, eksik kadarı "Soru ekle" yoluyla istenir; o da olmazsa gelenlerle açılır */
-      const got = dtNormQuestions(dailyQOk(data.questions).slice(0, 5), state.textLevel);
+      const got = dtNormQuestions(dailyQOk(data.questions).slice(0, 5));
       const cleanQuestions = got.concat(await dailyQMore({ textLevel: state.textLevel, paragraphs: data.paragraphs, questions: got }, 5 - got.length, gtok));
       const fullText = data.paragraphs.join("\n\n");
       /* Kanıt cümlesi sadece bilgi amaçlı: birebir eşleşme aranmaz, bulunamazsa sessizce temizlenir (üretim iptal edilmez) */
@@ -7214,7 +7215,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       const seen = new Set(p.questions.map(q => q.question.trim().toLowerCase()));
       const res = await callGeminiWithFallback([{ text: DTP.lesen_3({ n, p, old: p.questions.map(q => "- " + q.question).join("\n") }) }], { temperature: 0.9 }, n === 1 ? "lite" : "flash");
       dtStopChk(gtok);
-      return dtNormQuestions(dailyQOk((extractJsonFromResponse(res) || {}).questions).filter(q => !seen.has(q.question.trim().toLowerCase())).slice(0, n), p.textLevel);
+      return dtNormQuestions(dailyQOk((extractJsonFromResponse(res) || {}).questions).filter(q => !seen.has(q.question.trim().toLowerCase())).slice(0, n));
     } catch (e) { dtStopChk(gtok); return []; }
   }
   /* Aynı metin için yeni 5 soru üretir (metin değişmez); Soru ekle: 1 soru ekler */
@@ -7243,9 +7244,9 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       if (!t) return;
       if (append) {
         if (t.retry) t.retry.push(t.questions.length);
-        t.questions = (t.questions || []).concat(dtNormQuestions(qs, t.textLevel || p.textLevel));
+        t.questions = (t.questions || []).concat(dtNormQuestions(qs));
       } else {
-        t.questions = dtNormQuestions(qs, t.textLevel || p.textLevel);
+        t.questions = dtNormQuestions(qs);
         delete t.retry; delete t.redo;
       }
       if (open) {
@@ -7270,13 +7271,10 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
   }
 
   /* rf: feste Optionen; mc: Optionen mischen, richtige Antwort gleichmäßig auf die Positionen verteilen */
-  function dtNormQuestions(qs, level) {
+  function dtNormQuestions(qs) {
     const rfIdx = (t) => /^\s*richtig/i.test(t) ? 0 : /^\s*falsch/i.test(t) ? 1 : /nicht\s+im\s+text/i.test(t) ? 2 : -1;
     const slots = [0, 1, 2].sort(() => Math.random() - 0.5); let k = 0;
-    /* A2-B2: telc'teki gibi iki seçenek; model yine de "Nicht im Text" cevabı verdiyse üçü de kalır */
-    const isRf = (q) => String(q.type || "").toLowerCase() === "rf" || q.options.map(String).map(rfIdx).filter(x => x >= 0).length >= 2;
-    const nit = !DTP.telcLow(level) || qs.some(q => isRf(q) && (rfIdx(String(q.options[Number(q.correctIndex)])) === 2 || Number(q.correctIndex) === 2));
-    const RF = nit ? ["Richtig", "Falsch", "Nicht im Text"] : ["Richtig", "Falsch"];
+    const RF = ["Richtig", "Falsch", "Nicht im Text"];
     qs.forEach(q => {
       const opts = q.options.map(String), ci = Number(q.correctIndex);
       const looksRf = String(q.type || "").toLowerCase() === "rf" || opts.map(rfIdx).filter(x => x >= 0).length >= 2;

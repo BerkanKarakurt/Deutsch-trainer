@@ -194,7 +194,7 @@ window.DTP = window.DTP || {};
 /* 20_sek_v37_gemini_tts_cekirdegi_zaman_asi.part:671 - Du bist ein erfahrener telc/DSH-Hörverstehen-Trainer für türkischsprachige Lern */
 DTP.hoeren_1 = function ({ hxQFields, HX_QRULES, hxLgName, transcript, level }) {
   return `Du bist ein erfahrener telc/DSH-Hörverstehen-Trainer für türkischsprachige Lernende${level ? ` (Niveau ${level}; Fragen und Antworten sprachlich genau auf diesem Niveau)` : ". Richte Fragen und Antworten am Sprachniveau des Textes aus"}. Analysiere den folgenden deutschen Text und erstelle JSON mit genau drei Schlüsseln:
-1. "questions": Array von GENAU 7 Einzel-Fragen-Objekten (nicht weniger, nicht mehr). Jedes Objekt hat: "prompt" (genau eine konkrete Aufgabe zu einem Detail auf Deutsch, Frage oder Satzanfang je nach Regel unten, kein Lückentext "___"), "options" (Array mit 3 Antworten auf Deutsch), "correct" (Array mit 0-basierten Indexen der richtigen Antworten), "multi" (boolean), "points" (1 oder 2), ${hxQFields()}.
+1. "questions": Array von GENAU 7 Einzel-Fragen-Objekten (nicht weniger, nicht mehr). Jedes Objekt hat: "prompt" (genau eine konkrete Detailfrage auf Deutsch mit Fragezeichen, kein Lückentext "___"), "options" (Array mit 4 Antworten auf Deutsch), "correct" (Array mit 0-basierten Indexen der richtigen Antworten), "multi" (boolean), "points" (1 oder 2), ${hxQFields()}.
 ${HX_QRULES}
 2. "dictation": Array mit 10 vollständigen deutschen Sätzen, wörtlich aus dem Text, je 6 bis 20 Wörter, in der Reihenfolge des Textes, ohne Zahlen in Ziffern und ohne Abkürzungen. Gibt es weniger passende Sätze, nimm nur diese; erfinde und verändere keinen Satz.
 3. "shadowing": Array mit 6 Sätzen aus dem Text (6 bis 16 Wörter, gut sprechbar), bei kurzem Text nur so viele, wie passen. Jedes Objekt hat: "text" (der Satz wörtlich), "lautsprache" (der Satz so, wie er im schnellen Alltag klingt, z. B. "haben wir" wird "ham wir", "ist es" wird "ist's"; ändert sich nichts, dann EXAKT derselbe Satz), "parts" (Array mit 1 oder 2 logisch sinnvollen Satzteilen; niemals ein einzelnes Wort nach einem Komma abtrennen).
@@ -210,7 +210,7 @@ DTP.hoeren_2 = function ({ oldPrompts, hxLgName, HX_QRULES, lesson }) {
 Die Frage muss eine andere Textstelle bzw. ein anderes Detail abfragen als diese bisherigen Fragen:
 ${oldPrompts}
 
-Antworte NUR mit gültigem JSON: {"questions":[{"prompt":"konkrete Detailaufgabe auf Deutsch, Frage oder Satzanfang je nach Regel unten","plan":"warum jede falsche Option falsch ist","options":["3 Antworten auf Deutsch"],"correct":[0-basierter Index],"multi":false,"points":1,"explanation":"auf ${hxLgName()}, 1-2 kurze Sätze","evidence":"wörtliches Zitat aus dem Text, höchstens 12 Wörter"}]}
+Antworte NUR mit gültigem JSON: {"questions":[{"prompt":"konkrete Detailfrage auf Deutsch?","plan":"warum jede falsche Option falsch ist","options":["4 Antworten auf Deutsch"],"correct":[0-basierter Index],"multi":false,"points":1,"explanation":"auf ${hxLgName()}, 1-2 kurze Sätze","evidence":"wörtliches Zitat aus dem Text, höchstens 12 Wörter"}]}
 ${HX_QRULES}
 
 Text:
@@ -222,7 +222,7 @@ DTP.hoeren_3 = function ({ oldPrompts, hxLgName, HX_QRULES, lesson }) {
 Die neuen Fragen müssen sich inhaltlich deutlich von diesen bisherigen Fragen unterscheiden (andere Textstellen/Details):
 ${oldPrompts}
 
-Antworte NUR mit gültigem JSON: {"questions":[{"prompt":"konkrete Detailaufgabe auf Deutsch, Frage oder Satzanfang je nach Regel unten","plan":"warum jede falsche Option falsch ist","options":["3 Antworten auf Deutsch"],"correct":[0-basierter Index],"multi":false,"points":1,"explanation":"auf ${hxLgName()}, 1-2 kurze Sätze","evidence":"wörtliches Zitat aus dem Text, höchstens 12 Wörter"}]}
+Antworte NUR mit gültigem JSON: {"questions":[{"prompt":"konkrete Detailfrage auf Deutsch?","plan":"warum jede falsche Option falsch ist","options":["4 Antworten auf Deutsch"],"correct":[0-basierter Index],"multi":false,"points":1,"explanation":"auf ${hxLgName()}, 1-2 kurze Sätze","evidence":"wörtliches Zitat aus dem Text, höchstens 12 Wörter"}]}
 ${HX_QRULES}
 
 Text:
@@ -297,8 +297,8 @@ ${dtSch.jsonOnly}
 };
 /* 21_sek_v60_aciklamali_sorular_diktat_kont.part:193 - Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage */
 DTP.hoeren_8 = function (l) {
-  return `Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage prüft genau eine Information, die im Text eindeutig vorkommt und beim einmaligen Hören verstehbar ist. Die richtige Antwort steht nicht immer an derselben Position. Jede Frage hat genau EINE richtige Antwort ("multi" ist immer false). Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere "correct", falls nötig.
-${DTP.neu_sik("Text", l)}`;
+  return `Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage prüft genau eine Information, die im Text eindeutig vorkommt und beim einmaligen Hören verstehbar ist. Die richtige Antwort steht nicht immer an derselben Position. Jede Frage hat genau EINE richtige Antwort ("multi" ist immer false); frage deshalb nie nach "zwei" oder mehreren Dingen. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere "correct", falls nötig.
+${DTP.neu_sik("Text", l, true)}`;
 };
 /* 21_sek_v60_aciklamali_sorular_diktat_kont.part:351 - Du bist ein Aussprachetrainer für Deutsch als Fremdsprache. Der Lernende sprich */
 DTP.hoeren_9 = function ({ target, L }) {
@@ -371,9 +371,9 @@ ${topic ? "Szenario/Thema: " + topic + " (vom Lernenden eingegeben, oft TÜRKISC
 ${n === "auto" ? "Sprecheranzahl: Entscheide selbst, was zur Situation passt: 2, 3 oder 4 Sprecher (z. B. Arzt-Termin oder Telefonat meist 2, Familie/Freunde am Tisch oder Behörde mit Begleitung oft 3, Teamrunde/Party/Stammtisch eher 4); wähle nicht immer dieselbe Zahl." : "Genau " + n + " Sprecher."} Länge: etwa ${lines} Redebeiträge (lines) – das ergibt gesprochen ca. ${mins} Minuten Gespräch. Zielumfang aller Redebeiträge zusammen: ${tw} Wörter, Abweichung höchstens 15 %.${corr || ""} Halte diese Länge wirklich ein (nicht kürzen!) und lass das Gespräch sich entwickeln (Themenwechsel, Nebenbemerkungen, kleine Missverständnisse, Lösung/Abschluss).
 STIL: ${styleTxt} Die Personen stehen im Vordergrund: sie reden miteinander, fragen, widersprechen, lachen, unterbrechen sich. KEINE Erzählung, KEIN Erzähler, KEINE Regieanweisungen, keine Klammern, keine Emojis, Sprechernamen NICHT in den Text schreiben. Jeder Sprecher spricht mehrmals; Sprecherwechsel natürlich. WICHTIG zur Struktur: Das Gespräch läuft in Phasen von mehreren Redebeiträgen am Stück, in denen sich überwiegend nur 2 der Personen im Wechsel unterhalten (dritte/vierte Person steigt zwischen den Phasen ein, kommentiert oder übernimmt das Thema) – so wie echte Gruppengespräche oft in Zweier-Wortwechseln verlaufen; vermeide ständig wechselnde Dreier-/Vierer-Reihenfolgen. Realistischer Alltagswortschatz und nützliche feste Wendungen passend zum Szenario. ${vocabTxt}
 Antworte AUSSCHLIESSLICH mit gültigem JSON (keine Erklärung, kein Markdown):
-{"title":"kurzer deutscher Titel","titleTr":"Türkçe başlık","setting":"Türkçe 1-2 cümle: kimler, nerede, ne oluyor","speakers":[{"name":"Vorname","role":"Türkçe rol (ör. Doktor, Hasta, Arkadaş)","gender":"f"}],"lines":[{"s":0,"de":"gesprochener Satz","tr":"doğal Türkçe çeviri"}],"questions":[{"q":"Satzanfang oder Aussage auf Deutsch","options":["A","B","C"],"answer":0,"why":"<TÜRKÇE cümle, içinde konuşmadan kısa Almanca alıntı olabilir>"}],"phrases":[{"de":"Alltagsausdruck genau aus dem Gespräch","tr":"Türkçe karşılığı","note":"Türkçe, ne zaman kullanılır (kısa)"}]}
+{"title":"kurzer deutscher Titel","titleTr":"Türkçe başlık","setting":"Türkçe 1-2 cümle: kimler, nerede, ne oluyor","speakers":[{"name":"Vorname","role":"Türkçe rol (ör. Doktor, Hasta, Arkadaş)","gender":"f"}],"lines":[{"s":0,"de":"gesprochener Satz","tr":"doğal Türkçe çeviri"}],"questions":[{"q":"Frage oder Aussage auf Deutsch","options":["A","B","C"],"answer":0,"why":"<TÜRKÇE cümle, içinde konuşmadan kısa Almanca alıntı olabilir>"}],"phrases":[{"de":"Alltagsausdruck genau aus dem Gespräch","tr":"Türkçe karşılığı","note":"Türkçe, ne zaman kullanılır (kısa)"}]}
 Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1); gender nur "f" oder "m"; bei genau 2 Sprechern eine Frau und ein Mann, außer das Thema verlangt etwas anderes; bei mehr Sprechern gemischt; unterschiedliche Vornamen. "questions": genau ${nq} (Mischung aus Detailfragen, Wer-sagt-was, Absicht/Stimmung und 2 Richtig/Falsch-Aufgaben: ein vollständiger Aussagesatz mit Punkt, options ["Richtig","Falsch"]); bei normalen Fragen genau 3 Optionen; "answer" ist der 0-basierte Index der richtigen Option, gleichmäßig verteilt.
-${DTP.neu_sik("Gespräch", lvl)}
+${DTP.neu_sik("Gespräch", lvl, true)}
  "phrases": genau 8 typische Alltagsausdrücke/Wendungen aus dem Gespräch. Alle Felder "tr", "why", "note", "setting", "role", "titleTr" auf TÜRKISCH. "tr": sinngemäß und natürlich, wie ein Türke es im Alltag sagt; nie Wort für Wort, kein deutsches Wort stehen lassen. Erfinde keine echten Personen, Studien oder Statistiken. Zahlen nur als Beispiel kennzeichnen. Kein Verweis auf reale Institutionen als Quelle.`;
 };
 /*DTC:dtp_hoeren:end*/
@@ -421,7 +421,8 @@ Antworte NUR mit JSON:
    şıklar onu tamamlar (ortalama 6, çoğu 3-10 kelime). A2 genelde kısa W sorusu, 1-4 kelimelik şık. A2-B2'de doğru/yanlış iki seçenekli, "Nicht im Text" yalnız C1'de. */
 /* model kendi notunu ("plan: ...") şıkların arasına yazdıysa ayıklanır; idx notu da sayar. Dönen: [şıklar, sıra] */
 DTP.sikTemiz = (o, idx) => { const k = o.findIndex((x) => /^\s*plan\s*:/i.test(String(x))); return k < 0 ? [o, idx] : [o.filter((_, i) => i !== k), idx === k ? -1 : idx > k ? idx - 1 : idx]; };
-DTP.telcLow = (l) => /^(A1|A2|B1|B2)$/.test(String(l || ""));
+/* günlük çalışma (Günlük Okuma, Günlük Dinleme, Diyalog) sınav değildir: soru işaretli normal sorular. telc biçimi (cümle başı) yalnız sınavlarda: neu_sikNiv */
+DTP.neu_sikFrage = (l) => `\n- Form: Jede Aufgabe mit inhaltlichen Optionen ist eine VOLLSTÄNDIGE FRAGE mit Fragezeichen, NIE ein Satzanfang, den die Optionen ergänzen. Wechsle die Fragewörter ab (Wer, Was, Wann, Wo, Warum, Wie, Wozu, Welche, Womit ...), höchstens zwei Fragen mit demselben Fragewort. Die Optionen sind direkte Antworten auf die Frage, ${/^A[12]$/.test(String(l || "")) ? "sehr kurz (1 bis 6 Wörter)" : "kurze Antworten oder ein kurzer Satz (2 bis 12 Wörter)"}. Beispiel: "Warum nimmt Jana heute den Bus?" - "Weil ihr Fahrrad kaputt ist." / "Weil es den ganzen Tag regnet." / "Weil sie spät aufgestanden ist."`;
 DTP.neu_sikNiv = function (l) {
   const S = 'Jede Multiple-Choice-Aufgabe ist ein SATZANFANG ohne Fragezeichen, den jede Option grammatisch richtig zu Ende führt, keine W-Frage. Der Satzanfang ist genau (4 bis 12 Wörter) und enthält die Lösung nicht. Optionen im Schnitt 6 Wörter, keine unter 2 und keine über 10. Richtig/Falsch-Aufgaben sind dagegen immer VOLLSTÄNDIGE Aussagesätze mit Punkt am Ende. ';
   const T = {
@@ -436,14 +437,14 @@ DTP.neu_sikNiv = function (l) {
   return `\n- Form wie in der telc-Prüfung, je nach Niveau des Textes:\n  A2: ${T.A2}\n  B1: ${T.B1}\n  B2: ${T.B2}\n  C1: ${T.C}`;
 };
 /* telc C1 Hochschule Übungstest 1 ve Handbuch incelendi: yanlış şık aynı yerde duyulan/okunan kelimeleri alır, aralarındaki ilişkiyi bozar. telc'in 2-5 kelimelik soru kökü denendi: modeller iki doğru şıklı soru yazdı (10 soruda 10), kök açık kalmalı */
-DTP.neu_sik = function (w, l) {
+DTP.neu_sik = function (w, l, taeglich) {
   return `ANTWORTOPTIONEN WIE IN EINER ECHTEN PRÜFUNG (gilt für jede Frage mit inhaltlichen Optionen): Die Optionen liegen eng beieinander, nur wer die Stelle wirklich versteht, findet die richtige.
 - So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht. Am besten stammen die Wörter aus derselben Passage und nur ihre Beziehung ist falsch. Beispiel: Im ${w} steht "Der Chor klang beinahe so laut wie ein startendes Flugzeug." Falsche Optionen: "trat in der Nähe eines Flughafens auf", "wurde vom Fluglärm gestört"; richtig: "sang mit beeindruckender Lautstärke".
 - Probe für jede falsche Option: Setze sie in die Frage ein. Der ganze Satz muss nach dem ${w} FALSCH sein. Eine wahre Aussage aus dem ${w} ist keine falsche Option, auch wenn sie an anderer Stelle steht; ebenso wenig ein Synonym der richtigen Option oder etwas, das "auch ein bisschen" stimmt. Schreibe dafür in jeder Frage VOR den Optionen das eigene Feld "plan" (ein String, nie Teil von "options"): je falsche Option höchstens 12 Wörter, was der ${w} stattdessen sagt.
 - Die Frage selbst ist so genau (wer, wann, in welchem Zusammenhang), dass nur eine Antwort möglich ist. Frage nicht nach "am besten", "besonders wichtig" oder "hilfreich", wenn der ${w} mehrere Dinge nennt.
 - Verboten sind Optionen, die mit dem ${w} nichts zu tun haben, die man mit Allgemeinwissen ausschließt oder die durch "nur", "immer", "nie", "alle", "vollständig", "völlig", "automatisch", "sofort", "jegliche", "überhaupt nicht" auffallen. Alle Optionen klingen gleich vernünftig; die richtige klingt nicht klüger, freundlicher oder moderner.
 - Die richtige Option sagt den Inhalt mit anderen Wörtern; sie übernimmt keine auffälligen Wörter aus der Belegstelle.
-- Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.${DTP.neu_sikNiv(l)}`;
+- Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.${taeglich ? DTP.neu_sikFrage(l) : DTP.neu_sikNiv(l)}`;
 };
 /* Seviye testi, tek istekte bir beceri paketi. part: "lesen" | "sprache" */
 DTP.neu_einstufung = function ({ part }) {
@@ -7455,27 +7456,8 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       };
     });
 
-    const questions = [];
-    if (pool.length >= 3) {
-      const qCount = Math.min(4, pool.length - 1);
-      for (let i = 0; i < qCount; i++) {
-        const a = Math.min(pool.length - 2, Math.floor((i * (pool.length - 1)) / qCount));
-        const right = pool[a + 1];
-        const others = pool.filter((x, k) => k !== a + 1 && k !== a && x !== right).slice(0, 3);
-        const opts = others.concat([right]);
-        const rot = (i + 1) % opts.length;
-        const shuffled = opts.slice(rot).concat(opts.slice(0, rot));
-        questions.push({
-          id: `q_${i + 1}`, points: 1, multi: false,
-          prompt: `Welcher Satz folgt im Text direkt auf: „${pool[a]}“?`,
-          options: shuffled, correct: [shuffled.indexOf(right)],
-          explanation: hxX("Metinde bu cümle, sorudaki cümleden hemen sonra gelir.", "Im Text steht dieser Satz direkt nach dem Satz in der Frage.", "In the text this sentence comes directly after the sentence in the question."), evidence: right.split(/\s+/).slice(0, 12).join(" ")
-        });
-      }
-    }
-    if (!questions.length) questions.push({ id: "q_1", points: 1, multi: false, prompt: `Welcher Satz steht im Text?`, options: [pool[0], "Das steht nicht im Text.", "Der Text ist leer."], correct: [0], explanation: "", evidence: pool[0] });
-
-    return { questions, dictation, shadowing };
+    /* soru yerelde uydurulmaz: yapay zekâ üretemezse liste boş kalır, ekran "Soruları yenile" der */
+    return { questions: [], dictation, shadowing };
   }
 
   /* Transcription: Automatic Fallback Chain (sıra: TASKS.flash) */
@@ -8430,6 +8412,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
   const hxDidCount = (lesson) => 7 - hxLeft(lesson).length;
   function renderStep2(container, lesson) {
     const p = lesson.progress;
+    if (lesson.qGeneric) lesson.questions = (lesson.questions || []).filter(q => !/^Welcher Satz (folgt|steht) im Text/.test(q.prompt)); /* eski kayıtlardaki yedek sorular */
     const questions = lesson.questions || [];
     const totalPoints = questions.reduce((acc, q) => acc + (q.points || 1), 0);
 
@@ -8441,7 +8424,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     const pct = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
     const allDone = questions.length > 0 && questions.every(q => p.quizSubmitted[q.id]);
 
-    container.innerHTML = (lesson.qGeneric ? `<div class="hx-sum fail"><div class="hx-sum-h">${hxX("Genel sorular, metne özel değil", "Allgemeine Fragen, nicht auf den Text zugeschnitten", "General questions, not specific to the text")}</div><div class="hx-sum-t">${hxX("Yapay zekâ soruları üretemedi. Metne özel sorular için Soruları yenile düğmesine bas.", "Die KI konnte keine Fragen erstellen. Für textbezogene Fragen tippe auf Fragen erneuern.", "The AI could not create questions. Tap Refresh questions for text-specific ones.")}</div></div>` : "") + questions.map((q, qIdx) => {
+    container.innerHTML = (!questions.length ? `<div class="hx-sum fail"><div class="hx-sum-h">${hxX("Sorular hazırlanamadı", "Die Fragen konnten nicht erstellt werden", "The questions could not be created")}</div><div class="hx-sum-t">${hxX("Yapay zekâ şu an cevap vermedi. Biraz sonra Soruları yenile düğmesine bas.", "Die KI hat gerade nicht geantwortet. Tippe etwas später auf Fragen erneuern.", "The AI did not answer just now. Tap Refresh questions a little later.")}</div></div>` : "") + questions.map((q, qIdx) => {
       const selected = p.quizAnswers[q.id] || [];
       const submitted = Boolean(p.quizSubmitted[q.id]);
       const inputType = q.multi ? "checkbox" : "radio";
