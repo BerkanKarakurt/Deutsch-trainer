@@ -2259,6 +2259,9 @@ html.dt-dark #hubScreen{background-color:var(--t-hubscreen-background-color) !im
       <button type="button" class="menu-item" id="mSyncBtn" style="display:none" onclick="dtSync.open()">
         <span class="mi-l"><svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-4.5L20 9"/><path d="M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15"/><path d="M4 20v-5h5"/></svg><span id="mSyncItem"></span></span>
       </button>
+      <button type="button" class="menu-item" id="mBkBtn" onclick="closeMenu();showAutoBackups()">
+        <span class="mi-l"><svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3zM5 9v10h14V9"/><path d="M10 13h4"/></svg><span id="mBkItem"></span></span>
+      </button>
       <button type="button" class="menu-item" id="mUpdBtn" style="display:none" onclick="updOpen()">
         <span class="mi-l"><svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11 12 15.5 16.5 11"/><path d="M4.5 19.5h15"/></svg><span id="mUpdItem"></span></span>
       </button>
@@ -3142,7 +3145,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       document.getElementById("mSettingsLabel").textContent = t("settings");
       document.getElementById("mApiItem").textContent = t("api");
       document.getElementById("mInfoItem").textContent = t("info");
-      [["mErrItem","errLog"],["errModalTitle","errLog"],["errCopyBtn","errCopy"],["errClearBtn","errClear"],["errCloseBtn","errClose"]].forEach(([id,k]) => { document.getElementById(id).textContent = t(k); }); try { updMenu(); } catch (e) {} if (window.dtSync) dtSync.menu();
+      [["mBkItem","autoBk"],["mErrItem","errLog"],["errModalTitle","errLog"],["errCopyBtn","errCopy"],["errClearBtn","errClear"],["errCloseBtn","errClose"]].forEach(([id,k]) => { document.getElementById(id).textContent = t(k); }); try { updMenu(); } catch (e) {} if (window.dtSync) dtSync.menu();
       document.getElementById("mVersion").textContent = t("version") + " " + window.DT_VERSION;
       const gb = document.getElementById("guideBody"); if (gb) gb.innerHTML = t("guideHtml").replace("{v}", window.DT_VERSION);
       const gt = document.getElementById("guideTitle"); if (gt) gt.textContent = t("guideTitle");
@@ -3823,6 +3826,28 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (C) { const r = await C.request({ url, method, headers, data: body || undefined, connectTimeout: 8000, readTimeout: ms || 12000 }); let d = r.data; if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } } return { status: r.status, data: d }; }
       const c = new AbortController(), tm = setTimeout(() => c.abort(), ms || 12000);
       try { const r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: c.signal }); let d = null; try { d = await r.json(); } catch (e) {} return { status: r.status, data: d }; } finally { clearTimeout(tm); }
+    };
+    /* NVIDIA cevabını parça parça verir (kelime kelime akış). Uygulamada DtAkis eklentisi, tarayıcıda fetch. h: { data(metin), end(durum), fail(neden) } -> { stop() } */
+    const nvAk = { n: 0, m: new Map(), on: null };
+    function nvAkis() { try { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() ? (C.isPluginAvailable && C.isPluginAvailable("DtAkis") && C.Plugins && C.Plugins.DtAkis) || null : undefined; } catch (e) { return null; } }
+    window.dtNvStreamOk = () => nvAkis() !== null && (nvAkis() !== undefined || typeof ReadableStream !== "undefined");
+    window.dtNvStream = function (url, headers, body, h) {
+      const P = nvAkis(), id = "a" + (++nvAk.n) + "_" + Date.now();
+      if (P) {
+        if (!nvAk.on) nvAk.on = P.addListener("akis", (e) => { const x = e && nvAk.m.get(e.id); if (!x) return; if (e.d) x.data(e.d); if (e.son) { nvAk.m.delete(e.id); if (e.st) x.end(e.st); else x.fail(e.hata || "nvnet"); } });
+        nvAk.m.set(id, h);
+        Promise.resolve(nvAk.on).then(() => { if (nvAk.m.has(id)) return P.start({ id, url, headers, body: JSON.stringify(body) }); }).catch((e) => { if (nvAk.m.delete(id)) h.fail(e && e.message); });
+        return { stop() { nvAk.m.delete(id); try { Promise.resolve(P.stop({ id })).catch(() => {}); } catch (e) {} } };
+      }
+      const c = new AbortController();
+      (async () => {
+        try {
+          const r = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: c.signal }), rd = r.body.getReader(), dec = new TextDecoder("utf-8");
+          for (;;) { const { value, done } = await rd.read(); if (done) break; h.data(dec.decode(value, { stream: true })); }
+          h.end(r.status);
+        } catch (e) { h.fail(e && e.message); }
+      })();
+      return { stop() { c.abort(); } };
     };
     async function testNvKey() {
       const L = localStorage.getItem("deutsch_portal_lang") || "tr";
@@ -4860,9 +4885,12 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         <div style="font-weight:800;font-size:var(--dt-text-7);margin-bottom:4px;">${escHtml(t("autoBkTitle"))}</div>
         <div style="font-size:var(--dt-text-3);color:var(--c-slate500);margin-bottom:10px;line-height:1.5;">${escHtml(t("autoBkInfo"))}${fileLine ? "<br><b>" + escHtml(fileLine) + "</b>" : ""}</div>
         <div id="abRows">${snaps.length ? snaps.map((s) => `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--c-slate200);"><div style="flex:1;font-size:var(--dt-text-4);font-weight:700;">${escHtml(new Date(s.ts).toLocaleString())}<div style="font-weight:500;font-size:var(--dt-text-2);color:var(--c-slate500);">${Math.round(s.size / 1024)} KB</div></div><button data-abm="${s.ts}" style="min-height:44px;padding:8px 10px;border-radius:var(--dt-r-3);border:1px solid var(--c-indigo600);background:var(--c-white);color:var(--c-indigo600);font-weight:700;">➕ ${escHtml(t("mergeBtn"))}</button><button data-ab="${s.ts}" style="min-height:44px;padding:8px 12px;border-radius:var(--dt-r-3);border:0;background:var(--c-indigo600);color:var(--c-white);font-weight:700;">${escHtml(t("autoBkRestore"))}</button></div>`).join("") : `<div style="padding:10px 0;color:var(--c-slate500);font-size:var(--dt-text-3);line-height:1.5;">${escHtml(t("autoBkNone"))}</div>`}</div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button data-now style="min-height:44px;padding:9px 14px;border-radius:var(--dt-r-3);border:1px solid var(--c-slate300);background:var(--c-white);font-weight:700;">${escHtml(t("autoBkNow"))}</button><button data-x style="min-height:44px;padding:9px 14px;border-radius:var(--dt-r-3);border:1px solid var(--c-slate300);background:var(--c-white);font-weight:700;">${escHtml(t("autoBkClose"))}</button></div></div>`;
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px;"><button data-dl style="min-height:44px;padding:9px 14px;border-radius:var(--dt-r-3);border:1px solid var(--c-slate300);background:var(--c-white);font-weight:700;">${escHtml(t("jsonExport"))}</button><button data-up style="min-height:44px;padding:9px 14px;border-radius:var(--dt-r-3);border:1px solid var(--c-slate300);background:var(--c-white);font-weight:700;">${escHtml(t("jsonImport"))}</button><input type="file" accept="application/json,.json" style="display:none"><button data-now style="min-height:44px;padding:9px 14px;border-radius:var(--dt-r-3);border:1px solid var(--c-slate300);background:var(--c-white);font-weight:700;">${escHtml(t("autoBkNow"))}</button><button data-x style="min-height:44px;padding:9px 14px;border-radius:var(--dt-r-3);border:1px solid var(--c-slate300);background:var(--c-white);font-weight:700;">${escHtml(t("autoBkClose"))}</button></div></div>`;
       ov.addEventListener("click", (e) => { if (e.target === ov) ov.remove(); });
       ov.querySelector("[data-x]").onclick = () => ov.remove();
+      ov.querySelector("[data-dl]").onclick = () => exportAllLibrariesJson();
+      ov.querySelector("[data-up]").onclick = () => ov.querySelector("input[type=file]").click();
+      ov.querySelector("input[type=file]").onchange = (e) => { const f = e.target.files?.[0]; ov.remove(); importAllLibrariesJson(f); };
       ov.querySelector("[data-now]").onclick = async () => { await abTick(true); ov.remove(); showToast(t("autoBkSaved")); };
       ov.querySelectorAll("[data-ab]").forEach((b) => { b.onclick = () => { const s = snaps.find((x) => String(x.ts) === b.getAttribute("data-ab")); if (s && confirm(t("autoBkConfirm"))) { ov.remove(); abRestore(s.data); } }; });
       ov.querySelectorAll("[data-abm]").forEach((b) => { b.onclick = () => { const s = snaps.find((x) => String(x.ts) === b.getAttribute("data-abm")); if (s) { ov.remove(); abMerge(s.data); } }; });
@@ -5016,14 +5044,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           </div>
           <div class="lib-top-actions">
             ${window.dtSync && dtSync.can() ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="lib-json-export" id="hubSyncBtn">↻ ${escHtml(dtSync.label())}</button><span id="hubSyncStat" role="status" aria-live="polite" style="font-size:var(--dt-text-3);color:var(--c-slate500)">${escHtml(dtSync.text())}</span></div>` : ""}
-            <div class="lib-json-group">
-              <button type="button" class="lib-json-export" id="hubExportJsonBtn">${escHtml(t("jsonExport"))}</button>
-              <button type="button" class="lib-json-export" id="hubAutoBkBtn">${escHtml(t("autoBk"))}</button>
-              <label class="lib-json-import">
-                ${escHtml(t("jsonImport"))}
-                <input type="file" id="hubImportJsonInput" accept="application/json,.json" style="display:none;" />
-              </label>
-            </div>
           </div>
         </div>
 
@@ -5323,12 +5343,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           }
         }
       }
-
-      document.getElementById("hubExportJsonBtn")?.addEventListener("click", exportAllLibrariesJson);
-      document.getElementById("hubAutoBkBtn")?.addEventListener("click", showAutoBackups);
-      document.getElementById("hubImportJsonInput")?.addEventListener("change", (e) => {
-        importAllLibrariesJson(e.target.files?.[0]);
-      });
 
       document.getElementById("hubResetErrorMapBtn")?.addEventListener("click", () => {
         if (!confirm(L3("Hata haritası sıfırlansın mı? Kayıtlı yazılarındaki hata listeleri ve gramer hata arşivi kalıcı silinir.", "Fehlerkarte zurücksetzen? Die Fehlerlisten deiner gespeicherten Texte und das Grammatik-Fehlerarchiv werden endgültig gelöscht.", "Reset the error map? The error lists of your saved texts and the grammar error archive are permanently deleted."))) return;

@@ -892,9 +892,9 @@ ${items}`;
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um }; }
   /* 01.01.2027 gerçek anahtarla ölçüldü: cevap vermeyenler (Bolt, MiniMax, Kimi) ve Türkçe yerine Almanca yazan Lightning çıkarıldı */
   var FAST = ["nemotron-3-ultra", "nemotron-3.5-super", "glm-5.3-flash", "inkling-2-small"];
-  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super", "glm-5.3-flash", "inkling-2-small"];
+  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* uzun işte GLM, Inkling ve Qwen 90 sn sustu: sorulmaz */
   var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "z-ai/glm-5.3-flash", "thinkingmachines/inkling-2-small"];
-  var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "z-ai/glm-5.3-flash", "thinkingmachines/inkling-2-small"];
+  var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var badM = {};
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (Math.abs(nw - bm[k]) < 864e5) badM[k] = 1; }); } catch (e) {}
   function markBad(m) { badM[m] = 1; try { var o = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"); o[m] = Date.now(); localStorage.setItem("dt_nv_bad", JSON.stringify(o)); } catch (e) {} }
@@ -933,9 +933,75 @@ ${items}`;
     var out = [];
     pref.forEach(function (k) { var n = nrm(k); for (var i = 0; i < ids.length; i++) if (nrm(ids[i]).indexOf(n) >= 0 && out.indexOf(ids[i]) < 0) { out.push(ids[i]); break; } });
     /* tercih listesi yetmezse yalnız bilinen güçlü aileler eklenir; listedeki rastgele (küçük, eski, kod) modeller tuhaf cevap verdiği için sorulmaz */
-    SAFE.forEach(function (rx) { if (out.length >= 6) return; for (var i = 0; i < ids.length; i++) if (rx.test(nrm(ids[i])) && !NOT.test(ids[i]) && out.indexOf(ids[i]) < 0) { out.push(ids[i]); break; } });
+    SAFE.forEach(function (rx) { if (out.length >= pref.length) return; for (var i = 0; i < ids.length; i++) if (rx.test(nrm(ids[i])) && !NOT.test(ids[i]) && out.indexOf(ids[i]) < 0) { out.push(ids[i]); break; } });
     return out;
   }
+
+  /* Az bozuk JSON'u onarır (tek tırnaklı değer, kaçışsız tırnak, satır sonu, sondaki virgül, çevresindeki yazı); olmazsa null. NVIDIA modelleri sağlam cevabı böyle bozabiliyor */
+  function jsonFix(raw) {
+    var t = String(raw || "").trim(); try { return JSON.parse(t); } catch (e) {}
+    var i = t.search(/[\[{]/), n, KEY = /^\s*["'][^"'\n]{1,60}["']\s*:/; if (i < 0) return null;
+    t = t.slice(i).replace(/\s*```\s*$/, ""); i = 0; n = t.length;
+    function ws() { while (i < n && /\s/.test(t[i])) i++; }
+    /* w: "k" ad, "o" nesne değeri, "a" dizi öğesi; tırnak ancak ardından gelen uyuyorsa kapanıştır, yoksa metnin parçasıdır */
+    function ends(w) {
+      var r = t.slice(i + 1, i + 120), m = /^\s*(.?)/.exec(r)[1];
+      if (w === "k") return m === ":";
+      if (!m || m === "}" || m === "]") return true;
+      if (m !== ",") return false;
+      r = r.slice(r.indexOf(",") + 1);
+      return KEY.test(r) || /^\s*[}\]]/.test(r) || w === "a" && /^\s*(["'{\[\d-]|true\b|false\b|null\b)/.test(r) || w === "o" && /^\s*[{\[]/.test(r);
+    }
+    function str(w) {
+      var q = t[i++], s = "", c, h;
+      for (; i < n; i++) {
+        c = t[i];
+        if (c === "\\") { c = t[++i]; if (c === "u" && /^[0-9a-f]{4}$/i.test(h = t.substr(i + 1, 4))) { s += String.fromCharCode(parseInt(h, 16)); i += 4; } else s += { n: "\n", t: "\t", r: "", b: "", f: "" }[c] !== undefined ? { n: "\n", t: "\t", r: "", b: "", f: "" }[c] : c || ""; continue; }
+        if (c === q && ends(w)) { i++; return s; }
+        s += c;
+      }
+      throw 0; /* yarım kalan cevap onarılmaz */
+    }
+    function val(w) {
+      ws(); var c = t[i], m;
+      if (c === "{") return obj(); if (c === "[") return list(); if (c === '"' || c === "'") return str(w);
+      m = /^(true|false|null|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(t.slice(i, i + 40)); if (!m) throw 0;
+      i += m[0].length; return JSON.parse(m[0]);
+    }
+    /* root: fazla parantez kökü erken kapatmışsa okumaya devam edilir; sonraki öğeler ana diziye, alanlar son öğeye gider */
+    function obj(root) {
+      var o = {}, last = "", early = false; i++;
+      function main() { if (Array.isArray(o[last])) return o[last]; var k = Object.keys(o).filter(function (x) { return Array.isArray(o[x]) && isO(o[x][o[x].length - 1]); })[0]; return root && k ? o[k] : null; }
+      for (;;) {
+        ws(); var c = t[i], m, e, v;
+        if (i >= n) { m = early && main(); if (early && (!m || JSON.stringify(m).length < JSON.stringify(o).length * 0.6)) throw 0; return o; } /* içerik yanlış yere dağıldıysa onarım sayılmaz */
+        if (c === ",") { i++; continue; }
+        if (root && (c === "}" || c === "]") && /[{\["]/.test(t.slice(i))) { early = true; i++; continue; }
+        if (root && c === "}") { i = n; continue; }
+        if (c === "}") { i++; return o; }
+        if (c === "]") { if (root) { i = n; continue; } return o; } /* kapanışı unutulmuş nesne */
+        if (c === "{" || c === "[") { m = main(); if (!m) throw 0; m.push(val("a")); continue; } /* dizi erken kapanmış */
+        if (c !== '"' && c !== "'") throw 0;
+        c = str("k"); ws(); if (t[i] !== ":") throw 0; i++; v = val("o");
+        m = early && main(); e = m && m[m.length - 1];
+        if (isO(e) && !(c in e)) e[c] = v; else { last = c; o[c] = v; }
+      }
+    }
+    function isO(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+    function list() {
+      var a = []; i++;
+      for (;;) {
+        ws(); if (i >= n) return a; var c = t[i];
+        if (c === ",") { i++; continue; }
+        if (c === "]") { i++; return a; }
+        if (c === "}") { if (/^\}[\s}]*,\s*[{\[]/.test(t.slice(i, i + 60))) { i++; continue; } return a; } /* fazladan } ya da kapanışı unutulmuş dizi */
+        if (KEY.test(t.slice(i, i + 80))) return a;
+        a.push(val("a"));
+      }
+    }
+    try { var v = t[0] === "{" ? obj(true) : val("a"); return /[{\["]/.test(t.slice(i)) ? null : v; } catch (e) { return null; }
+  }
+  window.dtJsonFix = jsonFix;
 
   function nvlog(o) { try { var a = JSON.parse(localStorage.getItem("dt_nv_log") || "[]"); a.push(o); localStorage.setItem("dt_nv_log", JSON.stringify(a.slice(-8))); } catch (e) {} }
   function stat(k) { try { var o = JSON.parse(localStorage.getItem("dt_ai_stats") || "{}"); o[k] = (o[k] || 0) + 1; localStorage.setItem("dt_ai_stats", JSON.stringify(o)); } catch (e) {} }
@@ -959,12 +1025,15 @@ ${items}`;
   }
   async function nvOne0(messages, opt) {
     var c = cfg(); if (!c.key) throw new Error("nokey");
-    var body = { model: opt.model || c.model, messages: messages, stream: false };
-    if (/nemotron/i.test(body.model)) body.chat_template_kwargs = { enable_thinking: false };
+    var flow = streamer(), body = { model: opt.model || c.model, messages: messages, stream: !!flow };
+    /* Gramer dersinde ve alıştırmasında Ultra düşünür: düşünmeden hazırladığı 6 "hatayı bul" sorusunun 6'sı yanlıştı, düşününce 10'da 10 doğru (ders de kısalıp hızlanıyor).
+       Öteki işlerde kapalı: yazı analizi düşünmeden de 8/8 buluyor ve 3 kat hızlı */
+    if (/nemotron/i.test(body.model)) body.chat_template_kwargs = { enable_thinking: !!(flow && opt.heavy && opt.json && /nemotron-3-ultra/i.test(body.model) && /\/grammatik\.html/i.test(location.pathname)) };
     if (typeof opt.temperature === "number") body.temperature = Math.min(1.5, Math.max(0, opt.temperature));
-    if (opt.maxTokens) body.max_tokens = Math.min(8192, opt.maxTokens);
+    if (opt.maxTokens) body.max_tokens = Math.min(16384, opt.maxTokens);
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
     var http = cap(), status, data;
+    if (flow) { data = await flowOnce(flow, url, Object.assign({}, hd, { "Accept": "text/event-stream" }), body, opt); return nvText(data, opt); }
     var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, opt.timeout || 12000);
     if (opt.signal) { if (opt.signal.aborted) ctl.abort(); else opt.signal.addEventListener("abort", function () { ctl.abort(); }, { once: true }); }
     try {
@@ -974,12 +1043,57 @@ ${items}`;
       else { var f = await race(OF(url, { method: "POST", headers: hd, body: JSON.stringify(body), signal: ctl.signal }), (opt.timeout || 12000) + 1500); status = f.status; data = await f.json().catch(function () { return null; }); }
     } finally { clearTimeout(to); }
     if (status < 200 || status >= 300 || !data) { var e = new Error("nv" + status); e.status = status; throw e; }
+    return nvText(data, opt);
+  }
+  /* Akış: kabuktaki dtNvStream (APK'da yerel eklenti, tarayıcıda fetch) cevabı parça parça verir. Süre sınırı toplam değil sessizliktir:
+     ilk parçaya kadar opt.timeout, sonra iki parça arası en çok 20 sn. Ölçüm: en uzun doğal boşluk 1,3 sn */
+  function streamer() { try { var w = window; for (var i = 0; i < 3; i++) { if (w.dtNvStream) return w.dtNvStreamOk && !w.dtNvStreamOk() ? null : w.dtNvStream; if (w.parent === w) break; w = w.parent; } } catch (e) {} return null; }
+  window.dtNvFlow = function () { return !!streamer(); };
+  function flowOnce(flow, url, hd, body, opt) {
+    return new Promise(function (res, rej) {
+      var buf = "", text = "", fr = "", other = "", over = false, tm = 0, h = null, sig = opt.signal;
+      function end(f, v) { if (over) return; over = true; clearTimeout(tm); if (sig) sig.removeEventListener("abort", onAbort); f(v); }
+      function kill() { try { if (h) h.stop(); } catch (e) {} }
+      function onAbort() { end(rej, abortErrNv()); kill(); }
+      function arm(ms) { clearTimeout(tm); tm = setTimeout(function () { var e = new Error("nvtimeout"); e.timeout = true; end(rej, e); kill(); }, ms); }
+      function line(l) {
+        if (l.slice(0, 5) !== "data:") { other += l; return; }
+        l = l.slice(5).trim(); if (!l || l === "[DONE]") return;
+        var j, ch, d; try { j = JSON.parse(l); } catch (e) { return; }
+        if (j.error) { other = l; return; }
+        ch = (j.choices || [])[0]; if (!ch) return; d = ch.delta || {};
+        if (typeof d.content === "string") text += d.content;
+        if (ch.finish_reason) fr = ch.finish_reason;
+        arm(20000); if (opt.alive) opt.alive(!!text);
+      }
+      if (sig && sig.aborted) return end(rej, abortErrNv());
+      if (sig) sig.addEventListener("abort", onAbort, { once: true });
+      arm(opt.timeout || 12000);
+      h = flow(url, hd, body, {
+        data: function (s) { if (over) return; buf += s; var k; while ((k = buf.indexOf("\n")) >= 0) { line(buf.slice(0, k)); buf = buf.slice(k + 1); } },
+        end: function (st) {
+          if (over) return; if (buf) line(buf);
+          if (st < 200 || st >= 300) { var e = new Error("nv" + st); e.status = st; return end(rej, e); }
+          if (!fr && !text && other) { try { var j = JSON.parse(other); if (j.choices) return end(res, j); } catch (x) {} return end(rej, new Error("nvempty")); }
+          if (!fr) return end(rej, new Error("nvcut")); /* bitiş işareti gelmeden kopan cevap yarımdır */
+          end(res, { choices: [{ message: { content: text }, finish_reason: fr }] });
+        },
+        fail: function (m) { end(rej, new Error(String(m || "nvnet"))); }
+      });
+      if (over) kill();
+    });
+  }
+  function nvText(data, opt) {
     var mg = ((data.choices || [])[0] || {}).message || {}, t = mg.content;
     if (typeof t !== "string") throw new Error("nvempty");
     t = t.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, "").replace(/<think>[\s\S]*$/i, "").trim(); /* açılışı ya da kapanışı eksik düşünme metni de cevap sayılmaz */
     var fr = data.choices[0].finish_reason;
     if (fr === "length" || fr === "content_filter") throw new Error(fr === "length" ? "MAX_TOKENS" : "BLOCKED content_filter");
     if (!t) throw new Error("nvempty");
+    if (opt.json) {
+      var fx; try { fx = JSON.parse(t); } catch (e) { fx = jsonFix(t); if (!fx) throw new Error("nvjson"); t = JSON.stringify(fx); }
+      if (opt.tr && wrongLang(fx)) { var le = new Error("nvlang"); le.text = t; throw le; }
+    }
     return t;
   }
   /* Az önce düşen istek aynı modele 20 sn yeniden gitmez (çift dokunuş); öteki modellere gidebilir: "istek|model" -> { t, e } */
@@ -988,7 +1102,7 @@ ${items}`;
   function failOf(k) { var f = fails[k]; return f && Math.abs(Date.now() - f.t) < 20000 ? f.e : null; }
   function failSet(k, e) { Object.keys(fails).forEach(function (x) { if (!failOf(x)) delete fails[x]; }); fails[k] = { t: Date.now(), e: e }; }
   /* Önlem: komut Türkçe çıktı istiyorsa NVIDIA modeline dil kuralını sonda tekrar hatırlat (Almanca komutta kuralı kaçırabiliyor) */
-  var LANG_NOTE = "\n\nSPRACHREGEL (nochmals, verbindlich): Alle Felder, für die oben Türkisch verlangt wird (Erklärungen, Hinweise, Bedeutungen, \"why\", \"instruction\", Fachbegriffe usw.), schreibst du ausschließlich auf TÜRKISCH (Türkçe), nicht auf Deutsch. Nur Texte, die oben ausdrücklich Deutsch sein sollen (Übungssätze, Beispieltexte, Lückentexte), bleiben Deutsch. Gib nur das geforderte Format zurück.";
+  var LANG_NOTE = "\n\nSPRACHREGEL (nochmals, verbindlich): Alle Felder, für die oben Türkisch verlangt wird (Erklärungen, Hinweise, Bedeutungen, \"why\", \"instruction\", Fachbegriffe usw.), schreibst du ausschließlich auf TÜRKISCH (Türkçe), nicht auf Deutsch. Nur Texte, die oben ausdrücklich Deutsch sein sollen (Übungssätze, Fragen, Beispieltexte, Lückentexte), bleiben Deutsch. ÖNEMLİ: açıklama ve ipucu alanlarını Almanca değil, TÜRKÇE yaz. Gib nur das geforderte Format zurück.";
   /* Önlem: komut kelime/soru/madde sayısı istiyorsa NVIDIA modeline sayı kuralını sonda tekrar hatırlat (uzunluğu kaçırabiliyor) */
   var LEN_NOTE = "\n\nLÄNGENREGEL (nochmals, verbindlich): Halte alle oben genannten Mengenvorgaben genau ein (Wortzahl, Anzahl der Fragen, Aufgaben, Items, Absätze). Weder deutlich kürzer noch deutlich länger schreiben; fehlt etwas, ergänze es, bevor du antwortest. Gib nur das geforderte Format zurück.";
   var LEN_RX = /\b\d{1,4}\s*(?:[-–]\s*\d{1,4}\s*)?(?:Wörtern|Wörter|Worten|Worte|Wort|words?|kelime|Fragen|Frage|Aufgaben|Aufgabe|Items|Absätzen|Absätze|Absatz|Sätzen|Sätze|Satz|soru|madde|paragraf|cümle)\b/i;
@@ -1010,22 +1124,45 @@ ${items}`;
       return out;
     } catch (e) { return messages; }
   }
+  /* Ultra, alan tarifi Almanca olunca (ilk düz yazı alanı Almanca başlayınca hepsi) Almanca açıklıyor; tarif Türkçe yazılınca Türkçe açıklıyor.
+     Ölçüm: yazı hataları 0/16 yerine 16/17, ders 0/35 yerine 24/35. Yalnız açıklama alanları; soru, cevap ve örnek cümle alanlarına dokunulmaz */
+  var TRF = { merksatz: "Kuralı tek kısa Türkçe cümleyle yaz", why: "Nedenini 1-2 Türkçe cümleyle açıkla", problem: "Neyin yanlış olduğunu tek Türkçe cümleyle yaz", tagline: "Bölümün ne öğrettiğini tek Türkçe cümleyle yaz",
+    read: "Tablonun nasıl okunduğunu Türkçe yaz", tip: "Türkçe ipucu", warn: "Türkçe uyarı", sub: "Türkçe kısa açıklama", reasonTr: "Türkçe gerekçe" };
+  var TRL = { paras: "Türkçe paragraf (2-3 cümle)", steps: "Türkçe adım", bullets: "Türkçe madde" };
+  var TR_RX = /auf\s+T(?:Ü|ü)RKISCH|Türkçe\s*\(T(?:Ü|ü)rkisch\)/i;
+  var TR_NOTE = '\n\nDİL: Bu cevabı okuyan kişi Almanca açıklamayı ANLAMAZ. Almanca olması istenen cümle ve kelimeler dışında yazdığın her açıklama Türkçe olacak. Örnek: "weil bağlacı yan cümle kurar, bu yüzden çekimli fiil cümlenin sonuna gider."';
+  function trOnly(all) { return TR_RX.test(all) && !/in einfachem Deutsch|in Deutsch \(einfach/i.test(all); }
+  function trFields(t) {
+    t = t.replace(/"(merksatz|why|problem|tagline|read|tip|warn|sub|reasonTr)":\s*"[^"\n]{0,160}"/g, function (m, k) { return '"' + k + '":"' + TRF[k] + '"'; });
+    if (t.indexOf('"merksatz"') >= 0) t = t.replace(/"(paras|steps|bullets)":\s*\["[^"\n]{0,160}"\]/g, function (m, k) { return '"' + k + '":["' + TRL[k] + '"]'; }).replace(/("kind":"[^"\n]*",\s*"title":)"[^"\n]*"/g, '$1"Türkçe bölüm başlığı"');
+    return t.replace(/"Nach deshalb muss das Verb vor das Subjekt\."/g, '"deshalb kelimesinden sonra fiil özneden önce gelmeli."');
+  }
+  /* Kalite kapısı: Türkçe istenen açıklamaların çoğu Almanca geldiyse cevap kabul edilmez (Almanca alıntılar sayılmaz) */
+  function wrongLang(obj) {
+    var n = 0, t = 0;
+    (function go(x, k) {
+      if (typeof x === "string") { if (TRF[k] && x.length > 24) { n++; x = x.replace(/\*\*[^*]*\*\*|["„“'‘’«»(][^"„“'‘’«»()]*["“”'‘’«»)]/g, " "); if (/[ışğİŞĞ]|(?:^|\s)(?:ve|bir|bu|ile|için|olan|ister|olur)(?=[\s.,;]|$)/.test(x)) t++; } }
+      else if (x && typeof x === "object") for (var q in x) go(x[q], Array.isArray(x) ? k : q);
+    })(obj, "");
+    return n >= 4 && t / n < 0.5;
+  }
   function withLang(messages) {
     try {
       var all = messages.map(function (m) { return String(m.content || ""); }).join("\n");
       if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0) return messages;
       var out = messages.map(function (m) { return { role: m.role, content: m.content }; });
-      for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content) + LANG_NOTE; break; }
+      /* kural alanın hemen yanında durunca tutuluyor (ölçüm: 0/13 yerine 13/13 Türkçe) */
+      for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content).replace(/auf\s+Türkisch(?!\s*\(T)/gi, "$& (TÜRKÇE yaz)") + LANG_NOTE; if (trOnly(all)) out[i].content = trFields(out[i].content) + TR_NOTE; break; }
       return out;
     } catch (e) { return messages; }
   }
   async function nvChat(messages, opt) {
     var key0 = String((messages[messages.length - 1] || {}).content || "").slice(0, 200);
-    return abortable(nvChat0(withLen(withLang(messages)), opt || {}, key0), opt && opt.signal);
+    return abortable(nvChat0(withLang(withLen(messages)), Object.assign({}, opt, { tr: trOnly(messages.map(function (m) { return String(m.content || ""); }).join("\n")) }), key0), opt && opt.signal);
   }
   /* opt.not: sorulmayacak modeller · opt.tried: sorulan modeller buraya yazılır (sonuncusu cevap verendir) */
   async function nvChat0(messages, opt, key0) {
-    var c = cfg(), last, list;
+    var c = cfg(), last, list, spare = "";
     if (opt.model) list = [opt.model]; else if (c.model) list = [c.model]; else { var ids = await loadAvail(); list = opt.heavy ? pick(HEAVY, ids, HEAVY_IDS) : pick(FAST, ids, FAST_IDS); }
     if (opt.not) list = list.filter(function (m) { return opt.not.indexOf(m) < 0; });
     var good = list.filter(function (m) { return !badM[m]; }); if (good.length) list = good; /* hepsi elenmişse liste yok sayılır */
@@ -1033,6 +1170,7 @@ ${items}`;
     if (opt.skip) { var sk = opt.skip % (list.length || 1); list = list.slice(sk).concat(list.slice(0, sk)); } /* yedek istek başka modelle başlar */
     var run = "", runAt = 0;
     if (opt.signal) opt.signal.addEventListener("abort", function () { if (run && Date.now() - runAt >= 8000) slow[run] = Date.now(); }, { once: true });
+    var al = opt.alive; opt = Object.assign({}, opt, { alive: function (x) { runAt = Date.now(); if (al) al(x); } }); /* akan model susmuş sayılmaz */
     var t0 = Date.now(), tries = 0, maxTries = 2, dl = opt.heavy ? 1200000 : 22000;
     for (var i = 0; i < list.length && tries < maxTries && Date.now() - t0 < dl; i++) {
       if (opt.signal && opt.signal.aborted) throw abortErrNv();
@@ -1041,13 +1179,14 @@ ${items}`;
       tries++; if (opt.tried) opt.tried.push(list[i]); run = list[i]; runAt = Date.now();
       try { var t = await nvOne(messages, Object.assign({}, opt, { model: list[i] })); run = ""; delete slow[list[i]]; stat("nv"); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 1 })); } catch (e2) {} return t; }
       catch (e) { if (opt.signal && opt.signal.aborted) throw abortErrNv(); /* iptal modelin suçu değil */
-        run = ""; last = e; failSet(fk, e); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 0, e: String(e && (e.status || e.message)) })); } catch (e3) {}
+        run = ""; last = e; if (e && e.text) spare = e.text; failSet(fk, e); try { localStorage.setItem("dt_nv_last", JSON.stringify({ m: list[i], s: Math.round((Date.now() - t0) / 100) / 10, ok: 0, e: String(e && (e.status || e.message)) })); } catch (e3) {}
         if (e && (e.status === 404 || e.status === 410)) { markBad(list[i]); tries--; continue; } /* hesaba kapalı model deneme hakkı yemez */
-        if (e && (e.status === 400 || e.status === 422 || /^(MAX_TOKENS|BLOCKED)/.test(e.message))) continue; /* isteğe özgü: model elenmez, sıradaki denenir */
-        if (e && (e.timeout || e.name === "AbortError")) { badM[list[i]] = Date.now(); continue; }
+        if (e && (e.status === 400 || e.status === 422 || /^(MAX_TOKENS|BLOCKED|nvjson|nvlang)/.test(e.message))) continue; /* isteğe özgü: model elenmez, sıradaki denenir */
+        if (e && (e.timeout || e.name === "AbortError")) { slow[list[i]] = Date.now(); continue; } /* susan model 10 dk sona alınır */
         if (e && e.status === 401) throw e; /* anahtar geçersiz */
         if (e && e.status && Date.now() - runAt < 5000) tries--; /* hemen gelen 403/429/5xx yalnız bu modelindir: sıradaki sorulur */ }
     }
+    if (spare) return spare; /* başka model kalmadıysa Almanca açıklama hiç cevap olmamasından iyidir */
     throw last || new Error("nvnone");
   }
   window.dtNvChat = nvChat;
@@ -1064,9 +1203,9 @@ ${items}`;
     var gc = b.generationConfig || {}, ms = !b.tools && !b.toolConfig ? toMessages(b) : null;
     if (gc.responseModalities) return Promise.resolve(reply(400, { error: { code: 400, message: "NVIDIA: no audio (local)" } }));
     if (!ms) return Promise.resolve(reply(400, { error: { code: 400, message: "NVIDIA: no media (local)" } })); /* fotoğraf, PDF, ses kaydı: Gemini'ye de gitmez */
-    if (/json/i.test(gc.responseMimeType || "")) ms.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext." });
+    if (/json/i.test(gc.responseMimeType || "")) ms.unshift({ role: "system", content: "Antworte ausschließlich mit gültigem JSON ohne Markdown und ohne Zusatztext. Zeichenketten stehen immer in doppelten Anführungszeichen; Zitate darin in einfachen." });
     var tried = []; /* gerçek model adları */
-    return nvChat(ms, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, heavy: !init.dtFast, /* kısa işte FAST listesi ve kısa süre sınırı */ timeout: 90000, skip: init.dtTry, not: init.dtNot, tried: tried, signal: init.signal }).then(function (t) {
+    return nvChat(ms, { temperature: gc.temperature, maxTokens: gc.maxOutputTokens, heavy: !init.dtFast, /* kısa işte FAST listesi ve kısa süre sınırı */ timeout: 90000, json: /json/i.test(gc.responseMimeType || ""), skip: init.dtTry, not: init.dtNot, tried: tried, signal: init.signal, alive: init.dtAlive }).then(function (t) {
       return reply(200, { candidates: [{ content: { role: "model", parts: [{ text: t }] }, finishReason: "STOP", index: 0 }], usageMetadata: {}, modelVersion: tried[tried.length - 1] });
     }).catch(function (e) {
       if (e && e.aborted) { e.tried = tried; throw e; }
@@ -5265,11 +5404,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      NVIDIA yönlendirmesi nv.js içindeki fetch sarmalayıcıdadır; burada yalnızca Gemini adresine normal fetch yapılır. */
   const dtAi = (function (cfg) {
     /* 3 katmanlı kota-duyarlı yönlendirme:
-       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (hydrogen önce: uzun işte en kararlı büyük model)
+       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (3 Flash önce: ölçümde hep cevap verdi; Hydrogen sık sık 50 sn boyunca sustuğu için sonda)
        MID:   günlük okuma/dinleme/diyalog, gramer dersi/notu/alıştırması, örnek metin, soru-cevap (Lite önce, düşünme low; 01.01.2027 ölçümünde büyük modeller susuyor ya da 503 veriyordu)
        FAST:  kelime kartı, çekim, kalıp, kısa yardımcı işler, bağlantı testi (Lite önce: en hızlı ve günlük hakkı en yüksek; cevap kalitesizse ya da gecikirse büyük modeller) */
     /* 3.8 ve 3.6 Flash 01.01.2027 ölçümünde çıkarıldı (503 ya da 35 sn üstü); yerine 3 Flash: 5/5 cevap, 4-13 sn */
-    const HEAVY = ["gemini-4-hydrogen", "gemini-3-flash-preview", "gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const HEAVY = ["gemini-3-flash-preview", "gemini-helium", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
     const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
     const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-4-hydrogen", "gemini-helium"];
     const LITE = FAST;
@@ -5279,17 +5418,17 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     const TASKS = {
       lite: { label: "Lite", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, silentMs: 5000, think: "minimal" },
       flash: { label: "Flash", models: MID, timeoutMs: 35000, rounds: 1, budgetMs: 110000, silentMs: 7000, think: "low" },
-      exam: { label: "Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, silentMs: 12000, think: "medium" },
-      write: { label: "Yazma", models: HEAVY, timeoutMs: 50000, rounds: 1, budgetMs: 155000, silentMs: 12000, think: "medium" },
+      exam: { label: "Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, silentMs: 8000, think: "medium" },
+      write: { label: "Yazma", models: HEAVY, timeoutMs: 50000, rounds: 1, budgetMs: 155000, silentMs: 8000, think: "medium" },
       tts: { label: "Ses", models: TTS, timeoutMs: 35000, rounds: 1, budgetMs: 110000 },
       /* Hören: dengeli model başı ve 3 model için adil toplam süre sınırı, görev bazlı düşünme seviyesi */
       hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 80000, silentMs: 6000, think: "minimal" },
-      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, silentMs: 12000, think: "medium" },
+      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, silentMs: 8000, think: "medium" },
       dialog: { label: "Diyalog", models: MID, timeoutMs: 45000, rounds: 1, budgetMs: 140000, silentMs: 8000, think: "low" },
       /* Kısa sözlük işleri (dtAi.short): cevap hedgeMs içinde gelmezse sıradaki model de sorulur; ilk yedek yine Lite olduğu için büyük modellerin kotası korunur */
       card: { label: "Kart", models: CARD, timeoutMs: 20000, rounds: 1, budgetMs: 65000, think: "minimal" },
       short: { label: "Kısa", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, hedgeMs: 4000, think: "minimal" },
-      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 40000, rounds: 1, budgetMs: 125000, silentMs: 10000, think: "medium" }
+      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 40000, rounds: 1, budgetMs: 125000, silentMs: 8000, think: "medium" }
     };
     const COOL_KEY = "portal_model_cooldown_v1";
     const inflight = new Set();
@@ -5336,7 +5475,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     function offAdd(k) { off.add(k); try { localStorage.setItem(OFF_KEY, JSON.stringify(Array.from(off).slice(-64))); } catch (e) {} }
     const TEMP = ["temperature", "topP", "topK"];
     /* Ağ değişimi: wifi/mobil geçişi ya da offline -> online. Aynı ağdaki hız bilgisi değişiklikleri sayılmaz. */
-    const REDO_MS = 5000, MAXP = 3;
+    const REDO_MS = 5000, MAXP = 3, STALL_MS = 20000, RUNAWAY_MS = 300000;
     let netSeq = 0, graceAt = 0, deny1 = "";
     const netFns = new Set();
     const netUp = () => { netSeq++; Array.from(netFns).forEach((f) => f()); };
@@ -5368,7 +5507,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           if (!payload || payload === "[DONE]") continue;
           let j; try { j = JSON.parse(payload); } catch (e) { continue; }
           gotAny = true;
-          if (onAlive) onAlive();
           if (!recvSent) { recvSent = true; stage("recv", ctx); }
           if (j.promptFeedback) promptFeedback = j.promptFeedback;
           if (j.modelVersion) modelVersion = j.modelVersion;
@@ -5377,6 +5515,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           if (c0.finishReason) finishReason = c0.finishReason;
           const ps = (c0.content && c0.content.parts) || [];
           for (const p of ps) { if (p && !p.thought && typeof p.text === "string") text += p.text; }
+          if (onAlive) onAlive(!!text);
         }
       };
       for (;;) {
@@ -5453,6 +5592,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       delete gen._dtLow;
       if (thinkLvl) {
         gen.thinkingConfig = { thinkingLevel: thinkLvl };
+        /* düşünme özeti akışı yaşam işaretidir: düşünen model 4-5 sn'de ses verir, susan belli olur (özetsiz ilk işaret 17-39 sn). Özet metne karışmaz (readSse) */
+        if (thinkLvl !== "minimal" && !/lite/.test(model) && typeof ReadableStream !== "undefined" && !off.has("sse:" + model) && !off.has("özet:" + model)) gen.thinkingConfig.includeThoughts = true;
         if (typeof gen.maxOutputTokens === "number" && gen.maxOutputTokens > 0 && gen.maxOutputTokens < 24576) gen.maxOutputTokens = 24576;
       }
       const useSse = !nv && !isAudio && typeof ReadableStream !== "undefined" && typeof TextDecoder !== "undefined" && !off.has("sse:" + model);
@@ -5462,22 +5603,22 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       let timedOut = false, timer = 0;
       if (sig.aborted) throw abortErr();
       sig.addEventListener("abort", stop, { once: true });
-      const hardCapMs = timeoutMs + Math.min(timeoutMs, 20000);
       const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms); };
       arm(timeoutMs);
-      /* Aktif SSE akışı sürerken cevap yarıda kesilmez: her parça sessizlik sayacını tazeler, üst sınır yine de korunur */
-      const capTimer = setTimeout(() => { timedOut = true; ctl.abort(); }, hardCapMs);
-      const onAlive = () => { if (o.alive) o.alive(); if (!timedOut && !ctl.signal.aborted) arm(Math.min(timeoutMs, 15000)); };
+      /* Süre yalnız ilk parçaya kadar sayılır. Cevap akıyorsa ne kadar sürerse sürsün kesilmez; her parça sayacı başa alır, ancak akış STALL_MS durursa kesilir.
+         RUNAWAY_MS yalnız hiç bitmeyen (kendini yineleyen) cevap içindir */
+      const capTimer = setTimeout(() => { timedOut = true; ctl.abort(); }, RUNAWAY_MS);
+      const onAlive = (txt) => { if (o.alive) o.alive(txt); if (!timedOut && !ctl.signal.aborted) arm(STALL_MS); };
       const t0 = performance.now(), took = () => Math.round(performance.now() - t0);
       try {
-        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not, dtFast: !!(gen0 && gen0._dtLow) || o.think === "minimal" }, ctl.signal, o.ctx, useSse, onAlive);
+        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not, dtFast: !!(gen0 && gen0._dtLow) || o.think === "minimal", dtAlive: onAlive }, ctl.signal, o.ctx, useSse, onAlive);
         if (!res.ok) {
           const raw = got;
           let detail = raw.slice(0, 150), tried = null;
           try { const p = JSON.parse(raw); if (nv && p && p.error) tried = p.error.tried; if (p && p.error && p.error.message) detail = p.error.message.slice(0, 150); } catch (e) {}
           if (useSse && ((res.status === 404 && !/not found|no longer available/i.test(raw)) || (res.status === 400 && /stream|sse/i.test(raw)))) { offAdd("sse:" + model); return await ask(model, parts, gen0, o); }
           if (res.status === 400) { /* model bir ayarı tanımıyorsa o ayar olmadan bir kez yinelenir */
-            const bad = thinkLvl && /thinking/i.test(raw) ? (thinkLvl === "minimal" ? "min:" : "think:") : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
+            const bad = gen.thinkingConfig && gen.thinkingConfig.includeThoughts && /thought/i.test(raw) ? "özet:" : thinkLvl && /thinking/i.test(raw) ? (thinkLvl === "minimal" ? "min:" : "think:") : TEMP.some((k) => k in gen) && /temperature|top_?[pk]\b/i.test(raw) ? "temp:" : "";
             if (bad) { offAdd(bad + model); return await ask(model, parts, gen0, o); }
           }
           let who = window.dtAiDeny(res.status, raw);
@@ -5550,9 +5691,11 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       o = o || {}; gen = gen || {};
       const t = TASKS[o.task || o.tier] || TASKS.flash;
       const baseModels = (o.models || t.models).slice();
-      const timeoutMs = o.timeoutMs || t.timeoutMs;
+      /* NVIDIA akışsız bağlantıda (eski APK) cevabı tek parça ve geç gönderir: yalnız orada süre uzatılır */
+      const nvOn = !!(window.dtNvOnly && window.dtNvOnly()), nvX = nvOn && !gen.responseModalities && !(window.dtNvFlow && window.dtNvFlow()) ? 2 : 1;
+      const timeoutMs = nvX > 1 && t.think !== "minimal" ? Math.max(95000, (o.timeoutMs || t.timeoutMs) * 2) : (o.timeoutMs || t.timeoutMs) * nvX;
       const rounds = o.rounds || t.rounds;
-      const budgetMs = o.budgetMs != null ? o.budgetMs : t.budgetMs;
+      const budgetMs = (o.budgetMs != null ? o.budgetMs : t.budgetMs) * nvX;
       const errors = []; let badN = 0;
       const quiet = !!o.silent, noCool = !!o.noCool;
       const mk = (msg, flags) => { const e = new Error(msg); Object.assign(e, flags || {}); e.errs = errors; return e; };
@@ -5563,24 +5706,26 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const master = linked(o.signal), skip = new Set();
       /* Modeller sırayla sorulur. Hatada hemen sıradaki; model silentMs boyunca tek parça göndermezse (susarsa) o sürerken sıradaki de sorulur.
          İlk geçerli cevap kazanır, kalanlar kesilir; susup yenilen model 3 dk bekletilir. Cevap akmaya başladıysa ikinci istek gitmez. Hepsi düşerse null. */
-      const nvOn = !!(window.dtNvOnly && window.dtNvOnly());
-      const silentMs = gen.responseModalities ? 0 : (t.silentMs || 0) * (nvOn ? 2 : 1); /* NVIDIA parça parça göndermez: daha uzun beklenir */
+      const silentMs = gen.responseModalities ? 0 : (t.silentMs || 0) * nvX;
       const relay = (list) => new Promise((resolve, reject) => {
         let next = 0, over = false, tm = 0; const live = new Map();
         const finish = (f, v) => { if (over) return; over = true; clearTimeout(tm); master.signal.removeEventListener("abort", stop); live.forEach((x, c) => c.abort()); f(v); };
         const stop = () => finish(reject, abortErr());
-        const flowing = () => Array.from(live.values()).some((x) => x.data);
+        /* akan istek: düşünürken 14 sn, metin yazarken 8 sn içinde yeni parça gelmiş olmalı; yarıda donan model de susmuş sayılır */
+        const flowing = () => Array.from(live.values()).some((x) => x.at && Date.now() - x.at < (x.txt ? 8000 : 14000));
+        const tick = () => { if (over) return; if (flowing()) { clearTimeout(tm); tm = setTimeout(tick, 1500); } else launch(); };
         const launch = () => {
           clearTimeout(tm);
-          if (over || flowing()) return;
+          if (over) return;
+          if (flowing()) { tm = setTimeout(tick, 1500); return; }
           if (next >= list.length) { if (!live.size) finish(resolve, null); return; }
-          if (live.size >= MAXP) return;
+          if (live.size >= (nvOn ? 2 : MAXP)) return; /* NVIDIA'da uzun işe iki model bakar: üçüncü istek aynı modele ikinci kez gider */
           let left = timeoutMs;
           if (deadline) { left = deadline - Date.now(); if (left < 5000) { if (!live.size) finish(reject, mk("Yanıt zamanında gelmedi", { slow: true })); return; } }
-          const model = list[next++], c = new AbortController(), x = { model, data: false, t0: Date.now() }, nth = (o.nth || 0) + badN + live.size;
+          const model = list[next++], c = new AbortController(), x = { model, data: false, at: 0, txt: false, t0: Date.now() }, nth = (o.nth || 0) + badN + live.size;
           live.set(c, x);
-          if (silentMs && next < list.length) tm = setTimeout(launch, silentMs);
-          one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: c.signal, key, quiet, noCool, nth, not: o.not, think: o.think || t.think || "", ctx: o.ctx, alive: () => { x.data = true; } }).then((r) => {
+          if (silentMs && next < list.length) tm = setTimeout(tick, silentMs);
+          one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: c.signal, key, quiet, noCool, nth, not: o.not, think: o.think || t.think || "", ctx: o.ctx, alive: (txt) => { x.data = true; x.at = Date.now(); if (txt) x.txt = true; } }).then((r) => {
             if (over) return;
             let v = null, why0 = null;
             if (o.accept) { try { v = o.accept(r.data, model, r.by); } catch (e) { why0 = e; } if (!v) { skip.add(model); throw why0 || new Error("boş yanıt"); } r = Object.assign(r, { value: v }); }
@@ -5723,7 +5868,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const ia = t.indexOf("["), ib = t.lastIndexOf("]"), oa = t.indexOf("{"), ob = t.lastIndexOf("}");
       if (ia >= 0 && ib > ia && (oa < 0 || ia < oa)) { try { return JSON.parse(t.slice(ia, ib + 1)); } catch (e) {} }
       if (oa >= 0 && ob > oa) { try { return JSON.parse(t.slice(oa, ob + 1)); } catch (e) {} }
-      return null;
+      return window.dtJsonFix ? window.dtJsonFix(t) : null;
     }
     /* dtAi.card(prompt, { validate(obj)->obj|null, signal, key, hold, hedgeMs, timeoutMs }) -> obj */
     function card(prompt, o) {
@@ -5756,7 +5901,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      dtKey.disputed({ part, data, by, signal }) -> tartışmalı soru nesneleri */
   const dtKey = (function () {
     /* Lite modeller kontrol yapmaz: zayıf çözücü sahte uyuşmazlık çıkarır */
-    const MODELS = ["gemini-4-hydrogen", "gemini-3-flash-preview", "gemini-helium"], TRIES = 2, MS = 45000, HOLD = 50000;
+    const MODELS = ["gemini-3-flash-preview", "gemini-helium", "gemini-4-hydrogen"], TRIES = 2, MS = 45000, HOLD = 50000;
     const TELC = "telc Deutsch C1 Hochschule", EINST = "Einstufungstest A2 bis C2";
     const str = (v) => String(v == null ? "" : v).trim(), arr = (v) => (Array.isArray(v) ? v : []), J = JSON.stringify;
     const bare = (s) => str(s).replace(/\[\d+\]/g, " "), copy = (d) => JSON.parse(J(d));
