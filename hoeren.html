@@ -5265,53 +5265,46 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
      NVIDIA yönlendirmesi nv.js içindeki fetch sarmalayıcıdadır; burada yalnızca Gemini adresine normal fetch yapılır. */
   const dtAi = (function (cfg) {
     /* 3 katmanlı kota-duyarlı yönlendirme:
-       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (helium önce)
-       MID:   günlük okuma/dinleme/diyalog, gramer dersi/notu/alıştırması, örnek metin, soru-cevap (hydrogen önce; helium kotasını korur)
+       HEAVY: C1 sınav, cevap anahtarı kontrol/onarım, puanlama, OCR/el yazısı, telaffuz (hydrogen önce: uzun işte en kararlı büyük model)
+       MID:   günlük okuma/dinleme/diyalog, gramer dersi/notu/alıştırması, örnek metin, soru-cevap (Lite önce, düşünme low; 01.01.2027 ölçümünde büyük modeller susuyor ya da 503 veriyordu)
        FAST:  kelime kartı, çekim, kalıp, kısa yardımcı işler, bağlantı testi (Lite önce: en hızlı ve günlük hakkı en yüksek; cevap kalitesizse ya da gecikirse büyük modeller) */
-    const HEAVY = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-    const MID = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-    const FAST = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-helium"];
+    const HEAVY = ["gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"];
+    const MID = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash"];
+    const FAST = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-helium"];
     const LITE = FAST;
     const CARD = FAST;
     const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
-    /* görev adı -> { label, models, timeoutMs, rounds, budgetMs (0 = sınırsız toplam süre) }; timeoutMs model başınadır: susan modelden sonra sıradaki sorulur */
+    /* görev adı -> { label, models, timeoutMs, rounds, budgetMs (0 = sınırsız toplam süre), silentMs (model bu kadar susarsa sıradaki de sorulur) }; timeoutMs model başınadır: susan modelden sonra sıradaki sorulur */
     const TASKS = {
-      lite: { label: "Lite", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, think: "minimal" },
-      flash: { label: "Flash", models: MID, timeoutMs: 35000, rounds: 1, budgetMs: 110000, think: "low" },
-      exam: { label: "Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
-      write: { label: "Yazma", models: HEAVY, timeoutMs: 50000, rounds: 1, budgetMs: 155000, think: "medium" },
+      lite: { label: "Lite", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, silentMs: 5000, think: "minimal" },
+      flash: { label: "Flash", models: MID, timeoutMs: 35000, rounds: 1, budgetMs: 110000, silentMs: 7000, think: "low" },
+      exam: { label: "Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, silentMs: 12000, think: "medium" },
+      write: { label: "Yazma", models: HEAVY, timeoutMs: 50000, rounds: 1, budgetMs: 155000, silentMs: 12000, think: "medium" },
       tts: { label: "Ses", models: TTS, timeoutMs: 35000, rounds: 1, budgetMs: 110000 },
       /* Hören: dengeli model başı ve 3 model için adil toplam süre sınırı, görev bazlı düşünme seviyesi */
-      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 80000, think: "minimal" },
-      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, think: "medium" },
-      dialog: { label: "Diyalog", models: MID, timeoutMs: 45000, rounds: 1, budgetMs: 140000, think: "low" },
+      hxlite: { label: "Hören Lite", models: LITE, timeoutMs: 25000, rounds: 1, budgetMs: 80000, silentMs: 6000, think: "minimal" },
+      hxexam: { label: "Hören Sınav", models: HEAVY, timeoutMs: 55000, rounds: 1, budgetMs: 170000, silentMs: 12000, think: "medium" },
+      dialog: { label: "Diyalog", models: MID, timeoutMs: 45000, rounds: 1, budgetMs: 140000, silentMs: 8000, think: "low" },
       /* Kısa sözlük işleri (dtAi.short): cevap hedgeMs içinde gelmezse sıradaki model de sorulur; ilk yedek yine Lite olduğu için büyük modellerin kotası korunur */
       card: { label: "Kart", models: CARD, timeoutMs: 20000, rounds: 1, budgetMs: 65000, think: "minimal" },
       short: { label: "Kısa", models: LITE, timeoutMs: 20000, rounds: 1, budgetMs: 65000, hedgeMs: 4000, think: "minimal" },
-      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 40000, rounds: 1, budgetMs: 125000, think: "medium" }
+      pron: { label: "Telaffuz", models: HEAVY, timeoutMs: 40000, rounds: 1, budgetMs: 125000, silentMs: 10000, think: "medium" }
     };
     const COOL_KEY = "portal_model_cooldown_v1";
     const inflight = new Set();
 
     function coolMap() { try { return JSON.parse(localStorage.getItem(COOL_KEY) || "{}") || {}; } catch (e) { return {}; } }
-    /* Katman önceliği korunur: sağlıklı modeller kendi maliyet/kalite sırasını korur (üst model kotası hızlı işe kaymaz);
-       son 24 saatte yavaş (>14 sn) veya sık hatalı model sona alınır; Lite listede öndeyse (FAST) önde, değilse en sonda kalır */
-    function order(models) {
-      const m = coolMap(), now = Date.now();
+    /* Sıra: hızlı işlerde Lite'lar hep büyük modellerden önce. Grup içinde son denemesinde susan ya da hata veren model 1 saat geride kalır
+       (ara verilince öne dönmez), son 24 saatte sık hata veren en sona gider; slowMs yalnız hızlı işlerde sayılır */
+    function order(models, slowMs) {
+      const m = coolMap(), now = Date.now(), quick = /lite/.test(models[0] || ""), s = stGet();
       const avail = models.filter((x) => !(m[x] > now && m[x] - now <= 864e5)); /* en uzun bekleme 24 saat; daha uzunu saat ileriyken yazılmış */
-      const list = avail.length ? avail : models.slice();
-      const s = stGet(), hGood = [], hWeak = [], lGood = [], lWeak = [];
-      list.forEach((x) => {
-        const e = stNew(s[x]), t = e.filter((r) => r[1] != null).map((r) => r[1]);
-        const slow = t.length >= 3 && med(t) > 14000;
-        const bad = e.length >= 4 && e.reduce((a, r) => a + r[2], 0) / e.length > 0.4;
-        const lite = /lite/.test(x);
-        (slow || bad ? (lite ? lWeak : hWeak) : (lite ? lGood : hGood)).push({ x, ms: t.length >= 2 ? med(t) : 0 });
-      });
-      const keep = (arr) => arr.map((o) => o.x);
-      const byMs = (arr) => arr.sort((a, b) => (a.ms && b.ms ? a.ms - b.ms : 0)).map((o) => o.x);
-      if (/lite/.test(models[0] || "")) return keep(lGood).concat(keep(hGood), byMs(lWeak.concat(hWeak))); /* hızlı işler: önce Lite, yavaşlayan model sona */
-      return keep(hGood).concat(byMs(hWeak), keep(lGood), byMs(lWeak));
+      return (avail.length ? avail : models).map((x, i) => {
+        const e = stNew(s[x]), t = e.filter((r) => r[1] != null).map((r) => r[1]), z = e[e.length - 1];
+        const slow = quick && t.length >= 3 && med(t.slice(-3)) > (slowMs || 14000);
+        const bad = e.length >= 4 && e.reduce((a, r) => a + r[2], 0) / e.length > 0.4, last = !!z && !!z[2] && now - z[0] < 36e5;
+        return { x, k: (quick && !/lite/.test(x) ? 100 : 0) + (slow || bad ? 40 : 0) + (last ? 20 : 0) + i };
+      }).sort((a, b) => a.k - b.k).map((o) => o.x);
     }
     /* key: isteğin anahtarı; bu arada anahtar değiştiyse sonuç yeni anahtara yazılmaz */
     function coolDown(model, status, detail, key) {
@@ -5473,7 +5466,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       arm(timeoutMs);
       /* Aktif SSE akışı sürerken cevap yarıda kesilmez: her parça sessizlik sayacını tazeler, üst sınır yine de korunur */
       const capTimer = setTimeout(() => { timedOut = true; ctl.abort(); }, hardCapMs);
-      const onAlive = () => { if (!timedOut && !ctl.signal.aborted) arm(Math.min(timeoutMs, 15000)); };
+      const onAlive = () => { if (o.alive) o.alive(); if (!timedOut && !ctl.signal.aborted) arm(Math.min(timeoutMs, 15000)); };
       const t0 = performance.now(), took = () => Math.round(performance.now() - t0);
       try {
         const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not, dtFast: !!(gen0 && gen0._dtLow) || o.think === "minimal" }, ctl.signal, o.ctx, useSse, onAlive);
@@ -5494,6 +5487,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           if (!quiet) status({ kind: "http", model, status: res.status });
           /* anahtar sorununda model bekletilmez; NVIDIA'nın ve yerel kapının cevabı Gemini modelini bekletmez */
           if (!noCool && !nv && !/\(local\)/.test(detail) && (vague || who !== "key")) coolDown(model, res.status, detail, key);
+          if (res.status >= 500 && !nv && !isAudio && key === cfg.key()) stRec(model, null, true); /* yoğunluk hatası veren model bir süre geride kalır */
           const he = new Error(`${model} HTTP ${res.status}${noModel ? " (model)" : ""}: ${detail}`);
           he.status = res.status; he.httpStatus = res.status; he.model = model; he.tried = tried || [model];
           he.keyInvalid = who === "key" || who === "?"; he.noModel = noModel;
@@ -5566,29 +5560,51 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       if (!key) throw mk(cfg.noKeyMsg || "Yapay zekâ anahtarı yok", { noKey: true });
       const deadline = budgetMs ? Date.now() + budgetMs : 0;
       const master = linked(o.signal), skip = new Set();
+      /* Modeller sırayla sorulur. Hatada hemen sıradaki; model silentMs boyunca tek parça göndermezse (susarsa) o sürerken sıradaki de sorulur.
+         İlk geçerli cevap kazanır, kalanlar kesilir; susup yenilen model 3 dk bekletilir. Cevap akmaya başladıysa ikinci istek gitmez. Hepsi düşerse null. */
+      const nvOn = !!(window.dtNvOnly && window.dtNvOnly());
+      const silentMs = gen.responseModalities ? 0 : (t.silentMs || 0) * (nvOn ? 2 : 1); /* NVIDIA parça parça göndermez: daha uzun beklenir */
+      const relay = (list) => new Promise((resolve, reject) => {
+        let next = 0, over = false, tm = 0; const live = new Map();
+        const finish = (f, v) => { if (over) return; over = true; clearTimeout(tm); master.signal.removeEventListener("abort", stop); live.forEach((x, c) => c.abort()); f(v); };
+        const stop = () => finish(reject, abortErr());
+        const flowing = () => Array.from(live.values()).some((x) => x.data);
+        const launch = () => {
+          clearTimeout(tm);
+          if (over || flowing()) return;
+          if (next >= list.length) { if (!live.size) finish(resolve, null); return; }
+          if (live.size >= MAXP) return;
+          let left = timeoutMs;
+          if (deadline) { left = deadline - Date.now(); if (left < 5000) { if (!live.size) finish(reject, mk("Yanıt zamanında gelmedi", { slow: true })); return; } }
+          const model = list[next++], c = new AbortController(), x = { model, data: false, t0: Date.now() }, nth = (o.nth || 0) + badN + live.size;
+          live.set(c, x);
+          if (silentMs && next < list.length) tm = setTimeout(launch, silentMs);
+          one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: c.signal, key, quiet, noCool, nth, not: o.not, think: o.think || t.think || "", ctx: o.ctx, alive: () => { x.data = true; } }).then((r) => {
+            if (over) return;
+            let v = null, why0 = null;
+            if (o.accept) { try { v = o.accept(r.data, model, r.by); } catch (e) { why0 = e; } if (!v) { skip.add(model); throw why0 || new Error("boş yanıt"); } r = Object.assign(r, { value: v }); }
+            live.delete(c);
+            if (!noCool && !r.nv) live.forEach((y) => { if (!y.data && Date.now() - y.t0 >= silentMs) { coolDown(y.model, 408, "", key); if (key === cfg.key()) stRec(y.model, null, true); } });
+            finish(resolve, r);
+          }).catch((err) => {
+            if (over) return;
+            live.delete(c); errors.push(err || new Error(model));
+            if (nvOn || skip.has(model)) badN++; /* NVIDIA: sıradaki istek öteki modelle başlar */
+            if (hopeless(err)) skip.add(model);
+            if (err && err.keyInvalid || o.fatal && o.fatal.test(String((err && err.message) || ""))) return finish(reject, mk(joinErr(errors.slice(-6)), { fatal: true, keyInvalid: !!(err && err.keyInvalid) }));
+            launch();
+          });
+        };
+        if (master.signal.aborted) return stop();
+        master.signal.addEventListener("abort", stop, { once: true });
+        launch();
+      });
       inflight.add(master);
       try {
         for (let round = 0; round < rounds; round++) {
           if (round > 0) { if (baseModels.every((m) => skip.has(m))) break; await nap(1500, master.signal); if (master.signal.aborted) throw abortErr(); }
-          for (const model of order(baseModels.filter((m) => !skip.has(m))).slice(0, o.maxModels || 99)) {
-            if (master.signal.aborted) throw abortErr();
-            let left = timeoutMs;
-            if (deadline) { left = deadline - Date.now(); if (left < 5000) throw mk("Yanıt zamanında gelmedi", { slow: true }); }
-            try {
-              const r = await one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: master.signal, key, quiet, noCool, nth: (o.nth || 0) + badN, not: o.not, think: o.think || t.think || "", ctx: o.ctx });
-              if (!o.accept) return r;
-              let v = null, why0 = null;
-              try { v = o.accept(r.data, model, r.by); } catch (e) { why0 = e; }
-              if (v) return Object.assign(r, { value: v });
-              badN++; skip.add(model); errors.push(why0 || new Error("boş yanıt")); continue;
-            } catch (err) {
-              if (err && err.aborted) throw abortErr();
-              errors.push(err || new Error(model));
-              if (window.dtNvOnly && window.dtNvOnly()) badN++; /* NVIDIA: sıradaki istek öteki modelle başlar */
-              if (hopeless(err)) skip.add(model);
-              if (err && err.keyInvalid || o.fatal && o.fatal.test(String((err && err.message) || ""))) throw mk(joinErr(errors.slice(-6)), { fatal: true, keyInvalid: !!(err && err.keyInvalid) });
-            }
-          }
+          const won = await relay(order(baseModels.filter((m) => !skip.has(m))).slice(0, o.maxModels || 99));
+          if (won) return won;
         }
         throw mk(joinErr(errors));
       } catch (err) {
@@ -5621,7 +5637,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
             const v = o.accept(r.data);
             if (!v) { if (o.rec && !r.nv && o.key === cfg.key()) o.rec(model, null, true); const e = new Error(model + (o.badMsg || " boş yanıt")); e.bad = true; throw e; }
             live.delete(c);
-            if (o.rec && !r.nv && o.key === cfg.key()) { o.rec(model, r.ms, false); live.forEach((x) => { const ms = Math.round(performance.now() - x.t0); if (ms > 9000) o.rec(x.model, ms, false); }); } /* geç kalan da ölçülür */
+            if (o.rec && !r.nv && o.key === cfg.key()) { o.rec(model, r.ms, false); }
+            if (o.hedgeMs && !r.nv && o.key === cfg.key()) live.forEach((x) => { if (performance.now() - x.t0 >= o.hedgeMs) stRec(x.model, null, true); }); /* susup yenilen model geride kalır */
             end(); resolve(v);
           }).catch((e) => {
             if (done) return;
@@ -5658,7 +5675,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     }
 
     /* ---- Kelime kartı: hız/kota dengeli model seçimi + kalite kontrolü ----
-       FAST sırası korunur (Lite -> 3.6-flash -> 3.8-flash -> 4-hydrogen -> helium); son 24 saatin ölçümlerinde yavaş (orta süre > 7,5 sn) ya da sık kalitesiz çıkan model sona alınır.
+       Sıra order() ile belirlenir (Lite önce); son cevapları yavaş (orta süre > 7,5 sn), susan ya da kalitesiz çıkan model geride kalır.
        Yalnız gerçek Gemini cevabı ölçülür: { model: { r: [[zaman, süre ya da null, kalitesiz 0/1], …] } }. Zamansız eski kayıt sayılmaz. */
     const ST_KEY = "dt_ai_stats_v1";
     function stGet() { try { return JSON.parse(localStorage.getItem(ST_KEY) || "{}") || {}; } catch (e) { return {}; } }
@@ -5670,16 +5687,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       } catch (e) {}
     }
     const med = (a) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
-    function cardOrder() {
-      const s = stGet(), good = [], weak = [];
-      order(CARD).forEach((m) => {
-        const e = stNew(s[m]), t = e.filter((x) => x[1] != null).map((x) => x[1]);
-        const slow = t.length >= 2 && med(t.slice(-3)) > 7500;
-        const bad = e.length >= 4 && e.reduce((a, x) => a + x[2], 0) / e.length > 0.4;
-        (slow || bad ? weak : good).push(m);
-      });
-      return good.concat(weak);
-    }
+    function cardOrder() { return order(CARD, 7500); }
     /* Kesik yanıt: açık kalan son öğe (yarım soru, yarım cümle) atılır, yarım metin cevap sayılmaz. Sonu kapalı ama tırnağı bozuk yanıt kesik değildir. */
     function cut(x) {
       const st = []; let inS = false, esc = false;
