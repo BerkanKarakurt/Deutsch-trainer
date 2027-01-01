@@ -4445,9 +4445,13 @@ function groupOf(rec, now) {
   if (!rec) return "new";
   rec = normRec(rec);
   if (rec.ty === 1 || rec.ty === 3) return "lrn";
+  if (ladStep(rec)) return rec.due <= now ? "lrn" : "wait"; /* wait: öğrenmede, akşamı ya da yarını bekliyor */
   return rec.due <= now ? "due" : "ok";
 }
-const kindOf = (rec) => { if (!rec) return "n"; rec = normRec(rec); return rec.ty === 1 || rec.ty === 3 ? "l" : "r"; };
+const kindOf = (rec) => { if (!rec) return "n"; rec = normRec(rec); return rec.ty === 1 || rec.ty === 3 || ladStep(rec) ? "l" : "r"; };
+/* Basamaklı tekrarda akşam ve yarın basamakları öğrenmedir; kart 3 gün basamağına çıkınca tekrara geçer */
+const ladRung = (rec) => (rec.lr && !(rec.lr <= 2 && rec.iv > 1) ? rec.lr : ladFromIv(rec.iv));
+const ladStep = (rec) => ladOn() && rec.ty === 2 && ladRung(rec) <= 2;
 function fuzzIv(iv) {
   if (iv < 2) return iv;
   if (iv === 2) return 2 + Math.floor(Math.random() * 2);
@@ -4474,7 +4478,7 @@ function nextLad(rec0, r, now, preview) {
     nr.ty = 2; nr.st = 0; nr.lr = lr; nr.iv = ladDays(lr); nr.due = due; return nr;
   };
   const again = () => {
-    if (nr.ty === 2) nr.l = (nr.l || 0) + 1;
+    if (nr.ty === 2 && !ladStep(nr)) nr.l = (nr.l || 0) + 1; /* öğrenmedeki kart unutulmuş sayılmaz */
     nr.ty = 1; nr.st = 0; delete nr.lr; nr.iv = 1;
     const ms = L.yMin * 60000; nr.due = now + ms + (preview ? 0 : Math.random() * Math.min(60000, ms * 0.2)); return nr;
   };
@@ -4483,7 +4487,7 @@ function nextLad(rec0, r, now, preview) {
     if (r === "easy" && L.easy) return toRung(2);
     return toRung(1);
   }
-  const lr = nr.lr || ladFromIv(nr.iv);
+  const lr = ladRung(nr);
   if (r === "again") return again();
   if (r === "hard") { if (lr === 1) return toRung(2); nr.lr = lr; nr.iv = 1; nr.due = ladTime(1, L.mS); return nr; } /* yarına at, basamak aynı */
   if (r === "easy" && L.easy) return toRung(lr === 1 ? 3 : lr + 2);
@@ -4503,7 +4507,7 @@ function nextRec(rec0, r, now, preview) {
   if (ladOn()) return nextLad(rec0, r, now, preview);
   const A = AN(), rec = normRec(rec0);
   const nr = Object.assign({ ty: 0, st: 0, iv: 0, f: Math.round(A.ease * 10), l: 0, n: 0 }, rec || {});
-  delete nr.s; delete nr.rl;
+  delete nr.s; delete nr.rl; delete nr.lr;
   nr.t = now; nr.n = (nr.n || 0) + 1;
   const constrain = (x, prev, fz) => Math.min(Math.max(Math.floor(fz ? fuzzIv(Math.floor(x)) : x), prev + 1, 1), A.maxIv);
   const learnDue = (min) => { const ms = min * 60000; const extra = preview ? 0 : Math.random() * Math.min(300000, ms * 0.25); return now + ms + extra; };
@@ -4607,7 +4611,7 @@ function intersperse(rev, nw) {
 }
 function groupCards(g) {
   const now = Date.now();
-  let l = cardsFor().filter((c) => groupOf(S.cards[ck(c)], now) === g);
+  let l = cardsFor().filter((c) => { const x = groupOf(S.cards[ck(c)], now); return x === g || (g === "lrn" && x === "wait"); });
   if (g === "new") return l;
   return l.sort((a, b) => S.cards[ck(a)].due - S.cards[ck(b)].due);
 }
@@ -4646,7 +4650,7 @@ function answer(r) {
   if (!session || !session.cur || !revealed) return;
   const c = session.cur, k = ck(c), prev = S.cards[k] ? Object.assign({}, S.cards[k]) : null, now = Date.now();
   const nr = nextRec(prev, r, now);
-  const wasRev = !!(prev && normRec(prev).ty === 2);
+  const wasRev = kindOf(prev) === "r";
   session.hist.push({ c, k, prev, wasNew: !prev, wasRev, dir: S.set.dir, r });
   if (session.hist.length > 20) session.hist.shift();
   ensureDay();
@@ -5283,7 +5287,7 @@ function impSave() {
 function stateLabel(c) {
   if (S.susp[c.id]) return tx("stSusp");
   const g = groupOf(S.cards[ck(c)], Date.now());
-  return g === "new" ? tx("stNew") : g === "due" ? tx("stDue") : g === "lrn" ? tx("stLrn") : tx("stOk");
+  return g === "new" ? tx("stNew") : g === "due" ? tx("stDue") : g === "lrn" || g === "wait" ? tx("stLrn") : tx("stOk");
 }
 function listPool() { return poolDir().filter((c) => inList(c.topic, ctx.path)); }
 function customSets() {
@@ -8225,7 +8229,7 @@ function renderDecks() {
 }
 function renderHome() {
   const p = planParts(), now = Date.now(), cards = cardsFor();
-  const g = { new: 0, lrn: 0, due: 0, ok: 0 };
+  const g = { new: 0, lrn: 0, wait: 0, due: 0, ok: 0 };
   cards.forEach((c) => { g[groupOf(S.cards[ck(c)], now)]++; });
   const total = planTotal(p);
   const skipped = S.set.dir === "td" ? getPool().filter((c) => (S.set.topic === "all" || inList(c.topic, S.set.topic)) && !hasTr(c)).length : 0;
@@ -8244,7 +8248,7 @@ function renderHome() {
     <div class="lbl" style="margin-top:20px">${esc(tx("groups"))}</div>
     <div class="grid">
       ${tile("new", "new", tx("gNew"), tx("dNew"), g.new)}
-      ${tile("lrn", "lrn", tx("gLrn"), tx("dLrn"), g.lrn)}
+      ${tile("lrn", "lrn", tx("gLrn"), tx("dLrn"), g.lrn + g.wait)}
       ${tile("due", "due", tx("gDue"), tx("dDue"), g.due)}
       ${tile("ok", "ok", tx("gOk"), tx("dOk"), g.ok)}
     </div>` : dtEmptyHtml({ baslik: tx("noWordsInList") })}
