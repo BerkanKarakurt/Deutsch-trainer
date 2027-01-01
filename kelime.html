@@ -1151,7 +1151,7 @@ window.dtKelimeSira = function (list) {
   function withLang(messages) {
     try {
       var all = messages.map(function (m) { return String(m.content || ""); }).join("\n");
-      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0) return messages;
+      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0 || /\bin einfachem Deutsch \(/.test(all)) return messages; /* Almanca anlatımlı derste kural eklenmez */
       var out = messages.map(function (m) { return { role: m.role, content: m.content }; });
       /* kural alanın hemen yanında durunca tutuluyor (ölçüm: 0/13 yerine 13/13 Türkçe) */
       for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content).replace(/auf\s+Türkisch(?!\s*\(T)/gi, "$& (TÜRKÇE yaz)") + LANG_NOTE; if (trOnly(all)) out[i].content = trFields(out[i].content) + TR_NOTE; break; }

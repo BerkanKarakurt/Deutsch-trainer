@@ -1203,7 +1203,7 @@ ${items}`;
   function withLang(messages) {
     try {
       var all = messages.map(function (m) { return String(m.content || ""); }).join("\n");
-      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0) return messages;
+      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0 || /\bin einfachem Deutsch \(/.test(all)) return messages; /* Almanca anlatımlı derste kural eklenmez */
       var out = messages.map(function (m) { return { role: m.role, content: m.content }; });
       /* kural alanın hemen yanında durunca tutuluyor (ölçüm: 0/13 yerine 13/13 Türkçe) */
       for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content).replace(/auf\s+Türkisch(?!\s*\(T)/gi, "$& (TÜRKÇE yaz)") + LANG_NOTE; if (trOnly(all)) out[i].content = trFields(out[i].content) + TR_NOTE; break; }
@@ -1567,6 +1567,19 @@ window.dtSolve = window.dtSolve || (function () {
   /* Yapay zekâ görevlerinden boş üyeleri ve içi boş kalan görevleri atar (Lesen + Hören sınavı) */
   var LISTS = ["statements", "headings", "items", "questions", "fields", "rows", "steps"], NEED = { richtig_falsch: "statements", heading_match: "headings", structured_fields: "fields", flowchart_arrows: "steps", tabelle: "rows", lueckentext: "items" };
   function full(v) { return v == null ? false : Array.isArray(v) ? v.some(full) : typeof v === "object" ? Object.keys(v).some(function (k) { return full(v[k]); }) : !!String(v).trim(); }
+  /* Yeni üretilen sınavda çoktan seçmeli şıkları karıştırır: model doğru cevabı hep aynı harfe yazabiliyor (ölçüm: 7 sorunun 5'i B) */
+  function mix(tasks) {
+    var n = Math.floor(Math.random() * 3);
+    function one(x) {
+      var o = arr(x && x.options).map(String), ci = o.length > 2 ? rightIdx(o, x.correctOption) : -1; if (ci < 0) return;
+      var b = o.map(noLetter), pre = o.map(function (v, i) { return v.slice(0, v.length - b[i].length); });
+      if (pre.some(function (p, i) { return p.trim().charAt(0).toUpperCase() !== "ABCDEFGH".charAt(i); }) || b.some(function (v) { return /^(alle|beide|keine[sr]?|nichts)\b|\b(oben|genannt)/i.test(v); })) return;
+      var r = b.map(function (_, i) { return i; }).filter(function (i) { return i !== ci; }).sort(function () { return Math.random() - .5; }), to = n++ % b.length; r.splice(to, 0, ci);
+      x.options = r.map(function (k, i) { return pre[i] + b[k]; }); x.correctOption = x.options[to];
+    }
+    arr(tasks).forEach(function (t) { if (!t || t.type !== "multiple_choice") return; if (arr(t.items).length) t.items.forEach(one); else one(t); });
+    return tasks;
+  }
   function clean(tasks) {
     return arr(tasks).filter(function (t) {
       if (!t || typeof t !== "object" || Array.isArray(t) || !Object.keys(t).length) return false;
@@ -1669,7 +1682,7 @@ window.dtSolve = window.dtSolve || (function () {
       var j = b.getAttribute("data-ds-j").split(":"); s.j[j[0]] = j[1] === "1"; save(ex, o, s); log(ex, o, list, s); o.redraw(false);
     });
   }
-  return { clean: clean, items: items, html: html, bind: bind, state: load, sum: sum };
+  return { mix: mix, clean: clean, items: items, html: html, bind: bind, state: load, sum: sum };
 })();
 /*DTC:solvejs:end*/</script>
 <script id="dt-devspeak">/*DTC:devspeak:begin*/
@@ -11899,7 +11912,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
         textLevel: hexState.textLevel,
         vocabLevel: hexState.vocabLevel,
         transcript: finalTranscript,
-        tasks: Array.isArray(data.tasks) ? data.tasks : [],
+        tasks: dtSolve.mix(Array.isArray(data.tasks) ? data.tasks : []),
         hasUploadedMp3: Boolean(usedUploadedMp3Url),
         mp3Url: usedUploadedMp3Url,
         mp3Name: usedUploadedMp3Name,
@@ -11949,7 +11962,7 @@ ${dtSch.jsonOnly} {"title":"kurzer deutscher Titel","transcript":"vollständiger
           <div class="hex-a4-title-row">
             <div>
               <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,var(--c-475569));">
-                ${escapeHtml(exam.examHeaderTag || `Übungsprüfung ${exam.textLevel} · Hörverstehen`)} (${escapeHtml(exam.textLevel)} / ${escapeHtml(exam.vocabLevel)})
+                <span lang="de">${escapeHtml(exam.examHeaderTag || `Übungsprüfung ${exam.textLevel} · Hörverstehen`)}</span> (${escapeHtml(exam.textLevel)} / ${escapeHtml(exam.vocabLevel)})
               </div>
               <h2 style="margin:3px 0 0 0;font-size:1.15rem;font-weight:800;color:var(--c-slate900);">„${escapeHtml(exam.title)}“</h2>
             </div>

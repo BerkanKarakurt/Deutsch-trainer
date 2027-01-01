@@ -205,16 +205,19 @@ ${dtSch.jsonOnly}
   "keyPoints": [ { "de": "wörtlich kopierte schwierige Struktur oder Wendung aus dem Absatz", "tr": "Türkçe karşılığı", "why": "Türkçe, en fazla 12 kelime: hangi yapı (Nebensatz, Passiv, Nominalisierung, Partizip) ve nasıl okunur" } ],
   "connectors": [ { "de": "Konnektor aus dem Absatz", "tr": "Türkçe anlamı ve görevi, z. B. 'neden bildirir'" } ]
 }
-Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im Absatz vorkommen; kein HTML.`;
+Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im Absatz vorkommen; kein HTML.
+"why" muss fachlich stimmen. Benenne die Struktur nur, wenn sie wirklich da ist: "Nominalisierung" nur bei einem Nomen aus Verb oder Adjektiv (das Lernen), "Passiv" nur mit werden + Partizip II (Sätze mit "man" sind Aktiv), "Konjunktiv II" nur bei würde, wäre, hätte, könnte, müsste, sollte (kann, muss, darf sind Präsens), "Partizip" nur bei einem echten Partizip. Ist es eine feste Wendung oder ein einfacher Ausdruck, schreibe "kalıp ifade" und wie man sie benutzt. Hat der Absatz keine schwierige Struktur, gib nur 1-2 nützliche Wendungen an.`;
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:76 - Du bist ein erfahrener DaF-Autor. Erstelle einen hochwertigen deutschen Lesetex */
+/* Düzey sınırı: model B1 istenince B2/C1 cümlesi yazıyordu */
+DTP.levelRule = (l) => ({ A1: "- A1 streng einhalten: nur Präsens (und war/hatte), Hauptsätze mit höchstens 9 Wörtern, nur und/aber/oder/denn; kein Passiv, kein Genitiv, keine Partizipien als Adjektiv.\n", A2: "- A2 streng einhalten: Sätze mit höchstens 13 Wörtern, Perfekt und einfaches Präteritum, Nebensätze nur mit weil, dass, wenn, als; kein Genitiv, kein Passiv, keine Nominalisierungen, keine Partizipialattribute. Schwere Fachwörter in einem eigenen kurzen Satz erklären.\n", B1: "- B1 streng einhalten: Sätze mit höchstens 18 Wörtern, einfache Relativsätze, Passiv nur vereinzelt; keine Partizipialattribute, kein Nominalstil.\n" })[l] || "";
 DTP.lesen_2 = function ({ state, lenCfg, themeInstruction }) {
   return `Du bist ein erfahrener DaF-Autor. Erstelle einen hochwertigen deutschen Lesetext und dazu 5 Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch / Nicht im Text).
 
 VORGABEN:
 - Grammatikalische & syntaktische Textkomplexität: Niveau ${state.textLevel}
 - Wortschatz & idiomatische Tiefe: Niveau ${state.vocabLevel}
-${({ A1: "- A1 streng einhalten: nur Präsens (und war/hatte), Hauptsätze mit höchstens 9 Wörtern, nur und/aber/oder/denn; kein Passiv, kein Genitiv, keine Partizipien als Adjektiv.\n", A2: "- A2 streng einhalten: Sätze mit höchstens 13 Wörtern, Perfekt und einfaches Präteritum, Nebensätze nur mit weil, dass, wenn, als; kein Genitiv, kein Passiv, keine Nominalisierungen, keine Partizipialattribute. Schwere Fachwörter in einem eigenen kurzen Satz erklären.\n", B1: "- B1 streng einhalten: Sätze mit höchstens 18 Wörtern, einfache Relativsätze, Passiv nur vereinzelt; keine Partizipialattribute, kein Nominalstil.\n" })[state.textLevel] || ""}- Textlänge: insgesamt ${lenCfg.words} Wörter (mindestens ${Math.round(lenCfg.words * 0.9)}), verteilt auf ${lenCfg.words > 400 ? 5 : lenCfg.words > 250 ? 4 : 3} Absätze mit je rund ${Math.round(lenCfg.words / (lenCfg.words > 400 ? 5 : lenCfg.words > 250 ? 4 : 3))} Wörtern. Ein kürzerer Text ist unbrauchbar; zähle vor der Ausgabe nach.
+${DTP.levelRule(state.textLevel)}- Textlänge: insgesamt ${lenCfg.words} Wörter (mindestens ${Math.round(lenCfg.words * 0.9)}), verteilt auf ${lenCfg.words > 400 ? 5 : lenCfg.words > 250 ? 4 : 3} Absätze mit je rund ${Math.round(lenCfg.words / (lenCfg.words > 400 ? 5 : lenCfg.words > 250 ? 4 : 3))} Wörtern. Ein kürzerer Text ist unbrauchbar; zähle vor der Ausgabe nach.
 - Erfinde keine echten Personen, Studien oder Statistiken. Nenne Zahlen nur, wenn sie allgemein bekannt sind oder als Beispiel gekennzeichnet werden. Kein Verweis auf reale Institutionen als Quelle.
 - ${themeInstruction}
 
@@ -291,7 +294,7 @@ ${concepts.length ? `- Fachbegriffe: ${concepts.join(", ")}` : ""}
 2. ABSATZSTRUKTUR NACH PRÜFUNGSMODELL & SEITENLÄNGE:
 - Grammatikalische Komplexität: Niveau ${state.textLevel}
 - Wortschatz & Lexik: Niveau ${state.vocabLevel}
-- EXAKTE Absatzstruktur aus dem Prüfungsmodell: ${JSON.stringify(paraLabels)} (genau ${paraLabels.length} Absätze in dieser Reihenfolge!).
+${DTP.levelRule(state.textLevel)}- EXAKTE Absatzstruktur aus dem Prüfungsmodell: ${JSON.stringify(paraLabels)} (genau ${paraLabels.length} Absätze in dieser Reihenfolge!).
 - Gewählte Seitenlänge: ${lenCfg.label} -> Gesamtlänge ca. ${targetWords} Wörter (also ca. ${wordsPerPara} Wörter pro Absatz).
 
 3. AUFGABENSTRUKTUR (EXAKT ${blueprint.length} AUFGABEN NACH MODELL — ECHTE, INHALTLICHE PRÜFUNGSFRAGEN FORMULIEREN!):
@@ -1298,7 +1301,7 @@ ${items}`;
   function withLang(messages) {
     try {
       var all = messages.map(function (m) { return String(m.content || ""); }).join("\n");
-      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0) return messages;
+      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0 || /\bin einfachem Deutsch \(/.test(all)) return messages; /* Almanca anlatımlı derste kural eklenmez */
       var out = messages.map(function (m) { return { role: m.role, content: m.content }; });
       /* kural alanın hemen yanında durunca tutuluyor (ölçüm: 0/13 yerine 13/13 Türkçe) */
       for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content).replace(/auf\s+Türkisch(?!\s*\(T)/gi, "$& (TÜRKÇE yaz)") + LANG_NOTE; if (trOnly(all)) out[i].content = trFields(out[i].content) + TR_NOTE; break; }
@@ -1662,6 +1665,19 @@ window.dtSolve = window.dtSolve || (function () {
   /* Yapay zekâ görevlerinden boş üyeleri ve içi boş kalan görevleri atar (Lesen + Hören sınavı) */
   var LISTS = ["statements", "headings", "items", "questions", "fields", "rows", "steps"], NEED = { richtig_falsch: "statements", heading_match: "headings", structured_fields: "fields", flowchart_arrows: "steps", tabelle: "rows", lueckentext: "items" };
   function full(v) { return v == null ? false : Array.isArray(v) ? v.some(full) : typeof v === "object" ? Object.keys(v).some(function (k) { return full(v[k]); }) : !!String(v).trim(); }
+  /* Yeni üretilen sınavda çoktan seçmeli şıkları karıştırır: model doğru cevabı hep aynı harfe yazabiliyor (ölçüm: 7 sorunun 5'i B) */
+  function mix(tasks) {
+    var n = Math.floor(Math.random() * 3);
+    function one(x) {
+      var o = arr(x && x.options).map(String), ci = o.length > 2 ? rightIdx(o, x.correctOption) : -1; if (ci < 0) return;
+      var b = o.map(noLetter), pre = o.map(function (v, i) { return v.slice(0, v.length - b[i].length); });
+      if (pre.some(function (p, i) { return p.trim().charAt(0).toUpperCase() !== "ABCDEFGH".charAt(i); }) || b.some(function (v) { return /^(alle|beide|keine[sr]?|nichts)\b|\b(oben|genannt)/i.test(v); })) return;
+      var r = b.map(function (_, i) { return i; }).filter(function (i) { return i !== ci; }).sort(function () { return Math.random() - .5; }), to = n++ % b.length; r.splice(to, 0, ci);
+      x.options = r.map(function (k, i) { return pre[i] + b[k]; }); x.correctOption = x.options[to];
+    }
+    arr(tasks).forEach(function (t) { if (!t || t.type !== "multiple_choice") return; if (arr(t.items).length) t.items.forEach(one); else one(t); });
+    return tasks;
+  }
   function clean(tasks) {
     return arr(tasks).filter(function (t) {
       if (!t || typeof t !== "object" || Array.isArray(t) || !Object.keys(t).length) return false;
@@ -1764,7 +1780,7 @@ window.dtSolve = window.dtSolve || (function () {
       var j = b.getAttribute("data-ds-j").split(":"); s.j[j[0]] = j[1] === "1"; save(ex, o, s); log(ex, o, list, s); o.redraw(false);
     });
   }
-  return { clean: clean, items: items, html: html, bind: bind, state: load, sum: sum };
+  return { mix: mix, clean: clean, items: items, html: html, bind: bind, state: load, sum: sum };
 })();
 /*DTC:solvejs:end*/</script>
 <script id="dt-devspeak">/*DTC:devspeak:begin*/
@@ -7842,7 +7858,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
         letteredParagraphs: Boolean(data.letteredParagraphs ?? hasLetteredLabels),
         paragraphs: usable.paragraphs,
         keyWords: Array.isArray(data.keyWords) ? data.keyWords : [],
-        tasks: usable.tasks,
+        tasks: dtSolve.mix(usable.tasks),
         createdAt: new Date().toLocaleString("tr-TR")
       };
 
@@ -8921,7 +8937,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
           <div class="pt-1 flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                ${esc(exam.examHeaderTag || `Übungsprüfung ${exam.textLevel} · Leseverstehen`)} (${esc(exam.textLevel)} / ${esc(exam.vocabLevel)})
+                <span lang="de">${esc(exam.examHeaderTag || `Übungsprüfung ${exam.textLevel} · Leseverstehen`)}</span> (${esc(exam.textLevel)} / ${esc(exam.vocabLevel)})
               </div>
               <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">„${esc(exam.title)}“</h1>
             </div>

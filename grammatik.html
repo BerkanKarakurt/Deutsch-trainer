@@ -222,7 +222,7 @@ Görevin: Kullanıcının gönderdiği örnek Übung veya komple sınav modelini
 
 KRİTİK SINAV YAZIM KURALLARI:
 1. Örnek materyaldeki cümleleri KOPYALAMA; aynı gramer kuralını ve zorluğu ölçen yepyeni, doğal, güncel Almanca cümleler yaz.
-2. Gerçek telc / DSH gramer sınavlarında olduğu gibi boşluk doldurma ve cümle dönüştürme sorularında parantez içinde YALNIZCA yalın kök kelime veya bağlaç ipucu ver (örn. "(werden / gestern)", "(obwohl)", "(neu)"). Asla ekstra gramer açıklaması veya Türkçe ipucu yazma! İpucu hiçbir zaman cevabın aynısı olamaz: edat ya da bağlaç soruluyorsa boşluğun yanına ipucu yazma. Parantezdeki kelime de cevabın parçasıdır ve "answer" içinde doğru çekimiyle yer alır: "Ich lege das Buch ______ (der Tisch)." için cevap "auf den Tisch" olur, yalnız "auf" yanlıştır. Almanca cümlede boşluğu ______ ile göster; "answer" yalnız boşluğa giren kelimelerdir, cümlenin devamı değil.
+2. Gerçek telc / DSH gramer sınavlarında olduğu gibi boşluk doldurma ve cümle dönüştürme sorularında parantez içinde YALNIZCA yalın kök kelime veya bağlaç ipucu ver (örn. "(werden / gestern)", "(obwohl)", "(neu)"). Asla ekstra gramer açıklaması veya Türkçe ipucu yazma! İpucu hiçbir zaman cevabın aynısı olamaz: edat ya da bağlaç soruluyorsa boşluğun yanına ipucu yazma. Parantezdeki kelime de cevabın parçasıdır ve "answer" içinde doğru çekimiyle yer alır: "Ich lege das Buch ______ (der Tisch)." için cevap "auf den Tisch" olur, yalnız "auf" yanlıştır. Almanca cümlede boşluğu ______ ile göster; "answer" yalnız boşluğa giren kelimelerdir, cümlenin devamı değil. Boşluğa bir isim giriyorsa o isim parantezde mutlaka verilir; "Ich hänge das Bild an ______." gibi neyin sorulduğu belli olmayan soru yazma.
 3. Çoktan seçmeli sorularda tam 4 şık ("a) ...", "b) ...", "c) ...", "d) ...") sun; bu sorularda "answer" alanı YALNIZCA doğru şıkkın harfi olsun (a, b, c veya d).
 4. ${countRule}
 5. Ek istek varsa mutlaka uygula: ${hasCriteria ? state.extraCriteria.trim() : "Yok"}
@@ -1401,7 +1401,7 @@ const EXACT_COMMON = {
   function withLang(messages) {
     try {
       var all = messages.map(function (m) { return String(m.content || ""); }).join("\n");
-      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0) return messages;
+      if (!/(auf\s+T(Ü|ü|U|u)RKISCH|ins\s+T(ü|u)rkische|Türkçe\s*\(T|T(Ü|ü)RKISCH\s*\(T|Muttersprache des Lernenden:\s*T)/i.test(all) && !trOnly(all) || all.indexOf("SPRACHREGEL (nochmals") >= 0 || /\bin einfachem Deutsch \(/.test(all)) return messages; /* Almanca anlatımlı derste kural eklenmez */
       var out = messages.map(function (m) { return { role: m.role, content: m.content }; });
       /* kural alanın hemen yanında durunca tutuluyor (ölçüm: 0/13 yerine 13/13 Türkçe) */
       for (var i = out.length - 1; i >= 0; i--) if (out[i].role === "user") { out[i].content = String(out[i].content).replace(/auf\s+Türkisch(?!\s*\(T)/gi, "$& (TÜRKÇE yaz)") + LANG_NOTE; if (trOnly(all)) out[i].content = trFields(out[i].content) + TR_NOTE; break; }
@@ -5815,7 +5815,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
           </div>
           <div class="pt-1">
             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600 font-sans">
-              ${esc(exam.examHeaderTag || `Übungsprüfung ${exam.detectedLevel || ""} · Grammatik`)}
+              <span lang="de">${esc(exam.examHeaderTag || `Übungsprüfung ${exam.detectedLevel || ""} · Grammatik`)}</span>
             </div>
             <h1 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">${esc(exam.title)}</h1>
           </div>
@@ -6880,7 +6880,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         steps: arr(s.steps).map(str).filter(Boolean),
         bullets: arr(s.bullets).map(str).filter(Boolean),
         tables, structures, flow: fl, cmp: cp,
-        examples: arr(s.examples).map((e) => e && str(e.de) ? { de: str(e.de), tr: str(e.tr), why: str(e.why) } : null).filter(Boolean),
+        examples: arr(s.examples).map((e) => e && str(e.de) ? { de: str(e.de), tr: str(e.tr).replace(/\*\*/g, ""), why: str(e.why) } : null).filter(Boolean),
         mistakes: arr(s.mistakes).map((m) => m && (str(m.wrong) || str(m.right)) ? { wrong: str(m.wrong), right: str(m.right), why: str(m.why) } : null).filter(Boolean),
         merksatz: str(s.merksatz), selbsttest: s.selbsttest && str(s.selbsttest.q) ? { q: str(s.selbsttest.q), a: str(s.selbsttest.a) } : null,
         tip: str(s.tip), warn: str(s.warn)
@@ -8725,7 +8725,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     if (s.merksatz) h += `<div class="kb-merk"><b>${esc(L("Ana kural", "Merksatz", "Key rule"))}</b>${fmt(s.merksatz)}</div>`;
     s.paras.forEach((p) => { h += `<p class="dt-fs-text">${fmt(p)}</p>`; });
     if (s.steps.length) h += `<ol class="kb-steps">${s.steps.map((x) => `<li class="dt-fs-text">${fmt(x)}</li>`).join("")}</ol>`;
-    if (s.examples.length) h += `<div class="kb-exs">${s.examples.map((e) => `<div class="kb-exl"><div class="dt-say-row"><div class="de dt-fs-text">${fmt(e.de)}</div>${dtSayHtml(String(e.de).replace(/\*\*/g, ""))}</div>${e.tr ? `<div class="trl">${esc(e.tr)}</div>` : ""}${e.why ? `<div class="why">${fmt(e.why)}</div>` : ""}</div>`).join("")}</div>`;
+    if (s.examples.length) h += `<div class="kb-exs">${s.examples.map((e) => `<div class="kb-exl"><div class="dt-say-row"><div class="de dt-fs-text">${fmt(e.de)}</div>${dtSayHtml(String(e.de).replace(/\*\*/g, ""))}</div>${e.tr ? `<div class="trl">${esc(String(e.tr).replace(/\*\*/g, ""))}</div>` : ""}${e.why ? `<div class="why">${fmt(e.why)}</div>` : ""}</div>`).join("")}</div>`;
     if (s.mistakes.length) h += s.mistakes.map((m) => `<div class="kb-mis">${m.wrong ? `<div class="w">✗ ${esc(m.wrong)}</div>` : ""}${m.right ? `<div class="r">✓ ${fmt(m.right)}</div>` : ""}${m.why ? `<div class="y">${esc(m.why)}</div>` : ""}</div>`).join("");
     s.tables.forEach((t) => { h += tableHtml(t); });
     s.structures.forEach((t) => { h += structHtml(t); });
