@@ -227,7 +227,10 @@ KRİTİK SINAV YAZIM KURALLARI:
 4. ${countRule}
 5. Ek istek varsa mutlaka uygula: ${hasCriteria ? state.extraCriteria.trim() : "Yok"}
 6. "ruleNoteTr" her soru için 1-2 kısa Türkçe cümle olsun: önce kuralı söyle, sonra bu cevabın neden doğru olduğunu açıkla. Gramer terimlerini Türkçesiyle ver (${window.__grAI.gloss}). Boş bırakma.
+${DTP.neu_rektion()}
 7. gap_fill sorularında "answer" ana cevaptır; kabul edilebilir TÜM eşdeğer cevapları (ana cevap dahil) "answers" dizisine yaz. Çoktan seçmelide "answers" boş dizi olsun.
+9. ZORLUK: Cümleler ${level || "B2"} seviyesinde olsun${/^(A1|A2)$/.test(level || "B2") ? "" : `; en az 8 kelimelik, yan cümleli ya da bağlamlı cümleler yaz. "Er geht in die Schule" gibi başlangıç cümleleri yasak`}. Parantez içindeki isim her zaman sözlük hâliyle yazılır: "(der Garten)", asla "(dem Garten)". Çoktan seçmelide cümlenin yanına parantez içinde ipucu yazma.
+10. ÇOKTAN SEÇMELİDE tek doğru: "Das Buch liegt ___" için "auf dem Regal" ve "im Regal" ikisi de olur, böyle soru yazma.
 8. Prüfe jede Lösung noch einmal: Her sorunun cevabını yayınlamadan önce kendin yeniden çöz; tek bir doğru cevabı olmayan veya şüpheli maddeyi yazma ya da değiştir.
 
 SADECE aşağıdaki JSON şemasında yanıt ver:
@@ -242,12 +245,13 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       "sectionNumber": 1,
       "sectionTitle": "Teil 1: ...",
       "topic": "...",
-      "taskType": "gap_fill | transformation | multiple_choice | error_correction | sentence_combine",
+      "taskType": "gap_fill | transformation | multiple_choice | error_correction | sentence_combine (bölüm başına tek tür; karışık istenirse ayrı bölümler yap)",
       "instruction": "Almanca yönerge",
       "pointsLabel": "10 Punkte",
       "items": [
         {
           "itemLabel": "1.1",
+          "satz": "önce cevap yerindeyken tam ve doğru Almanca cümle; prompt bu cümleden yapılır",
           "prompt": "...",
           "options": [],
           "answer": "... (çoktan seçmelide yalnızca a|b|c|d)",
@@ -265,6 +269,7 @@ DTP.grammatik_2 = function ({ langRule, topic, level, lvlRule, explLang, note, g
 THEMA: "${topic}"  ·  NIVEAU: ${level}  ·  Muttersprache des Lernenden: Türkisch.${lvlRule(level)}
 Alle Erklärungen in ${explLang()}. Deutsche Beispielsätze bleiben Deutsch und haben immer eine Übersetzung (Feld "tr").
 ${note ? "Zusatzwunsch: " + note + "\n" : ""}
+${DTP.neu_rektion()}
 ${glossRule()}LÄNGE: Pro Abschnitt höchstens ca. 250 Wörter (paras, steps und Beispiele zusammen) und höchstens 1 Tabelle. Lieber mehr kurze Abschnitte als wenige lange.
 MERKSATZ UND SELBSTTEST: JEDER Abschnitt vom kind "idea", "rule", "trick" und "summary" hat "merksatz" (EIN Satz, höchstens 20 Wörter, die Regel auf den Punkt) und "selbsttest" ({"q":"genau EINE Frage","a":"kurze Antwort"}). Die Frage verlangt aktives Abrufen, das der Lernende vor dem Aufdecken selbst beantwortet, z.B. "Welche Form wählst du in ...?" oder "Warum steht das Verb hier am Ende?".
 OBERSTE REGEL: ERKLÄREN VOR TABELLIEREN. Der Text ist der Hauptteil (mindestens 60 % des Inhalts), Tabellen und Schemata sind nur die Zusammenfassung dessen, was du vorher in ganzen Sätzen erklärt hast. Ein Abschnitt, der nur aus Tabellen besteht, ist FALSCH.
@@ -1136,6 +1141,7 @@ const EXACT_COMMON = {
   /* Az bozuk JSON'u onarır (tek tırnaklı değer, kaçışsız tırnak, satır sonu, sondaki virgül, çevresindeki yazı); olmazsa null. NVIDIA modelleri sağlam cevabı böyle bozabiliyor */
   function jsonFix(raw) {
     var t = String(raw || "").trim(); try { return JSON.parse(t); } catch (e) {}
+    t = t.replace(/("\w{1,20}"\s*:\s*-?\d+)"(?=\s*,\s*")/g, "$1"); /* "n":10","z": sayının ardında fazla tırnak */
     var i = t.search(/[\[{]/), n, KEY = /^\s*["'][^"'\n]{1,60}["']\s*:/; if (i < 0) return null;
     t = t.slice(i).replace(/\s*```\s*$/, ""); i = 0; n = t.length;
     function ws() { while (i < n && /\s/.test(t[i])) i++; }
@@ -5594,7 +5600,13 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       }
       let genBy = "";
       const res = await callGeminiWithFallback(parts, { temperature: regenerate ? 1.0 : 0.45 }, { signal: ctl.signal, onMeta: (r) => { genBy = r.by || r.model || ""; } });
-      const data = extractJsonFromResponse(res);
+      let data = extractJsonFromResponse(res);
+      /* B1 ve üstünde cümlelerin çoğu başlangıç düzeyinde geldiyse bir kez daha istenir; daha iyi olan kalır */
+      const shortShare = (d) => { const q = (d && Array.isArray(d.sections) ? d.sections : []).flatMap(s => s && Array.isArray(s.items) ? s.items : []).filter(x => x && /_{2,}/.test(x.prompt || "")); return q.length ? q.filter(x => String(x.prompt).replace(/\([^)]*\)/g, " ").trim().split(/\s+/).length < 8).length / q.length : 0; };
+      if (!/^A/.test((modelObj && modelObj.detectedLevel) || dtUserLevel()) && shortShare(data) > 0.4) try {
+        const r2 = await callGeminiWithFallback(parts.concat({ text: "KORREKTUR: Die Sätze im letzten Versuch waren viel zu leicht und zu kurz (z. B. \"Der Hund schläft ___ (die Couch).\"). Jeder Satz hat mindestens 9 Wörter, mit Nebensatz, Infinitivgruppe oder genauem Zusammenhang, im Wortschatz des Niveaus." }), { temperature: 0.6 }, { signal: ctl.signal });
+        const d2 = extractJsonFromResponse(r2); if (d2 && Array.isArray(d2.sections) && d2.sections.length && d2.sections.every(s => s && Array.isArray(s.items) && s.items.length && s.items.every(x => x && String(x.prompt || "").trim() && String(x.answer || "").trim())) && shortShare(d2) < shortShare(data)) data = d2;
+      } catch (e) { if (ctl.signal.aborted) return; }
 
       const resolvedSections = Array.isArray(data.sections) ? data.sections : [];
       const validSections = resolvedSections.filter(section => section && Array.isArray(section.items) && section.items.length > 0 && section.items.every(item => item && String(item.prompt || "").trim() && String(item.answer || "").trim()));
@@ -5603,8 +5615,23 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         const labels = section.items.map(item => String(item.itemLabel || "").trim()).filter(Boolean);
         if (labels.length !== section.items.length || new Set(labels).size !== labels.length) throw appErr(trMsg("Yapay zekâ yanıtında soru numaraları eksik veya tekrarlı. Tekrar dene.", "In der KI-Antwort fehlen Aufgabennummern oder sie wiederholen sich. Bitte erneut versuchen.", "The AI reply has missing or repeated question numbers. Please try again."));
       }
+      /* karışık bölüm ikiye ayrılır: şıklar yalnız çoktan seçmeli bölümde çizilir, yoksa görünmezdi */
+      for (let i = resolvedSections.length - 1; i >= 0; i--) {
+        const s = resolvedSections[i], mcQ = s.items.filter(x => Array.isArray(x.options) && x.options.length > 2), rest = s.items.filter(x => !mcQ.includes(x)); if (!mcQ.length || s.taskType === "multiple_choice" && !rest.length) continue;
+        const known = /^(gap_fill|transformation|error_correction|sentence_combine)$/.test(s.taskType), out = [];
+        if (rest.length) out.push({ ...s, taskType: known ? s.taskType : "gap_fill", items: rest });
+        out.push({ ...s, taskType: "multiple_choice", instruction: "Wählen Sie die richtige Lösung (a, b, c oder d).", items: mcQ });
+        if (out.length > 1) { const p = Number((/\d+/.exec(s.pointsLabel || "") || [])[0]); if (p) { const a = Math.round(p * rest.length / s.items.length); out[0].pointsLabel = a + " Punkte"; out[1].pointsLabel = p - a + " Punkte"; } }
+        resolvedSections.splice(i, 1, ...out);
+      }
       /* ipucu cevabın aynısıysa soru soru olmaktan çıkar: ipucu silinir */
-      resolvedSections.forEach(sec => { (sec.items || []).forEach(it => { const a = exNorm(it.answer); it.prompt = String(it.prompt).replace(/\s*\(([^)]*)\)/g, (m, h) => a && exNorm(h) === a && /_{2,}/.test(it.prompt) ? "" : m); }); });
+      resolvedSections.forEach(sec => { (sec.items || []).forEach(it => { const a = exNorm(it.answer); it.prompt = String(it.prompt).replace(/\s*\(([^)]*)\)/g, (m, h) => a && exNorm(h) === a && /_{2,}/.test(it.prompt) ? "" : m);
+        /* çekilmiş ipucu cevabı ele verir: çoktan seçmelide silinir, boşlukta yalnız isim kalır */
+        const mc = Array.isArray(it.options) && it.options.length > 2;
+        it.prompt = it.prompt.replace(/\s*\((?:(der|die|das|den|dem|des)\s+)([^)]*)\)/gi, (m, art, n) => mc ? "" : /^(den|dem|des)$/i.test(art) && a.includes(exNorm(n)) ? ` (${n})` : art.toLowerCase() === "der" && (a.includes("die " + exNorm(n)) || a.includes(" der " + exNorm(n))) ? ` (die ${n})` : m);
+        it.ruleNoteTr = String(it.ruleNoteTr || "").replace(/doğrudır/g, "doğrudur"); }); });
+      /* cevaptaki isim cümlede zaten varsa soru bozuktur: "freuen sich ____ (das Sommerfest) auf das große Sommerfest" */
+      resolvedSections.forEach(sec => { const ok = sec.items.filter(it => { if (!/_{2,}/.test(it.prompt)) return true; const m = /^([a-d])\b/i.exec(String(it.answer).trim()), full = m && Array.isArray(it.options) && it.options.length ? it.options["abcd".indexOf(m[1].toLowerCase())] || "" : it.answer, rest = exNorm(String(it.prompt).replace(/\([^)]*\)/g, " ")).split(" "); return !(String(full).match(/[A-ZÄÖÜ][a-zäöüß]{3,}/g) || []).some(w => rest.includes(exNorm(w))); }); if (ok.length) sec.items = ok; });
       const droppedN = await verifyExamKey(resolvedSections, ctl.signal, genBy);
       if (ctl.signal.aborted) return;
       mixExamOptions(resolvedSections);
@@ -6993,9 +7020,10 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
   function sanLesson(j) {
     if (!j || typeof j !== "object") return null;
     const mkT = (t) => t && arr(t.head).length && arr(t.rows).length ? { title: str(t.title), read: str(t.read), head: arr(t.head).map(str), rows: arr(t.rows).map((r) => arr(r).map(str)).filter((r) => r.length), note: str(t.note) } : null;
+    const mkR = (t) => t && Object.assign(t, { rows: t.rows.map(DTP.neu_rekFix.row) }), fx = (v) => DTP.neu_rekFix.text(str(v)); /* yanlış yazılmış hâl düzeltilir; hata örneklerine dokunulmaz */
     const secs = arr(j.sections).map((s) => {
       if (!s || typeof s !== "object" || !str(s.title)) return null;
-      const tables = arr(s.tables).map(mkT).filter(Boolean); const t1 = mkT(s.table); if (t1) tables.unshift(t1);
+      const tables = arr(s.tables).map(mkT).map(mkR).filter(Boolean); const t1 = mkR(mkT(s.table)); if (t1) tables.unshift(t1);
       const structures = arr(s.structures).map((st) => {
         const rows = arr(st && st.rows).map((r) => arr(r).map((p) => p && str(p.t) ? { t: str(p.t), r: str(p.r) } : null).filter(Boolean)).filter((r) => r.length);
         return rows.length ? { title: str(st.title), read: str(st.read), rows, note: str(st.note) } : null;
@@ -7005,14 +7033,14 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       return {
         kind: ["intro", "idea", "rule", "table", "examples", "compare", "mistakes", "trick", "extra", "summary"].includes(s.kind) ? s.kind : "rule",
         title: str(s.title),
-        paras: arr(s.paras).map(str).filter(Boolean),
-        steps: arr(s.steps).map(str).filter(Boolean),
-        bullets: arr(s.bullets).map(str).filter(Boolean),
+        paras: arr(s.paras).map(fx).filter(Boolean),
+        steps: arr(s.steps).map(fx).filter(Boolean),
+        bullets: arr(s.bullets).map(fx).filter(Boolean),
         tables, structures, flow: fl, cmp: cp,
-        examples: arr(s.examples).map((e) => e && str(e.de) ? { de: str(e.de), tr: str(e.tr).replace(/\*\*/g, ""), why: str(e.why) } : null).filter(Boolean),
+        examples: arr(s.examples).map((e) => e && str(e.de) ? { de: str(e.de), tr: str(e.tr).replace(/\*\*/g, ""), why: fx(e.why) } : null).filter(Boolean),
         mistakes: arr(s.mistakes).map((m) => m && (str(m.wrong) || str(m.right)) ? { wrong: str(m.wrong), right: str(m.right), why: str(m.why) } : null).filter(Boolean),
-        merksatz: str(s.merksatz), selbsttest: s.selbsttest && str(s.selbsttest.q) ? { q: str(s.selbsttest.q), a: str(s.selbsttest.a) } : null,
-        tip: str(s.tip), warn: str(s.warn)
+        merksatz: fx(s.merksatz), selbsttest: s.selbsttest && str(s.selbsttest.q) ? { q: str(s.selbsttest.q), a: fx(s.selbsttest.a) } : null,
+        tip: fx(s.tip), warn: fx(s.warn)
       };
     }).filter(Boolean);
     if (secs.length < 2) return null;
@@ -8425,37 +8453,112 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
 DTP.sikTemiz = (o, idx) => { const k = o.findIndex((x) => /^\s*plan\s*:/i.test(String(x))); return k < 0 ? [o, idx] : [o.filter((_, i) => i !== k), idx === k ? -1 : idx > k ? idx - 1 : idx]; };
 /* günlük çalışma (Günlük Okuma, Günlük Dinleme, Diyalog) sınav değildir: soru işaretli normal sorular. telc biçimi (cümle başı) yalnız sınavlarda: neu_sikNiv */
 DTP.neu_sikFrage = (l, w) => `\n- Form: Jede Aufgabe mit inhaltlichen Optionen ist eine VOLLSTÄNDIGE FRAGE mit Fragezeichen, NIE ein Satzanfang, den die Optionen ergänzen. Wechsle die Fragewörter ab (Wer, Was, Wann, Wo, Warum, Wie, Wozu, Welche, Womit ...), höchstens zwei Fragen mit demselben Fragewort. Die Optionen sind direkte Antworten auf die Frage, ${/^A[12]$/.test(String(l || "")) ? "sehr kurz (1 bis 6 Wörter)" : "kurze Antworten oder ein kurzer Satz (2 bis 12 Wörter)"}. Beispiel: "Warum nimmt Jana heute den Bus?" - "Weil ihr Fahrrad kaputt ist." / "Weil es den ganzen Tag regnet." / "Weil sie spät aufgestanden ist."
+- WAS GEFRAGT WIRD: Frage das, was man nach dem Hören oder Lesen wirklich verstanden haben sollte. Mindestens die Hälfte der Fragen verbindet zwei Stellen des ${w}s: Grund ("Warum ...?"), Zweck ("Wozu ...?"), Folge ("Was passiert, nachdem/weil ...?"), Gegensatz ("Worin unterscheidet sich ...?"), Reaktion oder Meinung ("Wie reagiert ...?", "Was hält ... von ...?"), Problem und Lösung. Die übrigen fragen nach wichtigen Einzelheiten. Auf A2 gilt dasselbe mit einfachen Wörtern. Ab B2 fragt höchstens eine Frage nach einem bloßen Ort, Zeitpunkt, Gegenstand oder Grund, der in einem einzigen Satz steht; alle anderen verlangen Einstellung, Absicht, Widerspruch, Bedingung, Folgerung oder den Zusammenhang mehrerer Sätze ("Was hat seine Meinung über ... verändert?", "Unter welcher Bedingung ...?"). Verboten sind banale Fragen nach Nebensachen ("Wo schmeckt der Kaffee gut?", "Wann schläft man aus?"), Fragen, die man ohne ${w} beantworten kann, Fragen, die nur einen Satz des ${w}s in Frageform wiederholen, und zwei Fragen zum selben Punkt. Jede Frage ist natürliches, fehlerfreies Deutsch, wie es eine Lehrkraft fragen würde.
 - HERKUNFT DER FALSCHEN OPTIONEN (wichtigste Regel): Mindestens zwei der drei falschen Optionen nennen etwas, das im ${w} WIRKLICH vorkommt, aber zu einer anderen Person, Zeit, Sache oder Frage gehört. Die dritte liegt ganz nah an der richtigen und ändert nur ein Detail. Frei erfundene Dinge, die im ${w} nirgends vorkommen, sind verboten, ebenso "niemand", "keiner", "nichts davon". Arbeite in dieser Reihenfolge: ZUERST schreibst du ins Feld "plan" drei kurze Zitate von ANDEREN Stellen des ${w}s (je 2 bis 5 Wörter), die zur Art der Frage passen (Orte bei "Wo", Gründe bei "Warum", Tätigkeiten bei "Was macht"), DANN baust du aus jedem Zitat eine falsche Option. Form von "plan": "1: im Park | 2: zum See | 3: Gerichte kochen". Kannst du zu einer Option kein Zitat angeben, ist sie erfunden und ungültig. Passe das Zitat dabei an: Jede Option ist eine sinnvolle Antwort auf GENAU diese Frage (auf "Wo" nur Orte, auf "Wann" nur Zeiten, auf "Wer" nur Personen), und sie ist nach dem ${w} eindeutig falsch. Findest du für eine Frage keine solchen Optionen, stelle eine andere Frage.
 - Beispiel zum ${w} "Mia frühstückt auf dem Balkon, liest im Park und fährt abends an den See": "Wo isst Mia am Morgen?" - "Draußen vor ihrer Wohnung" (richtig, umformuliert) / "Im Park" / "Am See" / "In ihrer Küche".
 - NUR EINE ANTWORT STIMMT: Binde die Frage an eine Person, einen Zeitpunkt, einen Ort oder einen Grund ("Was macht er NACH dem Frühstück?", "Warum legt sie das Handy weg?"). Verboten sind offene Fragen, auf die mehrere Stellen passen, z. B. "Was kann man tun?", "Was ist wichtig?", "Welchen Vorteil nennt der Text?", "Was ist gut?". Prüfe jede falsche Option: Könnte jemand sie mit dem ${w} begründen? Dann ersetze sie.
 - Keine verneinten Fragen ("Was wird NICHT ...?") und keine Fragen nach zwei Dingen zugleich. Die Antwort steht nicht schon in der Frage, und sie ist nicht der wörtliche Satz aus dem ${w}. Frage nicht nur nach dem ersten, offensichtlichen Satz${/^(B2|C1|C2)$/.test(String(l || "")) ? "; frage auch nach Gründen, Folgen, Gegensätzen und Meinungen" : ""}.`;
+/* Elle doğrulanmış edat ve hâl bilgisi (tek kaynak): isteme eklenir; model yine yanlış yazarsa DTP.neu_rekFix düzeltir. Ölçümde bu düzeltmeyi modele yaptırmak doğru cümleleri bozdu */
+DTP.neu_rektion = () => `VERLÄSSLICHE FAKTEN (widersprich ihnen nie):
+- Immer Akkusativ: durch, für, gegen, ohne, um. Immer Dativ: aus, außer, bei, gegenüber, mit, nach, seit, von, zu. Genitiv: trotz, während, wegen, statt (gesprochen oft Dativ).
+- Wechselpräpositionen sind an, auf, hinter, in, neben, über, unter, vor, zwischen: wohin? Akkusativ, wo? Dativ. Sage nie, "auf" oder "über" stehe immer mit Akkusativ; bei festen Verbindungen entscheidet das Verb.
+- Feste Verbindungen mit Akkusativ: denken, glauben, sich erinnern, sich gewöhnen an; warten, achten, hoffen, verzichten, antworten, reagieren, sich vorbereiten, sich konzentrieren, sich verlassen, sich freuen auf (etwas Zukünftiges); sprechen, nachdenken, diskutieren, lachen, berichten, sich informieren, sich beschweren, sich ärgern, sich freuen über (etwas, das da ist); sich interessieren für; sich kümmern, sich bewerben, bitten um; sich verlieben in.
+- Feste Verbindungen mit Dativ: teilnehmen, arbeiten, leiden, zweifeln an; bestehen, beruhen, basieren auf; bestehen aus; Angst haben, sich fürchten, warnen, schützen vor; fragen, suchen nach; helfen bei; sprechen, anfangen, aufhören mit; träumen, abhängen von; gehören, gratulieren zu; sich irren in.
+- Das Genus eines zusammengesetzten Nomens ist das seines letzten Teils (das Haus, also das Krankenhaus, neutral). Prüfe bei jedem Nomen Artikel und Genus, bevor du es nennst.`;
+DTP.neu_rekFix = (() => {
+  const C = { aus: "D", außer: "D", bei: "D", gegenüber: "D", mit: "D", nach: "D", seit: "D", von: "D", zu: "D", durch: "A", für: "A", gegen: "A", ohne: "A", um: "A" };
+  const V = [["A", "an", "denken glauben erinnern gewöhnen"], ["D", "an", "teilnehmen arbeiten leiden zweifeln"], ["A", "auf", "warten achten hoffen verzichten antworten reagieren vorbereiten konzentrieren verlassen freuen"], ["D", "auf", "bestehen beruhen basieren"], ["A", "über", "sprechen nachdenken diskutieren lachen berichten informieren beschweren ärgern freuen"], ["D", "vor", "fürchten warnen schützen ängstigen"]];
+  const kasus = (verb, prep) => C[prep] || (V.find(x => x[1] === prep && x[2].split(" ").includes(verb)) || [])[0] || "";
+  const set = (w, k) => w.replace(/^(Akk|Dat)(usativ|iv)?/i, (m, a, b) => k === "A" ? (b ? "Akkusativ" : "Akk") : (b ? "Dativ" : "Dat"));
+  const P = Object.keys(C).concat("an", "auf", "über", "vor").join("|");
+  /* "nachdenken über + Dat.", "nachdenken über" (Dativ) */
+  const R = new RegExp("(?:([a-zäöüß]+)[\\s*\"“”]+)?(?<![a-zäöüß])(" + P + ")([\\s*\"“”]*(?:\\+|\\()[\\s*]*)((?:Akk|Dat)(?:usativ|iv)?)(?![a-zäöüß])", "gi");
+  /* "an, auf, über: bu edatlar her zaman Akkusativ ister" yanlıştır, hâli fiil belirler */
+  const immer = s => /(?<![a-zäöüß])(auf|über|vor|unter|neben|zwischen|hinter)(?![a-zäöüß])/i.test(s) ? s.replace(/her zaman(?=\s+(?:Akkusativ|Dativ))/gi, m => m[0] === "H" ? "Bu fiillerle" : "bu fiillerle").replace(/\bimmer(?=\s+(?:mit\s+|den\s+|im\s+)?(?:dem\s+)?(?:Akkusativ|Dativ))/g, "bei diesen Verben") : s;
+  /* "Krankenhaus maskülindir": bileşik ismin cinsi son parçanınkidir; yalnız listedeki isimler ve kesin ekler düzeltilir */
+  const N = "haus zimmer buch land jahr kind geld problem thema beispiel spiel leben wetter büro fenster bild auto fahrrad handy gespräch essen wasser wort gesetz gebäude dorf bett hotel kino museum restaurant gerät produkt interesse ergebnis ereignis ziel projekt unternehmen internet studium zentrum konzert fest angebot geschäft wochenende".split(" "),
+    M = "tag monat tisch stuhl bahnhof zug bus arzt lehrer schüler platz weg garten computer urlaub vertrag termin beruf markt kurs brief vorteil nachteil grund unterschied vorschlag besuch ausflug schrank".split(" "),
+    W = "stadt firma woche schule straße wohnung arbeit frage antwort zeit stunde familie küche prüfung reise stelle umwelt karte sprache lösung natur gesellschaft universität meinung klasse nacht brücke".split(" ");
+  const genus = w => { w = w.toLowerCase(); if (/(ung|heit|keit|schaft|tion|tät)$/.test(w) && !/(sprung|schwung)$/.test(w)) return "feminin"; if (/chen$/.test(w) && w.length > 6) return "nötr"; const h = L => L.some(b => w === b || w.endsWith(b) && w.length > b.length + 2); return h(N) ? "nötr" : h(W) ? "feminin" : h(M) ? "maskülin" : ""; };
+  const art = s => s.replace(/(?<![A-Za-zÄÖÜäöüß])([A-ZÄÖÜ][a-zäöüß]{2,})(['"“”’*]*\s+(?:kelimesi\s+|ismi\s+)?)(maskülin|eril|feminin|dişil|nötr)(dir|dür)?(?![a-zçğıöşü])/g, (m, w, mid, g, ek) => { const k = genus(w), a = { eril: "maskülin", dişil: "feminin" }[g] || g; return !k || k === a ? m : w + mid + k + (ek ? k === "nötr" ? "dür" : "dir" : ""); });
+  const text = s => art(immer(String(s))).replace(R, (m, v, p, mid, c) => { const k = kasus(String(v || "").toLowerCase(), p.toLowerCase()); return k ? m.slice(0, m.length - c.length) + set(c, k) : m; });
+  /* tablo satırı: "nachdenken über | Dativ" */
+  const row = cells => {
+    const i = cells.findIndex(c => /^[\s*]*(Akkusativ|Dativ|Akk\.?|Dat\.?)[\s*]*$/i.test(c)); if (i < 1) return cells.map(text);
+    const w = (cells.slice(0, i).join(" ").toLowerCase().match(/[a-zäöüß]+/g) || []), ps = w.filter(x => C[x] || /^(an|auf|über|vor)$/.test(x)), ks = ps.length === 1 ? w.map(v => kasus(v, ps[0])).filter(Boolean) : [];
+    return cells.map((c, n) => n === i && ks.length ? c.replace(/(Akk|Dat)(usativ|iv)?/i, x => set(x, ks[0])) : text(c));
+  };
+  return { text, row };
+})();
+/* Lesen ve Hören sınavı: doğru/yanlış, çoktan seçmeli ve başlık eşleştirme anahtarı, gösterilmeden iki kez çözdürülür. Anahtar yalnız iki çözüm de aynı başka cevabı verirse değişir; belirsiz soru, görevde yeterince soru kalıyorsa çıkar.
+   ask(istem) -> nesne; başaramazsa görevler olduğu gibi kalır */
+DTP.neu_exKontrolle = async (text, tasks, ask) => {
+  /* model bazen her absatzın başlığını yazıyor (ölçümde görüldü): harfe çevrilir */
+  const abs = (String(text).match(/^\[[^\]\n]{1,12}\]/gm) || []).map(x => x.slice(1, -1));
+  tasks.forEach(t => {
+    if (t.type !== "heading_match" || !Array.isArray(t.solutions) || !Array.isArray(t.headings)) return;
+    const k = v => String(v == null ? "" : v).toLowerCase().replace(/[^a-zäöüß0-9]+/g, " ").trim(), H = t.headings.map(k), Z = t.solutions.map(x => H.indexOf(k(x)));
+    if (Z.filter(i => i >= 0).length > 1 && abs.length) t.solutions = H.map((_, i) => { const p = Z.indexOf(i); return p >= 0 && abs[p] ? abs[p] : "–"; });
+  });
+  const L = [], nz = v => String(v == null ? "" : v).trim().toLowerCase(), dash = v => { const s = nz(v).replace(/^(absatz|abschnitt)\s+/, "").replace(/[.:)]+$/, ""); return !s || /^[-–—x]$/.test(s) ? "–" : s; };
+  tasks.forEach((t, ti) => {
+    if (t.type === "richtig_falsch") (t.statements || []).forEach(s => L.push({ ti, of: t.statements, it: s, q: `Aussage: ${s.text}`, art: "richtig oder falsch", key: nz(s.answer)[0], read: v => nz(v)[0], set: v => { s.answer = v === "r" ? "richtig" : "falsch"; } }));
+    if (t.type === "multiple_choice") (t.items || []).forEach(x => { const o = (x.options || []).map(String), k = o.findIndex(y => nz(y) === nz(x.correctOption)), i = k >= 0 ? k : "abcde".indexOf(nz(x.correctOption)[0]); if (o.length > 2 && i >= 0) L.push({ ti, of: t.items, it: x, q: `${x.question}\n${o.map((y, n) => "abcde"[n] + ") " + y.replace(/^\s*[A-Ea-e][).:]\s+/, "")).join("\n")}`, art: "Buchstabe der einzigen richtigen Option", key: "abcde"[i], read: v => nz(v)[0], set: v => { x.correctOption = o["abcde".indexOf(v)]; } }); });
+    if (t.type === "heading_match" && Array.isArray(t.solutions)) (t.headings || []).forEach((h, i) => L.push({ ti, head: t, q: `Überschrift: ${h}`, art: "Label des Absatzes, zu dem sie am besten passt, oder –; jeder Absatz höchstens einmal", key: dash(t.solutions[i]), read: dash, i }));
+  });
+  if (!L.length) return 0;
+  const run = async X => {
+    const j = await ask(`Löse die Aufgaben nur mit dem Text. Lies zu jeder Aufgabe zuerst die Stelle und schreibe sie kurz in "z" (höchstens 8 Wörter aus dem Text), entscheide erst dann. Antworte NUR mit gültigem JSON, ein Eintrag pro Aufgabe: {"r":[{"n":1,"z":"","a":""}]}\n\nTEXT:\n${text}\n\nAUFGABEN:\n${X.map((x, n) => `${n + 1}. (${x.art}) ${x.q}`).join("\n")}`);
+    const r = j && Array.isArray(j.r) ? j.r : []; return X.map((x, n) => { const a = r.find(y => y && Number(y.n) === n + 1); return a ? x.read(a.a) : ""; });
+  };
+  let fixed = 0;
+  try {
+    const a = await run(L), off = L.filter((x, n) => a[n] && a[n] !== x.key); if (!off.length) return 0;
+    const again = L.filter(x => off.includes(x) || x.head && off.some(y => y.head === x.head)), first = again.map(x => a[L.indexOf(x)]), b = await run(again);
+    const heads = new Set(again.filter(x => x.head).map(x => x.head));
+    heads.forEach(h => {
+      const g = again.map((x, n) => ({ x, a: first[n], b: b[n] })).filter(y => y.x.head === h), used = g.map(y => y.b).filter(v => v !== "–");
+      if (g.length !== h.headings.length || g.some(y => !y.b || y.a !== y.b) || new Set(used).size !== used.length || used.length !== g.filter(y => y.x.key !== "–").length) return;
+      g.forEach(y => { if (y.b === y.x.key) return; const old = h.solutions.find(s => dash(s) === y.b); y.neu = old === undefined ? y.b.toUpperCase() : old; }); g.forEach(y => { if (y.neu !== undefined) { h.solutions[y.x.i] = y.neu; fixed++; } });
+    });
+    again.forEach((x, n) => {
+      if (x.head || b[n] === x.key || !b[n]) return;
+      if (b[n] === first[n]) { x.set(b[n]); fixed++; } else if (x.of.length > 3) { x.of.splice(x.of.indexOf(x.it), 1); fixed++; }
+    });
+  } catch (e) { if (e && (e.aborted || e.name === "AbortError")) throw e; }
+  return fixed;
+};
 /* Günlük dinleme ve diyalog: soru ekrana gelmeden cevabı gösterilmeden çözdürülür. qs: [{q, o: [şıklar]}] */
-DTP.neu_sikPruef = ({ text, qs }) => `Du prüfst Verständnisfragen zu einem deutschen Text. Beurteile jede Option einzeln, nur mit dem Text.
+DTP.neu_sikPruef = ({ text, qs, level }) => `Du prüfst Verständnisfragen zu einem deutschen Text. Beurteile jede Option einzeln, nur mit dem Text.
 - "richtig": ALLE Optionen, die als Antwort auf die Frage nach dem Text stimmen. Umformulierungen und sinngemäß richtige Antworten zählen als richtig. Steht im Text auch nur eine weitere passende Antwort unter den Optionen, nenne sie ebenfalls.
 - "form": "ok", wenn die Optionen sprachlich Antworten auf diese Frage sind, auch wenn sie inhaltlich falsch sind. "falsch" NUR, wenn Frage und Optionen nicht zusammenpassen (z. B. "Was kauft er?" - "Weil er müde ist", oder "Wann kommt sie?" - "Mit dem Bus") oder die Frage unverständlich ist.
-Antworte NUR mit gültigem JSON, ein Eintrag pro Frage, Optionen nur als Buchstaben: {"r":[{"n":1,"richtig":["a"],"form":"ok"}]}
+- "frage": "gut" oder "schwach". "schwach", wenn die Frage grammatisch falsch oder holprig ist, wenn sie banal ist oder ohne Text beantwortet werden kann, wenn die Antwort schon in der Frage steht, wenn sie nur nach einer unwichtigen Nebensache fragt${level ? ` oder wenn Wortschatz und Satzbau von Frage und Optionen deutlich über oder unter dem Niveau ${level} liegen` : ""}.
+Antworte NUR mit gültigem JSON, ein Eintrag pro Frage, Optionen nur als Buchstaben: {"r":[{"n":1,"richtig":["a"],"form":"ok","frage":"gut"}]}
 
 TEXT:
 ${String(text || "").slice(0, 9000)}
 
 FRAGEN:
 ${qs.map((x, i) => `${i + 1}. ${x.q}\n${x.o.map((o, k) => "abcde"[k] + ") " + o).join("\n")}`).join("\n")}`;
-/* Denetim cevabına göre ayırır. qs, have: [{q, o, c: doğru şıkkın sırası}]; R: neu_sikPruef cevabındaki "r". Dönen, her soru için: 2 sağlam, 1 anahtarı doğru ama zayıf, 0 atılır */
+/* Denetim cevabına göre ayırır. qs, have: [{q, o, c: doğru şıkkın sırası}]; R: neu_sikPruef cevabındaki "r". Dönen, her soru için: 2 sağlam, 1 cevabı doğru ama sorusu zayıf, 0.5 cevabı doğru ama şıkları uymuyor, 0 atılır */
 DTP.neu_sikElek = (qs, R, have) => {
   const wd = t => new Set(String(t).toLowerCase().match(/[a-zäöüß]{4,}/g) || []), nz = t => String(t).toLowerCase().replace(/[^a-zäöüß0-9]+/g, " ").trim();
-  const near = (a, b) => { const x = wd(a), y = wd(b), k = [...x].filter(w => y.has(w)).length; return k > 1 && k >= 0.75 * Math.min(x.size, y.size); };
+  const near = (a, b) => { const x = wd(a), y = wd(b), k = [...x].filter(w => y.has(w)).length; return k > 1 && k >= 0.6 * Math.min(x.size, y.size); };
   const seen = (have || []).slice();
   return qs.map((q, i) => {
     const rf = /^richtig/i.test(q.o[0]) && /^falsch/i.test(q.o[1]), x = R.find(y => y && Number(y.n) === i + 1);
     const a = x ? (Array.isArray(x.richtig) ? x.richtig : []).map(v => "abcde".indexOf(String(v).trim().charAt(0).toLowerCase())).filter(v => v >= 0) : [q.c];
     if (a.length !== 1 || a[0] !== q.c) return 0;
-    const weak = !rf && (/\bwelche (zwei|drei|vier)\b|\bNICHT\b|\b(muss|darf|soll|sollte|kann|wird)\b.*\bnicht\b/.test(q.q) || !/warum|wieso|weshalb|grund/i.test(q.q) && q.o.filter(o => /^weil\b/i.test(o)).length > 1)
+    const weak = !rf && (/\b[Ww]elche (zwei|drei|vier|beiden)\b|\bNICHT\b|\b(muss|darf|soll|sollte|kann|wird)\b.*\bnicht\b/.test(q.q) || !/warum|wieso|weshalb|grund/i.test(q.q) && q.o.filter(o => /^weil\b/i.test(o)).length > 1)
       || q.o.some(o => /[şğıİ{}\[\]]|[\u3040-\u9fff]/.test(o)) || !rf && !!x && /^falsch/i.test(String(x.form))
       || seen.some(p => near(p.q, q.q) || !rf && nz(p.o[p.c]) === nz(q.o[q.c])); /* aynı şeyi soran ikinci soru */
-    if (weak) return 1;
+    if (weak) return 0.5;
+    if (x && /^schwach/i.test(String(x.frage))) return 1;
     seen.push(q); return 2;
   });
 };
+/* Sığ metinden iyi soru çıkmaz: ölçümde etkinlik listesi gibi metinlerde soruların yarısı önemsiz ayrıntıydı */
+DTP.neu_textKern = () => `INHALT, NACH DEM MAN FRAGEN KANN: Der Text ist keine Liste von Tätigkeiten oder Vorteilen. Er hat einen Kern: ein konkretes Problem, eine Entscheidung, eine Überraschung oder zwei gegensätzliche Ansichten. Er nennt dazu Gründe (warum), Folgen (was sich dadurch ändert), mindestens einen Gegensatz oder Nachteil (aber, trotzdem, früher und heute) und am Ende ein Ergebnis. Verschiedene Personen, Orte oder Zeitpunkte tun Verschiedenes, damit man sie unterscheiden muss. Bleib dabei auf dem verlangten Sprachniveau; auf A2 und B1 gelingt das mit einfachen Sätzen.`;
 DTP.neu_sikNiv = function (l) {
   const S = 'Jede Multiple-Choice-Aufgabe ist ein SATZANFANG ohne Fragezeichen, den jede Option grammatisch richtig zu Ende führt, keine W-Frage. Der Satzanfang ist genau (4 bis 12 Wörter) und enthält die Lösung nicht. Optionen im Schnitt 6 Wörter, keine unter 2 und keine über 10. Richtig/Falsch-Aufgaben sind dagegen immer VOLLSTÄNDIGE Aussagesätze mit Punkt am Ende. ';
   const T = {
@@ -8480,22 +8583,12 @@ DTP.neu_sik = function (w, l, taeglich) {
 - Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.${taeglich ? DTP.neu_sikFrage(l, w) : DTP.neu_sikNiv(l)}`;
 };
 /* Seviye testi, tek istekte bir beceri paketi. part: "lesen" | "sprache" */
-  DTP.neu_einstufung = function ({ part }) {
-    if (part === "sprache") return `Erstelle einen Einstufungstest für Deutsch (Grammatik und Wortschatz), der die Niveaus A2, B1, B2, C1 und C2 klar trennt.
-
-  REGELN:
-  - 20 Aufgaben: genau 4 pro Niveau (A2, B1, B2, C1, C2), jeweils 2 mit "area":"grammatik" und 2 mit "area":"wortschatz".
-  - Jede Aufgabe: ein Satz mit genau einer Lücke „___“ und 4 Optionen, genau eine ist richtig. Prüfe jede falsche Option: Sie darf im Satz nicht ebenfalls möglich sein.
-  - Grammatikaufgaben prüfen eine für das Niveau typische Struktur (A2: Perfekt, Dativ; B1: Nebensätze, Konjunktiv II; B2: Passiv, Partizipien, Konnektoren; C1: Nominalstil, Konjunktiv I; C2: seltene Konnektoren, feste Wendungen).
-  - Verschiedene Themen${window.dtTopicSome ? " (z. B. " + window.dtTopicSome(6, "B1").join("; ") + ")" : ""}, keine Eigennamen realer Personen. Die Länge der Option verrät nie die Lösung.
-
-  Antworte NUR mit JSON:
-  {"items":[{"level":"A2","area":"grammatik","text":"Gestern ___ ich ins Kino gegangen.","options":["bin","habe","war","werde"],"correctIndex":0}]}`;
+  DTP.neu_einstufung = function () {
     return `Erstelle den Leseteil eines Einstufungstests für Deutsch mit vier kurzen Texten auf den Niveaus A2, B1, B2 und C1.
 
   REGELN:
   - Pro Text: A2 ca. 60, B1 ca. 90, B2 ca. 120, C1 ca. 150 Wörter; Wortschatz und Satzbau passen genau zum Niveau.
-  - Pro Text 3 Fragen mit 3 Optionen, genau eine ist nach dem Text richtig. Die Lösung steht im Text, ist aber nicht wörtlich übernommen.
+  - Pro Text 3 Fragen mit 3 Optionen, genau eine ist nach dem Text richtig. Die Lösung steht im Text, ist aber nicht wörtlich übernommen. Die Fragen sind so schwer wie das Niveau: bei B2 nach Zusammenhang, Grund oder Gegensatz, bei C1 nach Haltung, Einschränkung oder Folgerung, nicht nach einem einzelnen abgeschriebenen Wort.
 ${DTP.neu_sik("Text")}
   - Frage und Optionen auf demselben Niveau wie der Text. ${window.dtTopicSome ? "Themen der Texte: " + ["A2", "B1", "B2", "C1"].map((l) => l + " „" + window.dtTopic({ level: l }).t + "“").join(", ") : "Verschiedene Sachthemen"}; keine erfundenen Studien oder Zahlen.
 
@@ -8503,8 +8596,8 @@ ${DTP.neu_sik("Text")}
   {"texts":[{"level":"A2","title":"...","text":"...","questions":[{"question":"...","plan":"...","options":["...","...","..."],"correctIndex":0}]}]}`;
   };
   /* Seviye testinde eksik kalan sorular icin tek ek istek. need: ["2 Aufgaben B1 (grammatik)", ...], have: gelen soru metinleri */
-  DTP.neu_einstufung_ek = function ({ part, need, have }) {
-    return DTP.neu_einstufung({ part }) + `
+  DTP.neu_einstufung_ek = function ({ need, have }) {
+    return DTP.neu_einstufung() + `
 
   ERGÄNZUNG (gilt vor der Anzahl oben): Der Test ist fast fertig, es fehlt nur noch: ${need.join("; ")}. Liefere NUR das Fehlende, im selben JSON-Format.${have.length ? " Diese Aufgaben gibt es schon, wiederhole sie nicht:\n- " + have.join("\n- ") : ""}`;
   };

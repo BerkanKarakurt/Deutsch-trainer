@@ -208,7 +208,7 @@ ${dtSch.jsonOnly}
   "corrected": false,
   "lemma": "Grundform mit Artikel und ausgeschriebenem Plural bei Nomen, z. B. 'der Einfluss, die Einflüsse' / 'die Katze, die Katzen' / 'der Lehrer, die Lehrer' (nur Singular: 'die Hilfe'; nur Plural: 'die Leute'). Infinitiv bei Verben (reflexiv mit 'sich'), Grundform bei Adjektiven",
   "grammarInfo": "leerer String",
-  "turkishMeaning": "Die gebräuchlichste türkische Entsprechung (1-3 Wörter, bei mehreren Bedeutungen die für Deutschlerner wichtigste zuerst), danach '; ' und eine kurze türkische Erklärung in einem Satz, z. B. 'etki; bir şeyin başka bir şey üzerindeki gücü.'",
+  "turkishMeaning": "Die gebräuchlichste türkische Entsprechung (1-3 Wörter, bei mehreren Bedeutungen die für Deutschlerner wichtigste zuerst), danach '; ' und eine kurze türkische Erklärung in einem Satz, die das Wort nicht enger macht, als es ist (Kündigung: durch Arbeitgeber ODER Arbeitnehmer, auch Vertrag), z. B. 'etki; bir şeyin başka bir şey üzerindeki gücü.'",
   "germanExplanation": "leerer String",
   "level": "CEFR-Niveau A1, A2, B1, B2, C1 oder C2; wenn du nicht sicher bist: leerer String",
   "typeTags": "Wörterbuch-Kürzel, mit ' / ' getrennt. Verben z. B. 'refl. V. / unreg. V.' (weitere: 'reg. V.', 'trennb. V.', 'untrennb. V.', 'mod. V.'); Nomen 'm. N.' / 'f. N.' / 'n. N.'; sonst 'Adj.', 'Adv.', 'Präp.', 'Konj.'",
@@ -346,37 +346,112 @@ Antworte NUR mit JSON:
 DTP.sikTemiz = (o, idx) => { const k = o.findIndex((x) => /^\s*plan\s*:/i.test(String(x))); return k < 0 ? [o, idx] : [o.filter((_, i) => i !== k), idx === k ? -1 : idx > k ? idx - 1 : idx]; };
 /* günlük çalışma (Günlük Okuma, Günlük Dinleme, Diyalog) sınav değildir: soru işaretli normal sorular. telc biçimi (cümle başı) yalnız sınavlarda: neu_sikNiv */
 DTP.neu_sikFrage = (l, w) => `\n- Form: Jede Aufgabe mit inhaltlichen Optionen ist eine VOLLSTÄNDIGE FRAGE mit Fragezeichen, NIE ein Satzanfang, den die Optionen ergänzen. Wechsle die Fragewörter ab (Wer, Was, Wann, Wo, Warum, Wie, Wozu, Welche, Womit ...), höchstens zwei Fragen mit demselben Fragewort. Die Optionen sind direkte Antworten auf die Frage, ${/^A[12]$/.test(String(l || "")) ? "sehr kurz (1 bis 6 Wörter)" : "kurze Antworten oder ein kurzer Satz (2 bis 12 Wörter)"}. Beispiel: "Warum nimmt Jana heute den Bus?" - "Weil ihr Fahrrad kaputt ist." / "Weil es den ganzen Tag regnet." / "Weil sie spät aufgestanden ist."
+- WAS GEFRAGT WIRD: Frage das, was man nach dem Hören oder Lesen wirklich verstanden haben sollte. Mindestens die Hälfte der Fragen verbindet zwei Stellen des ${w}s: Grund ("Warum ...?"), Zweck ("Wozu ...?"), Folge ("Was passiert, nachdem/weil ...?"), Gegensatz ("Worin unterscheidet sich ...?"), Reaktion oder Meinung ("Wie reagiert ...?", "Was hält ... von ...?"), Problem und Lösung. Die übrigen fragen nach wichtigen Einzelheiten. Auf A2 gilt dasselbe mit einfachen Wörtern. Ab B2 fragt höchstens eine Frage nach einem bloßen Ort, Zeitpunkt, Gegenstand oder Grund, der in einem einzigen Satz steht; alle anderen verlangen Einstellung, Absicht, Widerspruch, Bedingung, Folgerung oder den Zusammenhang mehrerer Sätze ("Was hat seine Meinung über ... verändert?", "Unter welcher Bedingung ...?"). Verboten sind banale Fragen nach Nebensachen ("Wo schmeckt der Kaffee gut?", "Wann schläft man aus?"), Fragen, die man ohne ${w} beantworten kann, Fragen, die nur einen Satz des ${w}s in Frageform wiederholen, und zwei Fragen zum selben Punkt. Jede Frage ist natürliches, fehlerfreies Deutsch, wie es eine Lehrkraft fragen würde.
 - HERKUNFT DER FALSCHEN OPTIONEN (wichtigste Regel): Mindestens zwei der drei falschen Optionen nennen etwas, das im ${w} WIRKLICH vorkommt, aber zu einer anderen Person, Zeit, Sache oder Frage gehört. Die dritte liegt ganz nah an der richtigen und ändert nur ein Detail. Frei erfundene Dinge, die im ${w} nirgends vorkommen, sind verboten, ebenso "niemand", "keiner", "nichts davon". Arbeite in dieser Reihenfolge: ZUERST schreibst du ins Feld "plan" drei kurze Zitate von ANDEREN Stellen des ${w}s (je 2 bis 5 Wörter), die zur Art der Frage passen (Orte bei "Wo", Gründe bei "Warum", Tätigkeiten bei "Was macht"), DANN baust du aus jedem Zitat eine falsche Option. Form von "plan": "1: im Park | 2: zum See | 3: Gerichte kochen". Kannst du zu einer Option kein Zitat angeben, ist sie erfunden und ungültig. Passe das Zitat dabei an: Jede Option ist eine sinnvolle Antwort auf GENAU diese Frage (auf "Wo" nur Orte, auf "Wann" nur Zeiten, auf "Wer" nur Personen), und sie ist nach dem ${w} eindeutig falsch. Findest du für eine Frage keine solchen Optionen, stelle eine andere Frage.
 - Beispiel zum ${w} "Mia frühstückt auf dem Balkon, liest im Park und fährt abends an den See": "Wo isst Mia am Morgen?" - "Draußen vor ihrer Wohnung" (richtig, umformuliert) / "Im Park" / "Am See" / "In ihrer Küche".
 - NUR EINE ANTWORT STIMMT: Binde die Frage an eine Person, einen Zeitpunkt, einen Ort oder einen Grund ("Was macht er NACH dem Frühstück?", "Warum legt sie das Handy weg?"). Verboten sind offene Fragen, auf die mehrere Stellen passen, z. B. "Was kann man tun?", "Was ist wichtig?", "Welchen Vorteil nennt der Text?", "Was ist gut?". Prüfe jede falsche Option: Könnte jemand sie mit dem ${w} begründen? Dann ersetze sie.
 - Keine verneinten Fragen ("Was wird NICHT ...?") und keine Fragen nach zwei Dingen zugleich. Die Antwort steht nicht schon in der Frage, und sie ist nicht der wörtliche Satz aus dem ${w}. Frage nicht nur nach dem ersten, offensichtlichen Satz${/^(B2|C1|C2)$/.test(String(l || "")) ? "; frage auch nach Gründen, Folgen, Gegensätzen und Meinungen" : ""}.`;
+/* Elle doğrulanmış edat ve hâl bilgisi (tek kaynak): isteme eklenir; model yine yanlış yazarsa DTP.neu_rekFix düzeltir. Ölçümde bu düzeltmeyi modele yaptırmak doğru cümleleri bozdu */
+DTP.neu_rektion = () => `VERLÄSSLICHE FAKTEN (widersprich ihnen nie):
+- Immer Akkusativ: durch, für, gegen, ohne, um. Immer Dativ: aus, außer, bei, gegenüber, mit, nach, seit, von, zu. Genitiv: trotz, während, wegen, statt (gesprochen oft Dativ).
+- Wechselpräpositionen sind an, auf, hinter, in, neben, über, unter, vor, zwischen: wohin? Akkusativ, wo? Dativ. Sage nie, "auf" oder "über" stehe immer mit Akkusativ; bei festen Verbindungen entscheidet das Verb.
+- Feste Verbindungen mit Akkusativ: denken, glauben, sich erinnern, sich gewöhnen an; warten, achten, hoffen, verzichten, antworten, reagieren, sich vorbereiten, sich konzentrieren, sich verlassen, sich freuen auf (etwas Zukünftiges); sprechen, nachdenken, diskutieren, lachen, berichten, sich informieren, sich beschweren, sich ärgern, sich freuen über (etwas, das da ist); sich interessieren für; sich kümmern, sich bewerben, bitten um; sich verlieben in.
+- Feste Verbindungen mit Dativ: teilnehmen, arbeiten, leiden, zweifeln an; bestehen, beruhen, basieren auf; bestehen aus; Angst haben, sich fürchten, warnen, schützen vor; fragen, suchen nach; helfen bei; sprechen, anfangen, aufhören mit; träumen, abhängen von; gehören, gratulieren zu; sich irren in.
+- Das Genus eines zusammengesetzten Nomens ist das seines letzten Teils (das Haus, also das Krankenhaus, neutral). Prüfe bei jedem Nomen Artikel und Genus, bevor du es nennst.`;
+DTP.neu_rekFix = (() => {
+  const C = { aus: "D", außer: "D", bei: "D", gegenüber: "D", mit: "D", nach: "D", seit: "D", von: "D", zu: "D", durch: "A", für: "A", gegen: "A", ohne: "A", um: "A" };
+  const V = [["A", "an", "denken glauben erinnern gewöhnen"], ["D", "an", "teilnehmen arbeiten leiden zweifeln"], ["A", "auf", "warten achten hoffen verzichten antworten reagieren vorbereiten konzentrieren verlassen freuen"], ["D", "auf", "bestehen beruhen basieren"], ["A", "über", "sprechen nachdenken diskutieren lachen berichten informieren beschweren ärgern freuen"], ["D", "vor", "fürchten warnen schützen ängstigen"]];
+  const kasus = (verb, prep) => C[prep] || (V.find(x => x[1] === prep && x[2].split(" ").includes(verb)) || [])[0] || "";
+  const set = (w, k) => w.replace(/^(Akk|Dat)(usativ|iv)?/i, (m, a, b) => k === "A" ? (b ? "Akkusativ" : "Akk") : (b ? "Dativ" : "Dat"));
+  const P = Object.keys(C).concat("an", "auf", "über", "vor").join("|");
+  /* "nachdenken über + Dat.", "nachdenken über" (Dativ) */
+  const R = new RegExp("(?:([a-zäöüß]+)[\\s*\"“”]+)?(?<![a-zäöüß])(" + P + ")([\\s*\"“”]*(?:\\+|\\()[\\s*]*)((?:Akk|Dat)(?:usativ|iv)?)(?![a-zäöüß])", "gi");
+  /* "an, auf, über: bu edatlar her zaman Akkusativ ister" yanlıştır, hâli fiil belirler */
+  const immer = s => /(?<![a-zäöüß])(auf|über|vor|unter|neben|zwischen|hinter)(?![a-zäöüß])/i.test(s) ? s.replace(/her zaman(?=\s+(?:Akkusativ|Dativ))/gi, m => m[0] === "H" ? "Bu fiillerle" : "bu fiillerle").replace(/\bimmer(?=\s+(?:mit\s+|den\s+|im\s+)?(?:dem\s+)?(?:Akkusativ|Dativ))/g, "bei diesen Verben") : s;
+  /* "Krankenhaus maskülindir": bileşik ismin cinsi son parçanınkidir; yalnız listedeki isimler ve kesin ekler düzeltilir */
+  const N = "haus zimmer buch land jahr kind geld problem thema beispiel spiel leben wetter büro fenster bild auto fahrrad handy gespräch essen wasser wort gesetz gebäude dorf bett hotel kino museum restaurant gerät produkt interesse ergebnis ereignis ziel projekt unternehmen internet studium zentrum konzert fest angebot geschäft wochenende".split(" "),
+    M = "tag monat tisch stuhl bahnhof zug bus arzt lehrer schüler platz weg garten computer urlaub vertrag termin beruf markt kurs brief vorteil nachteil grund unterschied vorschlag besuch ausflug schrank".split(" "),
+    W = "stadt firma woche schule straße wohnung arbeit frage antwort zeit stunde familie küche prüfung reise stelle umwelt karte sprache lösung natur gesellschaft universität meinung klasse nacht brücke".split(" ");
+  const genus = w => { w = w.toLowerCase(); if (/(ung|heit|keit|schaft|tion|tät)$/.test(w) && !/(sprung|schwung)$/.test(w)) return "feminin"; if (/chen$/.test(w) && w.length > 6) return "nötr"; const h = L => L.some(b => w === b || w.endsWith(b) && w.length > b.length + 2); return h(N) ? "nötr" : h(W) ? "feminin" : h(M) ? "maskülin" : ""; };
+  const art = s => s.replace(/(?<![A-Za-zÄÖÜäöüß])([A-ZÄÖÜ][a-zäöüß]{2,})(['"“”’*]*\s+(?:kelimesi\s+|ismi\s+)?)(maskülin|eril|feminin|dişil|nötr)(dir|dür)?(?![a-zçğıöşü])/g, (m, w, mid, g, ek) => { const k = genus(w), a = { eril: "maskülin", dişil: "feminin" }[g] || g; return !k || k === a ? m : w + mid + k + (ek ? k === "nötr" ? "dür" : "dir" : ""); });
+  const text = s => art(immer(String(s))).replace(R, (m, v, p, mid, c) => { const k = kasus(String(v || "").toLowerCase(), p.toLowerCase()); return k ? m.slice(0, m.length - c.length) + set(c, k) : m; });
+  /* tablo satırı: "nachdenken über | Dativ" */
+  const row = cells => {
+    const i = cells.findIndex(c => /^[\s*]*(Akkusativ|Dativ|Akk\.?|Dat\.?)[\s*]*$/i.test(c)); if (i < 1) return cells.map(text);
+    const w = (cells.slice(0, i).join(" ").toLowerCase().match(/[a-zäöüß]+/g) || []), ps = w.filter(x => C[x] || /^(an|auf|über|vor)$/.test(x)), ks = ps.length === 1 ? w.map(v => kasus(v, ps[0])).filter(Boolean) : [];
+    return cells.map((c, n) => n === i && ks.length ? c.replace(/(Akk|Dat)(usativ|iv)?/i, x => set(x, ks[0])) : text(c));
+  };
+  return { text, row };
+})();
+/* Lesen ve Hören sınavı: doğru/yanlış, çoktan seçmeli ve başlık eşleştirme anahtarı, gösterilmeden iki kez çözdürülür. Anahtar yalnız iki çözüm de aynı başka cevabı verirse değişir; belirsiz soru, görevde yeterince soru kalıyorsa çıkar.
+   ask(istem) -> nesne; başaramazsa görevler olduğu gibi kalır */
+DTP.neu_exKontrolle = async (text, tasks, ask) => {
+  /* model bazen her absatzın başlığını yazıyor (ölçümde görüldü): harfe çevrilir */
+  const abs = (String(text).match(/^\[[^\]\n]{1,12}\]/gm) || []).map(x => x.slice(1, -1));
+  tasks.forEach(t => {
+    if (t.type !== "heading_match" || !Array.isArray(t.solutions) || !Array.isArray(t.headings)) return;
+    const k = v => String(v == null ? "" : v).toLowerCase().replace(/[^a-zäöüß0-9]+/g, " ").trim(), H = t.headings.map(k), Z = t.solutions.map(x => H.indexOf(k(x)));
+    if (Z.filter(i => i >= 0).length > 1 && abs.length) t.solutions = H.map((_, i) => { const p = Z.indexOf(i); return p >= 0 && abs[p] ? abs[p] : "–"; });
+  });
+  const L = [], nz = v => String(v == null ? "" : v).trim().toLowerCase(), dash = v => { const s = nz(v).replace(/^(absatz|abschnitt)\s+/, "").replace(/[.:)]+$/, ""); return !s || /^[-–—x]$/.test(s) ? "–" : s; };
+  tasks.forEach((t, ti) => {
+    if (t.type === "richtig_falsch") (t.statements || []).forEach(s => L.push({ ti, of: t.statements, it: s, q: `Aussage: ${s.text}`, art: "richtig oder falsch", key: nz(s.answer)[0], read: v => nz(v)[0], set: v => { s.answer = v === "r" ? "richtig" : "falsch"; } }));
+    if (t.type === "multiple_choice") (t.items || []).forEach(x => { const o = (x.options || []).map(String), k = o.findIndex(y => nz(y) === nz(x.correctOption)), i = k >= 0 ? k : "abcde".indexOf(nz(x.correctOption)[0]); if (o.length > 2 && i >= 0) L.push({ ti, of: t.items, it: x, q: `${x.question}\n${o.map((y, n) => "abcde"[n] + ") " + y.replace(/^\s*[A-Ea-e][).:]\s+/, "")).join("\n")}`, art: "Buchstabe der einzigen richtigen Option", key: "abcde"[i], read: v => nz(v)[0], set: v => { x.correctOption = o["abcde".indexOf(v)]; } }); });
+    if (t.type === "heading_match" && Array.isArray(t.solutions)) (t.headings || []).forEach((h, i) => L.push({ ti, head: t, q: `Überschrift: ${h}`, art: "Label des Absatzes, zu dem sie am besten passt, oder –; jeder Absatz höchstens einmal", key: dash(t.solutions[i]), read: dash, i }));
+  });
+  if (!L.length) return 0;
+  const run = async X => {
+    const j = await ask(`Löse die Aufgaben nur mit dem Text. Lies zu jeder Aufgabe zuerst die Stelle und schreibe sie kurz in "z" (höchstens 8 Wörter aus dem Text), entscheide erst dann. Antworte NUR mit gültigem JSON, ein Eintrag pro Aufgabe: {"r":[{"n":1,"z":"","a":""}]}\n\nTEXT:\n${text}\n\nAUFGABEN:\n${X.map((x, n) => `${n + 1}. (${x.art}) ${x.q}`).join("\n")}`);
+    const r = j && Array.isArray(j.r) ? j.r : []; return X.map((x, n) => { const a = r.find(y => y && Number(y.n) === n + 1); return a ? x.read(a.a) : ""; });
+  };
+  let fixed = 0;
+  try {
+    const a = await run(L), off = L.filter((x, n) => a[n] && a[n] !== x.key); if (!off.length) return 0;
+    const again = L.filter(x => off.includes(x) || x.head && off.some(y => y.head === x.head)), first = again.map(x => a[L.indexOf(x)]), b = await run(again);
+    const heads = new Set(again.filter(x => x.head).map(x => x.head));
+    heads.forEach(h => {
+      const g = again.map((x, n) => ({ x, a: first[n], b: b[n] })).filter(y => y.x.head === h), used = g.map(y => y.b).filter(v => v !== "–");
+      if (g.length !== h.headings.length || g.some(y => !y.b || y.a !== y.b) || new Set(used).size !== used.length || used.length !== g.filter(y => y.x.key !== "–").length) return;
+      g.forEach(y => { if (y.b === y.x.key) return; const old = h.solutions.find(s => dash(s) === y.b); y.neu = old === undefined ? y.b.toUpperCase() : old; }); g.forEach(y => { if (y.neu !== undefined) { h.solutions[y.x.i] = y.neu; fixed++; } });
+    });
+    again.forEach((x, n) => {
+      if (x.head || b[n] === x.key || !b[n]) return;
+      if (b[n] === first[n]) { x.set(b[n]); fixed++; } else if (x.of.length > 3) { x.of.splice(x.of.indexOf(x.it), 1); fixed++; }
+    });
+  } catch (e) { if (e && (e.aborted || e.name === "AbortError")) throw e; }
+  return fixed;
+};
 /* Günlük dinleme ve diyalog: soru ekrana gelmeden cevabı gösterilmeden çözdürülür. qs: [{q, o: [şıklar]}] */
-DTP.neu_sikPruef = ({ text, qs }) => `Du prüfst Verständnisfragen zu einem deutschen Text. Beurteile jede Option einzeln, nur mit dem Text.
+DTP.neu_sikPruef = ({ text, qs, level }) => `Du prüfst Verständnisfragen zu einem deutschen Text. Beurteile jede Option einzeln, nur mit dem Text.
 - "richtig": ALLE Optionen, die als Antwort auf die Frage nach dem Text stimmen. Umformulierungen und sinngemäß richtige Antworten zählen als richtig. Steht im Text auch nur eine weitere passende Antwort unter den Optionen, nenne sie ebenfalls.
 - "form": "ok", wenn die Optionen sprachlich Antworten auf diese Frage sind, auch wenn sie inhaltlich falsch sind. "falsch" NUR, wenn Frage und Optionen nicht zusammenpassen (z. B. "Was kauft er?" - "Weil er müde ist", oder "Wann kommt sie?" - "Mit dem Bus") oder die Frage unverständlich ist.
-Antworte NUR mit gültigem JSON, ein Eintrag pro Frage, Optionen nur als Buchstaben: {"r":[{"n":1,"richtig":["a"],"form":"ok"}]}
+- "frage": "gut" oder "schwach". "schwach", wenn die Frage grammatisch falsch oder holprig ist, wenn sie banal ist oder ohne Text beantwortet werden kann, wenn die Antwort schon in der Frage steht, wenn sie nur nach einer unwichtigen Nebensache fragt${level ? ` oder wenn Wortschatz und Satzbau von Frage und Optionen deutlich über oder unter dem Niveau ${level} liegen` : ""}.
+Antworte NUR mit gültigem JSON, ein Eintrag pro Frage, Optionen nur als Buchstaben: {"r":[{"n":1,"richtig":["a"],"form":"ok","frage":"gut"}]}
 
 TEXT:
 ${String(text || "").slice(0, 9000)}
 
 FRAGEN:
 ${qs.map((x, i) => `${i + 1}. ${x.q}\n${x.o.map((o, k) => "abcde"[k] + ") " + o).join("\n")}`).join("\n")}`;
-/* Denetim cevabına göre ayırır. qs, have: [{q, o, c: doğru şıkkın sırası}]; R: neu_sikPruef cevabındaki "r". Dönen, her soru için: 2 sağlam, 1 anahtarı doğru ama zayıf, 0 atılır */
+/* Denetim cevabına göre ayırır. qs, have: [{q, o, c: doğru şıkkın sırası}]; R: neu_sikPruef cevabındaki "r". Dönen, her soru için: 2 sağlam, 1 cevabı doğru ama sorusu zayıf, 0.5 cevabı doğru ama şıkları uymuyor, 0 atılır */
 DTP.neu_sikElek = (qs, R, have) => {
   const wd = t => new Set(String(t).toLowerCase().match(/[a-zäöüß]{4,}/g) || []), nz = t => String(t).toLowerCase().replace(/[^a-zäöüß0-9]+/g, " ").trim();
-  const near = (a, b) => { const x = wd(a), y = wd(b), k = [...x].filter(w => y.has(w)).length; return k > 1 && k >= 0.75 * Math.min(x.size, y.size); };
+  const near = (a, b) => { const x = wd(a), y = wd(b), k = [...x].filter(w => y.has(w)).length; return k > 1 && k >= 0.6 * Math.min(x.size, y.size); };
   const seen = (have || []).slice();
   return qs.map((q, i) => {
     const rf = /^richtig/i.test(q.o[0]) && /^falsch/i.test(q.o[1]), x = R.find(y => y && Number(y.n) === i + 1);
     const a = x ? (Array.isArray(x.richtig) ? x.richtig : []).map(v => "abcde".indexOf(String(v).trim().charAt(0).toLowerCase())).filter(v => v >= 0) : [q.c];
     if (a.length !== 1 || a[0] !== q.c) return 0;
-    const weak = !rf && (/\bwelche (zwei|drei|vier)\b|\bNICHT\b|\b(muss|darf|soll|sollte|kann|wird)\b.*\bnicht\b/.test(q.q) || !/warum|wieso|weshalb|grund/i.test(q.q) && q.o.filter(o => /^weil\b/i.test(o)).length > 1)
+    const weak = !rf && (/\b[Ww]elche (zwei|drei|vier|beiden)\b|\bNICHT\b|\b(muss|darf|soll|sollte|kann|wird)\b.*\bnicht\b/.test(q.q) || !/warum|wieso|weshalb|grund/i.test(q.q) && q.o.filter(o => /^weil\b/i.test(o)).length > 1)
       || q.o.some(o => /[şğıİ{}\[\]]|[\u3040-\u9fff]/.test(o)) || !rf && !!x && /^falsch/i.test(String(x.form))
       || seen.some(p => near(p.q, q.q) || !rf && nz(p.o[p.c]) === nz(q.o[q.c])); /* aynı şeyi soran ikinci soru */
-    if (weak) return 1;
+    if (weak) return 0.5;
+    if (x && /^schwach/i.test(String(x.frage))) return 1;
     seen.push(q); return 2;
   });
 };
+/* Sığ metinden iyi soru çıkmaz: ölçümde etkinlik listesi gibi metinlerde soruların yarısı önemsiz ayrıntıydı */
+DTP.neu_textKern = () => `INHALT, NACH DEM MAN FRAGEN KANN: Der Text ist keine Liste von Tätigkeiten oder Vorteilen. Er hat einen Kern: ein konkretes Problem, eine Entscheidung, eine Überraschung oder zwei gegensätzliche Ansichten. Er nennt dazu Gründe (warum), Folgen (was sich dadurch ändert), mindestens einen Gegensatz oder Nachteil (aber, trotzdem, früher und heute) und am Ende ein Ergebnis. Verschiedene Personen, Orte oder Zeitpunkte tun Verschiedenes, damit man sie unterscheiden muss. Bleib dabei auf dem verlangten Sprachniveau; auf A2 und B1 gelingt das mit einfachen Sätzen.`;
 DTP.neu_sikNiv = function (l) {
   const S = 'Jede Multiple-Choice-Aufgabe ist ein SATZANFANG ohne Fragezeichen, den jede Option grammatisch richtig zu Ende führt, keine W-Frage. Der Satzanfang ist genau (4 bis 12 Wörter) und enthält die Lösung nicht. Optionen im Schnitt 6 Wörter, keine unter 2 und keine über 10. Richtig/Falsch-Aufgaben sind dagegen immer VOLLSTÄNDIGE Aussagesätze mit Punkt am Ende. ';
   const T = {
@@ -401,22 +476,12 @@ DTP.neu_sik = function (w, l, taeglich) {
 - Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.${taeglich ? DTP.neu_sikFrage(l, w) : DTP.neu_sikNiv(l)}`;
 };
 /* Seviye testi, tek istekte bir beceri paketi. part: "lesen" | "sprache" */
-DTP.neu_einstufung = function ({ part }) {
-  if (part === "sprache") return `Erstelle einen Einstufungstest für Deutsch (Grammatik und Wortschatz), der die Niveaus A2, B1, B2, C1 und C2 klar trennt.
-
-REGELN:
-- 20 Aufgaben: genau 4 pro Niveau (A2, B1, B2, C1, C2), jeweils 2 mit "area":"grammatik" und 2 mit "area":"wortschatz".
-- Jede Aufgabe: ein Satz mit genau einer Lücke „___“ und 4 Optionen, genau eine ist richtig. Prüfe jede falsche Option: Sie darf im Satz nicht ebenfalls möglich sein.
-- Grammatikaufgaben prüfen eine für das Niveau typische Struktur (A2: Perfekt, Dativ; B1: Nebensätze, Konjunktiv II; B2: Passiv, Partizipien, Konnektoren; C1: Nominalstil, Konjunktiv I; C2: seltene Konnektoren, feste Wendungen).
-- Verschiedene Themen${window.dtTopicSome ? " (z. B. " + window.dtTopicSome(6, "B1").join("; ") + ")" : ""}, keine Eigennamen realer Personen. Die Länge der Option verrät nie die Lösung.
-
-Antworte NUR mit JSON:
-{"items":[{"level":"A2","area":"grammatik","text":"Gestern ___ ich ins Kino gegangen.","options":["bin","habe","war","werde"],"correctIndex":0}]}`;
+DTP.neu_einstufung = function () {
   return `Erstelle den Leseteil eines Einstufungstests für Deutsch mit vier kurzen Texten auf den Niveaus A2, B1, B2 und C1.
 
 REGELN:
 - Pro Text: A2 ca. 60, B1 ca. 90, B2 ca. 120, C1 ca. 150 Wörter; Wortschatz und Satzbau passen genau zum Niveau.
-- Pro Text 3 Fragen mit 3 Optionen, genau eine ist nach dem Text richtig. Die Lösung steht im Text, ist aber nicht wörtlich übernommen.
+- Pro Text 3 Fragen mit 3 Optionen, genau eine ist nach dem Text richtig. Die Lösung steht im Text, ist aber nicht wörtlich übernommen. Die Fragen sind so schwer wie das Niveau: bei B2 nach Zusammenhang, Grund oder Gegensatz, bei C1 nach Haltung, Einschränkung oder Folgerung, nicht nach einem einzelnen abgeschriebenen Wort.
 ${DTP.neu_sik("Text")}
 - Frage und Optionen auf demselben Niveau wie der Text. ${window.dtTopicSome ? "Themen der Texte: " + ["A2", "B1", "B2", "C1"].map((l) => l + " „" + window.dtTopic({ level: l }).t + "“").join(", ") : "Verschiedene Sachthemen"}; keine erfundenen Studien oder Zahlen.
 
@@ -424,8 +489,8 @@ Antworte NUR mit JSON:
 {"texts":[{"level":"A2","title":"...","text":"...","questions":[{"question":"...","plan":"...","options":["...","...","..."],"correctIndex":0}]}]}`;
 };
 /* Seviye testinde eksik kalan sorular icin tek ek istek. need: ["2 Aufgaben B1 (grammatik)", ...], have: gelen soru metinleri */
-DTP.neu_einstufung_ek = function ({ part, need, have }) {
-  return DTP.neu_einstufung({ part }) + `
+DTP.neu_einstufung_ek = function ({ need, have }) {
+  return DTP.neu_einstufung() + `
 
 ERGÄNZUNG (gilt vor der Anzahl oben): Der Test ist fast fertig, es fehlt nur noch: ${need.join("; ")}. Liefere NUR das Fehlende, im selben JSON-Format.${have.length ? " Diese Aufgaben gibt es schon, wiederhole sie nicht:\n- " + have.join("\n- ") : ""}`;
 };
@@ -954,6 +1019,7 @@ window.dtKelimeSira = function (list) {
   /* Az bozuk JSON'u onarır (tek tırnaklı değer, kaçışsız tırnak, satır sonu, sondaki virgül, çevresindeki yazı); olmazsa null. NVIDIA modelleri sağlam cevabı böyle bozabiliyor */
   function jsonFix(raw) {
     var t = String(raw || "").trim(); try { return JSON.parse(t); } catch (e) {}
+    t = t.replace(/("\w{1,20}"\s*:\s*-?\d+)"(?=\s*,\s*")/g, "$1"); /* "n":10","z": sayının ardında fazla tırnak */
     var i = t.search(/[\[{]/), n, KEY = /^\s*["'][^"'\n]{1,60}["']\s*:/; if (i < 0) return null;
     t = t.slice(i).replace(/\s*```\s*$/, ""); i = 0; n = t.length;
     function ws() { while (i < n && /\s/.test(t[i])) i++; }
@@ -9295,20 +9361,98 @@ function pgSetCheck() {
 
 /* ---- Seviye testi ---- */
 const PG_TL = ["A2", "B1", "B2", "C1", "C2"], pgCnt = (a, l, ar) => a.filter((x) => x.level === l && (!ar || x.area === ar)).length;
-/* geçerli sorular; have: ilk yanıttan gelenler, eksik onların üstüne eklenir */
-function pgSprache(j, have) {
-  const out = (have || []).slice();
-  ((j && Array.isArray(j.items) && j.items) || []).forEach((it) => {
-    if (!it || !PG_TL.includes(it.level) || !/^(grammatik|wortschatz)$/.test(it.area) || !/_{3,}/.test(pgStr(it.text)) || !pgOpts(it.options, 4) || it.options.length !== 4 || !pgIdx(it.correctIndex, it.options) || pgCnt(out, it.level) >= 4 || (have || []).some((x) => x.text === pgStr(it.text))) return;
-    out.push(Object.assign({ level: it.level, area: it.area, text: pgStr(it.text) }, pgShuffle(it.options, it.correctIndex)));
-  });
-  return out.sort((a, b) => PG_LV.indexOf(a.level) - PG_LV.indexOf(b.level));
-}
-/* bir alanın hiç sorusu yoksa o alana, bir basamakta tek soru varsa o basamağa seviye uydurulmaz */
-const pgSpracheOk = (a) => PG_TL.every((l) => pgCnt(a, l) >= 2) && ["grammatik", "wortschatz"].every((ar) => a.some((x) => x.area === ar));
-function pgSpracheNeed(a) {
+/* Dil bölümünün soru havuzu: satır = cümle|doğru|yanlış|yanlış|yanlış. Elle yazıldı; yapay zekânın yazdığı kısa boşluk sorularında sık sık iki şık doğruydu ya da cümle bozuktu */
+const PG_BANK = {
+  A2_grammatik: `Gestern ___ ich mit dem Bus nach Hause gefahren.|bin|habe|hat|werde
+Ich helfe ___ Bruder beim Umzug.|meinem|meinen|mein|meines
+Das Buch liegt auf ___ Tisch.|dem|den|der|das
+Wir haben am Samstag lange ___.|geschlafen|schlafen|schläft|geschlaft
+Mein Auto ist ___ als dein Auto.|schneller|schnell|am schnellsten|schnellste
+Ich kann heute nicht kommen, weil ich arbeiten ___.|muss|müssen|musst|gemusst
+Kannst du ___ bitte das Salz geben?|mir|mich|ich|mein
+Am Abend rufe ich meine Mutter ___.|an|auf|aus|ein`,
+  A2_wortschatz: `Mein Zahn tut weh, deshalb gehe ich zum ___.|Zahnarzt|Augenarzt|Tierarzt|Kinderarzt
+Im Winter ist es draußen sehr ___, ich brauche eine dicke Jacke.|kalt|heiß|warm|mild
+Der Bruder von meinem Vater ist mein ___.|Onkel|Cousin|Opa|Neffe
+Der Zug hat zwanzig Minuten ___, er kommt erst um halb neun.|Verspätung|Ankunft|Abfahrt|Fahrkarte
+Vor dem Essen ___ ich meine Hände mit Seife.|wasche|dusche|trockne|koche
+Das Restaurant ist am Montag ___, wir können dort nicht essen.|geschlossen|offen|pünktlich|bequem
+Wir suchen eine größere Wohnung, denn unsere alte ist zu ___ für vier Personen.|klein|kurz|langsam|jung
+Am Bahnhof kaufe ich eine ___ nach Hamburg.|Fahrkarte|Eintrittskarte|Speisekarte|Landkarte`,
+  B1_grammatik: `Wenn ich mehr Zeit ___, würde ich öfter Sport machen.|hätte|habe|hatte|hatten
+Der Mann, ___ ich gestern geholfen habe, wohnt im dritten Stock.|dem|den|der|dessen
+Ich interessiere mich ___ alte Filme.|für|an|über|um
+Er hat keine Lust, heute Abend ins Kino ___.|zu gehen|gehen|geht|gegangen
+___ es stark regnet, geht sie ohne Schirm spazieren.|Obwohl|Trotzdem|Deshalb|Trotz
+Das Haus ___ im letzten Jahr renoviert.|wurde|hat|werden|würde
+Ich weiß nicht, ___ der Kurs morgen stattfindet.|ob|wenn|als|denn
+Wir treffen uns um acht Uhr vor ___ Kino.|dem|das|den|der`,
+  B1_wortschatz: `Ich möchte mich um eine Stelle als Koch ___.|bewerben|beschweren|bedanken|beeilen
+Bevor ich den Vertrag unterschreibe, muss ich ihn genau ___.|durchlesen|zuhören|ausgeben|einschlafen
+Das Gerät ist kaputt, aber zum Glück habe ich noch zwei Jahre ___.|Garantie|Reklamation|Rechnung|Quittung
+Er hat die Prüfung leider nicht ___ und muss sie wiederholen.|bestanden|gelungen|erfolgt|entstanden
+Meine Nachbarin passt heute auf unsere Kinder ___.|auf|an|zu|ein
+Auf dem Land ist es ruhig, in der Stadt gibt es dagegen viel ___.|Lärm|Stille|Ruhe|Natur
+Sie hat ihre Stelle ___, weil sie in einer anderen Stadt arbeiten möchte.|gekündigt|verzichtet|gestritten|geöffnet
+Für die Suppe brauchst du Kartoffeln, Salz und noch drei andere ___.|Zutaten|Geräte|Gerichte|Rezepte`,
+  B2_grammatik: `Die Rechnung muss bis Freitag ___.|bezahlt werden|bezahlen werden|bezahlt haben|bezahlt worden
+___ des schlechten Wetters fand das Konzert im Freien statt.|Trotz|Obwohl|Trotzdem|Dennoch
+Je länger ich hier wohne, ___ besser gefällt mir die Stadt.|desto|als|wie|dann
+Er tut so, als ___ er nichts gehört.|hätte|hatte|hat|würde
+Das ist die Kollegin, ___ Vorschlag alle überzeugt hat.|deren|dessen|die|der
+Nachdem wir ___, gingen wir noch spazieren.|gegessen hatten|gegessen werden|essen würden|gegessen wären
+Die Tür lässt sich nur mit einem Code ___.|öffnen|geöffnet|zu öffnen|geöffnet werden
+Ich hätte dich anrufen ___, aber mein Akku war leer.|sollen|gesollt|sollte|soll`,
+  B2_wortschatz: `Die Firma muss bald eine wichtige Entscheidung ___.|treffen|ziehen|geben|stellen
+Der Minister nahm zu den Vorwürfen ___.|Stellung|Haltung|Meinung|Ansicht
+Zu wenig Schlaf kann der Gesundheit ___.|schaden|verletzen|zerstören|beschädigen
+Die Kosten haben sich innerhalb eines Jahres ___, sie sind jetzt zweimal so hoch.|verdoppelt|halbiert|vermindert|geteilt
+In der Diskussion ging es ___ die Frage, wer die Kosten trägt.|um|über|an|von
+Wegen der vielen Beschwerden hat der Hersteller das Produkt vom Markt ___.|genommen|gebracht|gegeben|gestellt
+Er ist sehr ___: Auf ihn kann man sich immer verlassen.|zuverlässig|zuständig|zufällig|zugänglich
+Das neue Gesetz tritt am 1. Januar in ___.|Kraft|Macht|Gültigkeit|Betrieb`,
+  C1_grammatik: `Der Sprecher erklärte, die Verhandlungen ___ noch nicht abgeschlossen.|seien|sei|sein|gewesen
+Die ___ Maßnahmen zeigen bereits erste Erfolge.|im Frühjahr beschlossenen|im Frühjahr beschließenden|im Frühjahr beschlossen|beschlossenen im Frühjahr
+Die Aufgabe ist innerhalb einer Woche ___.|zu erledigen|erledigen|zu erledigt|erledigend
+Er verließ den Raum, ohne ein Wort gesagt ___.|zu haben|haben|zu sein|zu werden
+Infolge ___ fielen viele Züge aus.|des starken Schneefalls|dem starken Schneefall|den starken Schneefall|der starke Schneefall
+___ die Studie Mängel aufweist, sind ihre Ergebnisse von Bedeutung.|Wenngleich|Gleichwohl|Dennoch|Ungeachtet
+Hätte ich das gewusst, ___ ich anders gehandelt.|hätte|würde|habe|wäre
+Sie soll schon als Kind drei Sprachen ___.|gesprochen haben|gesprochen hat|gesprochen sein|sprechen haben`,
+  C1_wortschatz: `Die Kritik stieß bei der Leitung auf taube ___.|Ohren|Augen|Köpfe|Herzen
+Die Forscherin zog aus den Daten den ___, dass die Methode wirkt.|Schluss|Abschluss|Beschluss|Entschluss
+Man darf die Folgen dieser Entwicklung nicht außer ___ lassen.|Acht|Hinsicht|Blick|Rücksicht
+Die Regelung ist umstritten, weil sie viele Gruppen ___: Sie haben weniger Rechte als andere.|benachteiligt|bevorzugt|berücksichtigt|begünstigt
+Der Erfolg ist vor allem auf gute Planung ___.|zurückzuführen|zurückzugehen|zurückzulegen|zurückzugreifen
+Das Argument ist schwach, es lässt sich leicht ___.|widerlegen|überzeugen|bestätigen|belegen
+Die Behörde hat den Antrag ohne ___ von Gründen abgelehnt.|Angabe|Abgabe|Vorgabe|Zugabe
+Beide Seiten waren zu Zugeständnissen bereit und fanden schließlich einen ___.|Kompromiss|Widerspruch|Konflikt|Vorbehalt`,
+  C2_grammatik: `___ er sich auch bemühte, der Erfolg blieb aus.|So sehr|Zu sehr|Sehr|Umso mehr
+Das Projekt wäre gescheitert, ___ nicht in letzter Minute ein Geldgeber eingesprungen.|wäre|sei|war|würde
+___ dem so, müsste man das Urteil aufheben.|Wäre|Werde|Würde|Hätte
+Es ___ dahingestellt, ob die Reform ihr Ziel erreicht.|sei|habe|würde|hätte
+Die Unterlagen sind der Behörde unverzüglich ___.|vorzulegen|vorzuliegen|vorgelegen|vorzulegend
+Er gab sich zuversichtlich, ___ ihm die Risiken bewusst waren.|wiewohl|nichtsdestoweniger|ungeachtet|allerdings
+Kaum ___ er den Raum betreten, als das Licht ausging.|hatte|hat|war|habe
+Das Werk, ___ Lektüre ich allen ans Herz lege, ist leider vergriffen.|dessen|deren|das|welches`,
+  C2_wortschatz: `Seine Argumentation steht auf tönernen ___.|Füßen|Beinen|Schuhen|Säulen
+Die ganze Aufregung erwies sich als Sturm im ___.|Wasserglas|Weinkrug|Kochtopf|Regenfass
+Ihre Integrität ist über jeden Zweifel ___.|erhaben|erhoben|erhältlich|erheblich
+Die Vorwürfe ___ jeder Grundlage.|entbehren|vermissen|verzichten|mangeln
+Diese Gelegenheit ließ er sich nicht ___.|entgehen|entfallen|entziehen|entlaufen
+Die Gesetzeslücke leistet dem Missbrauch geradezu ___.|Vorschub|Vorsprung|Vorwand|Vorrang
+Ohne Investitionen gerät die Firma gegenüber der Konkurrenz ins ___.|Hintertreffen|Hindernis|Nachsehen|Versäumnis
+Sie ist in dieser Frage ___ und lässt sich von niemandem umstimmen.|unnachgiebig|unschlüssig|unbedarft|unentschieden`
+};
+/* her basamak ve alandan iki soru; son testte çıkanlar tekrar gelmez */
+function pgSprache() {
+  let used = []; try { used = JSON.parse(localStorage.getItem("dt_pg_used_v1") || "[]"); } catch (e) {}
   const out = [];
-  PG_TL.forEach((l) => { let n = 4 - pgCnt(a, l); ["grammatik", "wortschatz"].forEach((ar, i) => { const k = i ? n : Math.min(n, Math.max(0, 2 - pgCnt(a, l, ar))); n -= k; if (k > 0) out.push(`${k} × ${l} (${ar})`); }); });
+  Object.keys(PG_BANK).forEach((key) => {
+    const [level, area] = key.split("_"), L = PG_BANK[key].split("\n").map((z) => z.split("|")), neu = L.filter((z) => !used.includes(z[0]));
+    (neu.length > 1 ? neu : L).sort(() => Math.random() - 0.5).slice(0, 2).forEach((z) => out.push(Object.assign({ level, area, text: z[0] }, pgShuffle(z.slice(1), 0))));
+  });
+  try { localStorage.setItem("dt_pg_used_v1", JSON.stringify(used.concat(out.map((x) => x.text)).slice(-40))); } catch (e) {}
   return out;
 }
 function pgLesen(j, have) {
@@ -9320,24 +9464,23 @@ function pgLesen(j, have) {
     return qs.length >= 2 ? { level, title: pgStr(t.title), text: pgStr(t.text), questions: qs } : null;
   }).filter(Boolean);
 }
-/* Cevap anahtarı başka bir modelle kontrol edilir (common/keycheck.js), tartışmalı soru çıkar. Eksik varsa aynı modele TEK ek istek gider,
-   o da gelmezse test eldekilerle açılır; eldekiler yetmiyorsa çıkarılan sorular geri konur */
+/* Okuma bölümü: cevap anahtarı başka bir modelle kontrol edilir (common/keycheck.js), tartışmalı sorulu metin çıkar. Eksik varsa aynı modele TEK ek istek gider,
+   o da gelmezse çıkarılan metin kalan sorularıyla geri konur */
 async function pgTest(part, sg) {
-  const S = part === "sprache", read = S ? pgSprache : pgLesen; let mdl = "", who = ""; /* who: gerçek model adı */
-  let a = await pgAsk(DTP.neu_einstufung({ part }), (j, m, by) => { mdl = m; who = by; const o = read(j); return o.length >= (S ? 12 : 2) ? o : null; }, sg, undefined, "exam"), err = null;
-  const bad = new Set(await dtKey.disputed({ part: S ? "es" : "el", data: a, by: who, signal: sg })); /* soru nesneleri */
-  const out = a.filter((x) => (S ? bad.has(x) : x.questions.some((q) => bad.has(q)))), old = (x) => out.some((o) => o.text === pgStr(x && x.text));
+  if (part === "sprache") return pgSprache();
+  let mdl = "", who = "", err = null; /* who: gerçek model adı */
+  let a = await pgAsk(DTP.neu_einstufung(), (j, m, by) => { mdl = m; who = by; const o = pgLesen(j); return o.length >= 2 ? o : null; }, sg, undefined, "exam");
+  const bad = new Set(await dtKey.disputed({ part: "el", data: a, by: who, signal: sg })); /* soru nesneleri */
+  const out = a.filter((x) => x.questions.some((q) => bad.has(q))), old = (x) => out.some((o) => o.text === pgStr(x && x.text));
   a = a.filter((x) => !out.includes(x));
-  const need = S ? pgSpracheNeed(a) : PG_TL.slice(0, 4).filter((l) => !a.some((x) => x.level === l)).map((l) => `1 Text ${l}`);
+  const need = PG_TL.slice(0, 4).filter((l) => !a.some((x) => x.level === l)).map((l) => `1 Text ${l}`);
   if (need.length && !sg.aborted) try {
-    const k = S ? "items" : "texts";
-    a = await pgAsk(DTP.neu_einstufung_ek({ part, need, have: S ? a.concat(out).map((x) => x.text) : out.map((x) => x.title || x.text.slice(0, 80)) }),
-      (j) => read({ [k]: (j && Array.isArray(j[k]) ? j[k] : []).filter((x) => !old(x)) }, a), sg, [mdl], "exam");
+    a = await pgAsk(DTP.neu_einstufung_ek({ need, have: out.map((x) => x.title || x.text.slice(0, 80)) }),
+      (j) => pgLesen({ texts: (j && Array.isArray(j.texts) ? j.texts : []).filter((x) => !old(x)) }, a), sg, [mdl], "exam");
   } catch (e) { err = e; }
-  if (out.length && !S) out.forEach((x) => { if (a.some((y) => y.level === x.level)) return; const q = x.questions.filter((y) => !bad.has(y)); a.push(q.length >= 2 ? { ...x, questions: q } : x); });
-  if (out.length && S && !pgSpracheOk(a)) a = a.concat(out.filter((x) => pgCnt(a, x.level) + out.filter((y) => y.level === x.level).indexOf(x) < 4));
-  if (out.length) a.sort((x, y) => PG_LV.indexOf(x.level) - PG_LV.indexOf(y.level));
-  if (S ? pgSpracheOk(a) : a.length === 4) return a;
+  out.forEach((x) => { if (a.some((y) => y.level === x.level)) return; const q = x.questions.filter((y) => !bad.has(y)); a.push(q.length >= 2 ? { ...x, questions: q } : x); });
+  a.sort((x, y) => PG_LV.indexOf(x.level) - PG_LV.indexOf(y.level));
+  if (a.length === 4) return a;
   throw err || Object.assign(new Error(tx("pg_bad")), { app: true });
 }
 /* iki bölüm birbirinden bağımsızdır, birlikte istenir; 2. bölüm önce gelirse saklanır, 1. bölümle birlikte görünür */
