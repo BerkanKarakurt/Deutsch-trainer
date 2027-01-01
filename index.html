@@ -367,6 +367,9 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
   function set(k, v) { return window.dtStore.set(k, v); }
   function norm(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  /* tekrar günü: gün 04:00'te başlar, akşam çalışılan ertesi sabah gelir (kelimelerle aynı). k < 0: 10 dk bekleyen, saati beklenir */
+  function ready(x, now) { if (!(x.k >= 0) || !x.due) return !(x.due > now); var d = new Date(x.due - 144e5); d.setHours(4, 0, 0, 0); return d.getTime() <= now; }
+  window.dtDueNow = ready;
   function avg(a) { return a.length ? Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length) : null; }
   /* metinden kisa, kararli kimlik (ayni gorev yeniden degerlendirilince ayni satir) */
   window.dtTextId = hash;
@@ -450,7 +453,7 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
       } catch (e) { try { window.dtErrLog(e, "Hata havuzu"); } catch (x) {} }
     },
     all: function (src) { return get(QK, [], { objects: true }).filter(function (x) { return (!src || x.src === src) && x.k < IV.length - 1; }).sort(function (a, b) { return b.t - a.t; }); },
-    due: function (src) { var n = Date.now(); return this.all(src).filter(function (x) { return x.due <= n; }); },
+    due: function (src) { var n = Date.now(); return this.all(src).filter(function (x) { return ready(x, n); }); },
     grade: function (id, ok) {
       var L = get(QK, [], { objects: true }), x = L.find(function (y) { return y.id === id; }); if (!x) return;
       if (ok) { x.k = Math.min(IV.length - 1, x.k + 1); x.due = Date.now() + IV[x.k] * DAY; } else { x.k = -1; x.due = Date.now() + 6e5; }
@@ -547,12 +550,16 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
       get("dt_chat_errors_v1", [], { objects: true }).forEach(function (x) { put({ wrong: x.wrong, correct: x.correct, cat: x.category, src: "sprechen", t: x.t }); });
       get("grammatik_error_history_v1", [], { objects: true }).forEach(function (x) { put({ wrong: x.wrong, correct: x.correct, cat: x.category, src: "grammatik", t: Date.parse(x.createdAt) || 0 }); });
       get(EK, [], { objects: true }).forEach(put);
-      out.forEach(function (m) { var s = st[m.id]; m.k = s ? s.k : -1; m.due = s ? s.due : 0; m.reps = s ? s.r : 0; m.done = !!s && s.k >= IV.length - 1; m.isDue = !m.done && m.due <= now; });
+      out.forEach(function (m) { var s = st[m.id];
+        m.k = s ? s.k : -1; m.due = s ? s.due : 0;
+        if (m.k >= 0 && m.t > m.due - IV[m.k] * DAY) { m.k = -1; m.due = 0; } /* son tekrardan sonra aynı hata yine yapıldı: baştan başlar */
+        m.reps = s ? s.r : 0; m.done = m.k >= IV.length - 1; m.isDue = !m.done && ready(m, now); });
       return out.sort(function (x, y) { return y.t - x.t; });
     },
     due: function () { return this.all().filter(function (m) { return m.isDue; }).sort(function (x, y) { return y.count - x.count || x.due - y.due || y.t - x.t; }); },
     grade: function (m, g) {
-      var st = get(SK, {}), s = st[m.id] || { k: -1, r: 0 };
+      var st = get(SK, {}), s = st[m.id] || { k: -1, r: 0 }, now = this.all().find(function (x) { return x.id === m.id; });
+      if (now) s.k = now.k;
       s.r++; if (g === "good") { s.k = Math.min(IV.length - 1, s.k + 1); s.due = Date.now() + IV[s.k] * DAY; } else { s.k = -1; s.due = Date.now() + 6e5; }
       st[m.id] = s; set(SK, st);
     },
@@ -4481,10 +4488,18 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           .filter((x) => (S.set.topic === "all" || hubTopicOf(x.v) === S.set.topic) && (S.set.dir !== "td" || String(x.v.turkishMeaning || "").trim()));
         if (!words.length) { el.innerHTML = streakPill; return; }
         const recs = words.map((x) => S.cards[`${S.set.dir}:${x.id}`]);
-        const due = recs.filter((r) => r && r.due <= now).length;
-        const dayKeyNow = String(srsDayStart(0));
-        const done = S.day.k === dayKeyNow ? (S.day.newDone || 0) : 0, extra = S.day.k === dayKeyNow ? (S.day.extra || 0) : 0;
-        const nw = Math.min(recs.filter((r) => !r).length, Math.max(0, (S.set.newLimit || 20) + extra - done));
+        /* kelime modülündeki planParts ile aynı hesap: yeni sayısı yöne ve liste sınırına, tekrar sayısı günlük sınıra bağlı */
+        const today = S.day.k === String(srsDayStart(0)) ? S.day : {}, dir = S.set.dir, extra = today.extra || 0;
+        const ids = (today.newIds || []).filter((x) => String(x).startsWith(dir + ":")), inTopic = new Set(words.map((x) => `${dir}:${x.id}`));
+        const ll = S.set.listLimit || {}, pp = S.set.topic === "all" ? [] : String(S.set.topic).split("::");
+        let own = null; for (let i = pp.length; i >= 1 && own == null; i--) { const v = ll[pp.slice(0, i).join("::")]; if (v != null) own = v; }
+        const all = S.set.newLimit == null ? 20 : S.set.newLimit, glob = Math.max(0, all + extra - ids.length);
+        const loc = Math.max(0, (own != null ? own : all) + extra - ids.filter((x) => inTopic.has(x)).length);
+        const nw = Math.min(recs.filter((r) => !r).length, own != null ? loc : Math.min(loc, glob));
+        const lad = S.set.mode === "ladder", learn = (r) => r.ty === 1 || r.ty === 3 || (r.ty === undefined && r.rl);
+        const grp = recs.filter((r) => r && (learn(r) || r.due <= now)).map((r) => srsGroup(r, now, lad));
+        const room = Math.max(0, 200 - (Number((today.revByDir || {})[dir]) || 0));
+        const due = grp.filter((g) => g === "lrn").length + Math.min(grp.filter((g) => g === "due").length, room);
         el.innerHTML = (nw + due) === 0
           ? `<span class="hc-pill zero">${escHtml(t("kStatNone"))}</span>${streakPill}`
           : `${streakPill}${nw ? `<span class="hc-pill">${escHtml(t("kStatNew").replace("{n}", nw))}</span>` : ""}${due ? `<span class="hc-pill due">${escHtml(t("kStatDue").replace("{n}", due))}</span>` : ""}`;

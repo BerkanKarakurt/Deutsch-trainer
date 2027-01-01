@@ -1286,6 +1286,9 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
   function set(k, v) { return window.dtStore.set(k, v); }
   function norm(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  /* tekrar günü: gün 04:00'te başlar, akşam çalışılan ertesi sabah gelir (kelimelerle aynı). k < 0: 10 dk bekleyen, saati beklenir */
+  function ready(x, now) { if (!(x.k >= 0) || !x.due) return !(x.due > now); var d = new Date(x.due - 144e5); d.setHours(4, 0, 0, 0); return d.getTime() <= now; }
+  window.dtDueNow = ready;
   function avg(a) { return a.length ? Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length) : null; }
   /* metinden kisa, kararli kimlik (ayni gorev yeniden degerlendirilince ayni satir) */
   window.dtTextId = hash;
@@ -1369,7 +1372,7 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
       } catch (e) { try { window.dtErrLog(e, "Hata havuzu"); } catch (x) {} }
     },
     all: function (src) { return get(QK, [], { objects: true }).filter(function (x) { return (!src || x.src === src) && x.k < IV.length - 1; }).sort(function (a, b) { return b.t - a.t; }); },
-    due: function (src) { var n = Date.now(); return this.all(src).filter(function (x) { return x.due <= n; }); },
+    due: function (src) { var n = Date.now(); return this.all(src).filter(function (x) { return ready(x, n); }); },
     grade: function (id, ok) {
       var L = get(QK, [], { objects: true }), x = L.find(function (y) { return y.id === id; }); if (!x) return;
       if (ok) { x.k = Math.min(IV.length - 1, x.k + 1); x.due = Date.now() + IV[x.k] * DAY; } else { x.k = -1; x.due = Date.now() + 6e5; }
@@ -1466,12 +1469,16 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
       get("dt_chat_errors_v1", [], { objects: true }).forEach(function (x) { put({ wrong: x.wrong, correct: x.correct, cat: x.category, src: "sprechen", t: x.t }); });
       get("grammatik_error_history_v1", [], { objects: true }).forEach(function (x) { put({ wrong: x.wrong, correct: x.correct, cat: x.category, src: "grammatik", t: Date.parse(x.createdAt) || 0 }); });
       get(EK, [], { objects: true }).forEach(put);
-      out.forEach(function (m) { var s = st[m.id]; m.k = s ? s.k : -1; m.due = s ? s.due : 0; m.reps = s ? s.r : 0; m.done = !!s && s.k >= IV.length - 1; m.isDue = !m.done && m.due <= now; });
+      out.forEach(function (m) { var s = st[m.id];
+        m.k = s ? s.k : -1; m.due = s ? s.due : 0;
+        if (m.k >= 0 && m.t > m.due - IV[m.k] * DAY) { m.k = -1; m.due = 0; } /* son tekrardan sonra aynı hata yine yapıldı: baştan başlar */
+        m.reps = s ? s.r : 0; m.done = m.k >= IV.length - 1; m.isDue = !m.done && ready(m, now); });
       return out.sort(function (x, y) { return y.t - x.t; });
     },
     due: function () { return this.all().filter(function (m) { return m.isDue; }).sort(function (x, y) { return y.count - x.count || x.due - y.due || y.t - x.t; }); },
     grade: function (m, g) {
-      var st = get(SK, {}), s = st[m.id] || { k: -1, r: 0 };
+      var st = get(SK, {}), s = st[m.id] || { k: -1, r: 0 }, now = this.all().find(function (x) { return x.id === m.id; });
+      if (now) s.k = now.k;
       s.r++; if (g === "good") { s.k = Math.min(IV.length - 1, s.k + 1); s.due = Date.now() + IV[s.k] * DAY; } else { s.k = -1; s.due = Date.now() + 6e5; }
       st[m.id] = s; set(SK, st);
     },
@@ -2321,7 +2328,6 @@ html.dt-dark .saved-word{border-bottom-color:#4ade80!important}
 .dt-load.ind .dtl-fill{position:absolute;width:35%;animation:dtlInd 1.3s ease-in-out infinite}
 @keyframes dtlInd{0%{left:-35%}100%{left:100%}}
 .dt-load .dtl-stage{font-size:var(--dt-text-2);font-weight:600;color:var(--muted,var(--c-slate500));margin-top:6px;line-height:1.35}
-.dt-load .dtl-cnt{font-size:var(--dt-text-2);font-weight:700;color:var(--muted,var(--c-slate500));margin-top:5px}
 .dt-load .dtl-act{flex:none;margin-left:2px}
 html.dt-dark .dt-load .dtl-bar{background:rgb(42 48 66)!important}
 html.dt-dark .dt-load .dtl-fill{background:var(--accent,var(--c-8b8cff))!important}
@@ -5914,7 +5920,7 @@ function dtLoadShow(id, o) {
   if (dtlCfg.zero) step = Math.max(0, step);
   if (dtlCfg.clamp) step = Math.min(tot, step);
   const det = dtlCfg.zero ? tot > 0 : tot > 0 && step > 0;
-  return `<div class="dt-load${det ? "" : " ind"}" data-dtl="${dtlCfg.e(id)}" role="status" aria-live="polite"><div class="dtl-main"><div class="dtl-top"><div class="dtl-txt">${dtlCfg.e(o.text || "")}</div><div class="dtl-el">${dtlCfg.e(dtLoadSec(st.t0))}</div></div><div class="dtl-bar"><div class="dtl-fill"${det ? ` style="width:${Math.min(100, Math.round(step / tot * 100))}%"` : ""}></div></div><div class="dtl-stage">${dtlCfg.e(dtLoadStageText())}</div>${tot > 0 ? `<div class="dtl-cnt">${step} / ${tot}</div>` : ""}</div>${o.action || ""}</div>`;
+  return `<div class="dt-load${det ? "" : " ind"}" data-dtl="${dtlCfg.e(id)}" role="status" aria-live="polite"><div class="dtl-main"><div class="dtl-top"><div class="dtl-txt">${dtlCfg.e(o.text || "")}</div><div class="dtl-el">${dtlCfg.e(dtLoadSec(st.t0))}</div></div><div class="dtl-bar"><div class="dtl-fill"${det ? ` style="width:${Math.min(100, Math.round(step / tot * 100))}%"` : ""}></div></div><div class="dtl-stage">${dtlCfg.e(dtLoadStageText())}</div></div>${o.action || ""}</div>`;
 }
 function dtLoadHide(id) {
   delete dtLoadSt[id];
@@ -6381,7 +6387,7 @@ async function exGenTask(P, key, sg) {
   return task;
 }
 function exPreHtml() { const R = C.run, X = C.ex; if (!R || !R.busy || !X) return ""; const ids = EX_EV(R.lvl), left = ids.filter((id) => R.busy[id]); if (!left.length) return ""; const id = R.cur && R.busy[R.cur] ? R.cur : left[0]; return dtLoadShow("expre", { text: exGenTxt(id), step: ids.length - left.length, total: ids.length, action: dtStopBtn("expre") }); }
-function exPreUpd() { const R0 = C.run; if (R0 && R0.busy) document.querySelectorAll("#exBox [data-extab]").forEach((b) => { if (b.getAttribute("aria-selected") !== "true") b.disabled = exTabDis(R0, b.dataset.extab); }); const h = document.getElementById("exPre"); const X = C.ex; if (!h) { if (!C.run || !C.run.busy || !Object.keys(C.run.busy).length) dtLoadHide("expre"); return; } if (!X || (X.phase !== "prep" && X.phase !== "talk")) { dtLoadHide("expre"); h.innerHTML = ""; return; } const t = exPreHtml(); if (!t) { dtLoadHide("expre"); h.innerHTML = ""; } else if (!h.querySelector(".dt-load")) h.innerHTML = t; else { const R = C.run, ids = EX_EV(R.lvl), left = ids.filter((id) => R.busy[id]), id = R.cur && R.busy[R.cur] ? R.cur : left[0], d = h.querySelector(".dt-load"); d.querySelector(".dtl-txt").textContent = exGenTxt(id); d.querySelector(".dtl-fill").style.width = Math.round((ids.length - left.length) / ids.length * 100) + "%"; d.querySelector(".dtl-cnt").textContent = (ids.length - left.length) + " / " + ids.length; } }
+function exPreUpd() { const R0 = C.run; if (R0 && R0.busy) document.querySelectorAll("#exBox [data-extab]").forEach((b) => { if (b.getAttribute("aria-selected") !== "true") b.disabled = exTabDis(R0, b.dataset.extab); }); const h = document.getElementById("exPre"); const X = C.ex; if (!h) { if (!C.run || !C.run.busy || !Object.keys(C.run.busy).length) dtLoadHide("expre"); return; } if (!X || (X.phase !== "prep" && X.phase !== "talk")) { dtLoadHide("expre"); h.innerHTML = ""; return; } const t = exPreHtml(); if (!t) { dtLoadHide("expre"); h.innerHTML = ""; } else if (!h.querySelector(".dt-load")) h.innerHTML = t; else { const R = C.run, ids = EX_EV(R.lvl), left = ids.filter((id) => R.busy[id]), id = R.cur && R.busy[R.cur] ? R.cur : left[0], d = h.querySelector(".dt-load"); d.querySelector(".dtl-txt").textContent = exGenTxt(id); d.querySelector(".dtl-fill").style.width = Math.round((ids.length - left.length) / ids.length * 100) + "%"; } }
 async function exStart(id, run) {
   const ready = run && run.tasks && run.tasks[id], kp = run && run.part && run.part[id];
   const key = getKey(); if (!key && !ready) { toast(tx("cNoKey")); return; }
