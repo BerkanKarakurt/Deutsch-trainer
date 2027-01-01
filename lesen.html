@@ -7324,8 +7324,23 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     if (!head) head = kept[0].split(/\s+/).slice(0, 6).join(" ") + " …";
     return { title: head.slice(0, 100), paragraphs: kept, cut: kept.length < safe.length };
   }
+  /* Kendi metnin fotoğraftan: okunan metin kutunun sonuna eklenir, kullanıcı görüp "Metni ekle"ye basar */
+  let ownPh = null;
+  function ownPhStop() { const c = ownPh; ownPh = null; dtLoadHide("ownph"); if (c) { c.abort(); renderApp(); } }
+  async function ownPhoto(files) {
+    if (!files.length || ownPh) return;
+    const c = ownPh = new AbortController(); renderApp();
+    let msg, kind = "info";
+    try {
+      const r = await dtPhotoText(files, c.signal);
+      if (ownPh !== c) return;
+      state.ownDraft = [String(state.ownDraft || "").trim(), r.text].filter(Boolean).join("\n\n"); msg = dtPhotoDone(r);
+    } catch (e) { if (ownPh !== c) return; msg = e.say || friendlyAiError(e); kind = "err"; }
+    ownPh = null; dtLoadHide("ownph"); renderApp(); showToast(msg, 5000, kind);
+  }
   window.dtOwnText = function (raw, title) {
     if (window.__telc) return false;
+    ownPhStop();
     const r = parseOwnText(raw, title);
     state.activeTab = "daily";
     if (r.error) {
@@ -7405,7 +7420,8 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
 
         ${window.__telc ? "" : `<button type="button" id="ownTextBtn" class="w-full px-4 py-2.5 rounded-xl ${BTN_SEC} text-xs sm:text-sm font-extrabold" aria-expanded="${!!state.ownOpen}">${esc(tcL("Kendi metnini ekle", "Eigenen Text einfügen", "Add your own text"))}</button>
         ${state.ownOpen ? `<textarea id="ownTextInput" rows="6" data-dt-noi18n placeholder="${esc(tcL("Metni buraya yapıştır", "Text hier einfügen", "Paste the text here"))}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm resize-y focus:outline-none focus:border-indigo-600">${esc(state.ownDraft || "")}</textarea>
-        <button type="button" id="ownTextAddBtn" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs sm:text-sm font-extrabold text-white">${esc(tcL("Metni ekle", "Text übernehmen", "Use this text"))}</button>` : ""}`}
+        ${ownPh ? dtLoadShow("ownph", { text: tcL("Fotoğraftaki metin okunuyor", "Text wird vom Foto gelesen", "Reading the text from the photo"), action: dtlStopHtml("dt-btn sec", 'id="ownPhStop"') }) : `<button type="button" id="ownPhBtn" class="w-full px-4 py-2.5 rounded-xl ${BTN_SEC} text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2">${ico("cam")}${esc(tcL("Fotoğraf / PDF ekle", "Foto / PDF hinzufügen", "Add photo / PDF"))}</button><input type="file" id="ownPhIn" accept="image/*,application/pdf,.pdf" multiple class="hidden" />`}
+        <button type="button" id="ownTextAddBtn" ${ownPh ? "disabled" : ""} class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-xs sm:text-sm font-extrabold text-white">${esc(tcL("Metni ekle", "Text übernehmen", "Use this text"))}</button>` : ""}`}
 
       </section>
 
@@ -7544,6 +7560,9 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     document.getElementById("ownQGenBtn")?.addEventListener("click", () => dailyQGen(5, false));
     document.getElementById("ownTextBtn")?.addEventListener("click", () => { state.ownOpen = !state.ownOpen; renderApp(); document.getElementById("ownTextInput")?.focus(); });
     document.getElementById("ownTextInput")?.addEventListener("input", (e) => { state.ownDraft = e.target.value; });
+    document.getElementById("ownPhBtn")?.addEventListener("click", () => { const ng = window.dtNeedGem(); if (ng) showToast(friendlyAiError(ng), 4500, "warn"); else document.getElementById("ownPhIn")?.click(); });
+    document.getElementById("ownPhIn")?.addEventListener("change", (e) => ownPhoto(Array.from(e.target.files || [])));
+    document.getElementById("ownPhStop")?.addEventListener("click", ownPhStop);
     document.getElementById("ownTextAddBtn")?.addEventListener("click", () => window.dtOwnText(state.ownDraft || ""));
     document.getElementById("rcStartBtn")?.addEventListener("click", () => {
       stopGermanSpeech(true);
@@ -8281,6 +8300,57 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
   /* Durdur-Knopf: gemeinsamer Text, Klasse und Attribute je Modul */
   function dtlStopHtml(cls, attrs) { return `<button type="button" class="${cls} dtl-act"${attrs ? " " + attrs : ""}>${dtlCfg.t("Durdur", "Stopp", "Stop")}</button>`; }
   /*DTC:loadjs:end*/
+  /*DTC:phototxt:begin*/
+  /* Fotoğraf / PDF'ten Almanca metin: sayfalar küçültülüp tek istekte okunur, metin { text, bad } olarak döner (bad: açılamayan dosya sayısı).
+     Kullanıcıya söylenecek hatada err.say dolu. NVIDIA açıkken hiçbir şey gönderilmez (KEY.needGem). */
+  async function dtPhotoPart(file) {
+    const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+    const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || "").split(",")[1] || ""); r.onerror = no; r.readAsDataURL(blob); });
+    if (pdf) { if (file.size > 14e6) throw new Error("big"); return { inlineData: { mimeType: "application/pdf", data: await b64(file) } }; }
+    const raw = new Blob([await file.arrayBuffer()], { type: file.type || "image/jpeg" }), url = URL.createObjectURL(raw);
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("decode")); i.src = url; });
+      const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      return { inlineData: { mimeType: "image/jpeg", data: c.toDataURL("image/jpeg", 0.85).split(",")[1] } };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function dtPhotoText(files, signal) {
+    const t = dtlCfg.t, say = (m) => Object.assign(new Error(m), { say: m }), ng = window.dtNeedGem();
+    if (ng) throw ng;
+    if (files.length > 12) throw say(t("Bir seferde en fazla 12 sayfa ekle.", "Füge höchstens 12 Seiten auf einmal hinzu.", "Add at most 12 pages at a time."));
+    const pages = []; let bad = 0, sum = 0;
+    for (const f of files) { try { const p = await dtPhotoPart(f); pages.push(p); sum += p.inlineData.data.length; } catch (e) { bad++; } }
+    if (!pages.length) throw say(t("Dosya açılamadı. JPG, PNG ya da 14 MB'tan küçük PDF dene.", "Datei konnte nicht geöffnet werden. Versuche JPG, PNG oder ein PDF unter 14 MB.", "The file could not be opened. Try JPG, PNG or a PDF under 14 MB."));
+    if (sum > 19e6) throw say(t("Dosyalar çok büyük. Daha az sayfa ekle.", "Die Dateien sind zu groß. Füge weniger Seiten hinzu.", "The files are too large. Add fewer pages."));
+    const parts = [];
+    pages.forEach((p, i) => parts.push({ text: `--- SEITE ${i + 1} VON ${pages.length} ---` }, p));
+    parts.push({ text: `Lies den deutschen Text auf ${pages.length > 1 ? "diesen Seiten in der gegebenen Reihenfolge" : "dieser Seite"} ab und gib ihn wortgetreu wieder.
+REGELN:
+1. Übernimm den Text genau so, wie er dasteht: nichts übersetzen, kürzen, korrigieren, ergänzen oder erfinden. Unleserliche Wörter lässt du weg.
+2. "paragraphs" enthält je Absatz EINEN Eintrag als fortlaufende Zeile. Hebe Zeilenumbrüche und Silbentrennungen am Zeilenende auf, auch zwischen zwei Seiten und Spalten. Bei Gesprächen ist jeder Sprecherwechsel mit Namen ein eigener Eintrag.
+3. "title" ist die Überschrift, wenn eine dasteht, sonst leer. Zwischenüberschriften sind eigene Einträge in "paragraphs".
+4. Lass weg, was nicht zum Lesetext gehört: Seitenzahlen, Zeilennummern, Kopf- und Fußzeilen, Aufgaben, Bildnachweise, Werbung, Bedienelemente, handschriftliche Randnotizen. Besteht die Seite nur aus Aufgaben oder Notizen, gib diese wieder.
+5. "german" ist false, wenn kein deutscher Text zu sehen ist; dann bleibt "paragraphs" leer.
+Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
+    const r = await dtAi.call(parts, { temperature: 0, responseMimeType: "application/json" }, { task: "flash", signal });
+    if (!r) throw new Error("API_KEY_MISSING");
+    const raw = (((((r.data || r).candidates || [])[0] || {}).content || {}).parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").replace(/^\s*```\w*\s*|\s*```\s*$/g, "");
+    let o = null; try { o = JSON.parse(raw); } catch (e) { o = window.dtJsonFix ? window.dtJsonFix(raw) : null; }
+    if (Array.isArray(o)) o = o[0];
+    if (!o || typeof o !== "object") throw new SyntaxError("JSON: " + raw.slice(0, 80));
+    const text = (o.german === false ? [] : [o.title].concat(o.paragraphs)).filter((x) => typeof x === "string").map((x) => x.replace(/\*\*/g, "").replace(/\s*\n\s*/g, " ").trim()).filter((x, k, a) => x && !(k === 1 && x === a[0])).join("\n\n");
+    if (!text) throw say(t("Fotoğrafta Almanca metin bulunamadı.", "Auf dem Foto wurde kein deutscher Text gefunden.", "No German text was found in the photo."));
+    return { text, bad };
+  }
+  /* okundu bildirimi */
+  function dtPhotoDone(r) {
+    const t = dtlCfg.t, n = (r.text.match(/\S+/g) || []).length;
+    return t(`Metin okundu: ${n} kelime. Göz atıp devam et.`, `Text gelesen: ${n} Wörter. Kurz prüfen, dann weiter.`, `Text read: ${n} words. Check it, then continue.`)
+      + (r.bad ? " " + t(`${r.bad} dosya açılamadı.`, `${r.bad} Datei(en) nicht lesbar.`, `${r.bad} file(s) could not be opened.`) : "");
+  }
+  /*DTC:phototxt:end*/
   /*DTC:girisjs:begin*/
   /* telc C1 sinavlarinin ortak giris ekrani ve bolum ekrani. Modul yalniz bilgi verir:
      dtGiris({ min:"65", pts:48, parts:[{ n, t, s, pts, q, min, attrs }], err, errT, load, cont, contN, teil, start }) -> HTML
