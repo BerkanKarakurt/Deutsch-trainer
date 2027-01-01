@@ -1019,8 +1019,8 @@ html.dt-dark #toastBanner,html.dt-dark #toastBox,html.dt-dark #toastBar,html.dt-
 .modal-backdrop.open>*,.dt-modal-bg.open>*,.gs-modal.open>*,.guide-modal.open>*,div.fixed.inset-0[id$="Modal"]:not(.hidden)>*{translate:none;transition:translate var(--dt-in) var(--dt-ease)}
 
 /* alttan gelen sayfalar ve küçük kutular */
-.word-pop,.dt-ask,.mk-bar,#paraPopover.hidden,.fx-pop[style*="display: none"]{opacity:0;translate:0 18px;pointer-events:none;transition:opacity var(--dt-out) var(--dt-ease),translate var(--dt-out) var(--dt-ease);transition:opacity var(--dt-out) var(--dt-ease),translate var(--dt-out) var(--dt-ease),display var(--dt-out) allow-discrete}
-.word-pop.show,.dt-ask.show,.mk-bar.show,#paraPopover:not(.hidden),.fx-pop:not([style*="display: none"]),.sheet,.sh,.tc-sheet,.tc-dlg,.dt-dd{opacity:1;translate:none;pointer-events:auto;transition:opacity var(--dt-in) var(--dt-ease),translate var(--dt-in) var(--dt-ease),display var(--dt-in) allow-discrete}
+.word-pop,.dt-ask,.mk-bar,.fx-pop[style*="display: none"]{opacity:0;translate:0 18px;pointer-events:none;transition:opacity var(--dt-out) var(--dt-ease),translate var(--dt-out) var(--dt-ease);transition:opacity var(--dt-out) var(--dt-ease),translate var(--dt-out) var(--dt-ease),display var(--dt-out) allow-discrete}
+.word-pop.show,.dt-ask.show,.mk-bar.show,.fx-pop:not([style*="display: none"]),.sheet,.sh,.tc-sheet,.tc-dlg,.dt-dd{opacity:1;translate:none;pointer-events:auto;transition:opacity var(--dt-in) var(--dt-ease),translate var(--dt-in) var(--dt-ease),display var(--dt-in) allow-discrete}
 .dt-ov>*{translate:none;transition:translate var(--dt-in) var(--dt-ease)}
 .sheet-bg,.shbk,.tc-bg,.dt-ov,.dt-kalem.show,.tf-bar{opacity:1;transition:opacity var(--dt-in) var(--dt-ease)}
 /* menü: sağdan */
@@ -1035,7 +1035,7 @@ html.dt-ready body{transition:opacity var(--dt-in) var(--dt-ease)}
 @starting-style{
 .modal-backdrop.open,.dt-modal-bg.open,.gs-modal.open,.guide-modal.open,div.fixed.inset-0[id$="Modal"]:not(.hidden),.menu-panel.open + .menu-veil,.sheet-bg,.shbk,.tc-bg,.dt-ov,.dt-kalem.show,.tf-bar,.home-screen,.lib-hub-screen,.module-frame{opacity:0}
 .modal-backdrop.open>*,.dt-modal-bg.open>*,.gs-modal.open>*,.guide-modal.open>*,div.fixed.inset-0[id$="Modal"]:not(.hidden)>*,.dt-ov>*{translate:0 10px}
-.word-pop.show,.dt-ask.show,.mk-bar.show,#paraPopover:not(.hidden),.fx-pop:not([style*="display: none"]),.sheet,.sh,.tc-sheet,.tc-dlg{opacity:0;translate:0 18px}
+.word-pop.show,.dt-ask.show,.mk-bar.show,.fx-pop:not([style*="display: none"]),.sheet,.sh,.tc-sheet,.tc-dlg{opacity:0;translate:0 18px}
 .dt-dd{opacity:0;translate:0 -4px}
 .menu-panel.open{opacity:0;translate:28px 0}
 #toastBanner,#toastBox,#toastBar,#toast,#dtToast,#dtTtsInd{opacity:0;translate:0 10px}
@@ -3414,7 +3414,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       } finally { navHold--; }
     }
     /* görünen modülde en üstteki açık pencereyi kendi kapatma yoluyla kapatır; pencere yoksa false */
-    var NAV_OV = [["#grPortableModal", "#grPortableCloseBtn"], ['body>div[style*="z-index: 99999"]', "[data-x]"], ['.fixed.inset-0[id$="Modal"]', "[data-close-modal]"], ["#dtKalem.show", "#dtKalemClose"], ["#dtAskPop.show", "#dtAskClose"], ["#dtMarkBar.show", "#dtMarkBarClose"], ["#dtAskModal.open", ""], ["#dtSaveModal.open", ""], ["#hoerenPortableModal", "#hoerenPortableCloseBtn"], [".modal-backdrop.open", ".modal-close,.modal-head button"], ["#tcDlg .tc-bg", ""], [".tc-bg", ""], [".shbk", ""], ["#wordPop.show", "#wordPopClose"], ["#paraPopover:not(.hidden)", "#closeParaPopoverBtn"], ["#sheetBg", ""], ["#kvBack", ""], [".dtgir[data-bol]", "[data-dtgir-back]"]];
+    var NAV_OV = [["#grPortableModal", "#grPortableCloseBtn"], ['body>div[style*="z-index: 99999"]', "[data-x]"], ['.fixed.inset-0[id$="Modal"]', "[data-close-modal]"], ["#dtKalem.show", "#dtKalemClose"], ["#dtAskPop.show", "#dtAskClose"], ["#dtMarkBar.show", "#dtMarkBarClose"], ["#dtAskModal.open", ""], ["#dtSaveModal.open", ""], ["#hoerenPortableModal", "#hoerenPortableCloseBtn"], [".modal-backdrop.open", ".modal-close,.modal-head button"], ["#tcDlg .tc-bg", ""], [".tc-bg", ""], [".shbk", ""], ["#wordPop.show", "#wordPopClose"], ["#sheetBg", ""], ["#kvBack", ""], [".dtgir[data-bol]", "[data-dtgir-back]"]];
     function navOverlay() {
       try {
         var f = [].slice.call(document.querySelectorAll("iframe")).filter(function (y) { return (y.offsetParent || y.classList.contains("dt-full")) && y.getBoundingClientRect().height > 50; })[0], d = f && f.contentDocument; if (!d) return false;

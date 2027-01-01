@@ -193,21 +193,6 @@ window.__dtQW = window.__dtQuota;
 /*DTC:dtp_lesen:begin*/
 /* ORTAK YAPAY ZEKA ISTEMLERI (lesen): her istem bir fonksiyondur; metinler burada, cagri yeri modulde. Metni degistirmek icin sadece burayi duzenle. */
 window.DTP = window.DTP || {};
-/* 18_sek_gemini_api_engine_12s_abortcontrol.part:481 - Erkläre diesen deutschen Absatz für einen türkischsprachigen Deutschlerner (Niv */
-DTP.lesen_1 = function ({ passage, state, pText }) {
-  return `Erkläre diesen deutschen Absatz für einen türkischsprachigen Deutschlerner (Niveau ${passage?.textLevel || state.textLevel}). Schreibe einfach, kurz und konkret.
-"${pText}"
-
-${dtSch.jsonOnly}
-{
-  "summaryTr": "Kısa Türkçe özet, en fazla 2 kısa cümle",
-  "translationTr": "Paragrafın akıcı ve doğal Türkçe çevirisi",
-  "keyPoints": [ { "de": "wörtlich kopierte schwierige Struktur oder Wendung aus dem Absatz", "tr": "Türkçe karşılığı", "why": "Türkçe, en fazla 12 kelime: hangi yapı (Nebensatz, Passiv, Nominalisierung, Partizip) ve nasıl okunur" } ],
-  "connectors": [ { "de": "Konnektor aus dem Absatz", "tr": "Türkçe anlamı ve görevi, z. B. 'neden bildirir'" } ]
-}
-Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im Absatz vorkommen; kein HTML.
-"why" muss fachlich stimmen. Benenne die Struktur nur, wenn sie wirklich da ist: "Nominalisierung" nur bei einem Nomen aus Verb oder Adjektiv (das Lernen), "Passiv" nur mit werden + Partizip II (Sätze mit "man" sind Aktiv), "Konjunktiv II" nur bei würde, wäre, hätte, könnte, müsste, sollte (kann, muss, darf sind Präsens), "Partizip" nur bei einem echten Partizip. Ist es eine feste Wendung oder ein einfacher Ausdruck, schreibe "kalıp ifade" und wie man sie benutzt. Hat der Absatz keine schwierige Struktur, gib nur 1-2 nützliche Wendungen an.`;
-};
 /* 19_sek_shared_dual_cefr_level_bar.part:76 - Du bist ein erfahrener DaF-Autor. Erstelle einen hochwertigen deutschen Lesetex */
 /* Düzey sınırı: model B1 istenince B2/C1 cümlesi yazıyordu */
 /* gercek telc metinleriyle olculdu (kelime sikligi): B2'de ~%10, C1'de ~%13 seyrek kelime, ortalama cumle 17-18 kelime. Kural olmadan C1 metni bundan agir cikiyordu */
@@ -3256,8 +3241,8 @@ html.dt-dark #toastBanner,html.dt-dark #toastBox,html.dt-dark #toastBar,html.dt-
 .modal-backdrop.open>*,.dt-modal-bg.open>*,.gs-modal.open>*,.guide-modal.open>*,div.fixed.inset-0[id$="Modal"]:not(.hidden)>*{translate:none;transition:translate var(--dt-in) var(--dt-ease)}
 
 /* alttan gelen sayfalar ve küçük kutular */
-.word-pop,.dt-ask,.mk-bar,#paraPopover.hidden,.fx-pop[style*="display: none"]{opacity:0;translate:0 18px;pointer-events:none;transition:opacity var(--dt-out) var(--dt-ease),translate var(--dt-out) var(--dt-ease);transition:opacity var(--dt-out) var(--dt-ease),translate var(--dt-out) var(--dt-ease),display var(--dt-out) allow-discrete}
-.word-pop.show,.dt-ask.show,.mk-bar.show,#paraPopover:not(.hidden),.fx-pop:not([style*="display: none"]),.sheet,.sh,.tc-sheet,.tc-dlg,.dt-dd{opacity:1;translate:none;pointer-events:auto;transition:opacity var(--dt-in) var(--dt-ease),translate var(--dt-in) var(--dt-ease),display var(--dt-in) allow-discrete}
+.word-pop,.dt-ask,.mk-bar,.fx-pop[style*="display: none"]{opacity:0;translate:0 18px;pointer-events:none;transition:opacity var(--dt-out) var(--dt-ease),translate var(--dt-out) var(--dt-ease);transition:opacity var(--dt-out) var(--dt-ease),translate var(--dt-out) var(--dt-ease),display var(--dt-out) allow-discrete}
+.word-pop.show,.dt-ask.show,.mk-bar.show,.fx-pop:not([style*="display: none"]),.sheet,.sh,.tc-sheet,.tc-dlg,.dt-dd{opacity:1;translate:none;pointer-events:auto;transition:opacity var(--dt-in) var(--dt-ease),translate var(--dt-in) var(--dt-ease),display var(--dt-in) allow-discrete}
 .dt-ov>*{translate:none;transition:translate var(--dt-in) var(--dt-ease)}
 .sheet-bg,.shbk,.tc-bg,.dt-ov,.dt-kalem.show,.tf-bar{opacity:1;transition:opacity var(--dt-in) var(--dt-ease)}
 /* menü: sağdan */
@@ -3272,7 +3257,7 @@ html.dt-ready body{transition:opacity var(--dt-in) var(--dt-ease)}
 @starting-style{
 .modal-backdrop.open,.dt-modal-bg.open,.gs-modal.open,.guide-modal.open,div.fixed.inset-0[id$="Modal"]:not(.hidden),.menu-panel.open + .menu-veil,.sheet-bg,.shbk,.tc-bg,.dt-ov,.dt-kalem.show,.tf-bar,.home-screen,.lib-hub-screen,.module-frame{opacity:0}
 .modal-backdrop.open>*,.dt-modal-bg.open>*,.gs-modal.open>*,.guide-modal.open>*,div.fixed.inset-0[id$="Modal"]:not(.hidden)>*,.dt-ov>*{translate:0 10px}
-.word-pop.show,.dt-ask.show,.mk-bar.show,#paraPopover:not(.hidden),.fx-pop:not([style*="display: none"]),.sheet,.sh,.tc-sheet,.tc-dlg{opacity:0;translate:0 18px}
+.word-pop.show,.dt-ask.show,.mk-bar.show,.fx-pop:not([style*="display: none"]),.sheet,.sh,.tc-sheet,.tc-dlg{opacity:0;translate:0 18px}
 .dt-dd{opacity:0;translate:0 -4px}
 .menu-panel.open{opacity:0;translate:28px 0}
 #toastBanner,#toastBox,#toastBar,#toast,#dtToast,#dtTtsInd{opacity:0;translate:0 10px}
@@ -3512,15 +3497,6 @@ html .dt-opt .text-slate-800{color:var(--dt-ink)!important}
       </div>
     </div>
   </header>
-
-  <!-- Compact Floating Paragraph Breakdown Card -->
-  <div id="paraPopover" class="fixed bottom-3 right-3 left-3 sm:left-auto sm:w-[440px] z-40 hidden bg-white rounded-2xl border border-indigo-200 shadow-2xl p-3.5 transition-all">
-    <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
-      <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">Paragraf Yapısı Çözümleme</span>
-      <button type="button" id="closeParaPopoverBtn" class="rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 flex items-center justify-center" style="width:44px;height:44px;min-height:44px" title="Kapat">&#10005;</button>
-    </div>
-    <div id="paraPopoverContent" class="scroll-box" style="max-height:58vh;overflow-y:auto"></div>
-  </div>
 
   <!-- Main Workspace -->
   <main id="appContainer" class="max-w-6xl mx-auto px-3 sm:px-4 pt-3.5 space-y-3.5"></main>
@@ -5729,7 +5705,6 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
                 <div class="transition ${isHighlighted ? "tts-active-para rounded-xl p-2" : ""}">
                   ${pLabel ? `<span class="inline-flex items-center px-2 py-0.5 mb-1 rounded-md bg-slate-100 border border-slate-200 text-slate-800 dt-tag font-extrabold">${esc(pLabel)}</span>` : ""}
                   <p>${tokenizeClickableText(pText, idx, targetSet)}</p>
-                  <button type="button" class="dt-para-btn" data-dtb="1" data-analyze-para="${esc(modeTag)}|${idx}">${ico("grid")}Paragrafı çözümle</button>
                 </div>
               `;
             }).join("")}
@@ -5836,8 +5811,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       const badge = document.getElementById("libraryTotalBadge");
       if (badge) badge.textContent = String(vocabBox.length);
       try { window.parent.postMessage({ type: "portal-sync-storage" }, window.location.origin === "null" ? "*" : window.location.origin); } catch {}
-    },
-    onOpen: () => { document.getElementById("paraPopover")?.classList.add("hidden"); }
+    }
   };
   /*DTC:wordjs:begin*/
   /* Bağlam Sözlüğü: ortak kelime kartı. Modül tarafı (blok dışı): const dtwCfg = {...}. Kullanım: dtWc.open(word, sentence), dtWc.close(), dtWc.matcher(), dtWc.refresh() */
@@ -7023,7 +6997,6 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
   html.dt-dark .dt-rc-idea.miss{background:rgba(244,63,94,.12)!important;border-left-color:#f43f5e!important}
   html.dt-dark .dt-rc-idea.ok .dt-rc-mark{color:#6ee7b7!important}html.dt-dark .dt-rc-idea.miss .dt-rc-mark{color:#fda4af!important}
   .dt-para-btn{appearance:none;display:inline-flex;align-items:center;gap:5px;min-height:44px!important;height:auto!important;padding:0 2px!important;border:0;background:transparent;color:var(--dt-acc);font:inherit;font-size:var(--dt-text-2);font-weight:800;cursor:pointer}
-  body:has(#paraPopover:not(.hidden))::before{content:"";position:fixed;inset:0;background:rgba(15,23,42,.32);z-index:39;pointer-events:none}
   .dt-ev{background:#fde68a;color:#78350f;border-radius:4px;box-shadow:0 0 0 2px #fde68a}
   html.dt-dark .dt-ev{background:rgba(245,158,11,.35)!important;color:#fef3c7!important;box-shadow:0 0 0 2px rgba(245,158,11,.35)}
   `;
@@ -7049,61 +7022,6 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
           ${Array.isArray(a.keyGrammar) && a.keyGrammar.length ? `<div><div class="dt-tag font-extrabold uppercase text-slate-500 mb-0.5">Dikkat edilecek yapılar</div><ul class="list-disc pl-4 space-y-0.5">${li(a.keyGrammar, k => `<li>${esc(k)}</li>`)}</ul></div>` : ""}
         </div>
       </details>`;
-  }
-
-  /* Paragraf açıklaması aynı metin, seviye ve dil için bir kez istenir; cümle analizinin cihazdaki sınırlı önbelleğinde (dtSentCache, son 300) durur, eşitlenmez */
-  const paraWait = new Map();
-  function paraInfo(prompt, pText, level) {
-    let h = 5381, h2 = 0; for (let i = 0; i < pText.length; i++) { const c = pText.charCodeAt(i); h = ((h << 5) + h + c) | 0; h2 = (Math.imul(h2, 31) + c) | 0; }
-    const key = ["para", tcL("tr", "de", "en"), level, pText.length, (h >>> 0).toString(36), (h2 >>> 0).toString(36)].join("|"), hit = dtSentCache.get(key);
-    if (hit) return Promise.resolve(hit);
-    if (paraWait.has(key)) return paraWait.get(key);
-    const p = callGeminiWithFallback([{ text: prompt }], {}, "lite").then(res => {
-      const data = extractJsonFromResponse(res);
-      if (!data || typeof data !== "object" || (!data.summaryTr && !data.translationTr && !data.keyPoints && !data.structureTipsTr)) throw new Error("Yanıt anlaşılamadı");
-      dtSentCache.set(key, data); return data;
-    }).finally(() => paraWait.delete(key));
-    paraWait.set(key, p); return p;
-  }
-  let paraSeq = 0; /* geç gelen yanıt sonradan açılan paragrafın üstüne yazılmasın */
-  async function openParagraphBreakdown(modeTag, pIdx) {
-    const passage = modeTag === "exam" ? state.activeExam : state.dailyPassage;
-    const rawPara = passage?.paragraphs?.[pIdx];
-    const pText = typeof rawPara === "string" ? rawPara : (rawPara?.text || "");
-    if (!pText) return;
-
-    dtWc.close();
-    const popover = document.getElementById("paraPopover");
-    const content = document.getElementById("paraPopoverContent");
-    popover.classList.remove("hidden");
-    content.innerHTML = dtLoadShow("lspara", { text: tcL("Paragraf çözümleniyor", "Absatz wird analysiert", "Paragraph is being analyzed"), action: dtStopBtn() });
-    const tok = dtGenTok, seq = ++paraSeq;
-
-    const prompt = DTP.lesen_1({ passage, state, pText });
-
-    try {
-      const data = await paraInfo(prompt, pText, passage.textLevel || state.textLevel);
-      if (seq !== paraSeq) return;
-      dtStopChk(tok);
-      dtLoadHide("lspara");
-      const e = dtEsc;
-      const kp = Array.isArray(data.keyPoints) ? data.keyPoints.filter(k => k && k.de) : [];
-      const cn = Array.isArray(data.connectors) ? data.connectors.filter(k => k && k.de) : [];
-      const tips = Array.isArray(data.structureTipsTr) ? data.structureTipsTr : [];
-      content.innerHTML = `<div class="dtg">
-        ${data.summaryTr ? `<div class="dtg-step"><div class="dtg-h"><span class="dtg-n">1</span>Ana fikir</div><div class="dtg-tr">${e(data.summaryTr)}</div></div>` : ""}
-        ${data.translationTr ? `<details class="dtw-box"><summary>Paragrafın Türkçesi</summary><div style="margin-top:4px;">${e(data.translationTr)}</div></details>` : ""}
-        ${kp.length ? `<div class="dtg-step"><div class="dtg-h"><span class="dtg-n">2</span>Zor yapılar</div>${kp.slice(0, 4).map(k => `<div class="dtg-cl sub"><div class="dtg-t">${e(k.de)}</div>${k.tr ? `<div class="dtg-note"><strong>${e(k.tr)}</strong></div>` : ""}${k.why ? `<div class="dtg-note">${e(k.why)}</div>` : ""}</div>`).join("")}</div>` : ""}
-        ${cn.length ? `<div class="dtg-step"><div class="dtg-h"><span class="dtg-n">3</span>Bağlaçlar</div>${cn.slice(0, 4).map(k => `<div class="dtg-row"><span class="dtg-role dtg-c5">${e(k.de)}</span><span class="dtg-note">${e(k.tr || "")}</span></div>`).join("")}</div>` : ""}
-        ${(!kp.length && tips.length) ? `<div class="dtg-step"><div class="dtg-h"><span class="dtg-n">2</span>Zor yapılar</div><ul>${tips.map(t => `<li>${e(t)}</li>`).join("")}</ul></div>` : ""}
-      </div>`;
-    } catch (err) {
-      if (seq !== paraSeq) return;
-      dtLoadHide("lspara");
-      if (err && err.aborted) { popover.classList.add("hidden"); return; }
-      content.innerHTML = `<div class="dtw-err">Paragraf çözümlenemedi. <span data-dt-noi18n>${esc(friendlyAiError(err))}</span> <button type="button" id="paraRetryBtn" class="dtw-btn" style="display:inline-flex;min-height:44px;margin-left:6px;">Tekrar dene</button></div>`;
-      document.getElementById("paraRetryBtn")?.addEventListener("click", () => openParagraphBreakdown(modeTag, pIdx));
-    }
   }
 
   /* =========================================================================
@@ -10561,13 +10479,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       });
     });
 
-    root.querySelectorAll("[data-analyze-para]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const [mode, idxStr] = btn.getAttribute("data-analyze-para").split("|");
-        openParagraphBreakdown(mode, Number(idxStr));
-      });
-    });
-
     root.querySelectorAll("[data-toggle-keywords]").forEach(btn => {
       btn.addEventListener("click", () => {
         const mode = btn.getAttribute("data-toggle-keywords");
@@ -10578,9 +10489,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
     });
   }
 
-  document.getElementById("closeParaPopoverBtn")?.addEventListener("click", () => {
-    document.getElementById("paraPopover")?.classList.add("hidden");
-  });
 
   if (window.parent !== window) { const f = document.querySelector("[data-main-tab]"); if (f && f.parentElement) f.parentElement.style.display = "none"; }
   document.querySelectorAll("[data-main-tab]").forEach(btn => {
@@ -10825,7 +10733,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       return;
     }
     if (d.type === "dt-section") {
-      document.getElementById("paraPopover")?.classList.add("hidden");
       if (window.__telc) tcExitMode(true);
       if ((d.section === "daily" || d.section === "exam") && state.activeTab !== d.section) { state.activeTab = d.section; renderApp(); }
       return;
@@ -11190,9 +11097,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "PDF / Yazdır": "PDF / Drucken",
       "PDF olarak indir": "Als PDF herunterladen",
       "PDF indir": "PDF herunterladen",
-      "Paragraf Yapısı Çözümleme": "Absatzstruktur-Analyse",
-      "Paragraf çözümleniyor...": "Absatz wird analysiert...",
-      "Paragrafı çözümle": "Absatz analysieren",
       "Rastgele konuyla oluştur": "Mit Zufallsthema erstellen",
       "Redemittel kalıbını düzenle": "Redemittel bearbeiten",
       "Redemittel'e Göz At": "Redemittel ansehen",
@@ -11407,9 +11311,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "PDF / Yazdır": "PDF / Print",
       "PDF olarak indir": "Download as PDF",
       "PDF indir": "Download PDF",
-      "Paragraf Yapısı Çözümleme": "Paragraph Structure Analysis",
-      "Paragraf çözümleniyor...": "Analyzing paragraph...",
-      "Paragrafı çözümle": "Analyze Paragraph",
       "Rastgele konuyla oluştur": "Create with random topic",
       "Redemittel kalıbını düzenle": "Edit Redemittel Phrase",
       "Redemittel'e Göz At": "View Redemittel",
@@ -11611,10 +11512,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Oturum sıfırlandı. Cevaplar ve işaretlemeler temizlendi.": "Sitzung zurückgesetzt. Antworten und Markierungen wurden gelöscht.",
       "PDF hazır: açılan menüden Kaydet / Yazdır'ı seç.": "PDF ist fertig: Wähle im Menü Speichern oder Drucken.",
       "PDF hazırlanıyor...": "PDF wird erstellt...",
-      "Paragraf çözümlenemedi.": "Absatz konnte nicht erklärt werden.",
-      "Paragraf çözümleniyor...": "Absatz wird erklärt...",
-      "Paragrafı çözümle": "Absatz erklären",
-      "Paragrafın Türkçesi": "Türkische Übersetzung",
       "Parçalar": "Satzteile",
       "Perfekt yardımcı fiili:": "Hilfsverb im Perfekt:",
       "Rastgele Konu": "Zufällig generieren",
@@ -11679,7 +11576,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Yeni liste için bir ad yaz.": "Gib einen Namen für die neue Liste ein.",
       "Yeniden kontrol et": "Erneut prüfen",
       "Yükleniyor…": "Wird geladen…",
-      "Zor yapılar": "Schwierige Strukturen",
       "telc C1 Hochschule sınavı hazırlanıyor: 3 Teil, kurallar kontrol ediliyor...": "Die telc-C1-Hochschule-Prüfung wird erstellt: 3 Teile, Regeln werden geprüft...",
       "Çekimler": "Beugung",
       "Çekimler alınamadı.": "Beugung konnte nicht geladen werden.",
@@ -11826,10 +11722,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Oturum sıfırlandı. Cevaplar ve işaretlemeler temizlendi.": "Session reset. Answers and marks were cleared.",
       "PDF hazır: açılan menüden Kaydet / Yazdır'ı seç.": "PDF is ready: choose Save or Print in the menu.",
       "PDF hazırlanıyor...": "Creating PDF...",
-      "Paragraf çözümlenemedi.": "Paragraph could not be explained.",
-      "Paragraf çözümleniyor...": "Explaining paragraph...",
-      "Paragrafı çözümle": "Explain paragraph",
-      "Paragrafın Türkçesi": "Turkish translation",
       "Parçalar": "Sentence parts",
       "Perfekt yardımcı fiili:": "Auxiliary in Perfekt:",
       "Rastgele Konu": "Random Generate",
@@ -11894,7 +11786,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Yeni liste için bir ad yaz.": "Enter a name for the new list.",
       "Yeniden kontrol et": "Check again",
       "Yükleniyor…": "Loading…",
-      "Zor yapılar": "Difficult structures",
       "telc C1 Hochschule sınavı hazırlanıyor: 3 Teil, kurallar kontrol ediliyor...": "Preparing the telc C1 Hochschule exam: 3 parts, checking the format rules...",
       "Çekimler": "Conjugation and declension",
       "Çekimler alınamadı.": "Forms could not be loaded.",
