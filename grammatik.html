@@ -4411,6 +4411,8 @@ async function smartSaveFile(filename, blob) {
       const tx = textOf(data).trim(), b = tx.replace(/^```\w*\s*/, "").replace(/\s*```$/, "").trim();
       if (!b) return false;
       if (!/^(\{\s*["}]|\[\s*[\[{"\]])/.test(b)) return !/^[{}\[\]"',:\s]*$/.test(b);
+      /* metne karışan <br> ekranda yazı olarak görünürdü: satır sonu olur */
+      if (/<br\s*\/?>/i.test(b)) { const c = b.replace(/[ \t]*<br\s*\/?>[ \t]*/gi, "\\n"); try { JSON.parse(c); data.candidates[0].content.parts = [{ text: c }]; return true; } catch (e) {} }
       try { JSON.parse(b); return true; } catch (e) {}
       if (!/[}\]]$/.test(b)) { const ok = parseJson(b); return !!ok && /[}\]][^"{}\[\]]*$/.test(b); }
       const v = window.dtJsonFix ? window.dtJsonFix(b) : null; if (!v) return !!parseJson(b);
@@ -4616,7 +4618,7 @@ async function smartSaveFile(filename, blob) {
           if (next >= models.length) { if (!live.size) fail(); return; }
           if (live.size >= MAXP) return; /* yer açılınca hemen sorulur */
           clearTimeout(tm);
-          const nth = next, model = models[next++], c = new AbortController();
+          const nth = (o.nth || 0) + next, model = models[next++], c = new AbortController();
           live.set(c, { model, t0: performance.now() });
           if (o.hedgeMs && next < models.length) tm = setTimeout(late, o.hedgeMs);
           one(model, parts, gen, { ms: o.timeoutMs, sig: c.signal, key: o.key, quiet: o.quiet, nth, think: o.think || "" }).then((r) => {
@@ -4651,7 +4653,7 @@ async function smartSaveFile(filename, blob) {
       inflight.add(master);
       try {
         for (let i = 1; ; i++) {
-          try { return await race(o.models ? (i === 1 ? o.models : order(o.models)) : (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "minimal" : (t.think || "")) }); }
+          try { return await race(o.models ? (i === 1 ? o.models : order(o.models)) : (gen._dtLow ? cardOrder() : order(t.models)), parts, gen, { signal: sig, key, hedgeMs, timeoutMs: o.timeoutMs || t.timeoutMs, accept: o.accept, fatal: o.fatal, nth: o.nth, hold: o.hold, quiet: !!o.silent, rec: o.rec, badMsg: o.badMsg, think: o.think || (gen._dtLow ? "minimal" : (t.think || "")) }); }
           catch (err) {
             if (err.aborted) throw err;
             /* hepsi bir anda yoğun (5xx): 2 ve 4 sn sonra yeniden sorulur */
@@ -4713,6 +4715,87 @@ async function smartSaveFile(filename, blob) {
       if (oa >= 0 && ob > oa) { try { return JSON.parse(t.slice(oa, ob + 1)); } catch (e) {} }
       return window.dtJsonFix ? window.dtJsonFix(t) : null;
     }
+    /* ---- Kart düzeltme (yapay zekâsız): kitap işaretleri kelimeden ayıklanır, kelime türü etiketi artikelden ve çekimden çıkarılır, kelime ailesinden kelimenin kendisi atılır ---- */
+    const cardWord = (x) => {
+      let s = String(x || "").replace(/\s*\((?:nur\s+)?(?:Pl|Sg|Plural|Singular|(?:un)?(?:trennb|regelm|reg)|refl|sich\s)[^)]*\)/gi, "").replace(/\s+/g, " ").trim();
+      s = s.replace(/,\s*(?:[-–—¨"'“”´`].*)?$/, "").trim(); /* "der Mietvertrag, -¨e" */
+      if (/^(?:der|die|das)\s/.test(s)) s = s.replace(/(,\s*die\s+[^\s,\/]+)\s*\/.*$/, "$1"); /* iki çoğul yan yana yazılmışsa ilki kalır */
+      if (/,.*\b(?:ist|hat)\s+\p{Ll}+(?:t|n)$/u.test(s) && /^(?:sich )?\p{Ll}+n\s*,/u.test(s)) s = s.split(",")[0].trim(); /* "umziehen, zog um, ist umgezogen" */
+      return s;
+    };
+    /* forms: "zieht um / zog um / ist umgezogen (…)" -> { refl, sep, insep, mod, reg }; okunamazsa null */
+    function verbKind(lemma, forms) {
+      const inf0 = String(lemma || "").trim(), refl = /^sich\s/.test(inf0), inf = inf0.replace(/^sich\s+/, "");
+      if (!/^\p{Ll}+n$/u.test(inf)) return null;
+      const P = String(forms || "").replace(/\([^)]*\)/g, " ").split("/").map((x) => x.replace(/\b(sich|er|sie|es|hat|ist|haben|sein)\b/g, " ").replace(/\s+/g, " ").trim());
+      if (P.length !== 3 || P.some((x) => !x) || P[2].includes(" ")) return null;
+      const pre = P[0].split(" "), pra = P[1].split(" "), sep = pre.length === 2 && pra.length === 2 && inf.startsWith(pre[1]) ? pre[1] : "";
+      if (pre.length > 1 && !sep) return null;
+      const base = inf.slice(sep.length), stem = base.replace(/e?n$/, ""), part = P[2].startsWith(sep) ? P[2].slice(sep.length) : P[2];
+      return { refl, sep: !!sep, mod: /^(können|müssen|dürfen|sollen|wollen|mögen)$/.test(inf),
+        insep: !sep && /^(be|er|ver|zer|ent|emp|miss|über|unter|um|durch|wieder|wider|voll|hinter)/.test(inf) && !/^ge/.test(part) && !/ieren$/.test(inf),
+        reg: (pra[0] === stem + "te" || pra[0] === stem + "ete") && /t$/.test(part) };
+    }
+    /* Türkçe -iyor eki ünlü uyumuna göre yazılır: "yüziyoruz" -> "yüzüyoruz" */
+    const trFix = (x) => String(x).replace(/([aeıioöuü][^aeıioöuü\s.,y]{1,2})(yor(?:um|uz|sun|lar|du|\b))/g, "$1i$2").replace(/([aeıioöuü])([^aeıioöuü\s.,]{1,3})[ıiuü](yor)/gi, (m0, a, b, y) => a + b + ({ a: "ı", ı: "ı", o: "u", u: "u", ö: "ü", ü: "ü" }[a.toLowerCase()] || "i") + y);
+    const plain = (x) => String(x || "").toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss");
+    const shares = (a, b) => { a = plain(a); b = plain(b); for (let i = 0; i + 3 <= a.length; i++) if (b.includes(a.slice(i, i + 3))) return true; return a.length < 4 || b.length < 4; };
+    /* örnek cümlede kelimenin kendisi geçiyor mu (çekimli biçimleriyle; ayrılan fiilde ön ek de aranır) */
+    function inExample(c) {
+      const w = famKey(c.lemma), ex = " " + plain(c.example).replace(/[^a-z]+/g, " ") + " "; if (!w || /\s/.test(w)) return true;
+      const v = verbKind(c.lemma, c.forms); if (!v) return ex.includes(plain(w).slice(0, /n$/.test(w) && !/^(der|die|das)\s/.test(c.lemma) ? 3 : 4));
+      const f = String(c.forms).replace(/\([^)]*\)/g, "").split("/").map((x) => x.replace(/\b(sich|hat|ist)\b/g, " ").trim().split(/\s+/)), pre = v.sep ? plain(f[0][1]) : "", has = (x) => ex.includes(plain(x).slice(0, 4));
+      const part = plain(f[2][0]), inf = plain(w), base = inf.slice(pre.length);
+      if (ex.includes(" " + inf) || ex.includes(" " + part) || pre && ex.includes(" " + pre + "zu" + base)) return true;
+      return (!pre || ex.includes(" " + pre + " ") || ex.includes(" " + pre + base.slice(0, 3))) && (has(f[0][0]) || has(f[1][0]) || has(base));
+    }
+    function cardFix(c) {
+      if (!c || typeof c !== "object") return c;
+      ["turkishMeaning", "exampleTr", "sentenceTr"].forEach((k) => { if (typeof c[k] === "string") c[k] = trFix(c[k]); });
+      Object.keys(c).forEach((k) => { if (typeof c[k] === "string" && /^\(?(leerer String|leer|null|undefined|-|–)\)?$/i.test(c[k].trim())) c[k] = ""; });
+      const wk = c.word && !c.lemma ? "word" : "lemma"; c[wk] = cardWord(c[wk]);
+      const w = c[wk], art = /^(der|das)\s+\p{Lu}/u.exec(w), noun = /^(der|die|das)\s+\p{Lu}/u.test(w);
+      if (noun) c.forms = "";
+      if (/^die Bank(,|$)/.test(w) && /^\s*banka/i.test(c.turkishMeaning || "")) c[wk] = "die Bank, die Banken"; /* iki çoğullu: Banken banka, Bänke oturma bankı */
+      if (art && typeof c.typeTags === "string" && !/^\s*Pl/i.test(c.typeTags)) c.typeTags = (art[1] === "der" ? "m" : "n") + ". N.";
+      const v = verbKind(w, c.forms);
+      if (v && v.reg) c.forms = c.forms.replace(/^\s*(\p{L}+)e(?=\s)/u, (m0, a) => a + (/[dt]$/.test(a) ? "et" : "t")); /* "verschwende" -> "verschwendet" */
+      if (v) {
+        c.typeTags = [v.refl && "refl. V.", v.sep ? "trennb. V." : v.insep && "untrennb. V.", v.mod ? "mod. V." : v.reg ? "reg. V." : "unreg. V."].filter(Boolean).join(" / ");
+        if (/^\s*Fiil/i.test(c.grammarInfo || "")) c.grammarInfo = ["Fiil (Verb)", v.refl && "dönüşlü", v.sep && "ayrılabilen", v.mod ? "modal" : v.reg ? "düzenli" : "düzensiz"].filter(Boolean).join(" · ");
+      }
+      if (c.wordFamily) { const me = famKey(w), seen = new Set(); c.wordFamily = String(c.wordFamily).split(/\s+\/\s+/).map((x) => x.trim()).filter((x) => { const k = famKey(x) + (/Adj/.test(x) ? "a" : /\bV\./.test(x) ? "v" : ""); if (!x || famKey(x) === me || seen.has(k) || !shares(famKey(x), me) || [...famKey(x)].sort().join("") === [...me].sort().join("")) return false; seen.add(k); return true; }).join(" / "); }
+      return c;
+    }
+    const famKey = (x) => String(x || "").replace(/\([^)]*\)/g, " ").split(",")[0].replace(/^\s*(der|die|das|sich)\s+/i, "").trim().toLowerCase();
+    /* NVIDIA kartı ikinci bir modele denetletir. Ölçüm (01.01.2027, 26 kelime): Ultra yazıp Super denetleyince yanlış anlam, uydurma aile kelimesi ve bozuk Türkçenin çoğu düzeldi; ek süre 1 sn.
+       Denetim gelmezse kart olduğu gibi kalır. Kelime Almanca değilse valid: false döner */
+    async function cardCheck(c, word, sentence, o) {
+      if (!window.dtNvOnly || !window.dtNvOnly() || !c || c.valid === false || (window.dtNvFixed && window.dtNvFixed())) return c;
+      const F = ["lemma", "turkishMeaning", "forms", "wordFamily", "example", "exampleTr"].concat(sentence ? ["sentenceTr"] : []), card = {}; F.forEach((k) => { card[k] = String(c[k] || ""); });
+      const p = `Du bist Korrektor eines Deutsch-Türkisch-Lernerwörterbuchs. Ein schwächeres Programm hat diese Karte zum Wort "${word}" geschrieben. Sie enthält oft Fehler.${sentence ? `\nDas Wort steht in diesem Satz, Bedeutung und Grundform gelten genau dafür: "${sentence}"` : ""}
+KARTE: ${JSON.stringify(card)}
+Prüfe jedes Feld einzeln:
+1. lemma: Gibt es das Wort wirklich? Artikel und Plural richtig? Haben die Bedeutungen verschiedene Plurale, gehört der Plural zur ersten Bedeutung. Ist die Eingabe eine sinnlose Buchstabenfolge, setze "valid": false.
+2. turkishMeaning: ${sentence ? "Bedeutung in diesem Satz" : "häufigste Bedeutung zuerst"}, echtes und richtig geschriebenes Türkisch, bei Verben im Infinitiv (-mek/-mak)? Den Stil der Karte beibehalten.
+3. forms (nur Verben, immer 3. Person Singular ohne Pronomen, z. B. "zieht um / zog um / ist umgezogen"): Präsens, Präteritum, Perfekt und Rektion richtig?
+4. wordFamily: streiche jedes Wort, das nicht im Duden steht oder nicht zum selben Stamm gehört. Nichts hinzufügen.
+5. example: korrektes, natürliches Deutsch mit genau diesem Wort${inExample(c) ? "" : " (ACHTUNG: Im Satz der Karte kommt das Wort gar nicht vor, schreibe einen neuen kurzen Satz)"}?
+6. exampleTr${sentence ? " und sentenceTr" : ""}: natürliche, richtig geschriebene türkische Übersetzung genau dieses Satzes, kein deutsches Wort darin?
+Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((k) => `"${k}":""`).join(",")}}`;
+      let r = null;
+      try { r = await short(p, { gen: { temperature: 0.1, _dtLow: true }, models: cardOrder(), silent: true, rounds: 1, hedgeMs: 0, timeoutMs: 7000, nth: 1, signal: o && o.signal, key: o && o.key, accept: (d) => { const x = parseJson(textOf(d)); return x && typeof x === "object" && (x.valid === false || x.lemma) ? x : null; } }); }
+      catch (e) { if (e && (e.aborted || e.name === "AbortError")) throw e; return c; }
+      if (r.valid === false) { c.valid = false; return c; }
+      const S = (k) => String(r[k] == null ? "" : r[k]).trim(), noun = /^(der|die|das)\s/;
+      if (S("lemma").length < 90 && noun.test(S("lemma")) === noun.test(card.lemma)) c.lemma = S("lemma");
+      if (S("turkishMeaning") && S("turkishMeaning").length < 200 && !/[äß]/.test(S("turkishMeaning"))) c.turkishMeaning = S("turkishMeaning");
+      if (card.forms && S("forms").split("/").length >= 3 && !/\bich\b|\b(hat|ist) /.test(S("forms").split("/")[0]) && (!card.lemma || verbKind(c.lemma, S("forms")))) c.forms = S("forms");
+      const keep = S("wordFamily").split(/\s*[\/,;]\s*/).map(famKey); c.wordFamily = card.wordFamily.split(/\s+\/\s+/).filter((x) => keep.includes(famKey(x))).join(" / "); /* yalnız eler, eklemez */
+      if (S("example") && S("exampleTr") && (inExample({ lemma: c.lemma, forms: c.forms, example: S("example") }) || !inExample(c))) { c.example = S("example"); c.exampleTr = S("exampleTr"); }
+      if (sentence && S("sentenceTr")) c.sentenceTr = S("sentenceTr");
+      return c;
+    }
     /* dtAi.card(prompt, { validate(obj)->obj|null, signal, key, hold, hedgeMs, timeoutMs }) -> obj */
     function card(prompt, o) {
       o = o || {};
@@ -4724,6 +4807,9 @@ async function smartSaveFile(filename, blob) {
       nth: true, /* call nth ve not iletir: NVIDIA'da başka model istenebilir (keycheck.js) */
       short,
       card,
+      cardFix,
+      cardCheck,
+      inExample,
       cut,
       lanes,
       json: (d) => parseJson(textOf(d)),
@@ -5272,6 +5358,20 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     if (grStop(b.getAttribute("data-gr-stop"))) renderApp();
   });
   function grStop(id) { const c = grCtl[id]; if (!c) return false; grEnd(id, c); try { c.abort(); } catch (e) {} return true; }
+  /* Çoktan seçmelide şıkları karıştırır: model doğru cevabı çoğunlukla a şıkkına yazar (ölçüm: 79 sorunun 63'ü). Açıklama bir harften söz ediyorsa sıra kalır */
+  function mixExamOptions(sections) {
+    let n = Math.floor(Math.random() * 4);
+    sections.forEach(sec => (sec.items || []).forEach(it => {
+      const op = Array.isArray(it.options) ? it.options.map(x => String(x || "").trim()) : [], pre = op.map(x => /^([a-h])([).:])\s*/i.exec(x));
+      if (op.length < 3 || pre.some((m, i) => !m || m[1].toLowerCase().charCodeAt(0) - 97 !== i) || /\b(Option|şık\p{L}*|seçenek|Antwort)\s*["'(]*[a-h]\b|(^|[^\p{L}])[a-h]\)/iu.test(it.ruleNoteTr || "")) return;
+      if (op.some(x => /\b(alle|beide|keine)\b.*\b(oben|genannt|richtig|falsch)/i.test(x))) return;
+      const body = op.map((x, i) => x.slice(pre[i][0].length)), a = String(it.answer || "").trim(), m = /^([a-h])(?=[).:\s]|$)/i.exec(a);
+      const key = m ? m[1].toLowerCase().charCodeAt(0) - 97 : body.findIndex(x => exNorm(x) === exNorm(a)); if (key < 0 || key >= op.length) return;
+      const o = op.map((_, i) => i).filter(i => i !== key).sort(() => Math.random() - 0.5); o.splice(n++ % op.length, 0, key);
+      it.options = o.map((k, i) => pre[i][0].trim() + " " + body[k]);
+      if (m) { const L = pre[o.indexOf(key)]; it.answer = a.length === 1 ? L[1] : L[0].trim() + " " + body[key]; if (Array.isArray(it.answers) && it.answers.some(x => /^[a-h]([).:]|$)/i.test(String(x).trim()))) it.answers = []; }
+    }));
+  }
   /* Cevap anahtarını ikinci bir çağrıyla doğrular; tutmayan çoktan seçmeli ve boşluk sorularını çıkarır */
   async function verifyExamKey(sections, sg, genBy) {
     const list = [];
@@ -5378,6 +5478,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       resolvedSections.forEach(sec => { (sec.items || []).forEach(it => { const a = exNorm(it.answer); it.prompt = String(it.prompt).replace(/\s*\(([^)]*)\)/g, (m, h) => a && exNorm(h) === a && /_{2,}/.test(it.prompt) ? "" : m); }); });
       const droppedN = await verifyExamKey(resolvedSections, ctl.signal, genBy);
       if (ctl.signal.aborted) return;
+      mixExamOptions(resolvedSections);
       if (!resolvedSections.length) throw appErr(trMsg("Cevap anahtarı doğrulanamadı. Tekrar dene.", "Der Lösungsschlüssel konnte nicht bestätigt werden. Bitte erneut versuchen.", "The answer key could not be verified. Please try again."));
       const fallbackBlueprint = resolvedSections.map(s => ({
         sectionTitle: s.sectionTitle || "",
@@ -6789,7 +6890,13 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     return { title: str(j.title), tagline: str(j.tagline), category: str(j.category), sections: secs };
   }
   function sanEx(j) {
-    const out = [];
+    const out = []; let chN = Math.floor(Math.random() * 4);
+    /* model doğru cevabı çoğunlukla ilk sıraya yazar: sıra karıştırılır; açıklama bir harften söz ediyorsa kalır */
+    const mixOpt = (options, a, why) => {
+      why = str(why); const o = options.map((_, i) => i);
+      if (!/(^|[^\p{L}])\(?[a-d]\)|\b(Option|Antwort|şık|seçenek)\s*["'(]*[a-d0-3]\b/iu.test(why)) { o.splice(a, 1); o.sort(() => Math.random() - 0.5); o.splice(chN++ % options.length, 0, a); }
+      return { options: o.map((i) => options[i]), answer: o.indexOf(a), why };
+    };
     arr(j && j.exercises).forEach((e, ei) => {
       if (!e || typeof e !== "object") return;
       const type = str(e.type);
@@ -6806,7 +6913,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         items = arr(e.items).map((it) => {
           const options = arr(it && it.options).map(str).filter(Boolean), a = dtAiNum(it && it.answer);
           if (!str(it && it.text) || options.length < 2 || !Number.isInteger(a) || a < 0 || a >= options.length) return null;
-          return { text: str(it.text), options, answer: a, why: str(it.why) };
+          return Object.assign({ text: str(it.text) }, mixOpt(options, a, it.why));
         }).filter(Boolean);
       } else if (type === "match") {
         const left = arr(e.left).map(str), right = arr(e.right).map(str), ans = arr(e.answers).map(dtAiNum);
@@ -6848,7 +6955,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
           items = its.map((it) => {
             const options = arr(it && it.options).map(str).filter(Boolean), a = dtAiNum(it && it.answer);
             if (options.length < 2 || !Number.isInteger(a) || a < 0 || a >= options.length) return null;
-            return { options, answer: a, why: str(it.why) };
+            return mixOpt(options, a, it.why);
           });
         } else {
           const bank = [];
@@ -7081,7 +7188,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   function sb3Problem(ex) {
     if (!ex || ex.type !== "cloze") return "type";
     if (ex.items.length !== 22) return "gaps";
-    const w = wordsOf(ex.passage); if (w < 150) return "words";
+    const w = wordsOf(ex.passage); if (w < 170) return "words";
     if (/\[0\]/.test(ex.passage) || (/\{0\}/.test(ex.passage) && !ex.example)) return "example";
     for (const it of ex.items) { if (it.options.length !== 4 || it.options.some((o) => !o.trim()) || new Set(it.options.map((o) => o.trim())).size !== 4) return "opts"; }
     const typ = { wortschatz: 0, grammatik: 0, rechtschreibung: 0 };
@@ -7127,6 +7234,24 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
     return o.length === 4 && new Set(o).size === 4 && Number.isInteger(a) && a >= 0 && a < 4 ? { options: o, answer: a } : null;
   }
   const isFmtErr = (e) => /unexpected token|unexpected end|json|beklenen/i.test(String((e && e.message) || e));
+  /* kısa metin, eksik boşluk ya da çift şıkla gelen cevap model yarışını kazanamaz: accept aynı okumayı kullanır */
+  /* yazım sorusunda iki şık aynıysa fazlası doğru kelimenin başka bir yanlış yazımıyla değişir: tek kusur için 22 soruluk sınav atılmaz */
+  function spellFill(it) {
+    const ok = str(it.options[it.answer]); if (it.options.length !== 4 || ok.replace(/[\s-]+/g, "").length < 4) return;
+    const up = (x) => x[0].toUpperCase() + x.slice(1), lo = (x) => x[0].toLowerCase() + x.slice(1), one = ok.replace(/[\s-]+/g, "");
+    const mid = Math.ceil(one.length / 2), cut = [mid, mid + 1, mid - 1, mid + 2].find((k) => /[aeiouäöü]/i.test(one[k - 1] || "") && /[^aeiouäöü]/i.test(one[k] || "")) || mid, a = one.slice(0, cut), b = one.slice(cut);
+    const pool = [/^\p{Lu}/u.test(ok) ? lo(ok) : up(ok), lo(one), up(one), ok.replace(/[\s-]+/g, "-"), a + "-" + b, a + " " + b, a + "-" + up(b)];
+    it.options.forEach((o, i) => { if (i === it.answer || it.options.findIndex((x) => x.trim() === o.trim()) === i && o.trim() !== ok) return; const n = pool.find((x) => !it.options.some((y) => y.trim() === x)); if (n) it.options[i] = n; });
+  }
+  function sb3Read(raw) {
+    const rx = arr(raw && raw.exercises)[0]; if (!rx) return null;
+    if (typeof rx.passage === "string") rx.passage = rx.passage.replace(/\[0\]/g, "{0}");
+    const ex = (sanEx(raw) || []).filter((e) => e.type === "cloze")[0] || null; if (!ex) return null;
+    ex.items.forEach((it, i) => { it.typ = str(arr(rx.items)[i] && rx.items[i].typ).toLowerCase(); });
+    ex.items.forEach((it) => { if (it.typ === "rechtschreibung") spellFill(it); });
+    const xm = sb3Example(rx); if (xm && /\{0\}/.test(ex.passage)) ex.example = xm; else ex.passage = ex.passage.replace(/\{0\}/g, "");
+    return ex;
+  }
   async function genSb3(rec, vr, extra, sg) {
     /* Ölçüm (01.01.2027): NVIDIA modelleri bu bölümde 10 denemede yalnız 1 kusursuz sınav verdi (kayan cevaplar, aynı dört şık); iki adımlı yöntemde de 22 yerine 12-18 sağlam soru çıktı */
     if (window.dtNvOnly && window.dtNvOnly()) { const e = new Error(L("NVIDIA modelleri bu bölümü güvenilir hazırlayamıyor. Sprachbausteine için ayarlardan Gemini'yi seç.", "NVIDIA-Modelle erstellen diesen Teil nicht zuverlässig. Wähle für Sprachbausteine in den Einstellungen Gemini.", "NVIDIA models can't create this part reliably. Choose Gemini in settings for Sprachbausteine.")); e.app = true; throw e; }
@@ -7137,13 +7262,8 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
         try {
           if (t) { try { dtAi.stage && dtAi.stage("send", "regen"); } catch (e) {} }
           K.gst = { step: 1, text: t ? L("Sınav yeniden hazırlanıyor", "Prüfung wird neu erstellt", "Exam is being recreated") : L("Sınav hazırlanıyor", "Prüfung wird erstellt", "Exam is being created") }; if (K.rec === rec) render();
-          const raw = await aiJson(sbPrompt("C1", 3, vr || (t ? "r" + t : "")), 32000, extra || t ? 0.8 : 0.5, Object.assign({}, SB3_FAST, sg, { tries: 1, ctx: t ? "regen" : "", onMeta: (r) => { genBy = r.by || r.model || ""; } })), rx = arr(raw && raw.exercises)[0];
-          if (rx && typeof rx.passage === "string") rx.passage = rx.passage.replace(/\[0\]/g, "{0}");
-          ex = (sanEx(raw) || []).filter((e) => e.type === "cloze")[0] || null;
-          if (ex) {
-            ex.items.forEach((it, i) => { it.typ = str(arr(rx.items)[i] && rx.items[i].typ).toLowerCase(); });
-            const xm = sb3Example(rx); if (xm && /\{0\}/.test(ex.passage)) ex.example = xm; else ex.passage = ex.passage.replace(/\{0\}/g, "");
-          }
+          const raw = await aiJson(sbPrompt("C1", 3, vr || (t ? "r" + t : "")), 32000, extra || t ? 0.8 : 0.5, Object.assign({}, SB3_FAST, sg, { tries: 1, ctx: t ? "regen" : "", accept: (d) => !sb3Problem(sb3Read(G.json(d))), onMeta: (r) => { genBy = r.by || r.model || ""; } }));
+          ex = sb3Read(raw);
         } catch (e) { if (e.errs || !isFmtErr(e)) throw e; if (t === 1 && !best) throw e; continue; }
         if (sb3Problem(ex)) continue;
         K.gst = { step: 2, text: L("Cevaplar kontrol ediliyor", "Lösungen werden geprüft", "Answers are being checked") }; if (K.rec === rec) render();
@@ -7614,7 +7734,10 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   }
   /* Kelime penceresinin bütün istekleri (kart, çekim, cümle çözümleme) kısa iştir: dtwAsk(istem, "word"|"conj"|"sentence", { signal, key, hold, temperature, parse(data)->obj, rounds, fatal }) */
   function dtwAsk(prompt, kind, o) {
-    if (kind === "word") return dtAi.card(prompt, { validate: dtwCardCheck, key: o.key, hold: o.hold, signal: o.signal });
+    if (kind === "word") {
+      const m = /Wort "([^"]+)" exakt im Kontext dieses Satzes:\n"([^\n]*)"/.exec(prompt) || [];
+      return dtAi.card(prompt, { validate: dtwCardCheck, key: o.key, hold: o.hold, signal: o.signal }).then((c) => dtAi.cardCheck(c, m[1] || c.lemma, m[2] || "", o)).then((c) => dtAi.cardFix(dtwCardCheck(c) || c));
+    }
     const parse = o.parse || dtAi.json, ok = kind === "conj" ? (x) => x.pos : (x) => x.translation || x.structure;
     return dtAi.short(prompt, Object.assign({}, o, { gen: { temperature: o.temperature, _dtLow: kind === "conj" }, accept: (d) => { let x = null; try { x = parse(d); } catch (e) {} return x && typeof x === "object" && ok(x) ? x : null; } }));
   }
