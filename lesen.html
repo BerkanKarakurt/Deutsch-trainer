@@ -7680,7 +7680,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
         : (blueprint.some(b => b.type === "multiple_choice") ? [] : ["multiple_choice"]);
 
       state.activeModelDraft = {
-        name: String(data.suggestedName || `Sınav Modeli (${state.textLevel})`),
+        name: String(data.suggestedName || `Örnek Sınav (${state.textLevel})`),
         paragraphLabels: Array.isArray(data.paragraphLabels) && data.paragraphLabels.length
           ? data.paragraphLabels
           : ["A", "B", "C", "D", "E", "F"],
@@ -9458,19 +9458,19 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
 
     root.innerHTML = `
       ${isTelcEx ? "" : `<div class="dt-head"><h1>${esc(tcL("Sınav Modu", "Prüfungsmodus", "Exam Mode"))}</h1><p>${esc(tcL("Örnek sınava uygun bir okuma sınavı hazırla.", "Erstelle eine Leseprüfung nach deinem Muster.", "Create a reading exam that matches your sample."))}</p></div>`}
-      ${S ? dtStepsHtml([{ id: "model", label: tcL("Model", "Modell", "Model") }, { id: "topic", label: tcL("Konu", "Thema", "Topic") }, { id: "text", label: tcL("Metin", "Text", "Text") }, { id: "exam", label: tcL("Sınav", "Prüfung", "Exam") }, { id: "analysis", label: tcL("Analiz", "Analyse", "Analysis") }], state.examStep, tcL("Sınav Modu adımları", "Schritte Prüfungsmodus", "Exam Mode steps")) : ""}
+      ${S ? dtStepsHtml([{ id: "model", label: tcL("Örnek", "Muster", "Sample") }, { id: "topic", label: tcL("Konu", "Thema", "Topic") }, { id: "text", label: tcL("Metin", "Text", "Text") }, { id: "exam", label: tcL("Sınav", "Prüfung", "Exam") }, { id: "analysis", label: tcL("Analiz", "Analyse", "Analysis") }], state.examStep, tcL("Sınav Modu adımları", "Schritte Prüfungsmodus", "Exam Mode steps")) : ""}
       ${isTelcSel || S ? "" : renderLevelSelectors()}
 
       <!-- Two-Layer Input Cards: Layer A (Exam Model) & Layer B (Responsible Topic) -->
       ${S ? '<div data-dt-pane="model"><section class="dt-card" style="margin-bottom:12px">' + renderLevelSelectors() + '</section>' : '<div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">'}
         <!-- Layer A: Exam Model -->
-        <section ${S ? "" : 'data-acc="Sınav Modeli"'} class="${cardCls("space-y-2.5")}" ${isTelcSel ? 'style="display:none"' : ""}>
+        <section ${S ? "" : 'data-acc="Örnek Sınav"'} class="${cardCls("space-y-2.5")}" ${isTelcSel ? 'style="display:none"' : ""}>
           ${isTelcSel ? "" : `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               ${state.activeModelDraft
                 ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 dt-tag font-extrabold">&#10003; Hazır</span>`
-                : `<span class="dt-tag font-semibold text-slate-500">Örnek sınav formatı ekle</span>`}
+                : `<span class="dt-tag font-semibold text-slate-500">İsteğe bağlı: örnek sınav ekle, yenisi aynı formatta hazırlansın.</span>`}
             </div>
             <label class="dt-btn sec cursor-pointer shrink-0">
               ${ico("cam")}Fotoğraf / PDF ekle
@@ -9666,7 +9666,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       if (!files.length) return;
       const items = await Promise.all(files.map(readUploadedItem));
       state.layerAFiles.push(...items);
-      showToast(`${items.length} sayfa Sınav Modeli kuyruğuna eklendi.`, 2400, "info");
+      showToast(`${items.length} örnek sayfa eklendi.`, 2400, "info");
       renderApp();
     });
     root.querySelectorAll("[data-la-move]").forEach(btn => {
@@ -11045,7 +11045,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Sıfırla": "Zurücksetzen",
       "Sınav Ayarları": "Prüfungseinstellungen",
       "Sınav Kütüphanesine Kaydedildi ✓": "Gespeichert ✓",
-      "Sınav Modeli": "Prüfungsmodell",
+      "Örnek Sınav": "Musterprüfung",
       "Sınav Modu": "Prüfungsmodus",
       "Sınav modunda seç": "Im Prüfungsmodus wählen",
       "Sınav sorusunu yaz veya fotoğrafla ekle": "Prüfungsfrage eingeben oder per Foto hinzufügen",
@@ -11262,7 +11262,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Sıfırla": "Reset",
       "Sınav Ayarları": "Exam Settings",
       "Sınav Kütüphanesine Kaydedildi ✓": "Saved ✓",
-      "Sınav Modeli": "Exam Model",
+      "Örnek Sınav": "Sample exam",
       "Sınav Modu": "Exam Mode",
       "Sınav modunda seç": "Select in Exam Mode",
       "Sınav sorusunu yaz veya fotoğrafla ekle": "Enter exam prompt or add via photo",
@@ -11518,7 +11518,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Önce yapay zekâ anahtarını gir": "Gib zuerst deinen KI-Schlüssel ein",
       "Önce örnek sınav kâğıdı fotoğrafı/PDF'i ekle veya metin yapıştır.": "Füge zuerst ein Foto oder PDF einer Musterprüfung hinzu oder füge Text ein.",
       "Örnek ekle": "Prüfung hinzufügen",
-      "Örnek sınav formatı ekle": "Prüfungsformat hochladen oder einfügen",
+      "İsteğe bağlı: örnek sınav ekle, yenisi aynı formatta hazırlansın.": "Optional: Füge eine Musterprüfung hinzu, die neue hat dann dasselbe Format.",
       "Örnek sınav incelendi.": "Musterprüfung wurde analysiert.",
       "Üstünlük:": "Superlativ:",
       "İndirme telefonda çalışmadıysa metni kopyalayıp Notlar/Drive'a yapıştırarak saklayabilirsin.": "Falls der Download nicht klappt, kopiere den Text und speichere ihn in Notizen oder Drive.",
@@ -11727,7 +11727,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Önce yapay zekâ anahtarını gir": "Enter your AI key first",
       "Önce örnek sınav kâğıdı fotoğrafı/PDF'i ekle veya metin yapıştır.": "First add a photo or PDF of a sample exam, or paste text.",
       "Örnek ekle": "Add Exam",
-      "Örnek sınav formatı ekle": "Upload or paste sample exam format",
+      "İsteğe bağlı: örnek sınav ekle, yenisi aynı formatta hazırlansın.": "Optional: add a sample exam and the new one will use the same format.",
       "Örnek sınav incelendi.": "Sample exam analyzed.",
       "Üstünlük:": "Superlative:",
       "İndirme telefonda çalışmadıysa metni kopyalayıp Notlar/Drive'a yapıştırarak saklayabilirsin.": "If the download did not work, copy the text and keep it in Notes or Drive.",
@@ -11782,7 +11782,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       if ((m = core.match(/^PDF indirildi: (\d+) sayfa\.$/))) return D ? `PDF heruntergeladen: ${m[1]} Seiten.` : `PDF downloaded: ${m[1]} pages.`;
       if ((m = core.match(/^"(.+)" kaydedildi: (.+)\.$/))) return D ? `"${m[1]}" gespeichert: ${m[2]}.` : `"${m[1]}" saved: ${m[2]}.`;
       if ((m = core.match(/^"(.+)" Sınav Kütüphanesine kaydedildi\.$/))) return D ? `"${m[1]}" in der Prüfungsbibliothek gespeichert.` : `"${m[1]}" saved to the exam library.`;
-      if ((m = core.match(/^(\d+) sayfa Sınav Modeli kuyruğuna eklendi\.$/))) return D ? `${m[1]} Seiten zur Prüfungsmodell-Warteschlange hinzugefügt.` : `${m[1]} pages added to the exam model queue.`;
+      if ((m = core.match(/^(\d+) örnek sayfa eklendi\.$/))) return D ? `${m[1]} Musterseiten hinzugefügt.` : `${m[1]} sample pages added.`;
       if ((m = core.match(/^(\d+) sayfa Konu Kapsamı kuyruğuna eklendi\.$/))) return D ? `${m[1]} Seiten zur Themenbereich-Warteschlange hinzugefügt.` : `${m[1]} pages added to the topic scope queue.`;
       if ((m = core.match(/^"(.+)" konusu hazır\.$/))) return D ? `Thema "${m[1]}" ist bereit.` : `Topic "${m[1]}" is ready.`;
       if ((m = core.match(/^"(.+)" silindi, kelimeler "(.+)" konusuna döndü\.$/))) return D ? `"${m[1]}" gelöscht, die Wörter sind zurück im Thema "${m[2]}".` : `"${m[1]}" deleted, the words moved back to "${m[2]}".`;

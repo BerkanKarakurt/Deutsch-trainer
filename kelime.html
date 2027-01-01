@@ -8206,7 +8206,7 @@ function renderDecks() {
       const det = de ? "Details" : en ? "Details" : "Detaylar";
       const none = de ? "Heute nichts fällig 🎉" : en ? "Nothing due 🎉" : "Bugün kart kalmadı 🎉";
       const sh = [tx("gNew"), tx("gLrn"), tx("gDue")];
-      if (!pool.length) return `<div class="fcbar"><button type="button" class="btn" id="fabBtn" style="width:100%;min-height:44px">${esc(de ? "＋ Wort hinzufügen" : en ? "＋ Add a word" : "＋ Kelime ekle")}</button></div>`;
+      if (!pool.length) return `<div class="fcbar" style="margin-bottom:12px!important"><button type="button" class="btn" id="fabBtn" style="width:100%;min-height:44px">${esc(de ? "＋ Wort hinzufügen" : en ? "＋ Add a word" : "＋ Kelime ekle")}</button></div>`;
       return `<div class="fcbar"><button type="button" class="fcplus" id="fabBtn" aria-label="+">＋</button>
         ${deckSel == null ? `<button type="button" class="fcgo" id="fcStart" disabled><b>${esc(de ? "Liste wählen" : en ? "Pick a list" : "Önce bir liste seç")}</b><small>${esc(de ? "Tippe unten auf eine Liste" : en ? "Tap a list below" : "Aşağıdan bir listeye dokun")}</small></button>` : `<button type="button" class="fcgo" id="fcStart" ${tot ? "" : "disabled"}><b>${esc(tot ? go + " · " + tot : none)}</b><small>${esc(sh[0])} ${p.nw.length} · ${esc(sh[1])} ${p.lrn.length} · ${esc(sh[2])} ${p.due.length}</small></button>`}</div>`;
     })()}
