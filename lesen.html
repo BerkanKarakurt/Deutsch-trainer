@@ -222,6 +222,8 @@ ${DTP.levelRule(state.textLevel)}- Textlänge: insgesamt ${lenCfg.words} Wörter
 - ${themeInstruction}
 
 REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 3 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
+${DTP.neu_sik("Text")}
+- Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
 
 ${dtSch.jsonOnly}
 {
@@ -258,6 +260,8 @@ ${old}
 ${dtSch.jsonOnly}
 Typen: "mc" = Multiple Choice mit 3 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] ${n === 1 ? "" : "(mindestens 2 von jedem Typ)."}
 Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
+${DTP.neu_sik("Text")}
+- Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
 { "questions": [ { "type": "mc | rf", "question": "Frage oder Aussage auf DEUTSCH, nie auf Türkisch", "options": ["Antwort auf Deutsch", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:301 - Du bist ein DaF-Lehrer. Ein türkischsprachiger Lerner (Niveau ${p.textLevel}) h */
@@ -344,7 +348,7 @@ ${state.examExtraCriteria.trim() ? `- ZUSÄTZLICHE BENUTZER-KRITERIEN: ${state.e
     "options": ["A) ...", "B) ...", "C) ..."],
     "correctOption": "A) ...",
     "textEvidence": "Belegsatz"
-
+${blueprint.some((b) => b && b.type === "multiple_choice") ? DTP.neu_sik("Text") + "\n" : ""}
 ${dtSch.jsonOnly}
 {
   "examHeaderTag": "Übungsprüfung ${state.textLevel} · Leseverstehen",
@@ -448,7 +452,7 @@ Antworte NUR mit JSON: {"title":"...","absaetze":[["Satz 1","Satz 2"]],"luecken"
 DTP.lesen_9 = function ({ topic }) {
   return `[[TELC-T2]]
 Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 2 "Selektives Verstehen".
-Schreibe zum Thema "${topic}" einen NEUEN, hochschulbezogenen Text (Zeitschriftenartikel, Meinungsbeitrag oder Hochschulinformation, akademisches C1) aus genau 5 Abschnitten a bis e. Gesamtlänge 650 bis 850 Wörter (jeder Abschnitt 130 bis 170 Wörter, keine Zwischenüberschriften). Dazu genau 6 Aufgaben im Originalformat "In welchem Abschnitt …?" und ein Beispiel.
+Schreibe zum Thema "${topic}" einen NEUEN, hochschulbezogenen Text (Zeitschriftenartikel, Meinungsbeitrag oder Hochschulinformation, akademisches C1) aus genau 5 Abschnitten a bis e. Gesamtlänge 650 bis 850 Wörter (jeder Abschnitt 130 bis 170 Wörter, das sind 7 bis 9 vollständige Sätze mit je 16 bis 22 Wörtern; keine Zwischenüberschriften). Dazu genau 6 Aufgaben im Originalformat "In welchem Abschnitt …?" und ein Beispiel.
 REGELN:
 - Jede Aufgabe ist eine Frage von 10 bis 18 Wörtern, die mit "In welchem Abschnitt" beginnt und beschreibt, was die Verfasserin/der Verfasser dort tut oder sagt (warnt, begründet, vergleicht, einschränkt, vorschlägt, ein Beispiel gibt, eine Entwicklung erklärt), z. B. "In welchem Abschnitt wird vor einer vorschnellen Entscheidung gewarnt?". Starke Paraphrase, keine Schlüsselwörter aus dem Text übernehmen.
 - "example": eine siebte, leichte Frage gleicher Art mit "answer" (Beispielaufgabe 0).
@@ -462,8 +466,8 @@ Antworte NUR mit JSON: {"title":"...","paragraphs":[{"id":"a","text":"..."}],"ex
 DTP.lesen_10 = function ({ topic }) {
   return `[[TELC-T3]]
 Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 3 "Detailverstehen" (11 Aussagen) mit anschließendem "Globalverstehen" (1 Überschrift) zum selben Text.
-Schreibe zum Thema "${topic}" einen NEUEN, zusammenhängenden, hochschulbezogenen Text (Essay, Kommentar oder Fachartikel, C1) von 1000 bis 1200 Wörtern in 6 bis 9 Absätzen (Absätze mit \n\n getrennt) und dazu:
-- "statements": genau 11 Aussagen in der Reihenfolge des Textes, je ein Satz mit 10 bis 15 Wörtern, stark paraphrasiert; bei "falsch" ist oft nur ein Detail verändert. "answer" ist "richtig", "falsch" oder "nicht im Text". Verteilung: 4 bis 5 richtig, 3 bis 4 falsch, 2 bis 3 nicht im Text. "falsch" widerspricht dem Text eindeutig; "nicht im Text" wird im Text weder bestätigt noch widerlegt, ist aber thematisch plausibel. "evidence" ist der wörtliche Belegsatz (bei "nicht im Text" leer).
+Schreibe zum Thema "${topic}" einen NEUEN, zusammenhängenden, hochschulbezogenen Text (Essay, Kommentar oder Fachartikel, C1) von 1000 bis 1200 Wörtern in genau 8 Absätzen (Absätze mit \n\n getrennt). So erreichst du die Länge: Jeder Absatz hat 7 bis 8 vollständige Sätze mit je 16 bis 22 Wörtern, also 130 bis 150 Wörter, und entwickelt einen eigenen Gedanken mit Begründung, Beispiel und Einschränkung. Ein kürzerer Text ist unbrauchbar. Dazu:
+- "statements": genau 11 Aussagen in der Reihenfolge des Textes, je ein Satz mit 10 bis 15 Wörtern, stark paraphrasiert; bei "falsch" ist nur ein Detail oder ein Zusammenhang aus dem Text verändert (Ursache statt Folge, früher statt heute, andere Gruppe, Einschränkung weggelassen), die Aussage klingt so vernünftig wie eine richtige und fällt nie durch "ausschließlich", "nur", "kaum", "strikt", "vollständig" oder "nie" auf. Auch wer sich im Thema auskennt, kann ohne den Text nicht entscheiden, welche Aussage stimmt. "answer" ist "richtig", "falsch" oder "nicht im Text". Verteilung: 4 bis 5 richtig, 3 bis 4 falsch, 2 bis 3 nicht im Text. "falsch" widerspricht dem Text eindeutig; "nicht im Text" wird im Text weder bestätigt noch widerlegt, ist aber thematisch plausibel. "evidence" ist der wörtliche Belegsatz (bei "nicht im Text" leer).
 - "headline": eine Globalfrage "Welche Überschrift passt am besten zum Text?" mit genau 3 Optionen a bis c (je 5 bis 10 Wörter; nur eine trifft den ganzen Text; eine ist zu eng und nennt nur einen Einzelaspekt, eine übertreibt oder behauptet etwas, was der Text einschränkt) und "answer" als Id sowie "reason" (ein kurzer Satz, warum diese Überschrift passt).
 - Keine echten Personen, keine realen Studien, Institutionen oder Statistiken, keine Prozentzahlen. Sprachlich fehlerfrei, Nomen großschreiben.
 Antworte NUR mit JSON: {"title":"...","text":"...","statements":[{"text":"...","answer":"richtig","evidence":"..."}],"headline":{"question":"Welche Überschrift passt am besten zum Text?","options":[{"id":"a","text":"..."}],"answer":"b","reason":"..."}}`;
@@ -508,6 +512,16 @@ REGELN:
 Antworte NUR mit JSON:
 {"words":[{"n":1,"items":[{"de":"eine Entscheidung treffen","tr":"karar vermek","ex":"Wir müssen heute eine Entscheidung treffen.","exTr":"Bugün bir karar vermeliyiz."}]}]}`;
 };
+/* Çoktan seçmeli şık kuralı (tek kaynak): ölçümde yanlış şıklar metinle ilgisizdi (kelimelerinin %6-19'u metinde), doğru şık metinden kopyaydı; soru kelime eşleştirerek çözülüyordu. w: "Text" | "Gespräch" */
+DTP.neu_sik = function (w) {
+  return `ANTWORTOPTIONEN WIE IN EINER ECHTEN PRÜFUNG (gilt für jede Frage mit inhaltlichen Optionen): Die Optionen liegen eng beieinander, nur wer die Stelle wirklich versteht, findet die richtige.
+- So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht.
+- Probe für jede falsche Option: Setze sie in die Frage ein. Der ganze Satz muss nach dem ${w} FALSCH sein. Eine wahre Aussage aus dem ${w} ist keine falsche Option, auch wenn sie an anderer Stelle steht; ebenso wenig ein Synonym der richtigen Option oder etwas, das "auch ein bisschen" stimmt. Schreibe dafür in jeder Frage VOR den Optionen das Feld "plan": je falsche Option höchstens 12 Wörter, was der ${w} stattdessen sagt.
+- Die Frage selbst ist so genau (wer, wann, in welchem Zusammenhang), dass nur eine Antwort möglich ist. Frage nicht nach "am besten", "besonders wichtig" oder "hilfreich", wenn der ${w} mehrere Dinge nennt.
+- Verboten sind Optionen, die mit dem ${w} nichts zu tun haben, die man mit Allgemeinwissen ausschließt oder die durch "nur", "immer", "nie", "alle", "vollständig" auffallen. Alle Optionen klingen gleich vernünftig; die richtige klingt nicht klüger, freundlicher oder moderner.
+- Die richtige Option sagt den Inhalt mit anderen Wörtern; sie übernimmt keine auffälligen Wörter aus der Belegstelle.
+- Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.`;
+};
 /* Seviye testi, tek istekte bir beceri paketi. part: "lesen" | "sprache" */
 DTP.neu_einstufung = function ({ part }) {
   if (part === "sprache") return `Erstelle einen Einstufungstest für Deutsch (Grammatik und Wortschatz), der die Niveaus A2, B1, B2, C1 und C2 klar trennt.
@@ -525,6 +539,7 @@ Antworte NUR mit JSON:
 REGELN:
 - Pro Text: A2 ca. 60, B1 ca. 90, B2 ca. 120, C1 ca. 150 Wörter; Wortschatz und Satzbau passen genau zum Niveau.
 - Pro Text 3 Fragen mit 3 Optionen, genau eine ist nach dem Text richtig. Die Lösung steht im Text, ist aber nicht wörtlich übernommen.
+${DTP.neu_sik("Text")}
 - Frage und Optionen auf demselben Niveau wie der Text. Verschiedene Sachthemen; keine erfundenen Studien oder Zahlen.
 
 Antworte NUR mit JSON:

@@ -281,7 +281,7 @@ AUFGABENTYPEN: Verwende AUSSCHLIESSLICH Typen, die in der Modell-Struktur oben v
 - "lueckentext": { "taskNumber": 3, "type": "lueckentext", "instruction": "Ergänzen Sie die fehlenden Wörter oder Zahlen.", "pointsLine": "_____ / 6 P.", "items": [{ "text": "Satz mit einer Lücke ______ .", "answer": "...", "textEvidence": "..." }] }
 - "tabelle": { "taskNumber": 4, "type": "tabelle", "instruction": "Ergänzen Sie die Tabelle.", "pointsLine": "_____ / 4 P.", "rows": [{ "label": "Stichwort/Kategorie", "answer": "...", "textEvidence": "..." }] }
 - "stichworte": { "taskNumber": 5, "type": "stichworte", "instruction": "Notieren Sie die wichtigsten Informationen in Stichworten.", "lines": 3, "pointsLine": "_____ / 6 P.", "sampleAnswers": ["...", "..."], "textEvidence": "..." }
-- "multiple_choice": { "taskNumber": 6, "type": "multiple_choice", "instruction": "Wählen Sie die richtige Lösung (A, B oder C).", "pointsLine": "_____ / 8 P.", "items": [{ "question": "...", "options": ["A) ...", "B) ...", "C) ..."], "correctOption": "A) ...", "textEvidence": "..." }] }
+- "multiple_choice": { "taskNumber": 6, "type": "multiple_choice", "instruction": "Wählen Sie die richtige Lösung (A, B oder C).", "pointsLine": "_____ / 8 P.", "items": [{ "question": "...", "options": ["A) ...", "B) ...", "C) ..."], "correctOption": "A) ...", "textEvidence": "..." }] }${(modelObj.questionBlueprint || []).some((b) => b && b.type === "multiple_choice") ? "\n" + DTP.neu_sik("Text") : ""}
 - "structured_fields": { "taskNumber": 7, "type": "structured_fields", "instruction": "Ergänzen Sie die folgenden Stichpunkte zum Hörtext.", "pointsLine": "_____ / 6 P.", "fields": ["...", "..."], "sampleAnswers": ["...", "..."], "textEvidence": "..." }
 
 ${dtSch.jsonOnly}
@@ -295,7 +295,8 @@ ${dtSch.jsonOnly}
 };
 /* 21_sek_v60_aciklamali_sorular_diktat_kont.part:193 - Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage */
 DTP.hoeren_8 = function () {
-  return `Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage prüft genau eine Information, die im Text eindeutig vorkommt und beim einmaligen Hören verstehbar ist. Falsche Optionen sind plausible Ablenker (im Text erwähnt oder anklingend, aber falsch für diese Frage). Alle Optionen sind ähnlich lang. Die richtige Antwort steht nicht immer an derselben Position. Die richtige Option ist sinngemäß umformuliert, nicht wörtlich aus dem Text kopiert. Höchstens eine Frage mit mehreren richtigen Antworten (dann genau 2 richtige). Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere "correct", falls nötig.`;
+  return `Regeln für die Fragen: Reihenfolge der Fragen = Reihenfolge im Text. Jede Frage prüft genau eine Information, die im Text eindeutig vorkommt und beim einmaligen Hören verstehbar ist. Die richtige Antwort steht nicht immer an derselben Position. Höchstens eine Frage mit mehreren richtigen Antworten (dann genau 2 richtige). Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere "correct", falls nötig.
+${DTP.neu_sik("Text")}`;
 };
 /* 21_sek_v60_aciklamali_sorular_diktat_kont.part:351 - Du bist ein Aussprachetrainer für Deutsch als Fremdsprache. Der Lernende sprich */
 DTP.hoeren_9 = function ({ target, L }) {
@@ -350,13 +351,14 @@ Format: {"speakers":[{"gender":"f","text":"..."}, ... genau 8],"statements":[{"i
 };
 /* 26_body.part:352 - Erstelle Teil 2 (Detailverstehen) einer telc Deutsch C1 Hochschule Hörverstehen */
 DTP.hoeren_14 = function ({ th, C1_RULES }) {
-  return `Erstelle Teil 2 (Detailverstehen) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Radiointerview zwischen einem Moderator (s="M") und einer Expertin oder einem Experten (s="E") mit 14 bis 22 Redebeiträgen, insgesamt 650 bis 900 Wörter. ${th} Dazu 10 Satzanfänge in der Reihenfolge des Gesprächs, jeweils ohne Schlusspunkt und unvollständig, (je 3 bis 8 Wörter) mit je drei möglichen Fortsetzungen a, b, c (je 4 bis 9 Wörter, ähnlich lang, grammatisch passend); genau eine Fortsetzung ist richtig, die richtigen Lösungen sind gleichmäßig verteilt (höchstens 5 mal derselbe Buchstabe). Die falschen Fortsetzungen klingen plausibel, weil sie etwas Gesagtes verdrehen, umkehren oder übertreiben. Die Fortsetzungen paraphrasieren den Text und übernehmen ihn nicht wörtlich. Zu jeder Aufgabe gehört "evidence": ein wörtliches Zitat (5 bis 15 Wörter) aus dem Gespräch, das die richtige Lösung belegt.
+  return `Erstelle Teil 2 (Detailverstehen) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Radiointerview zwischen einem Moderator (s="M") und einer Expertin oder einem Experten (s="E") mit 18 bis 22 Redebeiträgen, insgesamt 650 bis 900 Wörter (die Fragen des Moderators haben 10 bis 25 Wörter, jede Antwort der Expertin oder des Experten hat 4 bis 6 Sätze, 55 bis 80 Wörter). ${th} Dazu 10 Satzanfänge in der Reihenfolge des Gesprächs, jeweils ohne Schlusspunkt und unvollständig, (je 5 bis 12 Wörter, so genau, dass nur eine Fortsetzung stimmen kann) mit je drei möglichen Fortsetzungen a, b, c (je 4 bis 9 Wörter, ähnlich lang, grammatisch passend); genau eine Fortsetzung ist richtig, die richtigen Lösungen sind gleichmäßig verteilt (höchstens 5 mal derselbe Buchstabe). Die Fortsetzungen sind die Antwortoptionen; für sie gilt die Regel unten. Zu jeder Aufgabe gehört "evidence": ein wörtliches Zitat (5 bis 15 Wörter) aus dem Gespräch, das die richtige Lösung belegt.
+${DTP.neu_sik("Gespräch")}
 ${C1_RULES}
 Format: {"title":"...","dialogue":[{"s":"M","text":"..."},{"s":"E","text":"..."}],"questions":[{"q":"Satzanfang ...","options":{"a":"...","b":"...","c":"..."},"answer":"b","evidence":"..."}, ... genau 10]}`;
 };
 /* 26_body.part:355 - Erstelle Teil 3 (Informationstransfer) einer telc Deutsch C1 Hochschule Hörvers */
 DTP.hoeren_15 = function ({ th, C1_RULES }) {
-  return `Erstelle Teil 3 (Informationstransfer) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Vortrag einer einzigen Person (Lehrveranstaltung an der Hochschule) von ca. 10 Minuten Sprechdauer, 1000 bis 1300 Wörter, klar gegliedert, mit Einleitung, drei bis vier Hauptpunkten und Schluss. ${th} Dazu ein Handzettel wie im Original: 4 bis 6 Folien ("slides") in der Reihenfolge des Vortrags, jede mit kurzer Überschrift und 2 bis 4 Stichpunkten. Auf den Folien stehen insgesamt genau 10 Lücken, markiert als [1] bis [10] in der Reihenfolge des Vortrags (1 bis 3 Lücken pro Folie, jede genau einmal, höchstens eine pro Stichpunkt); die übrigen Stichpunkte sind vollständig und helfen beim Mithören. Die Lücken fragen wichtige Inhalte ab, nicht Nebensächliches. Dazu "items" mit 10 Einträgen, Eintrag i gehört zur Lücke [i]. Jede Notiz hat ein "label" (kurzer Notizanfang, der mit der Lücke endet, z. B. "Hauptziel des Projekts:") und "answers" (1 bis 6 akzeptierte Antworten, je 1 bis 4 Wörter: zuerst die Form wörtlich aus dem Vortrag, danach nur Synonyme und Umschreibungen, die an dieser Stelle inhaltlich ebenso richtig sind, z. B. "Folge", "Wirkung", "Auswirkung"; keine Oberbegriffe und keine verkürzte Form, der ein unterscheidendes Wort fehlt, z. B. nicht "Ungleichheit" für "soziale Ungleichheit"; gibt es kein gleichwertiges Synonym, genügt die Form aus dem Vortrag).
+  return `Erstelle Teil 3 (Informationstransfer) einer telc Deutsch C1 Hochschule Hörverstehen-Prüfung: ein Vortrag einer einzigen Person (Lehrveranstaltung an der Hochschule) von ca. 10 Minuten Sprechdauer, 1000 bis 1300 Wörter in genau 8 Absätzen mit je 8 bis 10 Sätzen (125 bis 160 Wörter pro Absatz; ein kürzerer Vortrag ist unbrauchbar), klar gegliedert, mit Einleitung, drei bis vier Hauptpunkten und Schluss. ${th} Dazu ein Handzettel wie im Original: 4 bis 6 Folien ("slides") in der Reihenfolge des Vortrags, jede mit kurzer Überschrift und 2 bis 4 Stichpunkten. Auf den Folien stehen insgesamt genau 10 Lücken, markiert als [1] bis [10] in der Reihenfolge des Vortrags (1 bis 3 Lücken pro Folie, jede genau einmal, höchstens eine pro Stichpunkt); die übrigen Stichpunkte sind vollständig und helfen beim Mithören. Die Lücken fragen wichtige Inhalte ab, nicht Nebensächliches. Dazu "items" mit 10 Einträgen, Eintrag i gehört zur Lücke [i]. Jede Notiz hat ein "label" (kurzer Notizanfang, der mit der Lücke endet, z. B. "Hauptziel des Projekts:") und "answers" (1 bis 6 akzeptierte Antworten, je 1 bis 4 Wörter: zuerst die Form wörtlich aus dem Vortrag, danach nur Synonyme und Umschreibungen, die an dieser Stelle inhaltlich ebenso richtig sind, z. B. "Folge", "Wirkung", "Auswirkung"; keine Oberbegriffe und keine verkürzte Form, der ein unterscheidendes Wort fehlt, z. B. nicht "Ungleichheit" für "soziale Ungleichheit"; gibt es kein gleichwertiges Synonym, genügt die Form aus dem Vortrag).
 ${C1_RULES}
 Format: {"title":"...","text":"...","slides":[{"title":"Überschrift","points":["Vollständiger Stichpunkt","Hauptziel: [1]"]}],"items":[{"label":"Hauptziel","answers":["..."]}, ... genau 10]}`;
 };
@@ -368,7 +370,9 @@ ${n === "auto" ? "Sprecheranzahl: Entscheide selbst, was zur Situation passt: 2,
 STIL: ${styleTxt} Die Personen stehen im Vordergrund: sie reden miteinander, fragen, widersprechen, lachen, unterbrechen sich. KEINE Erzählung, KEIN Erzähler, KEINE Regieanweisungen, keine Klammern, keine Emojis, Sprechernamen NICHT in den Text schreiben. Jeder Sprecher spricht mehrmals; Sprecherwechsel natürlich. WICHTIG zur Struktur: Das Gespräch läuft in Phasen von mehreren Redebeiträgen am Stück, in denen sich überwiegend nur 2 der Personen im Wechsel unterhalten (dritte/vierte Person steigt zwischen den Phasen ein, kommentiert oder übernimmt das Thema) – so wie echte Gruppengespräche oft in Zweier-Wortwechseln verlaufen; vermeide ständig wechselnde Dreier-/Vierer-Reihenfolgen. Realistischer Alltagswortschatz und nützliche feste Wendungen passend zum Szenario. ${vocabTxt}
 Antworte AUSSCHLIESSLICH mit gültigem JSON (keine Erklärung, kein Markdown):
 {"title":"kurzer deutscher Titel","titleTr":"Türkçe başlık","setting":"Türkçe 1-2 cümle: kimler, nerede, ne oluyor","speakers":[{"name":"Vorname","role":"Türkçe rol (ör. Doktor, Hasta, Arkadaş)","gender":"f"}],"lines":[{"s":0,"de":"gesprochener Satz","tr":"doğal Türkçe çeviri"}],"questions":[{"q":"Frage auf Deutsch","options":["A","B","C"],"answer":0,"why":"<TÜRKÇE cümle, içinde konuşmadan kısa Almanca alıntı olabilir>"}],"phrases":[{"de":"Alltagsausdruck genau aus dem Gespräch","tr":"Türkçe karşılığı","note":"Türkçe, ne zaman kullanılır (kısa)"}]}
-Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1); gender nur "f" oder "m", gemischt wenn möglich; unterschiedliche Vornamen. "questions": genau ${nq} (Mischung aus Detailfragen, Wer-sagt-was, Absicht/Stimmung und 2 Richtig/Falsch-Fragen mit options ["Richtig","Falsch"]); bei normalen Fragen genau 3 Optionen; "answer" ist der 0-basierte Index der richtigen Option, gleichmäßig verteilt. "phrases": genau 8 typische Alltagsausdrücke/Wendungen aus dem Gespräch. Alle Felder "tr", "why", "note", "setting", "role", "titleTr" auf TÜRKISCH. "tr": sinngemäß und natürlich, wie ein Türke es im Alltag sagt; nie Wort für Wort, kein deutsches Wort stehen lassen. Erfinde keine echten Personen, Studien oder Statistiken. Zahlen nur als Beispiel kennzeichnen. Kein Verweis auf reale Institutionen als Quelle.`;
+Regeln: "s" ist der Index im Array speakers (0 bis Anzahl der Sprecher minus 1); gender nur "f" oder "m", gemischt wenn möglich; unterschiedliche Vornamen. "questions": genau ${nq} (Mischung aus Detailfragen, Wer-sagt-was, Absicht/Stimmung und 2 Richtig/Falsch-Fragen mit options ["Richtig","Falsch"]); bei normalen Fragen genau 3 Optionen; "answer" ist der 0-basierte Index der richtigen Option, gleichmäßig verteilt.
+${DTP.neu_sik("Gespräch")}
+ "phrases": genau 8 typische Alltagsausdrücke/Wendungen aus dem Gespräch. Alle Felder "tr", "why", "note", "setting", "role", "titleTr" auf TÜRKISCH. "tr": sinngemäß und natürlich, wie ein Türke es im Alltag sagt; nie Wort für Wort, kein deutsches Wort stehen lassen. Erfinde keine echten Personen, Studien oder Statistiken. Zahlen nur als Beispiel kennzeichnen. Kein Verweis auf reale Institutionen als Quelle.`;
 };
 /*DTC:dtp_hoeren:end*/
 /*DTC:dtp_neu:begin*/
@@ -410,6 +414,16 @@ REGELN:
 Antworte NUR mit JSON:
 {"words":[{"n":1,"items":[{"de":"eine Entscheidung treffen","tr":"karar vermek","ex":"Wir müssen heute eine Entscheidung treffen.","exTr":"Bugün bir karar vermeliyiz."}]}]}`;
 };
+/* Çoktan seçmeli şık kuralı (tek kaynak): ölçümde yanlış şıklar metinle ilgisizdi (kelimelerinin %6-19'u metinde), doğru şık metinden kopyaydı; soru kelime eşleştirerek çözülüyordu. w: "Text" | "Gespräch" */
+DTP.neu_sik = function (w) {
+  return `ANTWORTOPTIONEN WIE IN EINER ECHTEN PRÜFUNG (gilt für jede Frage mit inhaltlichen Optionen): Die Optionen liegen eng beieinander, nur wer die Stelle wirklich versteht, findet die richtige.
+- So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht.
+- Probe für jede falsche Option: Setze sie in die Frage ein. Der ganze Satz muss nach dem ${w} FALSCH sein. Eine wahre Aussage aus dem ${w} ist keine falsche Option, auch wenn sie an anderer Stelle steht; ebenso wenig ein Synonym der richtigen Option oder etwas, das "auch ein bisschen" stimmt. Schreibe dafür in jeder Frage VOR den Optionen das Feld "plan": je falsche Option höchstens 12 Wörter, was der ${w} stattdessen sagt.
+- Die Frage selbst ist so genau (wer, wann, in welchem Zusammenhang), dass nur eine Antwort möglich ist. Frage nicht nach "am besten", "besonders wichtig" oder "hilfreich", wenn der ${w} mehrere Dinge nennt.
+- Verboten sind Optionen, die mit dem ${w} nichts zu tun haben, die man mit Allgemeinwissen ausschließt oder die durch "nur", "immer", "nie", "alle", "vollständig" auffallen. Alle Optionen klingen gleich vernünftig; die richtige klingt nicht klüger, freundlicher oder moderner.
+- Die richtige Option sagt den Inhalt mit anderen Wörtern; sie übernimmt keine auffälligen Wörter aus der Belegstelle.
+- Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.`;
+};
 /* Seviye testi, tek istekte bir beceri paketi. part: "lesen" | "sprache" */
 DTP.neu_einstufung = function ({ part }) {
   if (part === "sprache") return `Erstelle einen Einstufungstest für Deutsch (Grammatik und Wortschatz), der die Niveaus A2, B1, B2, C1 und C2 klar trennt.
@@ -427,6 +441,7 @@ Antworte NUR mit JSON:
 REGELN:
 - Pro Text: A2 ca. 60, B1 ca. 90, B2 ca. 120, C1 ca. 150 Wörter; Wortschatz und Satzbau passen genau zum Niveau.
 - Pro Text 3 Fragen mit 3 Optionen, genau eine ist nach dem Text richtig. Die Lösung steht im Text, ist aber nicht wörtlich übernommen.
+${DTP.neu_sik("Text")}
 - Frage und Optionen auf demselben Niveau wie der Text. Verschiedene Sachthemen; keine erfundenen Studien oder Zahlen.
 
 Antworte NUR mit JSON:
@@ -12801,6 +12816,15 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
       return { data: { title: String(d.title || "").trim(), text, items, ...(slides ? { slides } : {}) } };
     } catch (e) { return { err: "Validierungsfehler" }; }
   }
+  /* Hören 2: modeller doğru şıkkı çoğunlukla a'ya koyuyor; şıklar karılır, doğru harfler a-b-c'ye eşit dağılır */
+  function c1Mix(qs) {
+    const slots = qs.map((_, i) => i % 3).sort(() => Math.random() - 0.5);
+    qs.forEach((q, i) => {
+      const o = "abc".split("").filter(k => k !== q.answer).sort(() => Math.random() - 0.5).map(k => q.options[k]);
+      o.splice(slots[i], 0, q.options[q.answer]);
+      q.options = { a: o[0], b: o[1], c: o[2] }; q.answer = "abc"[slots[i]];
+    });
+  }
   async function c1MakePart(teil, signal) {
     let hint = "", lastErr = "";
     for (let a = 0, n = window.dtNvOnly && window.dtNvOnly() ? 3 : 2; a < n; a++) { /* 1 Versuch + höchstens 1 Wiederholung (NVIDIA 2), nur bei ungültiger Antwort; Serverfehler gehen sofort mit echter Ursache weiter */
@@ -12808,7 +12832,7 @@ warm heiss/kalt kaelter|laut/leise|hell/dunkel|innen/aussen|anfang beginn/ende s
       try {
         const raw = (res?.data?.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
         const v = c1Validate(teil, JSON.parse(raw));
-        if (v.data) return { data: v.data, by: res.by };
+        if (v.data) { if (teil === 2) c1Mix(v.data.questions); return { data: v.data, by: res.by }; }
         lastErr = v.err; hint = `\nKorrektur: Die letzte Antwort war ungültig (${v.err}). Halte alle Zahlen und Formate exakt ein.`;
       } catch (e) { lastErr = String(e && e.message || e).slice(0, 80); }
     }

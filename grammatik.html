@@ -282,7 +282,7 @@ ${SCHEMA}${langRule()}`;
 /* 18_script_konu_js.part:270 - ${tr ? "WICHTIG: \"why\" schreibst du auf TÜRKISCH (Türkçe); der Text selbst bl */
 DTP.grammatik_3 = function ({ tr, G, sc3, variant, why }) {
   return `${tr ? "WICHTIG: \"why\" schreibst du auf TÜRKISCH (Türkçe); der Text selbst bleibt Deutsch. Fachbegriffe auf Türkisch: " + G.gloss + ".\n" : ""}Du erstellst die telc Deutsch C1 Hochschule, Prüfungsteil Sprachbausteine, im Originalformat: EIN zusammenhängender Text, 22 Lücken (Aufgaben 25-46) plus eine Beispiellücke (0), pro Lücke VIER Antworten (a-d), genau eine ist richtig. Thema: ${sc3} (Zeitschriftenartikel, Bericht oder Kommentar).${variant ? " Variationscode " + variant + ": ganz neuer Text." : ""}
-TEXT: 320-350 Wörter, zusammenhängend, im Stil eines Presseberichts (wie in SZ oder FAZ), in vier bis fünf Absätzen (Absätze mit \\n\\n), Niveau C1; mindestens ein Satz steht in indirekter Rede. Die Beispiellücke steht im ersten Satz als [0]; danach stehen die Lücken als [1], [2], ... [22] (exakt dieses Format, in dieser Reihenfolge, genau 22 Stück). Erfinde keine realen Personen, Zitate, Studien, Institute oder konkreten Zahlen und Prozentwerte; formuliere allgemein.
+TEXT: 320-350 Wörter (18 bis 20 vollständige Sätze mit je 16 bis 20 Wörtern, in jedem Satz ein bis zwei Lücken), zusammenhängend, im Stil eines Presseberichts (wie in SZ oder FAZ), in vier bis fünf Absätzen (Absätze mit \\n\\n), Niveau C1; mindestens ein Satz steht in indirekter Rede. Die Beispiellücke steht im ersten Satz als [0]; danach stehen die Lücken als [1], [2], ... [22] (exakt dieses Format, in dieser Reihenfolge, genau 22 Stück). Erfinde keine realen Personen, Zitate, Studien, Institute oder konkreten Zahlen und Prozentwerte; formuliere allgemein.
 Die 22 Lücken prüfen Wortschatz, Grammatik und Rechtschreibung gemeinsam. Jede Lücke hat ein Feld "typ" (wortschatz, grammatik oder rechtschreibung). Verteilung:
 - höchstens 10 wortschatz: Kollokationen, Nomen-Verb-Verbindungen, abstrakte Verben, Adjektive und Präpositionalwendungen; die vier Wörter sind bedeutungsähnlich und nur durch Kontext oder feste Verbindung unterscheidbar.
 - mindestens 6 grammatik: Konnektoren (zumal, wohingegen, insofern, dennoch, indem, damit/um zu), Modalverben und ihre Bedeutung, Präpositionen mit Genitiv, Konjunktiv I und II, Passiv und Passiversatz, Partizipialattribute, Nominalisierung, Adjektivdeklination, Relativpronomen, Artikel und Pronomen auch in Wendungen wie "einer der / eines der", Wortstellung im Nebensatz.
@@ -8294,7 +8294,17 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   Antworte NUR mit JSON:
   {"words":[{"n":1,"items":[{"de":"eine Entscheidung treffen","tr":"karar vermek","ex":"Wir müssen heute eine Entscheidung treffen.","exTr":"Bugün bir karar vermeliyiz."}]}]}`;
   };
-  /* Seviye testi, tek istekte bir beceri paketi. part: "lesen" | "sprache" */
+  /* Çoktan seçmeli şık kuralı (tek kaynak): ölçümde yanlış şıklar metinle ilgisizdi (kelimelerinin %6-19'u metinde), doğru şık metinden kopyaydı; soru kelime eşleştirerek çözülüyordu. w: "Text" | "Gespräch" */
+DTP.neu_sik = function (w) {
+  return `ANTWORTOPTIONEN WIE IN EINER ECHTEN PRÜFUNG (gilt für jede Frage mit inhaltlichen Optionen): Die Optionen liegen eng beieinander, nur wer die Stelle wirklich versteht, findet die richtige.
+- So baust du eine falsche Option: Nimm die Belegstelle und verändere genau EINE Sache zu etwas, das im ${w} vorkommt, aber hier nicht stimmt: die Person, den Grund, die Folge, den Zeitpunkt, die Richtung (mehr statt weniger, früher statt heute), Plan statt Tatsache. Wörter und Themen des ${w}s sind erwünscht, damit Wiedererkennen allein nicht reicht.
+- Probe für jede falsche Option: Setze sie in die Frage ein. Der ganze Satz muss nach dem ${w} FALSCH sein. Eine wahre Aussage aus dem ${w} ist keine falsche Option, auch wenn sie an anderer Stelle steht; ebenso wenig ein Synonym der richtigen Option oder etwas, das "auch ein bisschen" stimmt. Schreibe dafür in jeder Frage VOR den Optionen das Feld "plan": je falsche Option höchstens 12 Wörter, was der ${w} stattdessen sagt.
+- Die Frage selbst ist so genau (wer, wann, in welchem Zusammenhang), dass nur eine Antwort möglich ist. Frage nicht nach "am besten", "besonders wichtig" oder "hilfreich", wenn der ${w} mehrere Dinge nennt.
+- Verboten sind Optionen, die mit dem ${w} nichts zu tun haben, die man mit Allgemeinwissen ausschließt oder die durch "nur", "immer", "nie", "alle", "vollständig" auffallen. Alle Optionen klingen gleich vernünftig; die richtige klingt nicht klüger, freundlicher oder moderner.
+- Die richtige Option sagt den Inhalt mit anderen Wörtern; sie übernimmt keine auffälligen Wörter aus der Belegstelle.
+- Alle Optionen einer Frage haben dieselbe Satzform und ungefähr dieselbe Länge; die richtige ist nicht die längste. Die Sprache der Optionen bleibt auf dem Niveau des Textes.`;
+};
+/* Seviye testi, tek istekte bir beceri paketi. part: "lesen" | "sprache" */
   DTP.neu_einstufung = function ({ part }) {
     if (part === "sprache") return `Erstelle einen Einstufungstest für Deutsch (Grammatik und Wortschatz), der die Niveaus A2, B1, B2, C1 und C2 klar trennt.
 
@@ -8311,6 +8321,7 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
   REGELN:
   - Pro Text: A2 ca. 60, B1 ca. 90, B2 ca. 120, C1 ca. 150 Wörter; Wortschatz und Satzbau passen genau zum Niveau.
   - Pro Text 3 Fragen mit 3 Optionen, genau eine ist nach dem Text richtig. Die Lösung steht im Text, ist aber nicht wörtlich übernommen.
+${DTP.neu_sik("Text")}
   - Frage und Optionen auf demselben Niveau wie der Text. Verschiedene Sachthemen; keine erfundenen Studien oder Zahlen.
 
   Antworte NUR mit JSON:
