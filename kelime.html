@@ -238,7 +238,7 @@ Antworte NUR als JSON: {"title":"","points":["",""]}`;
 };
 /* 12_script.part:1404 - Schreibe auf Deutsch (Niveau ${spSet().lvl}) ${kind.k}. Länge: 110 bis 150 Wört */
 DTP.kelime_6 = function ({ spSet, kind, pts }) {
-  return `Schreibe auf Deutsch (Niveau ${spSet().lvl}) ${kind.k}. Länge: 110 bis 150 Wörter, klar gegliedert, natürlich gesprochen, für ein Hörverstehen mit anschließender Zusammenfassung. Wähle ein neues, abwechslungsreiches Thema (Zufallszahl: ${Math.floor(Math.random() * 9999)}). ${pts}
+  return `Schreibe auf Deutsch (Niveau ${spSet().lvl}) ${kind.k}. Länge: 110 bis 150 Wörter, klar gegliedert, natürlich gesprochen, für ein Hörverstehen mit anschließender Zusammenfassung. Thema: „${window.dtTopic({ level: spSet().lvl }).t}“; bleib bei diesem Thema. ${pts}
 Antworte NUR als JSON: {"title":"","text":"","points":["",""]}`;
 };
 /* 12_script.part:1697 - Szenario: ${chScP()}\nGespräch bisher:\n${hist}\nDer Lernende weiß nicht, was e */
@@ -251,7 +251,7 @@ DTP.kelime_8 = function ({ src }) {
 };
 /* 12_script.part:1777 - Erfinde ein kurzes, lebendiges Alltagsszenario für ein Rollenspiel zum Sprechen */
 DTP.kelime_9 = function ({ spSet, raw, LANG }) {
-  return `Erfinde ein kurzes, lebendiges Alltagsszenario für ein Rollenspiel zum Sprechen (Niveau ${spSet().lvl}). ${raw ? 'Wunsch des Lernenden: "' + raw + '".' : "Wähle selbst eine typische Alltagssituation (Zufallszahl " + Math.floor(Math.random() * 9999) + ")."} Der Lernende spielt eine Rolle, du spielst die andere. Gib an: "title" = Titel auf ${LANG === "de" ? "Deutsch" : LANG === "en" ? "Englisch" : "Türkisch"} (höchstens 5 Wörter), "situation" = 1 bis 2 Sätze auf ${LANG === "de" ? "Deutsch" : LANG === "en" ? "Englisch" : "Türkisch"}, "you" = Rolle des Lernenden auf ${LANG === "de" ? "Deutsch" : LANG === "en" ? "Englisch" : "Türkisch"} (kurz), "partner" = deine Rolle auf ${LANG === "de" ? "Deutsch" : LANG === "en" ? "Englisch" : "Türkisch"} (kurz), "opener" = dein erster Satz auf Deutsch (natürlich gesprochen, endet mit einer Frage oder Aufforderung), "phrases" = 6 natürliche, gesprochene Alltagsredewendungen auf Deutsch, die in dieser Situation nützlich sind, jeweils mit "de" und "tr" (türkische Bedeutung).
+  return `Erfinde ein kurzes, lebendiges Alltagsszenario für ein Rollenspiel zum Sprechen (Niveau ${spSet().lvl}). ${raw ? 'Wunsch des Lernenden: "' + raw + '".' : "Situation: " + window.dtTopicDlg() + ". Gestalte genau diese Situation aus."} Der Lernende spielt eine Rolle, du spielst die andere. Gib an: "title" = Titel auf ${LANG === "de" ? "Deutsch" : LANG === "en" ? "Englisch" : "Türkisch"} (höchstens 5 Wörter), "situation" = 1 bis 2 Sätze auf ${LANG === "de" ? "Deutsch" : LANG === "en" ? "Englisch" : "Türkisch"}, "you" = Rolle des Lernenden auf ${LANG === "de" ? "Deutsch" : LANG === "en" ? "Englisch" : "Türkisch"} (kurz), "partner" = deine Rolle auf ${LANG === "de" ? "Deutsch" : LANG === "en" ? "Englisch" : "Türkisch"} (kurz), "opener" = dein erster Satz auf Deutsch (natürlich gesprochen, endet mit einer Frage oder Aufforderung), "phrases" = 6 natürliche, gesprochene Alltagsredewendungen auf Deutsch, die in dieser Situation nützlich sind, jeweils mit "de" und "tr" (türkische Bedeutung).
 Antworte NUR als JSON: {"title":"","situation":"","you":"","partner":"","opener":"","phrases":[{"de":"","tr":""}]}`;
 };
 /* 12_script.part:1298 - \nKernpunkte des Textes: ${C.sum.points.join(" | ")}. Prüfe, ob die letzte Nach */
@@ -376,7 +376,7 @@ REGELN:
 - 20 Aufgaben: genau 4 pro Niveau (A2, B1, B2, C1, C2), jeweils 2 mit "area":"grammatik" und 2 mit "area":"wortschatz".
 - Jede Aufgabe: ein Satz mit genau einer Lücke „___“ und 4 Optionen, genau eine ist richtig. Prüfe jede falsche Option: Sie darf im Satz nicht ebenfalls möglich sein.
 - Grammatikaufgaben prüfen eine für das Niveau typische Struktur (A2: Perfekt, Dativ; B1: Nebensätze, Konjunktiv II; B2: Passiv, Partizipien, Konnektoren; C1: Nominalstil, Konjunktiv I; C2: seltene Konnektoren, feste Wendungen).
-- Verschiedene Themen, keine Eigennamen realer Personen. Die Länge der Option verrät nie die Lösung.
+- Verschiedene Themen${window.dtTopicSome ? " (z. B. " + window.dtTopicSome(6, "B1").join("; ") + ")" : ""}, keine Eigennamen realer Personen. Die Länge der Option verrät nie die Lösung.
 
 Antworte NUR mit JSON:
 {"items":[{"level":"A2","area":"grammatik","text":"Gestern ___ ich ins Kino gegangen.","options":["bin","habe","war","werde"],"correctIndex":0}]}`;
@@ -386,7 +386,7 @@ REGELN:
 - Pro Text: A2 ca. 60, B1 ca. 90, B2 ca. 120, C1 ca. 150 Wörter; Wortschatz und Satzbau passen genau zum Niveau.
 - Pro Text 3 Fragen mit 3 Optionen, genau eine ist nach dem Text richtig. Die Lösung steht im Text, ist aber nicht wörtlich übernommen.
 ${DTP.neu_sik("Text")}
-- Frage und Optionen auf demselben Niveau wie der Text. Verschiedene Sachthemen; keine erfundenen Studien oder Zahlen.
+- Frage und Optionen auf demselben Niveau wie der Text. ${window.dtTopicSome ? "Themen der Texte: " + ["A2", "B1", "B2", "C1"].map((l) => l + " „" + window.dtTopic({ level: l }).t + "“").join(", ") : "Verschiedene Sachthemen"}; keine erfundenen Studien oder Zahlen.
 
 Antworte NUR mit JSON:
 {"texts":[{"level":"A2","title":"...","text":"...","questions":[{"question":"...","plan":"...","options":["...","...","..."],"correctIndex":0}]}]}`;
@@ -1638,7 +1638,7 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
 })();
 /*DTC:devspeak:end*/</script>
 <script id="dt-telctopics">/*DTC:telctopics:begin*/
-/* telc C1 HOCHSCHULE KONU HAVUZU (tek kaynak): her sinav bolumu kendi konu alanlarindan uretir. Konu eklemek/cikarmak icin sadece burayi duzenle.
+/* KONU LISTESI (tek kaynak). Once telc C1 Hochschule: her sinav bolumu kendi konu alanlarindan uretir; altta tum seviyeler icin genel liste. Konu eklemek/cikarmak icin sadece burayi duzenle.
    dtTelcTopic(bolum, {ban:[...]}) -> konu metni. Alanlar sirayla dengelenir, son kullanilan konular tekrar gelmez. */
 (function () {
   if (window.dtTelcTopic) return;
@@ -1648,83 +1648,204 @@ window.dtDay = function (s) { return String(s || "").split(/[ ,]/)[0]; };
       Wissenschaftsgeschichte: ["Wie Messgrößen und Einheiten vereinheitlicht wurden", "Die Geschichte des Mikroskops", "Wie die Schrift entstand", "Frühe Rechenmaschinen und der Weg zum Computer", "Wie Impfungen die Medizin veränderten", "Die Entwicklung der Kartografie"],
       Naturwissenschaft: ["Wie Vögel sich auf ihren Zügen orientieren", "Warum Vulkane ausbrechen", "Wie Ameisen gemeinsam Entscheidungen treffen", "Warum wir träumen", "Wie Gletscher Landschaften formen", "Was Bäume über das Klima der Vergangenheit verraten"],
       "Umwelt und Technik": ["Plastik in Flüssen und Seen", "Wie Städte sich bei Hitze abkühlen lassen", "Recycling von Baustoffen", "Energiespeicher für Wind- und Sonnenstrom"],
-      "Kultur und Wirtschaft": ["Wie Papier nach Europa kam", "Die Geschichte des Geldes", "Wie Kaffee zum Alltagsgetränk wurde", "Warum Menschen Gerüchte weitererzählen"]
+      "Kultur und Wirtschaft": ["Wie Papier nach Europa kam", "Die Geschichte des Geldes", "Wie Kaffee zum Alltagsgetränk wurde", "Warum Menschen Gerüchte weitererzählen"],
+      "Digitale Medien": ["Wie Suchmaschinen Ergebnisse ordnen", "Die Geschichte der Enzyklopädie vom Buch zum Netz", "Wie Falschmeldungen sich verbreiten", "Warum Menschen Videos kurzen Texten vorziehen"],
+      "Mensch und Psyche": ["Warum Menschen ihr Wissen überschätzen", "Haustiere und das Wohlbefinden des Menschen", "Wie Gewohnheiten entstehen", "Was Musik im Gehirn bewirkt", "Warum Gerüche Erinnerungen wecken"]
     },
     /* Leseverstehen 2: Meinungsbeitrag / Bericht, hochschulnah */
     lv2: {
       Hochschule: ["Duales Studium", "Studieren im höheren Alter", "Freier Zugang zu wissenschaftlichen Publikationen", "Gründungen aus der Hochschule", "Studieren ohne Abitur", "Mentoring an Hochschulen"],
       Gesellschaft: ["Innenstädte ohne Autos", "Gemeinschaftliche Wohnformen", "Ehrenamtliches Engagement", "Bibliotheken als Treffpunkt der Stadt", "Arbeiten von zu Hause"],
       "Wirtschaft und Technik": ["Landwirtschaft in Gebäuden", "Wechselnde Preise im Onlinehandel", "Reparieren statt wegwerfen", "Roboter in der Pflege", "Lebensmittel aus dem Labor"],
-      Geisteswissenschaft: ["Warum alte Sprachen gelernt werden", "Museen und die Herkunft ihrer Objekte", "Der Wert des Übersetzens"]
+      Geisteswissenschaft: ["Warum alte Sprachen gelernt werden", "Museen und die Herkunft ihrer Objekte", "Der Wert des Übersetzens"],
+      "Politik und Geschichte": ["Denkmäler und Erinnerung", "Beteiligung junger Menschen an Wahlen", "Losverfahren und Bürgerräte", "Frauen an den ersten Universitäten", "Die Industriestadt und ihre Folgen"],
+      "Medizin und Alter": ["Was die Altersforschung untersucht", "Ärztliche Versorgung auf dem Land", "Vorbeugung statt Behandlung"]
     },
     /* Leseverstehen 3: langer Sachtext, Lernen und Hochschule */
     lv3: {
       Lernforschung: ["Lesen am Bildschirm und auf Papier", "Notizen mit der Hand oder am Laptop", "Wie Gedächtnistechniken wirken", "Angst vor Mathematik", "Lernen, indem man anderen etwas erklärt", "Aufschieben im Studium", "Schlaf und Lernen", "Aus Fehlern lernen"],
       Hochschulalltag: ["Rückmeldungen auf Studienleistungen", "Vorlesung oder Seminar", "Gruppenarbeit im Studium", "Wissenschaftliches Schreiben lernen", "Mündliche und schriftliche Prüfungen", "Studieren in einer Fremdsprache"],
-      "Wissenschaft und Gesellschaft": ["Wissenschaft verständlich erklären", "Künstliche Intelligenz im Studium", "Wenn Laien mitforschen", "Kreativität und Routine", "Wie Vorurteile unser Urteil beeinflussen"]
+      "Wissenschaft und Gesellschaft": ["Wissenschaft verständlich erklären", "Künstliche Intelligenz im Studium", "Wenn Laien mitforschen", "Kreativität und Routine", "Wie Vorurteile unser Urteil beeinflussen"],
+      "Sprache und Bildung": ["Lernen durch Eintauchen in die Sprache", "Schneller lesen", "Begabung und Übung", "Lese- und Rechtschreibschwäche im Studium", "Mehrsprachigkeit und Denken"],
+      "Wirtschaft": ["Wie Menschen Kaufentscheidungen treffen", "Wirtschaftswachstum und Lebensqualität", "Genossenschaften als Unternehmensform", "Was Geld über Vertrauen verrät"]
     },
     sb: {
       "Studium und Lernen": ["Abbruch des Studiums", "Mehrere Dinge gleichzeitig tun beim Lernen", "Nachhaltigkeit auf dem Campus", "Der erste Job neben dem Studium", "Prüfungsstress"],
       "Natur und Umwelt": ["Künstliches Licht in der Nacht", "Tauender Boden in kalten Regionen", "Insekten in der Stadt", "Trinkwasser als knappes Gut", "Rückkehr wilder Tiere"],
       "Medizin und Technik": ["Bakterien, die Medikamenten widerstehen", "Neue Baustoffe aus der Natur", "Selbstfahrende Busse", "Lärm und Gesundheit"],
-      "Geschichte und Kultur": ["Sport im Altertum", "Die Geschichte der Zeitung", "Verschwindende Handwerksberufe", "Warum Sprachen aussterben", "Märchen im Wandel der Zeit"]
+      "Geschichte und Kultur": ["Sport im Altertum", "Die Geschichte der Zeitung", "Verschwindende Handwerksberufe", "Warum Sprachen aussterben", "Märchen im Wandel der Zeit"],
+      "Gesellschaft und Arbeit": ["Die Viertagewoche", "Small Talk im Beruf", "Alleinleben in der Stadt", "Quereinstieg in den Lehrberuf", "Ehrenamt neben dem Studium"],
+      "Medien und Kommunikation": ["Lesen auf dem Bildschirm", "Der handgeschriebene Brief", "Podcasts in der Lehre", "Höflichkeit in E-Mails"]
     },
     /* Hoerverstehen 1: acht Meinungen zu EINEM Thema aus dem Hochschulalltag */
     hv1: {
       Organisation: ["Sprechstunden bei Lehrenden", "Einführungswoche für Erstsemester", "Wechsel des Studienfachs", "Anmeldung zu Kursen und Prüfungen", "Studienberatung", "Teilzeitstudium"],
       Lernen: ["Allein lernen oder in der Gruppe", "Aufgezeichnete Vorlesungen", "Lernen in der Bibliothek", "Referate halten", "Hausarbeiten schreiben", "Tutorien"],
-      Campusleben: ["Hochschulsport", "Essen in der Mensa", "Wohnen im Studentenwohnheim oder in einer WG", "Mitarbeit in der Studierendenvertretung", "Nebenjob während des Semesters", "Semester im Ausland", "Praktikum während des Studiums"]
+      Campusleben: ["Hochschulsport", "Essen in der Mensa", "Wohnen im Studentenwohnheim oder in einer WG", "Mitarbeit in der Studierendenvertretung", "Nebenjob während des Semesters", "Semester im Ausland", "Praktikum während des Studiums"],
+      "Mobilität und Alltag": ["Mit dem Fahrrad zur Hochschule", "Pendeln zwischen Wohnort und Hochschule", "Ein Semesterticket für alle", "Umzug in eine neue Stadt zum Studium"],
+      "Digitales Studium": ["Prüfungen am Computer", "Lernen mit künstlicher Intelligenz", "Online-Seminare von zu Hause", "Das Handy in der Vorlesung"]
     },
     /* Hoerverstehen 2: Radiosendung mit Fachleuten */
     hv2: {
       "Natur und Umwelt": ["Leben in Korallenriffen", "Der Boden unter unseren Füßen", "Nacht ohne Dunkelheit", "Wölfe in der Nachbarschaft", "Bienen in der Stadt"],
       "Technik und Medien": ["Wie Brücken gebaut und geprüft werden", "Schutz persönlicher Daten", "Wie Navigationsgeräte unser Orientierungsvermögen verändern", "Computerspiele im Unterricht"],
       "Geschichte und Kunst": ["Alltag in früheren Jahrhunderten", "Archäologie mitten in der Großstadt", "Gefälschte Kunstwerke", "Wie alte Filme gerettet werden"],
-      "Mensch und Gesellschaft": ["Wozu Langeweile gut ist", "Gebärdensprache", "Jung und Alt im Gespräch", "Teilen statt besitzen", "Warum wir lachen", "Freundschaft im Erwachsenenalter"]
+      "Mensch und Gesellschaft": ["Wozu Langeweile gut ist", "Gebärdensprache", "Jung und Alt im Gespräch", "Teilen statt besitzen", "Warum wir lachen", "Freundschaft im Erwachsenenalter"],
+      "Gesundheit und Sport": ["Sport als Ausgleich zum Studium", "Wie viel Schlaf der Mensch braucht", "Ernährung und Konzentration", "Erste Hilfe im Alltag", "Druck im Leistungssport"],
+      "Reise und Mobilität": ["Reisen in Gruppen", "Nachtzüge in Europa", "Ein Studienjahr im Ausland", "Städte für Fußgänger"]
     },
     /* Hoerverstehen 3: Vorlesung / Vortrag mit Folien */
     hv3: {
       Naturwissenschaft: ["Lernen von der Natur in der Technik", "Bakterien im menschlichen Darm", "Stoffe, die Strom ohne Verlust leiten", "Tiere als Stadtbewohner", "Wie Erdbeben gemessen werden"],
       "Technik und Umwelt": ["Drucken in drei Dimensionen", "Wasserknappheit und Landwirtschaft", "Bauen mit Holz", "Wärme aus der Erde"],
       "Geschichte und Kultur": ["Entstehung der europäischen Universitäten", "Ein Vulkanausbruch und seine Folgen für das Wetter", "Farben und Farbstoffe im Mittelalter", "Geschichte der Enzyklopädie"],
-      "Wissenschaft und Gesellschaft": ["Warum Ergebnisse überprüfbar sein müssen", "Studieren ohne Barrieren", "Wie kleine Anstöße unser Verhalten lenken", "Wie Stichproben funktionieren", "Mehrsprachig aufwachsen"]
+      "Wissenschaft und Gesellschaft": ["Warum Ergebnisse überprüfbar sein müssen", "Studieren ohne Barrieren", "Wie kleine Anstöße unser Verhalten lenken", "Wie Stichproben funktionieren", "Mehrsprachig aufwachsen"],
+      "Sprache und Lernen": ["Literatur im Sprachunterricht", "Was beim Übersetzen verloren geht", "Lese- und Rechtschreibschwäche", "Techniken des schnellen Lesens", "Small Talk in verschiedenen Kulturen", "Wie Hochbegabung erkannt wird"],
+      "Wohnen und Gestaltung": ["Farbe und Licht in Räumen", "Wohnformen der Zukunft", "Automatisierung im Haushalt", "Wie Plätze in Städten genutzt werden"]
     },
     /* Schriftlicher Ausdruck: Streitfragen */
     sa: {
       "Studium und Lehre": ["digitale Lehre und persönlicher Austausch", "Noten als Anreiz oder Hindernis", "verpflichtende Praktika", "Anwesenheitspflicht in Seminaren", "Gruppenarbeit im Studium", "breite Bildung oder frühe Spezialisierung", "Auswendiglernen und Verstehen"],
       Hochschulpolitik: ["Forschung oder Lehre als Maßstab bei Berufungen", "Englisch als Unterrichtssprache", "Zulassungsbeschränkungen", "befristete Stellen in der Wissenschaft", "Studiengebühren", "gemeinsame Fahrkarte für alle Studierenden"],
-      "Wissenschaft und Gesellschaft": ["künstliche Intelligenz beim Schreiben von Hausarbeiten", "Tierversuche in der Forschung", "Verantwortung der Forschenden für die Folgen", "Finanzierung der Forschung durch Unternehmen", "die Bedeutung der Literatur heute", "Wissenschaft in sozialen Medien"]
+      "Wissenschaft und Gesellschaft": ["künstliche Intelligenz beim Schreiben von Hausarbeiten", "Tierversuche in der Forschung", "Verantwortung der Forschenden für die Folgen", "Finanzierung der Forschung durch Unternehmen", "die Bedeutung der Literatur heute", "Wissenschaft in sozialen Medien"],
+      "Gesellschaft und Alltag": ["Teamarbeit oder Einzelarbeit", "Reisen und Bildung", "Lesen in Zeiten digitaler Medien", "Überwachung oder Vertrauen in der Erziehung", "Spenden und persönliche Verantwortung", "ehrenamtliches Engagement als Pflicht", "Wachstum und Verzicht"],
+      "Kultur und Sprache": ["Fremdsprachen und maschinelle Übersetzung", "öffentliches Geld für Theater und Museen", "kulturelle Anpassung und eigene Identität", "Mehrsprachigkeit an Schulen"]
     },
     /* Muendlicher Ausdruck 1A/1B: Praesentationsthemen */
     ma1: {
       Wissenschaft: ["eine Erkenntnis oder Erfindung, die das Denken verändert hat", "Fragen, die mehrere Fächer gemeinsam beantworten müssen", "Grundlagenforschung und praktische Anwendung", "Aufgaben der Wissenschaft in der Gesellschaft"],
       Studium: ["was eine gute Lehrveranstaltung ausmacht", "was Prüfungen messen sollten", "große und kleine Hochschulen im Vergleich", "Lernen mit kurzen Videos", "was die Stadtbevölkerung von ihrer Hochschule erwarten darf", "wie Lehrende und Studierende miteinander umgehen"],
-      Gesellschaft: ["Grundeinkommen", "Handwerk und Digitalisierung", "Nutzen des Waldes für die Gesellschaft", "Zukunft der Arbeit", "Vorbilder", "Verzicht und Konsum"]
+      Gesellschaft: ["Grundeinkommen", "Handwerk und Digitalisierung", "Nutzen des Waldes für die Gesellschaft", "Zukunft der Arbeit", "Vorbilder", "Verzicht und Konsum"],
+      "Technik und Fortschritt": ["eine Technik, auf die man verzichten könnte", "Maschinen, die Entscheidungen treffen", "Erfindungen mit unerwarteten Folgen", "Mobilität in der Zukunft"],
+      "Kultur und Heimatland": ["das Hochschulsystem eines Landes der eigenen Wahl", "Umweltprobleme in einem Land der eigenen Wahl", "eine Tradition und ihr Wandel", "die Bedeutung des Sports für ein Land", "ein Buch, das etwas bewegt hat"]
     },
     /* Muendlicher Ausdruck 2: Denkanstoesse */
     ma2: {
       Denken: ["Sprache und Denken", "Mut zum eigenen Urteil", "Selbstverständliches infrage stellen", "Suche nach Wahrheit", "Wissen und Nichtwissen"],
       Bildung: ["Erfahrung und Lernen", "Lernen als Pflicht oder Freude", "Bücher und Bildung", "Lernen für die Prüfung oder für das Leben"],
-      Leben: ["Neugier und Geheimnis", "Aufgaben der eigenen Zeit", "Freiheit und Verantwortung", "Fehler und Erfolg", "Pünktlichkeit und Respekt", "Fortschritt und Glück"]
+      Leben: ["Neugier und Geheimnis", "Aufgaben der eigenen Zeit", "Freiheit und Verantwortung", "Fehler und Erfolg", "Pünktlichkeit und Respekt", "Fortschritt und Glück"],
+      "Interkulturalität": ["Reisen und Verstehen", "Heimat und Fremde", "Höflichkeit und Ehrlichkeit", "Gemeinsamkeiten zwischen Kulturen", "Sprache als Schlüssel zu Menschen"],
+      "Technik und Gesellschaft": ["Zeit sparen und Zeit haben", "Vertrauen in Maschinen", "Öffentlichkeit und Privates", "Erfolg durch Mut"]
     }
   };
+  /* GENEL KONU LISTESI (telc Anhang T alanlari + C1 Handbuch/Uebungstest alanlari). [id, Almanca, Tuerkce, A1-B1 gundelik, B1-C1 genel, C1 bilimsel/tartismali]
+     A1/A2: 1. sutun, B1: 1+2, B2: 2, C1: 2+3. Konu eklemek icin ilgili satira ";" ile yaz. */
+  var G = [
+    ["job", "Arbeit & Karriere", "İş ve Kariyer",
+      "Mein Arbeitstag;Der erste Tag in der neuen Firma;Kollegen und Kolleginnen;Die Mittagspause im Betrieb;Ein Praktikum machen;Arbeitskleidung in verschiedenen Berufen;Ein Nebenjob am Wochenende;Berufe und was man dafür können muss",
+      "Homeoffice und mobiles Arbeiten;Das Vorstellungsgespräch;Weiterbildung im Beruf;Schichtarbeit und Familie;Ein Betriebsausflug und seine Wirkung;Teamarbeit und Konflikte im Büro;Quereinstieg in einen neuen Beruf;Elternzeit und Rückkehr in den Beruf;Handwerk als Berufsweg;Selbstständigkeit und Firmengründung",
+      "Die Viertagewoche;Fachkräftemangel und Zuwanderung;Erreichbarkeit nach Feierabend;Führung mit wenig Hierarchie;Automatisierung und neue Berufsbilder;Anerkennung ausländischer Abschlüsse;Arbeit auf Plattformen ohne festen Vertrag;Anonyme Bewerbungen;Sinn und Zufriedenheit bei der Arbeit;Unterschiede bei Löhnen und Gehältern"],
+    ["life", "Alltag & Wohnen", "Günlük Hayat",
+      "Meine Wohnung;Ein Umzug;Die Nachbarn im Haus;Hausarbeit aufteilen;Ein Tag in der Familie;Möbel kaufen;Haustiere;Ein Paket kommt an;Regeln im Mietshaus",
+      "Wohnungssuche in der Großstadt;Leben in einer Wohngemeinschaft;Lärm und Ruhezeiten im Mietshaus;Haushaltsgeräte reparieren lassen;Wohnen auf dem Land;Ordnung und Minimalismus;Tiere in der Mietwohnung;Gemeinschaftsgärten im Wohnviertel;Alltag mit kleinen Kindern;Termine beim Amt",
+      "Mehrere Generationen unter einem Dach;Steigende Mieten und bezahlbarer Wohnraum;Kleine Häuser als Wohnform;Alleinleben in der Großstadt;Barrierefreies Bauen;Automatisierung im Haushalt;Farbe, Licht und Wohlbefinden in Räumen;Serielles Bauen mit fertigen Modulen;Unbezahlte Arbeit im Haushalt"],
+    ["psych", "Mensch & Beziehungen", "İnsan ve İlişkiler",
+      "Meine beste Freundin oder mein bester Freund;Ein Geburtstagsfest;Geschwister;Neue Leute kennenlernen;Ein Brief an eine alte Freundin;Was mich glücklich macht;Großeltern und Enkelkinder;Einladung zum Essen",
+      "Freundschaft über große Entfernung;Streit und Versöhnung;Höflichkeit im Alltag;Schüchternheit;Gewohnheiten ändern;Entscheidungen treffen;Gute Vorsätze;Patchworkfamilien;Small Talk;Warum wir Komplimente machen",
+      "Wie Vertrauen entsteht;Einsamkeit in der modernen Gesellschaft;Körpersprache und erste Eindrücke;Wie Gruppen Entscheidungen beeinflussen;Selbstüberschätzung;Warum wir Dinge aufschieben;Motivation und Belohnung;Erinnerung und Vergessen;Die Psychologie des Schenkens;Mut und Risikobereitschaft"],
+    ["health", "Gesundheit & Ernährung", "Sağlık ve Beslenme",
+      "Beim Arzt;Ein gesundes Frühstück;Mein Lieblingsessen;Im Restaurant;Erkältung und Hausmittel;Kochen für Gäste;In der Apotheke;Obst und Gemüse der Saison",
+      "Ernährung ohne Fleisch;Schlaf und Erholung;Stress im Alltag;Rückenschmerzen im Büro;Erste Hilfe;Allergien;Zucker in Lebensmitteln;Kochen oder Essen bestellen;Vorsorgeuntersuchungen;Lebensmittel richtig aufbewahren",
+      "Impfungen und Vertrauen in die Medizin;Ärztliche Beratung per Video;Altern und Altersforschung;Bakterien, die Medikamenten widerstehen;Placebo und Erwartung;Lärm als Gesundheitsrisiko;Ärztemangel auf dem Land;Psychische Gesundheit im Studium;Haustiere und Gesundheit;Nahrungsergänzungsmittel;Roboter in der Pflege"],
+    ["env", "Umwelt & Energie", "Çevre ve Enerji",
+      "Das Wetter und die Jahreszeiten;Müll trennen;Ein Spaziergang im Wald;Pflanzen auf dem Balkon;Tiere im Park;Energie sparen zu Hause;Mit dem Fahrrad statt mit dem Auto",
+      "Verpackungen und Plastikmüll;Mehrweg statt Einweg;Regionale und saisonale Lebensmittel;Bienen und Insekten in der Stadt;Strom aus Sonne und Wind;Wassersparen;Lebensmittelverschwendung;Urlaub mit wenig Belastung für die Umwelt;Naturschutz durch Freiwillige;Kleidung aus zweiter Hand",
+      "Städte im Klimawandel;Speicher für erneuerbare Energie;Rückkehr wilder Tiere;Wasserknappheit und Landwirtschaft;Künstliches Licht in der Nacht;Artensterben und Artenschutz;Recycling von Baustoffen;Moore und Wälder als Kohlenstoffspeicher;Pro und Contra Zoo;Persönliche Verantwortung oder politische Regeln beim Klimaschutz;Wiederbegrünung von Dächern und Fassaden"],
+    ["tech", "Technologie & KI", "Teknoloji ve Yapay Zekâ",
+      "Mein Handy;Eine App für den Alltag;Ein kaputter Computer;Fotos machen und teilen;Onlinekurse;Nachrichten schreiben oder telefonieren;Technik zu Hause",
+      "Künstliche Intelligenz im Alltag;Passwörter und Sicherheit im Netz;Bezahlen mit dem Handy;Navigationsgeräte;Ein Tag ohne Smartphone;Sprachassistenten zu Hause;Digitale Hilfe für ältere Menschen;Elektrofahrräder und Elektroroller;Computerspiele als Hobby;Übersetzungsprogramme",
+      "Zukunft des Elektroautos;Selbstfahrende Fahrzeuge;Künstliche Intelligenz und Verantwortung;Technik nach dem Vorbild der Natur;Drucken in drei Dimensionen;Datenspuren im Internet;Gesichtserkennung im öffentlichen Raum;Erfindungen, die aus Zufällen entstanden;Technikfolgen abschätzen;Lernende Maschinen in der Medizin;Langlebige Geräte und Recht auf Reparatur"],
+    ["media", "Medien & Information", "Medya ve İletişim",
+      "Meine Lieblingsserie;Fernsehen oder Kino;Ein Lied, das mir gefällt;Zeitung und Radio;Ein Foto und seine Geschichte;Nachrichten auf dem Handy;Ein Buch empfehlen",
+      "Soziale Netzwerke im Alltag;Podcasts;Streaming statt Fernsehen;Kinder und Bildschirmzeit;Werbung und ihre Wirkung;Bewertungen im Internet;Berühmt durch das Internet;Regionale Zeitungen;Hörbuch oder gedrucktes Buch",
+      "Falschmeldungen erkennen;Wie Algorithmen Nachrichten auswählen;Wissenschaft verständlich erklären;Privatsphäre von Kindern im Netz;Geschichte der Zeitung;Öffentlich finanzierter Rundfunk;Lesen am Bildschirm und auf Papier;Bilder, die Meinungen beeinflussen;Diskussionskultur im Internet;Enzyklopädien früher und heute"],
+    ["edu", "Bildung & Studium", "Eğitim ve Üniversite",
+      "Mein Deutschkurs;Ein Schultag;Mein Lieblingsfach;In der Bibliothek;Vokabeln lernen;Eine gute Lehrerin oder ein guter Lehrer;Eine Prüfung steht bevor;Der erste Schultag",
+      "Studium oder Ausbildung;Lernen mit dem Computer;Prüfungsangst;Ein Semester im Ausland;Hausaufgaben;Nachhilfe;Lebenslanges Lernen;Musikunterricht für Kinder;Lerngruppen;Lernen im Museum;Noten in der Schule",
+      "Duales Studium;Gruppenarbeit im Studium;Anwesenheitspflicht an der Hochschule;Lese- und Rechtschreibschwäche;Begabung und Übung;Schneller lesen;Stipendien und Studienfinanzierung;Plagiate und gutes wissenschaftliches Arbeiten;Studieren mit Kind;Englisch als Unterrichtssprache;Online-Vorlesung oder Hörsaal;Allgemeinbildung oder Spezialisierung;Studienabbruch und Neuanfang;Inklusion an Schulen und Hochschulen"],
+    ["lang", "Sprache & Interkulturelles", "Dil ve Kültürler",
+      "Deutsch lernen im Alltag;Begrüßung in verschiedenen Ländern;Typisch deutsch, typisch türkisch;Meine Sprachen;Missverständnisse beim Sprechen;Feste in verschiedenen Ländern;Ein Tandempartner",
+      "Dialekte in Deutschland;Leben zwischen zwei Kulturen;Sprachenlernen im Erwachsenenalter;Jugendsprache;Pünktlichkeit in verschiedenen Ländern;Heimat;Duzen oder siezen;Gastfreundschaft;Sprichwörter und ihre Bedeutung;Kulturschock beim Auslandsaufenthalt",
+      "Mehrsprachig aufwachsen;Lernen durch Eintauchen in die Sprache;Sprache und Denken;Aussterbende Sprachen;Leichte Sprache;Gebärdensprache;Fremdwörter im Deutschen;Die Kunst des Übersetzens;Kommunikation in internationalen Teams;Literatur im Sprachunterricht;Wie Kinder sprechen lernen;Vorurteile und Klischees über Kulturen"],
+    ["society", "Gesellschaft & Politik", "Toplum ve Siyaset",
+      "Hilfe unter Nachbarn;Ein Verein in meiner Stadt;Ein Fest im Stadtviertel;Jung und Alt;Beim Bürgeramt;Ein Flohmarkt für einen guten Zweck;Feiertage in Deutschland",
+      "Ehrenamtliche Arbeit;Neu in Deutschland ankommen;Rollenverteilung in der Familie;Älter werden;Spenden und Hilfsorganisationen;Jugendliche und Politik;Regeln des Zusammenlebens;Die freiwillige Feuerwehr;Kinderbetreuung;Mitbestimmung in der Gemeinde",
+      "Wahlbeteiligung und Demokratie;Wählen ab sechzehn;Bürgerräte und direkte Beteiligung;Grundeinkommen;Soziales Pflichtjahr;Alternde Gesellschaft;Gleichberechtigung im Beruf;Zivilcourage;Soziale Herkunft und Chancen;Europa im Alltag;Integration durch Arbeit und Sprache;Überwachung und Sicherheit im öffentlichen Raum"],
+    ["econ", "Wirtschaft & Konsum", "Ekonomi ve Tüketim",
+      "Einkaufen im Supermarkt;Auf dem Wochenmarkt;Ein Geschenk kaufen;Kleidung umtauschen;Ein Sonderangebot;Mein Taschengeld;Auf der Bank;Auf dem Flohmarkt",
+      "Online einkaufen oder im Geschäft;Geld sparen;Bar oder mit Karte zahlen;Teilen statt besitzen;Kundenservice und Beschwerden;Verträge und Kündigungsfristen;Kleine Läden in der Innenstadt;Markenprodukte;Versicherungen;Ein Haushaltsbuch führen",
+      "Geschichte des Geldes;Wirtschaftswachstum und Lebensqualität;Fairer Handel;Wechselnde Preise im Internethandel;Globale Lieferketten;Kaufentscheidungen und Psychologie;Genossenschaften;Gründungen aus der Hochschule;Landwirtschaft zwischen Ertrag und Umwelt;Werbung für Kinder;Finanzbildung in der Schule;Ladenöffnung am Sonntag"],
+    ["travel", "Reisen, Städte & Verkehr", "Seyahat ve Şehirler",
+      "Meine Stadt;Eine Reise mit dem Zug;Im Hotel;Der Weg zum Bahnhof;Ein Ausflug am Wochenende;Urlaub am Meer oder in den Bergen;Der Zug hat Verspätung;Koffer packen",
+      "Öffentlicher Nahverkehr;Radfahren in der Stadt;Reisen mit kleinem Budget;Leben in der Kleinstadt;Gruppenreisen oder allein reisen;Urlaub zu Hause;Sehenswürdigkeiten in Deutschland;Fahrgemeinschaften;Wandern;Nachtzüge",
+      "Innenstädte ohne Autos;Überfüllte Urlaubsorte;Stadtplanung für Fußgänger;Kostenloser Nahverkehr;Landflucht und leere Dörfer;Reisen als Bildung;Die Geschichte des Reisens;Carsharing und neue Mobilität;Fliegen und Klimaschutz;Öffentliche Plätze als Treffpunkte;Orientierung ohne Navigationsgerät"],
+    ["sport", "Sport & Freizeit", "Spor ve Boş Zaman",
+      "Mein Hobby;Im Fitnessstudio;Ein Fußballspiel;Schwimmen lernen;Ein freier Sonntag;Spieleabend mit Freunden;Joggen im Park;Fahrradtour",
+      "Sport im Verein;Laufen als Ausgleich;Fans und Fankultur;Yoga und Entspannung;Gärtnern als Hobby;Schach und Brettspiele;Sport mit Kindern;Tanzen;Sammeln als Leidenschaft;Klettern",
+      "Fairness und Doping;Große Sportereignisse und ihre Kosten;Sport im Altertum;Frauen im Spitzensport;Elektronischer Sport;Bewegungsmangel in der modernen Welt;Langeweile und ihr Nutzen;Sport und Integration;Druck auf junge Talente;Hochschulsport;Freizeitstress"],
+    ["history", "Geschichte", "Tarih",
+      "Ein altes Foto;Wie meine Großeltern lebten;Ein Besuch in einer alten Burg;Schule früher und heute;Berühmte Personen;Ein altes Spielzeug",
+      "Die deutsche Wiedervereinigung;Leben im Mittelalter;Erfindungen, die den Alltag veränderten;Geschichte des Fahrrads;Alltag vor hundert Jahren;Auswanderung und Einwanderung;Berühmte Entdeckungsreisen;Geschichte der Schokolade;Eisenbahn und Industrie;Alte Handwerksberufe",
+      "Entstehung der europäischen Universitäten;Wie der Buchdruck die Welt veränderte;Frühe Rechenmaschinen;Ein Vulkanausbruch und seine Folgen;Die Industrialisierung und das Leben in den Städten;Erinnerungskultur und Denkmäler;Archäologie in der Großstadt;Geschichte der Frauenbildung;Die Entwicklung der Kartografie;Wie Maße und Gewichte vereinheitlicht wurden;Handelswege und Kulturaustausch"],
+    ["science", "Wissenschaft", "Bilim",
+      "Der Mond und die Sterne;Ein Besuch im Technikmuseum;Warum der Himmel blau ist;Tiere, die im Winter schlafen;Ein einfaches Experiment;Dinosaurier",
+      "Wie das Gehirn lernt;Warum wir träumen;Leben im Meer;Wie Vögel ihren Weg finden;Vulkane und Erdbeben;Raumfahrt;Wie das Wetter vorhergesagt wird;Physik in der Küche;Intelligenz bei Tieren;Der Geruchssinn",
+      "Mathematik im Alltag;Grundlagenforschung und Nutzen;Wenn Laien mitforschen;Warum Ergebnisse überprüfbar sein müssen;Tierversuche in der Forschung;Frauen in der Wissenschaft;Wie Ameisen gemeinsam entscheiden;Irrtümer in der Geschichte der Wissenschaft;Freier Zugang zu Forschungsergebnissen;Gene und Umwelt;Korallenriffe;Leben außerhalb der Erde;Statistik richtig verstehen"],
+    ["culture", "Kultur & Kunst", "Kültür ve Sanat",
+      "Ein Konzert;Im Museum;Ein Film, den ich gesehen habe;Weihnachten und Ostern;Ein Märchen;Malen und Zeichnen;Karneval;Musik hören",
+      "Musikfestivals;Straßenkunst;Theater für junge Leute;Lesen als Hobby;Märchen der Brüder Grimm;Traditionen und Feste;Mode und Kleidung;Architektur in deutschen Städten;Singen im Chor;Bücherschränke auf der Straße",
+      "Wozu Literatur;Gefälschte Kunstwerke;Museen und die Herkunft ihrer Objekte;Öffentliches Geld für Theater und Museen;Musik und Gehirn;Was ist Kunst;Filme nach Romanen;Denkmalschutz und modernes Bauen;Comics als ernsthafte Literatur;Kunst mit künstlicher Intelligenz;Die Bedeutung von Farben;Traditionen im Wandel"]
+  ];
+  /* gundelik konusma durumlari (diyalog, rol oyunu) */
+  var S = {
+    "Arbeit": "Erster Tag mit einer neuen Kollegin;Urlaub mit dem Team abstimmen;Der Drucker funktioniert nicht vor einem wichtigen Termin;Vorstellungsgespräch in einem kleinen Betrieb;Schicht mit einem Kollegen tauschen;Abschiedsfeier im Büro planen;Ein Missverständnis im Team klären;Gespräch über eine Fortbildung",
+    "Wohnen": "Besichtigung einer Mietwohnung;Die Heizung ist ausgefallen, Anruf bei der Hausverwaltung;Umzugskartons und hilfsbereite Freunde;Putzplan in der Wohngemeinschaft;Laute Musik und die Nachbarin;Ein Paket liegt beim Nachbarn;Schlüssel vergessen;Regal zusammenbauen",
+    "Ämter und Dienstleistungen": "Wohnung beim Bürgeramt anmelden;Unterlagen fehlen bei der Behörde;Konto eröffnen bei der Bank;Handyvertrag kündigen;Falsches Paket in der Postfiliale;Waschmaschine reparieren lassen;Neue Frisur beim Friseur;Fundbüro und verlorener Rucksack",
+    "Gesundheit": "Termin in der Arztpraxis verschieben;Beratung in der Apotheke;Zahnschmerzen am Freitagnachmittag;Besuch im Krankenhaus;Physiotherapie nach einem Sportunfall;Probetraining im Fitnessstudio;Lebensmittelallergie im Restaurant",
+    "Einkaufen": "Schuhe umtauschen ohne Kassenbon;Handeln auf dem Flohmarkt;Beratung beim Kauf eines Laptops;Geschenk für die Schwiegermutter;Gebrauchtes Fahrrad kaufen;Auf dem Wochenmarkt;Falsche Lieferung aus dem Onlineshop",
+    "Essen und Trinken": "Tisch reservieren für eine große Gruppe;Gemeinsam ein neues Rezept kochen;Die Rechnung stimmt nicht;Grillabend im Garten;Was bringen wir zum Essen mit;Kaffeepause mit Neuigkeiten",
+    "Reise und Verkehr": "Der Anschlusszug ist weg;Zimmer im Hotel ist nicht wie gebucht;Koffer kommt am Flughafen nicht an;Urlaubsplanung zu dritt;Fahrgemeinschaft und ein Stau;Nach dem Weg fragen in einer fremden Stadt;Fahrkartenkontrolle mit falschem Ticket;Fahrradpanne unterwegs",
+    "Lernen und Studium": "Referat in der Gruppe vorbereiten;Sprechstunde bei der Dozentin;Anmeldung zum Sprachkurs;Lernplan vor der Prüfung;Bücher in der Bibliothek verlängern;Einführungswoche an der Universität;Nebenjob neben dem Studium;Elternabend in der Schule;Bewerbung um ein Stipendium",
+    "Freunde und Familie": "Überraschungsfeier zum Geburtstag;Wer passt auf die Kinder auf;Wiedersehen nach vielen Jahren;Streit um eine vergessene Verabredung;Hochzeit von Freunden;Besuch der Großeltern;Ein Hund für die Familie;Handyzeit der Kinder",
+    "Freizeit": "Film für den Abend aussuchen;Neu im Sportverein;Karten für ein Konzert;Wanderung bei schlechtem Wetter;Spieleabend mit unklaren Regeln;Gespräch nach dem Fußballspiel;Anmeldung zum Tanzkurs;Gemeinschaftsgarten im Viertel",
+    "Medien und Technik": "Neues Handy für die Großmutter einrichten;Internet funktioniert seit gestern nicht;Urlaubsfotos sortieren;Ein Gerücht aus dem Internet;Passwort vergessen;Streit um eine Serie ohne Ende"
+  };
+  /* B2 konusma 3: birlikte planlama */
+  var PL = "ein Abschiedsfest für eine Kollegin;ein Ausflug mit dem Deutschkurs;ein Sommerfest im Stadtviertel;ein Wochenende in einer anderen Stadt;ein Besuch bei einem kranken Freund;ein Flohmarkt für einen guten Zweck;eine Feier zum Kursende;ein Sporttag im Betrieb;ein Umzug mit Freunden;ein Kochabend mit Gerichten aus verschiedenen Ländern;ein Willkommenstag für neue Mitarbeitende;ein Museumsbesuch mit Kindern;eine Fahrradtour am Feiertag;ein Kinoabend im Freien;eine Lerngruppe vor der Prüfung;eine Aufräumaktion im Park".split(";");
   var K = "dt_telc_topics";
   function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
   window.dtTelcTopics = P;
-  window.dtTelcTopic = function (part, o) {
-    var pool = P[part]; if (!pool) return "";
-    var mem = {}; try { mem = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) {}
-    var used = Array.isArray(mem[part]) ? mem[part] : [], ban = (o && o.ban) || [], areas = Object.keys(pool), all = [];
-    areas.forEach(function (a) { pool[a].forEach(function (t) { all.push({ a: a, t: t }); }); });
-    /* son kullanilanlarin yarisi kadar konu bekletilir; son alan arka arkaya gelmez */
-    var recent = used.slice(-Math.floor(all.length / 2)), lastA = (all.filter(function (x) { return x.t === used[used.length - 1]; })[0] || {}).a;
+  function mix(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function memo() { try { return JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) { return {}; } }
+  /* all: [{a: alan, t: konu}]; once alan, sonra konu secilir. Son kullanilanlar (havuzun yarisi) bekler, ayni alan arka arkaya gelmez */
+  function choose(part, all, ban) {
+    var mem = memo(), log = Array.isArray(mem[part]) ? mem[part] : [], has = {}, last = "";
+    all.forEach(function (x) { has[x.t] = x.a; });
+    log.forEach(function (t) { if (has[t]) last = has[t]; });
+    var used = log.filter(function (t) { return has[t]; }), recent = used.slice(-Math.floor(all.length / 2)); ban = ban || [];
     var c = all.filter(function (x) { return recent.indexOf(x.t) < 0 && ban.indexOf(x.t) < 0; });
-    var d = c.filter(function (x) { return x.a !== lastA; });
+    var d = c.filter(function (x) { return x.a !== last; });
     if (d.length) c = d; if (!c.length) c = all;
     var ar = rnd(Object.keys(c.reduce(function (m, x) { m[x.a] = 1; return m; }, {}))), pick = rnd(c.filter(function (x) { return x.a === ar; }));
-    mem[part] = used.concat(pick.t).slice(-40); try { localStorage.setItem(K, JSON.stringify(mem)); } catch (e) {}
+    mem[part] = log.filter(function (t) { return t !== pick.t; }).concat(pick.t).slice(-240); try { localStorage.setItem(K, JSON.stringify(mem)); } catch (e) {}
+    return pick;
+  }
+  function flat(pool) { var all = []; Object.keys(pool).forEach(function (a) { (Array.isArray(pool[a]) ? pool[a] : pool[a].split(";")).forEach(function (t) { all.push({ a: a, t: t }); }); }); return all; }
+  window.dtTelcTopic = function (part, o) {
+    var pool = P[part]; if (!pool) return "";
+    var pick = choose(part, flat(pool), o && o.ban);
     return (part === "sa" || part === "ma1" || part === "ma2") ? pick.t : pick.t + " (Bereich: " + pick.a + ")";
   };
+  /* seviyeye uyan sutunlar */
+  function cols(l) { l = String(l || "B2").toUpperCase().slice(0, 2); return l === "A1" || l === "A2" ? [3] : l === "B1" ? [3, 4] : l.charAt(0) === "C" ? [4, 5] : [4]; }
+  function gen(o) { var c = cols(o.level), all = []; G.forEach(function (g) { if (!o.cat || g[0] === o.cat) c.forEach(function (k) { g[k].split(";").forEach(function (t) { all.push({ a: g[1], t: t }); }); }); }); return all; }
+  window.dtTopicAreas = G.map(function (g) { return { id: g[0], de: g[1], tr: g[2] }; });
+  /* dtTopic({level, cat, ban}) -> {t: konu, a: alan}: genel uretimler (metin, dinleme, yazi) */
+  window.dtTopic = function (o) { o = o || {}; var all = gen(o); return choose("gen", all.length ? all : gen({ level: o.level }), o.ban); };
+  /* n farkli alandan oneri; kullanilmis sayilmaz */
+  window.dtTopicSome = function (n, level) { return mix(G).slice(0, n).map(function (g) { return rnd(gen({ level: level, cat: g[0] })).t; }); };
+  window.dtTopicDlg = function () { return choose("dlg", flat(S)).t; };
+  window.dtTopicPlan = function () { return choose("plan", flat({ Planen: PL })).t; };
 })();
 /*DTC:telctopics:end*/</script>
 <script id="dt-aierr">/*DTC:aierr:begin*/
@@ -6409,8 +6530,8 @@ async function exGenTask(P, key, sg) {
   let task = null;
   const ask = (p, chk) => aiAsk(p, (o) => (o && chk(o) ? o : null), { sg, key });
   if (P.gen === "erf") task = { topics: EX_TOPICS[LANG] || EX_TOPICS.tr };
-  else if (P.gen === "disc") task = await ask(`Schreibe für die telc-B2-Sprechprüfung (Teil 2) einen kurzen zeitungsartigen Text (110 bis 140 Wörter, Deutsch, B2) zu einem aktuellen, kontroversen Alltagsthema (z. B. Arbeit, Technik, Umwelt, Bildung, Gesellschaft; Zufallszahl ${Math.floor(Math.random() * 9999)}), der zwei Seiten beleuchtet. Gib "title" (kurze Überschrift) und "text". Antworte NUR als JSON: {"title":"","text":""}`, (o) => o.text);
-  else if (P.gen === "plan") task = await ask(`Erfinde für die telc-B2-Sprechprüfung (Teil 3, Gemeinsam etwas planen) eine einfache Planungsaufgabe in 2 Sätzen auf Deutsch (Ausflug, Fest, Reise, Betriebsfeier o. Ä.; Zufallszahl ${Math.floor(Math.random() * 9999)}). Antworte NUR als JSON: {"situation":""}`, (o) => o.situation);
+  else if (P.gen === "disc") task = await ask(`Schreibe für die telc-B2-Sprechprüfung (Teil 2) einen kurzen zeitungsartigen Text (110 bis 140 Wörter, Deutsch, B2) zum Thema „${dtTopic({ level: "B2" }).t}“, der zu einer umstrittenen Frage aus diesem Thema zwei Seiten beleuchtet. Gib "title" (kurze Überschrift) und "text". Antworte NUR als JSON: {"title":"","text":""}`, (o) => o.text);
+  else if (P.gen === "plan") task = await ask(`Erfinde für die telc-B2-Sprechprüfung (Teil 3, Gemeinsam etwas planen) eine einfache Planungsaufgabe in 2 Sätzen auf Deutsch. Geplant wird: ${dtTopicPlan()}. Antworte NUR als JSON: {"situation":""}`, (o) => o.situation);
   else if (P.gen === "c1a") { task = await ask(`Nenne für die telc-C1-Sprechprüfung (Teil 1A, Präsentation) zwei verschiedene Vortragsthemen für telc Deutsch C1 Hochschule als kurze deutsche Fragen (jeweils 1 Satz, Stil: "Sollten Lehrende für Studierende eine Autorität sein?", "Würde es Ihnen gefallen, auf einem Campus zu wohnen?"; Bereich von Thema 1: ${dtTelcTopic("ma1")}; Bereich von Thema 2: ${dtTelcTopic("ma1")}; formuliere eine eigene, konkrete Frage und übernimm die beiden Beispiele nicht). Antworte NUR als JSON: {"topics":["",""]}`, (o) => Array.isArray(o.topics) && o.topics.length >= 2); }
   else if (P.gen === "c1b") task = await ask(`Schreibe einen Kurzvortrag (300 bis 380 Wörter, C1, gesprochene Sprache) zum Bereich "${dtTelcTopic("ma1")}", wie ihn ein Prüfungspartner in telc C1 Teil 1A halten würde. Gib "topic" (Titel) und "text". Antworte NUR als JSON: {"topic":"","text":""}`, (o) => o.text);
   else task = await ask(`Nenne für die telc-C1-Sprechprüfung (Teil 2) eine kontroverse deutsche Aussage zum Diskutieren (1 Satz im Stil von "Unser Wissen wird immer breiter, aber leider nicht tiefer." oder "Unpünktlichkeit ist ein Zeichen fehlender Wertschätzung."; Bereich: ${dtTelcTopic("ma2")}). Nur das Zitat, keine Hilfsfragen, keine Namen oder Quellenangaben. Antworte NUR als JSON: {"quote":""}`, (o) => o.quote);
