@@ -900,10 +900,12 @@ window.dtKelimeSira = function (list) {
       r = r.slice(r.indexOf(",") + 1);
       return KEY.test(r) || /^\s*[}\]]/.test(r) || w === "a" && /^\s*(["'{\[\d-]|true\b|false\b|null\b)/.test(r) || w === "o" && /^\s*[{\[]/.test(r);
     }
-    function str(w) {
+    /* esc: bütün metin \\" … \\" ile açılıp kapanmış */
+    function str(w, esc) {
       var q = t[i++], s = "", c, h;
       for (; i < n; i++) {
         c = t[i];
+        if (c === "\\" && esc && t[i + 1] === q) { i++; if (ends(w)) { i++; return s; } s += q; continue; }
         if (c === "\\") { c = t[++i]; if (c === "u" && /^[0-9a-f]{4}$/i.test(h = t.substr(i + 1, 4))) { s += String.fromCharCode(parseInt(h, 16)); i += 4; } else s += { n: "\n", t: "\t", r: "", b: "", f: "" }[c] !== undefined ? { n: "\n", t: "\t", r: "", b: "", f: "" }[c] : c || ""; continue; }
         if (c === q && ends(w)) { i++; return s; }
         s += c;
@@ -913,6 +915,7 @@ window.dtKelimeSira = function (list) {
     function val(w) {
       ws(); var c = t[i], m;
       if (c === "{") return obj(); if (c === "[") return list(); if (c === '"' || c === "'") return str(w);
+      if (c === "\\" && /["']/.test(t[i + 1] || "")) { i++; return str(w, true); }
       m = /^(true|false|null|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(t.slice(i, i + 40)); if (!m) throw 0;
       i += m[0].length; return JSON.parse(m[0]);
     }
@@ -3067,7 +3070,7 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
     /* Gemini SSE akışını tek generateContent yanıtına birleştirir; ilk parça gelir gelmez "recv" aşamasına geçer */
     async function readSse(res, ctx, onAlive) {
       const reader = res.body.getReader(), dec = new TextDecoder("utf-8");
-      let seen = 0, buf = "", text = "", finishReason = "", promptFeedback = null, modelVersion = "", gotAny = false, recvSent = false;
+      let think = "", seen = 0, buf = "", text = "", finishReason = "", promptFeedback = null, modelVersion = "", gotAny = false, recvSent = false;
       const takeEvent = (rawEv) => {
         const lines = rawEv.split(/\r?\n/);
         for (const ln of lines) {
@@ -3083,8 +3086,8 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
           if (!c0) continue;
           if (c0.finishReason) finishReason = c0.finishReason;
           const ps = (c0.content && c0.content.parts) || [];
-          for (const p of ps) { if (p && !p.thought && typeof p.text === "string") text += p.text; }
-          if (text.length - seen > 200 && window.dtLoop) { seen = text.length; if (window.dtLoop(text)) { reader.cancel().catch(() => {}); throw Object.assign(new Error("MAX_TOKENS (döngü)"), { maxTokens: true }); } }
+          for (const p of ps) { if (p && typeof p.text === "string") { if (p.thought) think += p.text; else text += p.text; } }
+          if (text.length + think.length - seen > 200 && window.dtLoop) { seen = text.length + think.length; if (window.dtLoop(text || think)) { reader.cancel().catch(() => {}); throw Object.assign(new Error("MAX_TOKENS (döngü)"), { maxTokens: true }); } }
           if (onAlive) onAlive(!!text);
         }
       };
@@ -3282,7 +3285,8 @@ html.dt-dark button.p-3.rounded-xl.border.text-left.border-indigo-600 *{color:va
         const finish = (f, v) => { if (over) return; over = true; clearTimeout(tm); master.signal.removeEventListener("abort", stop); live.forEach((x, c) => c.abort()); f(v); };
         const stop = () => finish(reject, abortErr());
         /* akan istek: düşünürken 14 sn, metin yazarken 8 sn içinde yeni parça gelmiş olmalı; yarıda donan model de susmuş sayılır */
-        const flowing = () => Array.from(live.values()).some((x) => x.at && Date.now() - x.at < (x.txt ? 8000 : 14000));
+        /* 45 sn'dir yalnız düşünen ya da 2 dakikadır yazan model kesilmez, ama yanına sıradaki de sorulur: önce bitiren kazanır */
+        const flowing = () => Array.from(live.values()).some((x) => x.at && Date.now() - x.at < (x.txt ? 8000 : 14000) && Date.now() - x.t0 < (x.txt ? 120000 : 45000));
         const tick = () => { if (over) return; if (flowing()) { clearTimeout(tm); tm = setTimeout(tick, 1500); } else launch(); };
         const launch = () => {
           clearTimeout(tm);
