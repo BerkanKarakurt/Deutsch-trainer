@@ -4284,6 +4284,13 @@ async function smartSaveFile(filename, blob) {
       } catch (e) { try { cfg.quota && cfg.quota(e); } catch (e2) {} }
     }
     function stage(k, ctx) { try { document.dispatchEvent(new CustomEvent("dt-ai-stage", { detail: ctx !== undefined ? { s: k, c: ctx } : { s: k } })); } catch (e) {} }
+    /* Aynı işe bakan modellerin ortak durumu: ekranda en ileride olan yazar, geç düşen model ötekinin yazısını bozmaz. again: yedek ya da yeniden deneme */
+    const RANK = { send: 1, retry: 2, think: 3, recv: 4, check: 5 };
+    function board(ctx) {
+      const m = new Map(); let last = "";
+      const show = () => { let b = ""; m.forEach((k) => { if (!b || RANK[k] > RANK[b]) b = k; }); if (b && b !== last) { last = b; stage(b, ctx); } };
+      return { add(c, again) { m.set(c, again ? "retry" : "send"); show(); return (k) => { if (m.has(c)) { m.set(c, k); show(); } }; }, del(c) { m.delete(c); show(); } };
+    }
     function status(ev) { try { cfg.status && cfg.status(ev); } catch (e) {} }
     const nap = (ms, sig) => new Promise((r) => { const end = () => { clearTimeout(t); r(); }, t = setTimeout(end, ms); if (sig.aborted) end(); else sig.addEventListener("abort", end, { once: true }); });
     function abortErr() { const e = new Error(cfg.abortMsg || "abort"); e.name = "AbortError"; e.aborted = true; return e; }
@@ -4318,10 +4325,10 @@ async function smartSaveFile(filename, blob) {
       });
     }
     /* Tek istek, yanıt gövdesiyle. Ağ değişince kopan ya da 5 sn sessiz kalan istek bir kez yinelenir (eskisi iptal edilir). */
-    /* Gemini SSE akışını tek generateContent yanıtına birleştirir; ilk parça gelir gelmez "recv" aşamasına geçer */
-    async function readSse(res, ctx, onAlive) {
+    /* Gemini SSE akışını tek generateContent yanıtına birleştirir; düşünme ve metin parçalarını onAlive ile bildirir */
+    async function readSse(res, onAlive) {
       const reader = res.body.getReader(), dec = new TextDecoder("utf-8");
-      let think = "", seen = 0, buf = "", text = "", finishReason = "", promptFeedback = null, modelVersion = "", gotAny = false, recvSent = false;
+      let think = "", seen = 0, buf = "", text = "", finishReason = "", promptFeedback = null, modelVersion = "", gotAny = false;
       const takeEvent = (rawEv) => {
         const lines = rawEv.split(/\r?\n/);
         for (const ln of lines) {
@@ -4330,7 +4337,6 @@ async function smartSaveFile(filename, blob) {
           if (!payload || payload === "[DONE]") continue;
           let j; try { j = JSON.parse(payload); } catch (e) { continue; }
           gotAny = true;
-          if (!recvSent) { recvSent = true; stage("recv", ctx); }
           if (j.promptFeedback) promptFeedback = j.promptFeedback;
           if (j.modelVersion) modelVersion = j.modelVersion;
           const c0 = j.candidates && j.candidates[0];
@@ -4364,7 +4370,7 @@ async function smartSaveFile(filename, blob) {
       if (modelVersion) out.modelVersion = modelVersion;
       return out;
     }
-    async function send(url, init, sig, ctx, wantSse, onAlive) {
+    async function send(url, init, sig, wantSse, onAlive) {
       for (let redo = false; ; redo = true) {
         const c = new AbortController(), at = netSeq, wasOff = navigator.onLine === false;
         let head = -1, quiet = 0, swap = false;
@@ -4372,15 +4378,13 @@ async function smartSaveFile(filename, blob) {
         if (sig.aborted) c.abort(); else sig.addEventListener("abort", stop, { once: true });
         if (!redo) netFns.add(moved);
         try {
-          stage("send", ctx);
           const res = await fetch(url, Object.assign({}, init, { signal: c.signal }));
           head = netSeq;
-          if (!res.ok) { stage("retry", ctx); return { res, body: await res.text().catch(() => "") }; }
+          if (!res.ok) { return { res, body: await res.text().catch(() => "") }; }
           const ct = (res.headers && res.headers.get && res.headers.get("content-type")) || "";
           if (wantSse && /event-stream/i.test(ct) && res.body && res.body.getReader) {
-            return { res, body: await readSse(res, ctx, onAlive) };
+            return { res, body: await readSse(res, onAlive) };
           }
-          stage("recv", ctx);
           return { res, body: await res.json() };
         } catch (err) {
           if (sig.aborted || redo || !(swap || (err && err.name === "TypeError" && await netMoved(at, wasOff, sig))) || sig.aborted) throw err;
@@ -4445,10 +4449,10 @@ async function smartSaveFile(filename, blob) {
       /* Süre yalnız ilk parçaya kadar sayılır. Cevap akıyorsa ne kadar sürerse sürsün kesilmez; her parça sayacı başa alır, ancak akış STALL_MS durursa kesilir.
          RUNAWAY_MS yalnız hiç bitmeyen (kendini yineleyen) cevap içindir */
       const capTimer = setTimeout(() => { timedOut = true; ctl.abort(); }, RUNAWAY_MS);
-      const onAlive = (txt) => { if (o.alive) o.alive(txt); if (!timedOut && !ctl.signal.aborted) arm(STALL_MS); };
+      const onAlive = (txt) => { if (o.say) o.say(txt ? "recv" : "think"); if (o.alive) o.alive(txt); if (!timedOut && !ctl.signal.aborted) arm(STALL_MS); };
       const t0 = performance.now(), took = () => Math.round(performance.now() - t0);
       try {
-        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not, dtFast: !!(gen0 && gen0._dtLow) || o.think === "minimal", dtAlive: onAlive }, ctl.signal, o.ctx, useSse, onAlive);
+        const { res, body: got } = await send(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), dtTry: o.nth || 0, dtNot: o.not, dtFast: !!(gen0 && gen0._dtLow) || o.think === "minimal", dtAlive: onAlive }, ctl.signal, useSse, onAlive);
         if (!res.ok) {
           const raw = got;
           let detail = raw.slice(0, 150), tried = null;
@@ -4473,7 +4477,7 @@ async function smartSaveFile(filename, blob) {
           throw he;
         }
         const data = got, ms = took();
-        stage("check", o.ctx); deny1 = "";
+        if (o.say) o.say("check"); deny1 = "";
         /* Bitiş nedeni: yarıda kesilen ya da engellenen cevap başarısızdır, sıradaki model denenir */
         const c0 = (data && data.candidates && data.candidates[0]) || null, fin = String((c0 && c0.finishReason) || ""), pf = data && data.promptFeedback && data.promptFeedback.blockReason;
         if (fin === "MAX_TOKENS") { if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true); throw Object.assign(new Error(`${model} MAX_TOKENS`), { maxTokens: true, model }); }
@@ -4489,7 +4493,6 @@ async function smartSaveFile(filename, blob) {
       } catch (err) {
         if (sig.aborted) throw abortErr();
         if (timedOut) {
-          stage("retry", o.ctx);
           if (!quiet) status({ kind: "timeout", model });
           if (!nv && !isAudio && key === cfg.key()) stRec(model, null, true);
           if (!noCool && !nv) coolDown(model, 408, "", key);
@@ -4546,7 +4549,7 @@ async function smartSaveFile(filename, blob) {
          İlk geçerli cevap kazanır, kalanlar kesilir; susup yenilen model 3 dk bekletilir. Cevap akmaya başladıysa ikinci istek gitmez. Hepsi düşerse null. */
       const silentMs = gen.responseModalities ? 0 : (t.silentMs || 0) * nvX;
       const relay = (list) => new Promise((resolve, reject) => {
-        let next = 0, over = false, tm = 0; const live = new Map();
+        let next = 0, over = false, tm = 0; const live = new Map(), bd = board(o.ctx);
         const finish = (f, v) => { if (over) return; over = true; clearTimeout(tm); master.signal.removeEventListener("abort", stop); live.forEach((x, c) => c.abort()); f(v); };
         const stop = () => finish(reject, abortErr());
         /* akan istek: düşünürken 14 sn, metin yazarken 8 sn içinde yeni parça gelmiş olmalı; yarıda donan model de susmuş sayılır */
@@ -4562,9 +4565,9 @@ async function smartSaveFile(filename, blob) {
           let left = timeoutMs;
           if (deadline) { left = deadline - Date.now(); if (left < 5000) { if (!live.size) finish(reject, mk("Yanıt zamanında gelmedi", { slow: true })); return; } }
           const model = list[next++], c = new AbortController(), x = { model, data: false, at: 0, txt: false, t0: Date.now() }, nth = (o.nth || 0) + badN + live.size;
-          live.set(c, x);
+          const say = bd.add(c, errors.length || live.size); live.set(c, x);
           if (silentMs && next < list.length) tm = setTimeout(tick, silentMs);
-          one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: c.signal, key, quiet, noCool, nth, not: o.not, think: o.think || t.think || "", ctx: o.ctx, alive: (txt) => { x.data = true; x.at = Date.now(); if (txt) x.txt = true; } }).then((r) => {
+          one(model, parts, gen, { ms: Math.min(timeoutMs, left), sig: c.signal, key, quiet, noCool, nth, not: o.not, think: o.think || t.think || "", say, alive: (txt) => { x.data = true; x.at = Date.now(); if (txt) x.txt = true; } }).then((r) => {
             if (over) return;
             let v = null, why0 = null;
             if (o.accept) { try { v = o.accept(r.data, model, r.by); } catch (e) { why0 = e; } if (!v) { skip.add(model); throw why0 || new Error("boş yanıt"); } r = Object.assign(r, { value: v }); }
@@ -4573,7 +4576,7 @@ async function smartSaveFile(filename, blob) {
             finish(resolve, r);
           }).catch((err) => {
             if (over) return;
-            live.delete(c); errors.push(err || new Error(model));
+            live.delete(c); bd.del(c); errors.push(err || new Error(model));
             if (nvOn || skip.has(model)) badN++; /* NVIDIA: sıradaki istek öteki modelle başlar */
             if (hopeless(err)) skip.add(model);
             if (err && err.keyInvalid || o.fatal && o.fatal.test(String((err && err.message) || ""))) return finish(reject, mk(joinErr(errors.slice(-6)), { fatal: true, keyInvalid: !!(err && err.keyInvalid) }));
@@ -4589,7 +4592,7 @@ async function smartSaveFile(filename, blob) {
         /* Hepsi bir anda "yoğun" (503) derse 3 ve 7 sn sonra yeniden sorulur: yoğunluk çoğunlukla birkaç saniyelik */
         let busy = 0; const begun = Date.now();
         for (let round = 0; round < rounds + busy; round++) {
-          if (round > 0 && round >= rounds) { await nap(busy > 1 ? 7000 : 3000, master.signal); if (master.signal.aborted) throw abortErr(); }
+          if (round > 0 && round >= rounds) { stage("busy", o.ctx); await nap(busy > 1 ? 7000 : 3000, master.signal); if (master.signal.aborted) throw abortErr(); }
           else if (round > 0) { if (baseModels.every((m) => skip.has(m))) break; await nap(1500, master.signal); if (master.signal.aborted) throw abortErr(); }
           const won = await relay(order(baseModels.filter((m) => !skip.has(m))).slice(0, o.maxModels || 99));
           if (won) return won;
@@ -4608,7 +4611,7 @@ async function smartSaveFile(filename, blob) {
     function race(models, parts, gen, o) {
       return new Promise((resolve, reject) => {
         let next = 0, done = false, tm = 0;
-        const errs = [], live = new Map(); /* denetleyici -> { model, t0 } */
+        const errs = [], live = new Map(), bd = board(); /* denetleyici -> { model, t0 } */
         const end = () => { done = true; clearTimeout(tm); live.forEach((x, c) => c.abort()); };
         const fail = (flags) => { end(); reject(Object.assign(new Error(joinErr(errs) || "Yanıt gelmedi"), { errs }, flags)); };
         const stop = () => { if (!done) { end(); reject(abortErr()); } };
@@ -4619,9 +4622,9 @@ async function smartSaveFile(filename, blob) {
           if (live.size >= MAXP) return; /* yer açılınca hemen sorulur */
           clearTimeout(tm);
           const nth = (o.nth || 0) + next, model = models[next++], c = new AbortController();
-          live.set(c, { model, t0: performance.now() });
+          const say = bd.add(c, next > 1); live.set(c, { model, t0: performance.now() });
           if (o.hedgeMs && next < models.length) tm = setTimeout(late, o.hedgeMs);
-          one(model, parts, gen, { ms: o.timeoutMs, sig: c.signal, key: o.key, quiet: o.quiet, nth, think: o.think || "" }).then((r) => {
+          one(model, parts, gen, { ms: o.timeoutMs, sig: c.signal, key: o.key, quiet: o.quiet, nth, think: o.think || "", say }).then((r) => {
             if (done) return;
             const v = o.accept(r.data);
             if (!v) { if (o.rec && !r.nv && o.key === cfg.key()) o.rec(model, null, true); const e = new Error(model + (o.badMsg || " boş yanıt")); e.bad = true; throw e; }
@@ -4631,7 +4634,7 @@ async function smartSaveFile(filename, blob) {
             end(); resolve(v);
           }).catch((e) => {
             if (done) return;
-            live.delete(c); errs.push(e);
+            live.delete(c); bd.del(c); errs.push(e);
             if (e && e.keyInvalid) fail({ fatal: true, keyInvalid: true });
             else if (o.fatal && o.fatal.test(String((e && e.message) || ""))) fail({ fatal: true }); else launch();
           });
@@ -4659,7 +4662,7 @@ async function smartSaveFile(filename, blob) {
             /* hepsi bir anda yoğun (5xx): 2 ve 4 sn sonra yeniden sorulur */
             const busy = !(window.dtNvOnly && window.dtNvOnly()) && i < rounds + 2 && Date.now() - begun < 15000 && err.errs.some((e) => e && e.status >= 500);
             if (err.fatal || i >= rounds && !busy || err.errs.some((e) => e && e.timeout) || err.errs.every(hopeless)) return await why(err, sig);
-            await nap(busy ? i * 2000 : 1500, sig); if (sig.aborted) throw abortErr();
+            stage(busy ? "busy" : "retry"); await nap(busy ? i * 2000 : 1500, sig); if (sig.aborted) throw abortErr();
           }
         }
       } finally { inflight.delete(master); }
@@ -7429,7 +7432,9 @@ Jede Übung hat eine kurze "instruction" in ${explLang()}, die klar sagt, was zu
       wait: t("Yanıt bekleniyor", "Warte auf Antwort", "Waiting for the response"),
       recv: t("Yanıt alınıyor", "Antwort wird empfangen", "Receiving the response"),
       check: t("Yanıt kontrol ediliyor", "Antwort wird geprüft", "Checking the response"),
-      retry: t("Yanıt gelmedi, başka model deneniyor", "Keine Antwort, anderes Modell wird versucht", "No response, trying another model")
+      think: t("Yapay zekâ düşünüyor", "Die KI denkt nach", "The AI is thinking"),
+      busy: t("Yapay zekâ yoğun, birazdan tekrar denenecek", "KI ausgelastet, gleich neuer Versuch", "AI is busy, trying again shortly"),
+      retry: t("Başka model deneniyor", "Anderes Modell wird versucht", "Trying another model")
     })[dtLoadStg] || "";
     const ctx = dtLoadCtxText();
     return ctx ? (stg ? ctx + " · " + stg : ctx) : stg;
