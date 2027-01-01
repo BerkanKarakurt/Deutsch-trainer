@@ -4462,7 +4462,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       return d;
     }
     function srsDayStart(off) { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setHours(4, 0, 0, 0); d.setDate(d.getDate() + (off || 0)); return d.getTime(); }
-    function srsGroup(rec, now, lad) { if (!rec) return "new"; if (rec.ty === 1 || rec.ty === 3 || (rec.ty === undefined && rec.rl)) return "lrn"; if (lad && rec.ty === 2 && (rec.lr && !(rec.lr <= 2 && rec.iv > 1) ? rec.lr <= 2 : rec.iv < 3)) return "lrn"; return rec.due <= now ? "due" : "ok"; } /* kelime modülündeki groupOf ile aynı */
+    function srsGroup(rec, now, lad) { if (!rec) return "new"; if (rec.ty === 1 || rec.ty === 3 || (rec.ty === undefined && rec.rl)) return "lrn"; if (lad && rec.ty === 2 && !rec.gr && rec.iv < 12 && (rec.iv !== 1 || (rec.lr || 0) <= 5)) return "lrn"; return rec.due <= now ? "due" : "ok"; } /* kelime modülündeki groupOf ile aynı */
     function srsWordState(S, v, now) {
       const src = v._key === LIB_HUB_KEYS.hoerenWords ? "h" : "l";
       return srsGroup(S.cards[`${S.set.dir}:${src}:${v.id}`], now, S.set.mode === "ladder"); /* Wortschatz ekranındaki gruplarla aynı yön ve sayım */
