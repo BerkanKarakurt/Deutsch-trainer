@@ -14570,10 +14570,10 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
   function dlgRememberRecent(t) { try { localStorage.setItem(DLG_RECENT_KEY, JSON.stringify([t].concat(dlgRecent()).slice(0, 15))); } catch (e) {} }
   function dlgShuffleSugg() { dlgS.sugg = DLG_SCENARIOS.slice().sort(() => Math.random() - 0.5).slice(0, 12); }
   const DLG_VOICES = { f: ["Aoede", "Kore", "Leda", "Zephyr"], m: ["Charon", "Orus", "Fenrir", "Puck"] };
-  const DLG_LEN = { short: 42, mid: 68, long: 95 };
-  const DLG_MIN = { short: "3–4", mid: "5–6", long: "7–8" };
-  const DLG_MINV = { short: 3.5, mid: 5.5, long: 7.5 };
-  const DLG_Q = { short: 6, mid: 8, long: 10 };
+  const DLG_LEN = { mini: 30, short: 42, mid: 68, long: 95 };
+  const DLG_MIN = { mini: "2–3", short: "3–4", mid: "5–6", long: "7–8" };
+  const DLG_MINV = { mini: 2.5, short: 3.5, mid: 5.5, long: 7.5 };
+  const DLG_Q = { mini: 5, short: 6, mid: 8, long: 10 };
   const DLG_LEVEL = { easy: "B1", mid: "B2", real: "C1" };
   function dlgLevelDef() { const l = dtLevelIn(Object.values(DLG_LEVEL)); return Object.keys(DLG_LEVEL).find(k => DLG_LEVEL[k] === l); }
   const dlgS = {
@@ -15109,7 +15109,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       <details class="dlg-more-sugg"><summary>Konu Önerileri</summary>      <div class="dlg-chips">${(dlgS.sugg || (dlgShuffleSugg(), dlgS.sugg)).map(s => `<button type="button" class="dlg-sc" data-dlg-sc="${dlgEsc(s)}">${dlgEsc(s)}</button>`).join("")}<button type="button" class="dlg-sc" id="dlgMore">Başka Öneriler</button></div></details>
       <div class="dlg-grid">
         <div><label class="dt-lab">Konuşmacı sayısı</label>${seg("people", dlgS.people, [["auto", "Otomatik"], [2, "2"], [3, "3"], [4, "4"]])}</div>
-        <div><label class="dt-lab">Uzunluk</label>${seg("length", dlgS.length, [["short", "Kısa · 3–4 dk"], ["mid", "Orta · 5–6 dk"], ["long", "Uzun · 7–8 dk"]])}</div>
+        <div><label class="dt-lab">Uzunluk</label>${seg("length", dlgS.length, [["mini", "Çok kısa · 2–3 dk"], ["short", "Kısa · 3–4 dk"], ["mid", "Orta · 5–6 dk"], ["long", "Uzun · 7–8 dk"]])}</div>
         <div><label class="dt-lab">Seviye</label>${seg("level", dlgS.level, Object.entries(DLG_LEVEL))}</div>
       </div>
       ${window.__telc ? "" : dtDue.toggleHtml()}
@@ -16027,6 +16027,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Kopyalandı ✓": "Kopiert ✓",
       "Kreş'ten çocuk alma": "Kind von der Kita abholen",
       "Kütüphanede ödünç alma": "Ausleihe in der Bibliothek",
+      "Çok kısa · 2–3 dk": "Sehr kurz · 2–3 Min.",
       "Kısa · 3–4 dk": "Kurz · 3–4 Min.",
       "Kısmi Puan": "Teilpunktzahl",
       "Listeden çıkarmak için dokun": "Zum Entfernen aus der Liste tippen",
@@ -16351,6 +16352,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Kopyalandı ✓": "Copied ✓",
       "Kreş'ten çocuk alma": "Picking up a child from daycare",
       "Kütüphanede ödünç alma": "Borrowing at the library",
+      "Çok kısa · 2–3 dk": "Very short · 2–3 min",
       "Kısa · 3–4 dk": "Short · 3–4 min",
       "Kısmi Puan": "Partial Points",
       "Listeden çıkarmak için dokun": "Tap to remove from the list",

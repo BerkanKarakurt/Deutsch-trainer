@@ -210,14 +210,18 @@ Regeln: höchstens 4 keyPoints und 4 connectors; nur Elemente, die wirklich im A
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:76 - Du bist ein erfahrener DaF-Autor. Erstelle einen hochwertigen deutschen Lesetex */
 /* Düzey sınırı: model B1 istenince B2/C1 cümlesi yazıyordu */
+/* gercek telc metinleriyle olculdu (kelime sikligi): B2'de ~%10, C1'de ~%13 seyrek kelime, ortalama cumle 17-18 kelime. Kural olmadan C1 metni bundan agir cikiyordu */
+DTP.wortRule = (l) => { l = String(l || "").toUpperCase().slice(0, 2);
+  return l === "B2" ? "- Wortschatz wie in B2-Prüfungen: Zeitungs- und Alltagssprache, dazu in jedem Absatz 4 bis 6 anspruchsvollere B2-Wörter (abstrakte Nomen, treffende Verben, feste Verbindungen). Keine selbst erfundenen langen Zusammensetzungen (nicht „Medienkonkurrenz“) und keine unnötigen Fremdwörter (lesen statt rezipieren). Sätze im Schnitt 16 bis 19 Wörter, kurze und längere gemischt.\n"
+    : l.charAt(0) === "C" ? "- Wortschatz wie in C1-Prüfungen: anspruchsvoller Zeitungs- und Wissenschaftsjournalismus für ein breites Publikum, kein Fachaufsatz. In jedem Absatz 5 bis 7 gehobene C1-Wörter (präzise Verben, abstrakte Nomen, feste Verbindungen), der übrige Wortschatz ist geläufig. Keine selbst erfundenen langen Zusammensetzungen (nicht „Leistungsverdichtung“), keine Ketten aus Nomen. Sätze im Schnitt 17 bis 20 Wörter, kurze und längere gemischt.\n" : ""; };
 DTP.levelRule = (l) => ({ A1: "- A1 streng einhalten: nur Präsens (und war/hatte), Hauptsätze mit höchstens 9 Wörtern, nur und/aber/oder/denn; kein Passiv, kein Genitiv, keine Partizipien als Adjektiv.\n", A2: "- A2 streng einhalten: Sätze mit höchstens 13 Wörtern, Perfekt und einfaches Präteritum, Nebensätze nur mit weil, dass, wenn, als; kein Genitiv, kein Passiv, keine Nominalisierungen, keine Partizipialattribute. Schwere Fachwörter in einem eigenen kurzen Satz erklären.\n", B1: "- B1 streng einhalten: Sätze mit höchstens 18 Wörtern, einfache Relativsätze, Passiv nur vereinzelt; keine Partizipialattribute, kein Nominalstil.\n" })[l] || "";
 DTP.lesen_2 = function ({ state, lenCfg, themeInstruction }) {
-  return `Du bist ein erfahrener DaF-Autor. Erstelle einen hochwertigen deutschen Lesetext und dazu 5 Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch${DTP.telcLow(state.textLevel) ? "" : " / Nicht im Text"}).
+  return `Du bist ein erfahrener DaF-Autor. Erstelle einen gut lesbaren deutschen Lesetext und dazu 5 Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch${DTP.telcLow(state.textLevel) ? "" : " / Nicht im Text"}).
 
 VORGABEN:
 - Grammatikalische & syntaktische Textkomplexität: Niveau ${state.textLevel}
 - Wortschatz & idiomatische Tiefe: Niveau ${state.vocabLevel}
-${DTP.levelRule(state.textLevel)}- Textlänge: insgesamt ${lenCfg.words} Wörter (mindestens ${Math.round(lenCfg.words * 0.9)}), verteilt auf ${lenCfg.words > 400 ? 5 : lenCfg.words > 250 ? 4 : 3} Absätze mit je rund ${Math.round(lenCfg.words / (lenCfg.words > 400 ? 5 : lenCfg.words > 250 ? 4 : 3))} Wörtern. Ein kürzerer Text ist unbrauchbar; zähle vor der Ausgabe nach.
+${DTP.levelRule(state.textLevel)}${DTP.wortRule(state.vocabLevel)}- Textlänge: insgesamt ${lenCfg.words} Wörter (mindestens ${Math.round(lenCfg.words * 0.9)}), verteilt auf ${lenCfg.words > 400 ? 5 : lenCfg.words > 250 ? 4 : 3} Absätze mit je rund ${Math.round(lenCfg.words / (lenCfg.words > 400 ? 5 : lenCfg.words > 250 ? 4 : 3))} Wörtern. Ein kürzerer Text ist unbrauchbar; zähle vor der Ausgabe nach.
 - Erfinde keine echten Personen, Studien oder Statistiken. Nenne Zahlen nur, wenn sie allgemein bekannt sind oder als Beispiel gekennzeichnet werden. Kein Verweis auf reale Institutionen als Quelle.
 - ${themeInstruction}
 
@@ -299,7 +303,7 @@ ${concepts.length ? `- Fachbegriffe: ${concepts.join(", ")}` : ""}
 2. ABSATZSTRUKTUR NACH PRÜFUNGSMODELL & SEITENLÄNGE:
 - Grammatikalische Komplexität: Niveau ${state.textLevel}
 - Wortschatz & Lexik: Niveau ${state.vocabLevel}
-${DTP.levelRule(state.textLevel)}- EXAKTE Absatzstruktur aus dem Prüfungsmodell: ${JSON.stringify(paraLabels)} (genau ${paraLabels.length} Absätze in dieser Reihenfolge!).
+${DTP.levelRule(state.textLevel)}${DTP.wortRule(state.vocabLevel)}- EXAKTE Absatzstruktur aus dem Prüfungsmodell: ${JSON.stringify(paraLabels)} (genau ${paraLabels.length} Absätze in dieser Reihenfolge!).
 - Gewählte Seitenlänge: ${lenCfg.label} -> Gesamtlänge ca. ${targetWords} Wörter (also ca. ${wordsPerPara} Wörter pro Absatz).
 
 3. AUFGABENSTRUKTUR (EXAKT ${blueprint.length} AUFGABEN NACH MODELL — ECHTE, INHALTLICHE PRÜFUNGSFRAGEN FORMULIEREN!):
@@ -424,6 +428,7 @@ DTP.lesen_8 = function ({ topic }) {
   return `[[TELC-T1]]
 Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 1 "Textrekonstruktion" (Globalverstehen der Struktur).
 Schreibe einen NEUEN, eigenständigen akademischen Informationstext (C1, Stil Wissenschaftsmagazin oder Hochschulinformation) zum Thema: ${topic}.
+${DTP.wortRule("C1")}
 REGELN:
 - Textlänge 400 bis 500 Wörter (inklusive der entfernten Sätze), gegliedert in 3 bis 5 Absätze (mit \n\n getrennt).
 - Aus dem Text sind genau 6 vollständige Sätze entfernt. An ihrer Stelle steht die Markierung [1] bis [6] (in dieser Reihenfolge, jede genau einmal, als eigener Satzplatz, nie mitten im Satz).
@@ -454,6 +459,7 @@ DTP.lesen_9 = function ({ topic }) {
   return `[[TELC-T2]]
 Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 2 "Selektives Verstehen".
 Schreibe zum Thema "${topic}" einen NEUEN, hochschulbezogenen Text (Zeitschriftenartikel, Meinungsbeitrag oder Hochschulinformation, akademisches C1) aus genau 5 Abschnitten a bis e. Gesamtlänge 650 bis 850 Wörter (jeder Abschnitt 130 bis 170 Wörter, das sind 7 bis 9 vollständige Sätze mit je 16 bis 22 Wörtern; keine Zwischenüberschriften). Dazu genau 6 Aufgaben im Originalformat "In welchem Abschnitt …?" und ein Beispiel.
+${DTP.wortRule("C1")}
 REGELN:
 - Jede Aufgabe ist eine Frage von 10 bis 18 Wörtern, die mit "In welchem Abschnitt" beginnt und beschreibt, was die Verfasserin/der Verfasser dort tut oder sagt (warnt, begründet, vergleicht, einschränkt, vorschlägt, ein Beispiel gibt, eine Entwicklung erklärt), z. B. "In welchem Abschnitt wird vor einer vorschnellen Entscheidung gewarnt?". Starke Paraphrase, keine Schlüsselwörter aus dem Text übernehmen.
 - "example": eine siebte, leichte Frage gleicher Art mit "answer" (Beispielaufgabe 0).
@@ -468,6 +474,7 @@ DTP.lesen_10 = function ({ topic }) {
   return `[[TELC-T3]]
 Du bist Prüfungsautor für "telc Deutsch C1 Hochschule", Leseverstehen Teil 3 "Detailverstehen" (11 Aussagen) mit anschließendem "Globalverstehen" (1 Überschrift) zum selben Text.
 Schreibe zum Thema "${topic}" einen NEUEN, zusammenhängenden, hochschulbezogenen Text (Essay, Kommentar oder Fachartikel, C1) von 1000 bis 1200 Wörtern in genau 8 Absätzen (Absätze mit \n\n getrennt). So erreichst du die Länge: Jeder Absatz hat 7 bis 8 vollständige Sätze mit je 16 bis 22 Wörtern, also 130 bis 150 Wörter, und entwickelt einen eigenen Gedanken mit Begründung, Beispiel und Einschränkung. Ein kürzerer Text ist unbrauchbar. Dazu:
+${DTP.wortRule("C1")}
 - "statements": genau 11 Aussagen in der Reihenfolge des Textes, je ein Satz mit 8 bis 16 Wörtern, stark paraphrasiert; bei "falsch" ist nur ein Detail oder ein Zusammenhang aus dem Text verändert (Ursache statt Folge, früher statt heute, andere Gruppe, Einschränkung weggelassen), die Aussage klingt so vernünftig wie eine richtige und fällt nie durch "ausschließlich", "nur", "kaum", "strikt", "vollständig" oder "nie" auf. Auch wer sich im Thema auskennt, kann ohne den Text nicht entscheiden, welche Aussage stimmt. "answer" ist "richtig", "falsch" oder "nicht im Text". Verteilung: 4 bis 5 richtig, 3 bis 4 falsch, 2 bis 3 nicht im Text, unregelmäßig gemischt. "falsch" widerspricht dem Text eindeutig; "nicht im Text" wird im Text weder bestätigt noch widerlegt, ist aber thematisch plausibel. "evidence" ist der wörtliche Belegsatz (bei "nicht im Text" leer).
 - "headline": eine Globalfrage "Welche Überschrift passt am besten zum Text?" mit genau 3 Optionen a bis c (je 3 bis 8 Wörter, alle nah am Thema des Textes; nur eine trifft den ganzen Text; eine ist zu eng und nennt nur einen Einzelaspekt, eine übertreibt oder behauptet etwas, was der Text einschränkt) und "answer" als Id sowie "reason" (ein kurzer Satz, warum diese Überschrift passt).
 - Keine echten Personen, keine realen Studien, Institutionen oder Statistiken, keine Prozentzahlen. Sprachlich fehlerfrei, Nomen großschreiben.
@@ -7136,7 +7143,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     } else if (category || isRandom || !state.dailyTopic.trim()) {
       const useCat = TOPIC_CATEGORIES.find(c => c.id === category);
       const pick = useCat && useCat.subs ? { t: useCat.subs[Math.floor(Math.random() * useCat.subs.length)], a: useCat.de } : dtTopic({ level: state.textLevel, cat: useCat ? useCat.id : "", ban: prev ? [prev.title, prev.topic] : [] });
-      themeInstruction = `Thema: "${pick.t}" (Themenbereich: ${pick.a}). Schreibe genau zu diesem Thema einen hochwertigen, lehrreichen Text mit einem konkreten Blickwinkel, so wie Texte in Deutschprüfungen auf diesem Niveau; weiche nicht auf ein anderes Thema aus. Der Text soll sich von früheren Texten deutlich unterscheiden.`;
+      themeInstruction = `Thema: "${pick.t}" (Themenbereich: ${pick.a}). Schreibe genau zu diesem Thema einen lehrreichen Text mit einem konkreten Blickwinkel, so wie Texte in Deutschprüfungen auf diesem Niveau; weiche nicht auf ein anderes Thema aus. Der Text soll sich von früheren Texten deutlich unterscheiden.`;
       usedCategory = true;
     } else {
       themeInstruction = `Thema: "${state.dailyTopic.trim()}" (vom Lernenden eingegeben, oft TÜRKISCH; bestimme zuerst die deutsche Bedeutung, lies türkische Wörter nicht als deutsche: „trende“ = „im Zug“, und bleib genau bei diesem Thema). Schreibe dazu einen informativen, lehrreichen deutschen Sachtext.`;
