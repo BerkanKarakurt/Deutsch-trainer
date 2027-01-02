@@ -201,7 +201,7 @@ DTP.wortRule = (l) => { l = String(l || "").toUpperCase().slice(0, 2);
     : l.charAt(0) === "C" ? "- Wortschatz wie in C1-Prüfungen: anspruchsvoller Zeitungs- und Wissenschaftsjournalismus für ein breites Publikum, kein Fachaufsatz. In jedem Absatz 4 bis 5 gehobene C1-Wörter (präzise Verben, abstrakte Nomen, feste Verbindungen), der übrige Wortschatz ist geläufig. Steht ein häufigeres Wort zur Wahl, das dasselbe sagt, nimm das häufigere. Keine selbst erfundenen langen Zusammensetzungen (nicht „Leistungsverdichtung“), keine Ketten aus Nomen. Sätze im Schnitt 17 bis 20 Wörter, kurze und längere gemischt.\n" : ""; };
 DTP.levelRule = (l) => ({ A1: "- A1 streng einhalten: nur Präsens (und war/hatte), Hauptsätze mit höchstens 9 Wörtern, nur und/aber/oder/denn; kein Passiv, kein Genitiv, keine Partizipien als Adjektiv.\n", A2: "- A2 streng einhalten: Sätze mit höchstens 13 Wörtern, Perfekt und einfaches Präteritum, Nebensätze nur mit weil, dass, wenn, als; kein Genitiv, kein Passiv, keine Nominalisierungen, keine Partizipialattribute. Schwere Fachwörter in einem eigenen kurzen Satz erklären.\n", B1: "- B1 streng einhalten: Sätze mit höchstens 18 Wörtern, einfache Relativsätze, Passiv nur vereinzelt; keine Partizipialattribute, kein Nominalstil.\n" })[l] || "";
 DTP.lesen_2 = function ({ state, lenCfg, themeInstruction }) {
-  return `Du bist ein erfahrener DaF-Autor. Erstelle einen gut lesbaren deutschen Lesetext und dazu 6 Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch / Nicht im Text).
+  return `Du bist ein erfahrener DaF-Autor. Erstelle einen gut lesbaren deutschen Lesetext und dazu genau 9 Leseverständnisfragen (Multiple Choice).
 
 VORGABEN:
 - Grammatikalische & syntaktische Textkomplexität: Niveau ${state.textLevel}
@@ -211,9 +211,9 @@ ${DTP.levelRule(state.textLevel)}${DTP.wortRule(state.vocabLevel)}- Textlänge: 
 - ${themeInstruction}
 - ${DTP.neu_textKern()}
 
-REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 4 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text (Aussagesatz mit Punkt, nie eine Frage); options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
+REGELN FÜR DIE FRAGEN: Jede Frage ist eine normale Frage zum Text mit Fragezeichen und genau 4 inhaltlichen Antwortoptionen, nur eine richtig. KEINE Aufgaben vom Typ Richtig / Falsch, keine Aussagen zum Beurteilen, keine Satzanfänge zum Ergänzen. Die Fragen gehen über alle Absätze, jede prüft etwas anderes. Verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig.
+${DTP.neu_sikPlan(9, state.textLevel, "Text")}
 ${DTP.neu_sik("Text", state.textLevel, true)}
-- Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
 
 ${dtSch.jsonOnly}
 {
@@ -226,12 +226,12 @@ ${dtSch.jsonOnly}
   ],
   "questions": [
     {
-      "type": "mc | rf",
-      "question": "Verständnisfrage (mc) oder Textaussage (rf) auf Deutsch",
-      "plan": "nur bei mc: drei Zitate von anderen Textstellen, aus denen die falschen Optionen entstehen: 1: ... | 2: ... | 3: ...",
+      "typ": "Grund",
+      "question": "Verständnisfrage auf Deutsch?",
+      "plan": "drei Zitate von anderen Textstellen, aus denen die falschen Optionen entstehen: 1: ... | 2: ... | 3: ...",
       "options": ["Antwort A", "Antwort B", "Antwort C", "Antwort D"],
       "correctIndex": 0,
-      "textEvidence": "Exakter Satz aus dem Text, der die Antwort belegt; leer bei Nicht im Text",
+      "textEvidence": "Exakter Satz aus dem Text, der die Antwort belegt",
       "explanationTr": "Kurze Begründung auf Türkisch"
     }
   ]
@@ -239,7 +239,7 @@ ${dtSch.jsonOnly}
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:171 - Erstelle ${n === 1 ? "1 NEUE Leseverständnisfrage (Multiple Choice oder Richtig */
 DTP.lesen_3 = function ({ n, p, old }) {
-  return `Erstelle ${n === 1 ? "1 NEUE Leseverständnisfrage (Multiple Choice oder Richtig / Falsch / Nicht im Text)" : `${n} NEUE Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch / Nicht im Text)`} zu diesem deutschen Text. Die Fragen müssen sich klar von den bisherigen unterscheiden und andere Textstellen prüfen.
+  return `Erstelle ${n === 1 ? "1 NEUE Leseverständnisfrage (Multiple Choice)" : `${n} NEUE Leseverständnisfragen (Multiple Choice)`} zu diesem deutschen Text. Die Fragen müssen sich klar von den bisherigen unterscheiden und andere Textstellen prüfen.
 Niveau der Fragen: ${p.textLevel}
 
 TEXT:
@@ -249,11 +249,9 @@ BISHERIGE FRAGEN (nicht wiederholen):
 ${old}
 
 ${dtSch.jsonOnly}
-Typen: "mc" = Multiple Choice mit genau 4 inhaltlichen Optionen; "rf" = Aussage (Aussagesatz mit Punkt, nie eine Frage) mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] ${n === 1 ? "" : n < 4 ? "(beide Typen)." : "(mindestens 2 von jedem Typ)."}
-Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
-${DTP.neu_sik("Text", p.textLevel, true)}
-- Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
-{ "questions": [ { "type": "mc | rf", "question": "Frage oder Aussage auf DEUTSCH, nie auf Türkisch", "plan": "nur bei mc: drei Zitate von anderen Textstellen, aus denen die falschen Optionen entstehen: 1: ... | 2: ... | 3: ...", "options": ["Antwort auf Deutsch", "...", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
+Jede Frage ist eine normale Frage zum Text mit Fragezeichen und genau 4 inhaltlichen Optionen, genau eine richtig. KEINE Aufgaben vom Typ Richtig / Falsch, keine Aussagen zum Beurteilen, keine Satzanfänge zum Ergänzen. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig.
+${n > 1 ? DTP.neu_sikPlan(n, p.textLevel, "Text") + "\n" : ""}${DTP.neu_sik("Text", p.textLevel, true)}
+{ "questions": [ { "typ": "Grund", "question": "Frage auf DEUTSCH, nie auf Türkisch", "plan": "drei Zitate von anderen Textstellen, aus denen die falschen Optionen entstehen: 1: ... | 2: ... | 3: ...", "options": ["Antwort auf Deutsch", "...", "...", "..."], "correctIndex": 0, "textEvidence": "Exakter Satz aus dem Text", "explanationTr": "Kurze Begründung auf Türkisch" } ] }`;
 };
 /* 19_sek_shared_dual_cefr_level_bar.part:301 - Du bist ein DaF-Lehrer. Ein türkischsprachiger Lerner (Niveau ${p.textLevel}) h */
 DTP.lesen_4 = function ({ p, text, r, LN }) {
@@ -1128,9 +1126,9 @@ ${items}`;
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um }; }
   /* 01.01.2027 gerçek anahtarla ölçüldü: cevap vermeyenler (Bolt, MiniMax, Kimi) ve Türkçe yerine Almanca yazan Lightning çıkarıldı */
-  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super"];
-  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* GLM, Inkling ve Qwen hiç cevap vermedi: sorulmaz */
-  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
+  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super", "inkling-2-small"];
+  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* Inkling dersi 100 sn'de bitiremedi, yalnız kısa işte yedek; GLM, Kimi, MiniMax ve Step cevap vermedi, Qwen yavaş: sorulmaz */
+  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "thinkingmachines/inkling-2-small"];
   var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var badM = {};
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (Math.abs(nw - bm[k]) < 864e5) badM[k] = 1; }); } catch (e) {}
@@ -1288,6 +1286,8 @@ ${items}`;
     /* üst sınır yalnız bitmeyen düşünme içindir (aynı soru 12 sn de 90 sn de sürebiliyor); 600'e indirince hızlanıyor ama yanlış sorular geri geliyor */
     if (body.chat_template_kwargs && body.chat_template_kwargs.enable_thinking) body.reasoning_budget = 2500;
     if (typeof opt.temperature === "number") body.temperature = Math.min(1.5, Math.max(0, opt.temperature));
+    /* Inkling yalnız kısa işlerde son yedektir; yüksek sıcaklıkta düşünmesi bitmiyor */
+    if (/inkling/i.test(body.model)) { body.reasoning_effort = "none"; body.temperature = Math.min(0.6, body.temperature == null ? 0.6 : body.temperature); }
     if (opt.maxTokens) body.max_tokens = Math.min(16384, opt.maxTokens);
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
     var http = cap(), status, data;
@@ -7197,8 +7197,8 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       if (pOk(data)) data = await fitReading(data, lenCfg.words, prompt + dtDue.promptPart(dueW), {}, undefined, gtok, pOk);
       if (!pOk(data)) throw new Error("Yapay zekâ yanıtında okuma metni paragrafları eksik.");
       /* az soru gelirse metin durur: gelenler korunur, eksik kadarı "Soru ekle" yoluyla istenir; o da olmazsa gelenlerle açılır */
-      const got = dtNormQuestions(dailyQOk(data.questions).slice(0, 5));
-      const cleanQuestions = await dailyQSicher({ textLevel: state.textLevel, paragraphs: data.paragraphs, questions: [] }, got, 5, gtok);
+      const got = dtNormQuestions(dailyQOk(data.questions).slice(0, 9));
+      const cleanQuestions = await dailyQSicher({ textLevel: state.textLevel, paragraphs: data.paragraphs, questions: [] }, got, DAILY_Q, gtok);
       const fullText = data.paragraphs.join("\n\n");
       /* Kanıt cümlesi sadece bilgi amaçlı: birebir eşleşme aranmaz, bulunamazsa sessizce temizlenir (üretim iptal edilmez) */
       const normEv = (t) => String(t || "").toLowerCase().replace(/[„“”"'’‘.,;:!?()\-–—…]/g, " ").replace(/\s+/g, " ").trim();
@@ -7316,9 +7316,10 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
   }
 
   /* sorusu, şıkları ve cevap anahtarı tam olan sorular */
+  const DAILY_Q = 7; /* günlük okumada soru sayısı; doğru/yanlış sorulmaz */
   function dailyQOk(qs) {
     (Array.isArray(qs) ? qs : []).forEach(q => { if (q && Array.isArray(q.options)) { const t = DTP.sikTemiz(q.options, Number(q.correctIndex)); if (t[0] !== q.options) { q.options = t[0]; q.correctIndex = t[1]; } } });
-    return (Array.isArray(qs) ? qs : []).filter(q => q && typeof q.question === "string" && q.question.trim() && Array.isArray(q.options) && q.options.length >= 2 && q.options.every(x => typeof x === "string" && x.trim()) && Number.isInteger(dtAiNum(q.correctIndex)) && Number(q.correctIndex) >= 0 && Number(q.correctIndex) < q.options.length);
+    return (Array.isArray(qs) ? qs : []).filter(q => q && typeof q.question === "string" && q.question.trim() && Array.isArray(q.options) && q.options.length >= 2 && q.options.every(x => typeof x === "string" && x.trim()) && Number.isInteger(dtAiNum(q.correctIndex)) && Number(q.correctIndex) >= 0 && Number(q.correctIndex) < q.options.length && !(String(q.type || "").toLowerCase() === "rf" || q.options.filter(x => /^\s*(richtig|falsch|nicht im text)\W*$/i.test(x)).length > 1));
   }
   /* aynı metne eksik n soru için tek ek istek; olmazsa boş döner, Durdur üretimi yine durdurur */
   async function dailyQMore(p, n, gtok) {
@@ -7334,10 +7335,10 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
   async function dailyQSicher(p, qs, n, gtok) {
     const ok = [], off = [], yedek = [], fm = q => ({ q: q.question, o: q.options, c: Number(q.correctIndex) });
     const text = (p.paragraphs || []).map(x => typeof x === "string" ? x : (x.text || "")).join("\n\n");
-    /* yeni soru yalnız çok eksilince, en çok bir kez istenir: ölçümde zayıf soruyu değiştirmek kaliteyi artırmadı, yalnız bekletti */
-    const need = n < 3 ? n : Math.ceil(n * 0.6);
+    /* iki soru fazla üretilir; denetimden sonra yine de eksik kalırsa en çok bir kez yeni soru istenir */
+    const need = n;
     for (let r = 0; r < 2 && ok.length < need; r++) {
-      if (r || !qs.length) qs = await dailyQMore(Object.assign({}, p, { questions: (p.questions || []).concat(ok, off) }), Math.min(5, n - ok.length + 1), gtok);
+      if (r || !qs.length) qs = await dailyQMore(Object.assign({}, p, { questions: (p.questions || []).concat(ok, off) }), Math.min(DAILY_Q, n - ok.length + 1), gtok);
       if (!qs.length) continue;
       let R = null;
       try { R = (extractJsonFromResponse(await callGeminiWithFallback([{ text: DTP.neu_sikPruef({ text, have: ok.map(q => q.question), qs: qs.map(fm) }) }], { temperature: 0 }, "lite")) || {}).r; } catch (e) {}
@@ -7348,8 +7349,8 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     while (ok.length < Math.min(n, 3) && yedek.length) ok.push(yedek.shift());
     return ok.slice(0, n);
   }
-  /* Aynı metin için yeni 5 soru üretir (metin değişmez); Soru ekle: 1 soru ekler */
-  function regenerateDailyQuestions() { return dailyQGen(5, false); }
+  /* Aynı metin için DAILY_Q yeni soru üretir (metin değişmez); Soru ekle: 1 soru ekler */
+  function regenerateDailyQuestions() { return dailyQGen(DAILY_Q, false); }
   function addDailyQuestion() { return dailyQGen(1, true); }
   async function dailyQGen(n, append) {
     const p = state.dailyPassage;
@@ -7359,12 +7360,13 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     renderApp();
     try {
       const old = (p.questions || []).map(q => "- " + q.question).join("\n");
-      const prompt = DTP.lesen_3({ n, p, old });
+      const ask = n === 1 ? 1 : n + 2; /* iki yedek soru: denetimde elenen olursa sayı düşmesin */
+      const prompt = DTP.lesen_3({ n: ask, p, old });
       const res = await callGeminiWithFallback([{ text: prompt }], { temperature: 0.9 }, n === 1 ? "lite" : "flash");
       dtStopChk(gtok);
       const data = extractJsonFromResponse(res);
-      let qs = dailyQOk(data && data.questions).slice(0, n);
-      if (!qs.length) throw new Error(n === 1 ? "Yapay zekâ yeni soru üretmedi." : "Yapay zekâ 5 yeni soru üretmedi.");
+      let qs = dailyQOk(data && data.questions).slice(0, ask);
+      if (!qs.length) throw new Error("Yapay zekâ yeni soru üretmedi.");
       qs = await dailyQSicher(p, dtNormQuestions(qs), n, gtok);
       if (!qs.length) throw new Error("Yapay zekâ yeni soru üretmedi.");
       /* bu arada başka metin açıldıysa sorular o metne değil, istendiği metnin kaydına yazılır */
@@ -7784,7 +7786,7 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
       });
     });
     document.getElementById("checkDailyQuizBtn")?.addEventListener("click", gradeDailyQuiz);
-    document.getElementById("ownQGenBtn")?.addEventListener("click", () => dailyQGen(5, false));
+    document.getElementById("ownQGenBtn")?.addEventListener("click", () => dailyQGen(DAILY_Q, false));
     document.getElementById("ownTextBtn")?.addEventListener("click", () => { state.ownOpen = !state.ownOpen; renderApp(); document.getElementById("ownTextInput")?.focus(); });
     document.getElementById("ownTextInput")?.addEventListener("input", (e) => { state.ownDraft = e.target.value; });
     document.getElementById("ownPhBtn")?.addEventListener("click", () => { const ng = window.dtNeedGem(); if (ng) showToast(friendlyAiError(ng), 4500, "warn"); else document.getElementById("ownPhIn")?.click(); });
@@ -11709,7 +11711,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Yanıt anlaşılamadı": "Antwort nicht verständlich",
       "Yanıt gelmedi": "Keine Antwort",
       "Yanıt zamanında gelmedi": "Antwort kam nicht rechtzeitig",
-      "Yapay zekâ 5 yeni soru üretmedi.": "Die KI hat keine 5 neuen Fragen erstellt.",
       "Yapay zekâ anahtarı": "KI-Schlüssel",
       "Yapay zekâ anahtarı (AIza...)": "KI-Schlüssel: AIza...",
       "Yapay zekâ anahtarı bulunamadı. Üstteki ayarlardan anahtarını gir.": "Kein KI-Schlüssel gefunden. Gib ihn oben in den Einstellungen ein.",
@@ -11919,7 +11920,6 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       "Yanıt anlaşılamadı": "Response not understood",
       "Yanıt gelmedi": "No response",
       "Yanıt zamanında gelmedi": "Response did not arrive in time",
-      "Yapay zekâ 5 yeni soru üretmedi.": "The AI did not produce 5 new questions.",
       "Yapay zekâ anahtarı": "AI key",
       "Yapay zekâ anahtarı (AIza...)": "AI key: AIza...",
       "Yapay zekâ anahtarı bulunamadı. Üstteki ayarlardan anahtarını gir.": "No AI key found. Enter it in the settings at the top.",

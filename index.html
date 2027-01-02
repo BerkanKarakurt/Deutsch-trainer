@@ -3880,7 +3880,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
         if (!ok) { apiBox("err", (r0.st === 401 || r0.st === 403) ? M[3] : M[2] + " " + r0.st); return; }
         const ids = ((r0.d || {}).data || []).map(m => m.id);
         try { localStorage.removeItem("dt_nv_models"); localStorage.removeItem("dt_nv_bad"); } catch (e) {}
-        const want = ["nemotron-3-ultra", "nemotron-3.5-super"]; // uygulamanın kullandığı modeller
+        const want = ["nemotron-3-ultra", "nemotron-3.5-super", "inkling-2-small"]; // uygulamanın kullandığı modeller
         const nrm = x => String(x).toLowerCase().replace(/[._]/g, "-");
         const list = []; want.forEach(w => { const id = ids.find(i => nrm(i).indexOf(nrm(w)) >= 0); if (id) list.push(id); });
         let out = M[1] + " · " + ids.length + "\n" + M[4] + ":";
@@ -3890,6 +3890,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
           try {
             const body = { model: id, messages: [{ role: "user", content: "Almanca kelime: \"Beliebtheit\". Cümle: \"Das duale Studium erfreut sich einer wachsenden Beliebtheit.\" Cevap sadece JSON: {\"tr\":\"Türkçe anlamı\",\"artikel\":\"der/die/das\",\"ornek_tr\":\"cümlenin Türkçesi\",\"aciklama\":\"kısa Almanca açıklama\"}" }], max_tokens: 300, stream: false };
             if (/nemotron/i.test(id)) body.chat_template_kwargs = { enable_thinking: false };
+            if (/inkling/i.test(id)) body.reasoning_effort = "none";
             const r = await call("POST", "https://integrate.api.nvidia.com/v1/chat/completions", body, 20000);
             const sec = ((Date.now() - t0) / 1000).toFixed(1);
             line = (r.st >= 200 && r.st < 300 ? "✓ " : "✕ " + r.st + (r.st === 404 || r.st === 410 ? " (" + __dtL("hesabına kapalı", "für dein Konto gesperrt", "not open to your account") + ")" : "") + " ") + sec + " " + M[5];

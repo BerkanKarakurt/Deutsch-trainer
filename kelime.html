@@ -979,9 +979,9 @@ window.dtKelimeSira = function (list) {
   function lsGet(k) { try { return (localStorage.getItem(k) || "").trim(); } catch (e) { return ""; } }
   function cfg() { var key = lsGet("dt_nvidia_key"); var um = lsGet("dt_nvidia_model"); return { key: key, model: um }; }
   /* 01.01.2027 gerçek anahtarla ölçüldü: cevap vermeyenler (Bolt, MiniMax, Kimi) ve Türkçe yerine Almanca yazan Lightning çıkarıldı */
-  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super"];
-  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* GLM, Inkling ve Qwen hiç cevap vermedi: sorulmaz */
-  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
+  var FAST = ["nemotron-3-ultra", "nemotron-3.5-super", "inkling-2-small"];
+  var HEAVY = ["nemotron-3-ultra", "nemotron-3.5-super"]; /* Inkling dersi 100 sn'de bitiremedi, yalnız kısa işte yedek; GLM, Kimi, MiniMax ve Step cevap vermedi, Qwen yavaş: sorulmaz */
+  var FAST_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "thinkingmachines/inkling-2-small"];
   var HEAVY_IDS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"];
   var badM = {};
   try { var bm = JSON.parse(localStorage.getItem("dt_nv_bad") || "{}"), nw = Date.now(); Object.keys(bm).forEach(function (k) { if (Math.abs(nw - bm[k]) < 864e5) badM[k] = 1; }); } catch (e) {}
@@ -1139,6 +1139,8 @@ window.dtKelimeSira = function (list) {
     /* üst sınır yalnız bitmeyen düşünme içindir (aynı soru 12 sn de 90 sn de sürebiliyor); 600'e indirince hızlanıyor ama yanlış sorular geri geliyor */
     if (body.chat_template_kwargs && body.chat_template_kwargs.enable_thinking) body.reasoning_budget = 2500;
     if (typeof opt.temperature === "number") body.temperature = Math.min(1.5, Math.max(0, opt.temperature));
+    /* Inkling yalnız kısa işlerde son yedektir; yüksek sıcaklıkta düşünmesi bitmiyor */
+    if (/inkling/i.test(body.model)) { body.reasoning_effort = "none"; body.temperature = Math.min(0.6, body.temperature == null ? 0.6 : body.temperature); }
     if (opt.maxTokens) body.max_tokens = Math.min(16384, opt.maxTokens);
     var url = "https://integrate.api.nvidia.com/v1/chat/completions", hd = { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + c.key };
     var http = cap(), status, data;
