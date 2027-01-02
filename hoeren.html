@@ -14826,7 +14826,7 @@ Antworte nur mit JSON: {"german":true,"title":"","paragraphs":["",""]}` });
       const dueW = window.__telc ? [] : dtDue.pick();
       for (let a = 0; a < 2 && !j; a++) {
         try {
-          const res = await callGeminiTextWithFallback([{ text: dlgPrompt(topic, dlgS.people, dlgLinesN(), dlgS.level, (DLG_MIN[dlgS.length] || "5–6").replace("–", " bis "), DLG_Q[dlgS.length] || 8, dTw, corr)  + dtDue.promptPart(dueW)}], {
+          const res = await callGeminiTextWithFallback([{ text: dlgPrompt(topic, dlgS.people, dlgLinesN(), dlgS.level, (DLG_MIN[dlgS.length] || "5–6").replace("–", " bis "), (DLG_Q[dlgS.length] || 8) + 1, dTw, corr)  + dtDue.promptPart(dueW)}], {
             signal: dSig, task: "dialog",
             generationConfig: { responseMimeType: "application/json", temperature: 1, maxOutputTokens: 12000 }
           });

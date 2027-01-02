@@ -201,7 +201,7 @@ DTP.wortRule = (l) => { l = String(l || "").toUpperCase().slice(0, 2);
     : l.charAt(0) === "C" ? "- Wortschatz wie in C1-Prüfungen: anspruchsvoller Zeitungs- und Wissenschaftsjournalismus für ein breites Publikum, kein Fachaufsatz. In jedem Absatz 4 bis 5 gehobene C1-Wörter (präzise Verben, abstrakte Nomen, feste Verbindungen), der übrige Wortschatz ist geläufig. Steht ein häufigeres Wort zur Wahl, das dasselbe sagt, nimm das häufigere. Keine selbst erfundenen langen Zusammensetzungen (nicht „Leistungsverdichtung“), keine Ketten aus Nomen. Sätze im Schnitt 17 bis 20 Wörter, kurze und längere gemischt.\n" : ""; };
 DTP.levelRule = (l) => ({ A1: "- A1 streng einhalten: nur Präsens (und war/hatte), Hauptsätze mit höchstens 9 Wörtern, nur und/aber/oder/denn; kein Passiv, kein Genitiv, keine Partizipien als Adjektiv.\n", A2: "- A2 streng einhalten: Sätze mit höchstens 13 Wörtern, Perfekt und einfaches Präteritum, Nebensätze nur mit weil, dass, wenn, als; kein Genitiv, kein Passiv, keine Nominalisierungen, keine Partizipialattribute. Schwere Fachwörter in einem eigenen kurzen Satz erklären.\n", B1: "- B1 streng einhalten: Sätze mit höchstens 18 Wörtern, einfache Relativsätze, Passiv nur vereinzelt; keine Partizipialattribute, kein Nominalstil.\n" })[l] || "";
 DTP.lesen_2 = function ({ state, lenCfg, themeInstruction }) {
-  return `Du bist ein erfahrener DaF-Autor. Erstelle einen gut lesbaren deutschen Lesetext und dazu 5 Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch / Nicht im Text).
+  return `Du bist ein erfahrener DaF-Autor. Erstelle einen gut lesbaren deutschen Lesetext und dazu 6 Leseverständnisfragen (gemischt aus Multiple Choice und Richtig / Falsch / Nicht im Text).
 
 VORGABEN:
 - Grammatikalische & syntaktische Textkomplexität: Niveau ${state.textLevel}
@@ -211,7 +211,7 @@ ${DTP.levelRule(state.textLevel)}${DTP.wortRule(state.vocabLevel)}- Textlänge: 
 - ${themeInstruction}
 - ${DTP.neu_textKern()}
 
-REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 4 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text; options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
+REGELN FÜR DIE FRAGEN: type "mc" = Multiple Choice mit genau 4 inhaltlichen Antwortoptionen, nur eine richtig. type "rf" = Aussage zum Text (Aussagesatz mit Punkt, nie eine Frage); options sind IMMER genau ["Richtig", "Falsch", "Nicht im Text"] und correctIndex zeigt darauf (0, 1 oder 2). Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Mische mc und rf (mindestens 2 von jedem Typ) und verteile die richtigen Antworten gleichmäßig. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
 ${DTP.neu_sik("Text", state.textLevel, true)}
 - Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
 
@@ -249,7 +249,7 @@ BISHERIGE FRAGEN (nicht wiederholen):
 ${old}
 
 ${dtSch.jsonOnly}
-Typen: "mc" = Multiple Choice mit genau 4 inhaltlichen Optionen; "rf" = Aussage mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] ${n === 1 ? "" : n < 4 ? "(beide Typen)." : "(mindestens 2 von jedem Typ)."}
+Typen: "mc" = Multiple Choice mit genau 4 inhaltlichen Optionen; "rf" = Aussage (Aussagesatz mit Punkt, nie eine Frage) mit options immer genau ["Richtig", "Falsch", "Nicht im Text"] ${n === 1 ? "" : n < 4 ? "(beide Typen)." : "(mindestens 2 von jedem Typ)."}
 Bei "rf": "Falsch" nur, wenn der Text der Aussage eindeutig widerspricht. "Nicht im Text", wenn der Text die Aussage weder bestätigt noch widerlegt, sie aber zum Thema passt; dann ist "textEvidence" ein leerer String. Löse vor der Ausgabe jede Frage noch einmal nur mit dem Text und korrigiere correctIndex, falls nötig. Jede Frage hat genau eine richtige Antwort.
 ${DTP.neu_sik("Text", p.textLevel, true)}
 - Auch "Falsch" bei rf verändert nur ein Detail oder einen Zusammenhang aus dem Text und klingt so vernünftig wie eine richtige Aussage, nie mit "immer", "nur", "alle", "automatisch" oder "sofort"; "Richtig" ist umformuliert, nicht abgeschrieben.
