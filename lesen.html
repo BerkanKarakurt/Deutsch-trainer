@@ -590,35 +590,30 @@ DTP.neu_exKontrolle = async (text, tasks, ask) => {
   return fixed;
 };
 /* Günlük dinleme ve diyalog: soru ekrana gelmeden cevabı gösterilmeden çözdürülür. qs: [{q, o: [şıklar]}] */
-DTP.neu_sikPruef = ({ text, qs, level, have }) => `Du prüfst Verständnisfragen zu einem deutschen Text. Beurteile jede Option einzeln, nur mit dem Text.
+DTP.neu_sikPruef = ({ text, qs, have }) => `Du prüfst Verständnisfragen zu einem deutschen Text. Beurteile jede Option einzeln, nur mit dem Text.
 - "richtig": ALLE Optionen, die als Antwort auf die Frage nach dem Text stimmen. Umformulierungen und sinngemäß richtige Antworten zählen als richtig. Steht im Text auch nur eine weitere passende Antwort unter den Optionen, nenne sie ebenfalls.
 - "form": "ok", wenn die Optionen sprachlich Antworten auf diese Frage sind, auch wenn sie inhaltlich falsch sind. "falsch" NUR, wenn Frage und Optionen nicht zusammenpassen (z. B. "Was kauft er?" - "Weil er müde ist", oder "Wann kommt sie?" - "Mit dem Bus") oder die Frage unverständlich ist.
-- "frage": "gut" oder "schwach". "schwach", wenn die Frage grammatisch falsch oder holprig ist, wenn sie banal ist oder ohne Text beantwortet werden kann, wenn die Antwort schon in der Frage steht, wenn sie nur nach einer unwichtigen Nebensache fragt${level ? ` oder wenn Wortschatz und Satzbau von Frage und Optionen deutlich über oder unter dem Niveau ${level} liegen` : ""}.
-- "art": "detail", wenn eine einzelne Angabe aus EINEM Satz genügt (wer, was, wo, wann, wie viel, welcher Gegenstand); "zusammenhang", wenn man Grund, Zweck, Folge, Veränderung, Gegensatz, Bedingung, Haltung oder mehrere Sätze verstehen muss.
 - "doppelt": "ja", wenn eine frühere Frage der Liste${have && have.length ? " oder eine der schon vorhandenen Fragen" : ""} mit anderen Worten dasselbe wissen will, sonst "nein".
-Antworte NUR mit gültigem JSON, ein Eintrag pro Frage, Optionen nur als Buchstaben: {"r":[{"n":1,"richtig":["a"],"form":"ok","frage":"gut","art":"detail","doppelt":"nein"}]}
+Antworte NUR mit gültigem JSON, ein Eintrag pro Frage, Optionen nur als Buchstaben: {"r":[{"n":1,"richtig":["a"],"form":"ok","doppelt":"nein"}]}
 
 TEXT:
 ${String(text || "").slice(0, 9000)}
 ${have && have.length ? "\nSCHON VORHANDENE FRAGEN (nicht beurteilen):\n- " + have.join("\n- ") + "\n" : ""}
 FRAGEN:
 ${qs.map((x, i) => `${i + 1}. ${x.q}\n${x.o.map((o, k) => "abcde"[k] + ") " + o).join("\n")}`).join("\n")}`;
-/* Tek bilgi soran soruların üst sınırı: yarısı, A1/A2'de üçte ikisi. Fazlası yedeğe iner, yerine bağlantı sorusu istenir */
-DTP.neu_sikDetail = (n, level) => n < 3 ? n : /^A/.test(level || "") ? Math.ceil(n * 2 / 3) : Math.floor(n / 2);
 /* Soru planı: her sorunun türü baştan bellidir. Ölçümde "en az yarısı neden/sonuç sorsun" kuralına rağmen B2'de 7 sorunun 6'sı tek bilgi soruyordu */
 DTP.neu_sikPlan = (n, level, w) => {
   const Z = ["Grund: Warum ...?", "Reaktion oder Gefühl: Wie reagiert ...? Wie geht es ... damit?", "Folge: Was passiert dadurch? Was ändert sich?", "Gegensatz: Worin unterscheidet sich ...? Was hatte ... anders erwartet?", "Absicht oder Zweck: Wozu ...? Was möchte ... erreichen?", "Haltung oder Ergebnis: Was denkt ... am Ende über ...?", "Problem und Lösung: Wie löst ... das Problem?"];
   const D = "wichtige Einzelheit: wer, was, wo oder wann", A = /^A/.test(level || ""); let z = 0;
   return `FRAGENPLAN (verbindlich): Jede Frage hat als erstes Feld "typ", genau in dieser Reihenfolge:\n${Array.from({ length: n }, (_, i) => `${i + 1}. ${(A ? i % 2 : i % 3) === 1 ? D : Z[z++ % Z.length]}`).join("\n")}\nPasst ein Typ nicht zum ${w}, nimm einen anderen aus dem Plan, aber keine weitere Einzelheit. Nur die Fragen vom Typ Einzelheit lassen sich mit einer einzelnen Angabe beantworten.`;
 };
-DTP.neu_sikMehr = () => `\n\nWICHTIG FÜR DIESE ERGÄNZUNG: Es gibt schon genug Fragen nach einzelnen Angaben. Jede neue Frage verlangt Verstehen: Grund, Zweck, Folge, Veränderung, Gegensatz, Bedingung oder Haltung, möglichst aus mehreren Sätzen. Keine Frage nach einem bloßen Ort, Zeitpunkt, Gegenstand oder Namen.`;
 /* iki soru aynı şeyi mi soruyor: kelimelerin çoğu ya da doğru cevap aynı (ekler sayılmaz: investiert, investierte). p, q: {q, o, c} */
 DTP.neu_sikGleich = (p, q) => {
   const wd = t => new Set((String(t).toLowerCase().match(/[a-zäöüß]{4,}/g) || []).map(w => w.slice(0, 7))), nz = t => String(t).toLowerCase().replace(/[^a-zäöüß0-9]+/g, " ").trim();
   const near = (a, b) => { const x = wd(a), y = wd(b), k = [...x].filter(w => y.has(w)).length; return k > 1 && k >= 0.55 * Math.min(x.size, y.size); };
   return near(p.q, q.q) || !/^richtig/i.test(q.o[0]) && nz(p.o[p.c]) === nz(q.o[q.c]);
 };
-/* Denetim cevabına göre ayırır. qs, have: [{q, o, c: doğru şıkkın sırası}]; R: neu_sikPruef cevabındaki "r". Dönen, her soru için: 2 sağlam, 1 cevabı doğru ama sorusu zayıf, 0.5 cevabı doğru ama şıkları uymuyor, 0 atılır */
+/* Denetim cevabına göre ayırır. qs, have: [{q, o, c: doğru şıkkın sırası}]; R: neu_sikPruef cevabındaki "r". Dönen, her soru için: 2 sağlam, 1 cevabı doğru ama şıkları uymuyor ya da tekrar, 0 atılır */
 DTP.neu_sikElek = (qs, R, have) => {
   const seen = (have || []).slice();
   return qs.map((q, i) => {
@@ -628,8 +623,7 @@ DTP.neu_sikElek = (qs, R, have) => {
     const weak = !rf && (/\b[Ww]elche (zwei|drei|vier|beiden)\b|\bNICHT\b|\b(muss|darf|soll|sollte|kann|wird)\b.*\bnicht\b/.test(q.q) || !/warum|wieso|weshalb|grund/i.test(q.q) && q.o.filter(o => /^weil\b/i.test(o)).length > 1)
       || q.o.some(o => /[şğıİ{}\[\]]|[\u3040-\u9fff]/.test(o)) || !rf && !!x && /^falsch/i.test(String(x.form)) || !!x && /^ja/i.test(String(x.doppelt))
       || seen.some(p => DTP.neu_sikGleich(p, q)); /* aynı şeyi soran ikinci soru */
-    if (weak) return 0.5;
-    if (x && /^schwach/i.test(String(x.frage))) return 1;
+    if (weak) return 1;
     seen.push(q); return 2;
   });
 };
@@ -7327,30 +7321,31 @@ Gib NUR JSON mit ALLEN Feldern in der richtigen Fassung: {"valid":true,${F.map((
     return (Array.isArray(qs) ? qs : []).filter(q => q && typeof q.question === "string" && q.question.trim() && Array.isArray(q.options) && q.options.length >= 2 && q.options.every(x => typeof x === "string" && x.trim()) && Number.isInteger(dtAiNum(q.correctIndex)) && Number(q.correctIndex) >= 0 && Number(q.correctIndex) < q.options.length);
   }
   /* aynı metne eksik n soru için tek ek istek; olmazsa boş döner, Durdur üretimi yine durdurur */
-  async function dailyQMore(p, n, gtok, mehr) { /* mehr: yalnız bağlantı soran sorular */
+  async function dailyQMore(p, n, gtok) {
     if (n < 1) return [];
     try {
       const seen = new Set(p.questions.map(q => q.question.trim().toLowerCase()));
-      const res = await callGeminiWithFallback([{ text: DTP.lesen_3({ n, p, old: p.questions.map(q => "- " + q.question).join("\n") }) + (mehr ? DTP.neu_sikMehr() : "") }], { temperature: 0.9 }, n === 1 ? "lite" : "flash");
+      const res = await callGeminiWithFallback([{ text: DTP.lesen_3({ n, p, old: p.questions.map(q => "- " + q.question).join("\n") }) }], { temperature: 0.9 }, n === 1 ? "lite" : "flash");
       dtStopChk(gtok);
       return dtNormQuestions(dailyQOk((extractJsonFromResponse(res) || {}).questions).filter(q => !seen.has(q.question.trim().toLowerCase())).slice(0, n));
     } catch (e) { dtStopChk(gtok); return []; }
   }
   /* Her sorunun cevabı, anahtar gösterilmeden çözdürülür; anahtarı tutmayan, iki doğru şıklı ya da tekrar eden soru atılır, yerine yenisi istenir ve o da denetlenir. Denetim cevap vermezse sorular olduğu gibi kalır */
   async function dailyQSicher(p, qs, n, gtok) {
-    const det = new Set(), maxD = DTP.neu_sikDetail(n, p.textLevel), ok = [], off = [], yedek = [], son = [], fm = q => ({ q: q.question, o: q.options, c: Number(q.correctIndex) });
+    const ok = [], off = [], yedek = [], fm = q => ({ q: q.question, o: q.options, c: Number(q.correctIndex) });
     const text = (p.paragraphs || []).map(x => typeof x === "string" ? x : (x.text || "")).join("\n\n");
-    for (let r = 0; r < 3 && ok.length < n; r++) {
-      if (r || !qs.length) qs = await Promise.race([dailyQMore(Object.assign({}, p, { questions: (p.questions || []).concat(ok, off) }), Math.min(5, n - ok.length + 1), gtok, det.size >= maxD), new Promise(z => setTimeout(() => z([]), ok.length + yedek.length >= n ? 15000 : ok.length + yedek.length > 2 ? 25000 : 90000))]); /* eksik soru yavaş gelirse eldekilerle açılır */
-      if (!qs.length) { if (r) break; continue; }
+    /* yeni soru yalnız çok eksilince, en çok bir kez istenir: ölçümde zayıf soruyu değiştirmek kaliteyi artırmadı, yalnız bekletti */
+    const need = n < 3 ? n : Math.ceil(n * 0.6);
+    for (let r = 0; r < 2 && ok.length < need; r++) {
+      if (r || !qs.length) qs = await dailyQMore(Object.assign({}, p, { questions: (p.questions || []).concat(ok, off) }), Math.min(5, n - ok.length + 1), gtok);
+      if (!qs.length) continue;
       let R = null;
-      try { R = (extractJsonFromResponse(await callGeminiWithFallback([{ text: DTP.neu_sikPruef({ text, level: p.textLevel, have: ok.map(q => q.question), qs: qs.map(fm) }) }], { temperature: 0 }, "lite")) || {}).r; } catch (e) {}
+      try { R = (extractJsonFromResponse(await callGeminiWithFallback([{ text: DTP.neu_sikPruef({ text, have: ok.map(q => q.question), qs: qs.map(fm) }) }], { temperature: 0 }, "lite")) || {}).r; } catch (e) {}
       dtStopChk(gtok);
       if (!Array.isArray(R)) { ok.push(...qs); break; }
-      DTP.neu_sikElek(qs.map(fm), R, ok.map(fm)).forEach((v, i) => { const d = /^detail/i.test(String((R.find(y => y && Number(y.n) === i + 1) || {}).art)); if (v === 2 && d && det.size >= maxD) { off.push(qs[i]); yedek.unshift(qs[i]); } else if (v === 2) { ok.push(qs[i]); if (d) det.add(qs[i]); } else { off.push(qs[i]); if (v) (v === 1 ? yedek : son).push(qs[i]); } });
+      DTP.neu_sikElek(qs.map(fm), R, ok.map(fm)).forEach((v, i) => { if (v === 2) ok.push(qs[i]); else { off.push(qs[i]); if (v) yedek.push(qs[i]); } });
     }
-    while (ok.length < n && yedek.length) { const y = yedek.shift(); if (!ok.some(z => DTP.neu_sikGleich(fm(z), fm(y)))) ok.push(y); } /* önce cevabı doğru ama basit sorular */
-    while (ok.length < Math.min(n, 3) && son.length) { const y = son.shift(); if (!ok.some(z => DTP.neu_sikGleich(fm(z), fm(y)))) ok.push(y); }
+    while (ok.length < Math.min(n, 3) && yedek.length) ok.push(yedek.shift());
     return ok.slice(0, n);
   }
   /* Aynı metin için yeni 5 soru üretir (metin değişmez); Soru ekle: 1 soru ekler */
